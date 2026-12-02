@@ -8,6 +8,7 @@ import { adminCopyAr, adminCopyEn, type AdminCopy } from "./admin-copy";
 import { billingCopyAr, billingCopyEn, type BillingCopy } from "./billing-copy";
 import { dashboardCopyAr, dashboardCopyEn, type DashboardCopy } from "./dashboard-copy";
 import { insightsCopyAr, insightsCopyEn, type InsightsCopy } from "./insights-copy";
+import { ordersCopyAr, ordersCopyEn, type OrdersCopy } from "./orders-copy";
 import { qrCopyAr, qrCopyEn, type QrCopy } from "./qr-copy";
 import type { Locale } from "./locales";
 
@@ -119,6 +120,7 @@ export type Dictionary = {
   qr: QrCopy;
   billing: BillingCopy;
   insights: InsightsCopy;
+  orders: OrdersCopy;
   calendar: {
     clear: string;
     today: string;
@@ -263,6 +265,7 @@ const en = {
   qr: qrCopyEn,
   billing: billingCopyEn,
   insights: insightsCopyEn,
+  orders: ordersCopyEn,
   calendar: {
     clear: "Clear",
     today: "Today",
@@ -407,6 +410,7 @@ const ar = {
   qr: qrCopyAr,
   billing: billingCopyAr,
   insights: insightsCopyAr,
+  orders: ordersCopyAr,
   calendar: {
     clear: "مسح",
     today: "اليوم",

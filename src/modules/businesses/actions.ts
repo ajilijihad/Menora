@@ -29,7 +29,7 @@ import { EnvConfigError } from "@/lib/env/error";
 import type { Json } from "@/lib/supabase/database.types";
 import { createAdminSupabaseClient } from "@/lib/supabase/admin";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
-import { getAuthenticatedUser } from "@/modules/auth";
+import { getAuthenticatedUser, getOwnProfile } from "@/modules/auth";
 import { canAddBusiness } from "@/modules/billing/queries";
 
 import { getMyBusiness } from "./queries";
@@ -301,6 +301,13 @@ export async function saveBusinessAction(
   const existingId = requestedId ? parseBusinessId(requestedId) : null;
   if (requestedId && !existingId) {
     return failure("not_found", values);
+  }
+
+  if (!existingId) {
+    const profile = await getOwnProfile();
+    if (profile?.account_kind === "customer") {
+      return failure("forbidden", values);
+    }
   }
 
   const logo = imageChoice(formData.get("logo"), formData.get("removeLogo") === "on");

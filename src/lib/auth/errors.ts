@@ -15,10 +15,18 @@ function normalized(error: AuthFailure) {
 }
 
 export function mapAuthError(error: AuthFailure): MessageCode {
-  const { message, code } = normalized(error);
+  const { message, code, status } = normalized(error);
 
   if (code === "email_not_confirmed" || message.includes("email not confirmed")) {
     return "email_unconfirmed";
+  }
+
+  if (
+    code === "email_address_invalid"
+    || (message.includes("email address") && message.includes("invalid"))
+    || message.includes("invalid email")
+  ) {
+    return "email_invalid";
   }
 
   if (
@@ -34,15 +42,22 @@ export function mapAuthError(error: AuthFailure): MessageCode {
   }
 
   if (
-    code === "over_request_rate_limit" ||
-    code === "over_email_send_rate_limit" ||
-    message.includes("rate limit")
+    status === 429
+    || code === "over_request_rate_limit"
+    || code === "over_email_send_rate_limit"
+    || message.includes("rate limit")
   ) {
     return "rate_limited";
   }
 
   if (message.includes("password should be at least") || code === "weak_password") {
     return "password_short";
+  }
+
+  if (
+    message.includes("redirect") && (message.includes("not allowed") || message.includes("invalid"))
+  ) {
+    return "unconfigured";
   }
 
   return "auth_failed";

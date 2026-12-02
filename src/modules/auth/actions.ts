@@ -8,6 +8,7 @@ import { clientIpFromForwarded } from "@/lib/auth/ip";
 import { isObfuscatedExistingUser, mapAuthError, publicForgotPasswordResult } from "@/lib/auth/errors";
 import { idleAuthState, type AuthFormState } from "@/lib/auth/form-state";
 import { buildAvatarPath, isSafeAvatarPath, profileMediaBucket } from "@/lib/auth/avatar";
+import { parseAccountKind, postAuthPath } from "@/lib/auth/account-kind";
 import { profileUpdatePayload, signUpOptions } from "@/lib/auth/metadata";
 import { imageExtension, maxImageBytes } from "@/lib/businesses/media";
 import { sendWelcomeEmail } from "@/modules/email/account";
@@ -26,7 +27,7 @@ import { EnvConfigError } from "@/lib/env/error";
 import { getPublicEnv } from "@/lib/env/public";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 
-import { getAuthenticatedUser } from "./index";
+import { getAuthenticatedUser, getOwnProfile } from "./index";
 
 function failure(message: MessageCode, values?: AuthFormState["values"]): AuthFormState {
   return { status: "error", message, values };
@@ -194,34 +195,63 @@ export async function registerAction(
     throw error;
   }
 
+  const accountKind = parseAccountKind(formData.get("intent"));
+  const next = postAuthPath(locale, accountKind, safeNextPath(formData.get("next")));
+
+  let emailRedirectTo: string;
+  try {
+    emailRedirectTo = authConfirmRedirect(appUrl, next);
+  } catch (error) {
+    console.error("register emailRedirectTo rejected", error);
+    return failure("unconfigured", values);
+  }
+
   const { data, error } = await supabase.auth.signUp({
     email: parsed.data.email,
     password: parsed.data.password,
-    options: signUpOptions(
-      parsed.data.name,
-      authConfirmRedirect(appUrl, `/${locale}/dashboard`),
-    ),
+    options: signUpOptions(parsed.data.name, emailRedirectTo, accountKind),
   });
   // Verification and password recovery stay on the Supabase Auth email flow.
+  const createdUser = data.user;
+  const createdSession = data.session;
 
   if (error) {
-    return failure(mapAuthError(error), values);
+    console.error("signUp failed", {
+      message: error.message,
+      code: error.code,
+      status: error.status,
+      emailRedirectTo,
+      accountKind,
+    });
+    // Email delivery can fail after the user row is created; still continue when we have a user.
+    const emailDeliveryFailed =
+      Boolean(createdUser?.id)
+      && /confirmation email|sending confirmation|error sending/i.test(error.message);
+    if (!emailDeliveryFailed) {
+      const mapped = mapAuthError(error);
+      if (mapped === "email_invalid") {
+        return { status: "error", fieldErrors: { email: mapped }, values };
+      }
+      return failure(mapped, values);
+    }
   }
 
-  if (isObfuscatedExistingUser(data.user)) {
+  if (isObfuscatedExistingUser(createdUser)) {
     return failure("email_taken", values);
   }
 
-  if (data.user?.id) {
-    await sendWelcomeEmail({
-      userId: data.user.id,
-      email: parsed.data.email,
-      accountName: parsed.data.name,
-      locale,
-    });
+  if (!createdUser?.id) {
+    return failure("auth_failed", values);
   }
 
-  if (data.session) {
+  await sendWelcomeEmail({
+    userId: createdUser.id,
+    email: parsed.data.email,
+    accountName: parsed.data.name,
+    locale,
+  });
+
+  if (createdSession) {
     const verified = await supabase.auth.getUser();
     if (verified.data.user) {
       await supabase
@@ -229,7 +259,7 @@ export async function registerAction(
         .update(profileUpdatePayload(parsed.data.name))
         .eq("id", verified.data.user.id);
     }
-    redirect(`/${locale}/dashboard`);
+    redirect(next);
   }
 
   redirect(`/${locale}/verify-email`);
@@ -273,8 +303,9 @@ export async function loginAction(
     return failure(mapAuthError(error), values);
   }
 
-  const next = safeNextPath(formData.get("next")) ?? `/${locale}/dashboard`;
-  redirect(next);
+  const profile = await getOwnProfile();
+  const accountKind = parseAccountKind(profile?.account_kind ?? formData.get("intent"));
+  redirect(postAuthPath(locale, accountKind, safeNextPath(formData.get("next"))));
 }
 
 export async function forgotPasswordAction(

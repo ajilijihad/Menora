@@ -5,7 +5,13 @@ import { cacheLife, cacheTag } from "next/cache";
 import { EnvConfigError } from "@/lib/env/error";
 import { getPublicEnv } from "@/lib/env/public";
 import { isPublicSlug } from "@/lib/businesses/slug";
-import { assemblePublicMenu, publicMenuTag, type PublicMenu } from "@/lib/menus/public-menu";
+import {
+  assemblePublicMenu,
+  disabledPublicOrdering,
+  publicMenuTag,
+  type PublicMenu,
+  type PublicOrdering,
+} from "@/lib/menus/public-menu";
 import { createPublicSupabaseClient } from "@/lib/supabase/public";
 
 export type PublicMenuResult =
@@ -90,7 +96,7 @@ async function loadPublishedMenu(slug: string): Promise<PublicMenuResult> {
     return { status: "missing" };
   }
 
-  const [themeResult, categoriesResult, productsResult, variantsResult, addonsResult, imagesResult] =
+  const [themeResult, categoriesResult, productsResult, variantsResult, addonsResult, imagesResult, orderingResult] =
     await Promise.all([
       supabase
         .from("business_theme_settings")
@@ -126,6 +132,7 @@ async function loadPublishedMenu(slug: string): Promise<PublicMenuResult> {
         .eq("is_active", true)
         .order("sort_order"),
       supabase.from("product_images").select(imageColumns).eq("business_id", business.id).order("sort_order"),
+      supabase.rpc("published_ordering_settings", { target_business_id: business.id }),
     ]);
 
   const failure = [themeResult, categoriesResult, productsResult, variantsResult, addonsResult, imagesResult].find(
@@ -155,6 +162,7 @@ async function loadPublishedMenu(slug: string): Promise<PublicMenuResult> {
     variants: variantsResult.data ?? [],
     addons: addonsResult.data ?? [],
     images: imagesResult.data ?? [],
+    ordering: toPublicOrdering(orderingResult.data?.[0] ?? null),
   });
 
   if (!menu) {
@@ -162,4 +170,30 @@ async function loadPublishedMenu(slug: string): Promise<PublicMenuResult> {
   }
 
   return { status: "ready", menu };
+}
+
+function toPublicOrdering(row: {
+  ordering_enabled?: boolean;
+  delivery_enabled?: boolean;
+  dine_in_enabled?: boolean;
+  delivery_fee_cents?: number;
+  free_delivery_min_cents?: number | null;
+} | null): PublicOrdering {
+  if (!row) {
+    return disabledPublicOrdering;
+  }
+
+  return {
+    enabled: row.ordering_enabled === true,
+    deliveryEnabled: row.delivery_enabled !== false,
+    dineInEnabled: row.dine_in_enabled !== false,
+    deliveryFeeCents:
+      typeof row.delivery_fee_cents === "number" && Number.isSafeInteger(row.delivery_fee_cents) && row.delivery_fee_cents >= 0
+        ? row.delivery_fee_cents
+        : 0,
+    freeDeliveryMinCents:
+      typeof row.free_delivery_min_cents === "number" && Number.isSafeInteger(row.free_delivery_min_cents) && row.free_delivery_min_cents > 0
+        ? row.free_delivery_min_cents
+        : null,
+  };
 }

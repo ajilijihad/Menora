@@ -1,0 +1,252 @@
+import { z } from "zod";
+
+import { parseBusinessId } from "@/lib/businesses/ids";
+import { minorUnits } from "@/lib/menus/money";
+
+export const orderFulfillments = ["delivery", "dine_in"] as const;
+export type OrderFulfillment = (typeof orderFulfillments)[number];
+
+export const orderStatuses = [
+  "pending",
+  "accepted",
+  "preparing",
+  "ready",
+  "completed",
+  "cancelled",
+] as const;
+export type OrderStatus = (typeof orderStatuses)[number];
+
+export const orderMessageCodes = [
+  "saved",
+  "save_failed",
+  "not_found",
+  "forbidden",
+  "unconfigured",
+  "rate_limited",
+  "ordering_disabled",
+  "fulfillment_invalid",
+  "table_required",
+  "address_required",
+  "address_invalid",
+  "cart_empty",
+  "cart_invalid",
+  "fee_invalid",
+  "status_invalid",
+  "auth_required",
+] as const;
+
+export type OrderMessageCode = (typeof orderMessageCodes)[number];
+
+export type OrderingSettingsInput = {
+  orderingEnabled: boolean;
+  deliveryEnabled: boolean;
+  dineInEnabled: boolean;
+  deliveryFeeCents: number;
+  freeDeliveryMinCents: number | null;
+};
+
+export type CustomerAddressInput = {
+  label: string;
+  line1: string;
+  notes: string | null;
+  isDefault: boolean;
+};
+
+export type PlaceOrderLineInput = {
+  productId: string;
+  variantId: string | null;
+  addonIds: string[];
+  quantity: number;
+  name: string;
+  unitPriceCents: number;
+};
+
+function text(value: unknown): string {
+  return typeof value === "string" ? value.trim() : "";
+}
+
+function checked(source: Record<string, unknown>, name: string): boolean {
+  return source[name] === "on" || source[name] === "true" || source[name] === "1";
+}
+
+export function parseOrderingSettingsForm(
+  source: Record<string, unknown>,
+  exponent: number,
+): { ok: true; data: OrderingSettingsInput } | { ok: false; message: OrderMessageCode } {
+  const feeText = text(source.deliveryFee);
+  const freeText = text(source.freeDeliveryMin);
+  const deliveryFeeCents = feeText ? minorUnits(feeText, exponent) : 0;
+  const freeDeliveryMinCents = freeText ? minorUnits(freeText, exponent) : null;
+
+  if (deliveryFeeCents === null) {
+    return { ok: false, message: "fee_invalid" };
+  }
+  if (freeText && freeDeliveryMinCents === null) {
+    return { ok: false, message: "fee_invalid" };
+  }
+
+  const orderingEnabled = checked(source, "orderingEnabled");
+  const deliveryEnabled = checked(source, "deliveryEnabled");
+  const dineInEnabled = checked(source, "dineInEnabled");
+
+  if (orderingEnabled && !deliveryEnabled && !dineInEnabled) {
+    return { ok: false, message: "fulfillment_invalid" };
+  }
+
+  return {
+    ok: true,
+    data: {
+      orderingEnabled,
+      deliveryEnabled,
+      dineInEnabled,
+      deliveryFeeCents,
+      freeDeliveryMinCents,
+    },
+  };
+}
+
+export function parseCustomerAddressForm(
+  source: Record<string, unknown>,
+): { ok: true; data: CustomerAddressInput } | { ok: false; message: OrderMessageCode } {
+  const label = text(source.label);
+  const line1 = text(source.line1);
+  const notes = text(source.notes);
+
+  if (label.length < 1 || label.length > 40 || line1.length < 3 || line1.length > 300) {
+    return { ok: false, message: "address_invalid" };
+  }
+  if (notes.length > 300) {
+    return { ok: false, message: "address_invalid" };
+  }
+
+  return {
+    ok: true,
+    data: {
+      label,
+      line1,
+      notes: notes.length > 0 ? notes : null,
+      isDefault: checked(source, "isDefault"),
+    },
+  };
+}
+
+const placeLineSchema = z.object({
+  productId: z.string().uuid(),
+  variantId: z.string().uuid().nullable(),
+  addonIds: z.array(z.string().uuid()).max(30),
+  quantity: z.number().int().min(1).max(99),
+  name: z.string().trim().min(1).max(200),
+  unitPriceCents: z.number().int().min(0).max(2_000_000_000),
+});
+
+export function parsePlaceOrderPayload(raw: unknown):
+  | {
+      ok: true;
+      data: {
+        businessId: string;
+        slug: string;
+        fulfillment: OrderFulfillment;
+        tableNumber: string | null;
+        addressId: string | null;
+        customerNote: string | null;
+        lines: PlaceOrderLineInput[];
+      };
+    }
+  | { ok: false; message: OrderMessageCode } {
+  if (!raw || typeof raw !== "object") {
+    return { ok: false, message: "cart_invalid" };
+  }
+
+  const source = raw as Record<string, unknown>;
+  const businessId = parseBusinessId(source.businessId);
+  const slug = text(source.slug).toLowerCase();
+  if (!businessId || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) || slug.length > 60) {
+    return { ok: false, message: "not_found" };
+  }
+
+  const fulfillment = source.fulfillment === "delivery" || source.fulfillment === "dine_in"
+    ? source.fulfillment
+    : null;
+  if (!fulfillment) {
+    return { ok: false, message: "fulfillment_invalid" };
+  }
+
+  const tableNumber = text(source.tableNumber);
+  const addressId = typeof source.addressId === "string" && source.addressId
+    ? parseBusinessId(source.addressId)
+    : null;
+  const customerNote = text(source.customerNote);
+
+  if (fulfillment === "dine_in") {
+    if (tableNumber.length < 1 || tableNumber.length > 20) {
+      return { ok: false, message: "table_required" };
+    }
+  }
+  if (fulfillment === "delivery" && !addressId) {
+    return { ok: false, message: "address_required" };
+  }
+  if (customerNote.length > 500) {
+    return { ok: false, message: "cart_invalid" };
+  }
+
+  if (!Array.isArray(source.lines) || source.lines.length === 0) {
+    return { ok: false, message: "cart_empty" };
+  }
+
+  const lines: PlaceOrderLineInput[] = [];
+  for (const entry of source.lines) {
+    const parsed = placeLineSchema.safeParse(entry);
+    if (!parsed.success) {
+      return { ok: false, message: "cart_invalid" };
+    }
+    lines.push({
+      productId: parsed.data.productId,
+      variantId: parsed.data.variantId,
+      addonIds: parsed.data.addonIds,
+      quantity: parsed.data.quantity,
+      name: parsed.data.name,
+      unitPriceCents: parsed.data.unitPriceCents,
+    });
+  }
+
+  return {
+    ok: true,
+    data: {
+      businessId,
+      slug,
+      fulfillment,
+      tableNumber: fulfillment === "dine_in" ? tableNumber : null,
+      addressId: fulfillment === "delivery" ? addressId : null,
+      customerNote: customerNote.length > 0 ? customerNote : null,
+      lines,
+    },
+  };
+}
+
+export function parseOrderStatus(value: unknown): OrderStatus | null {
+  return orderStatuses.find((status) => status === value) ?? null;
+}
+
+export function deliveryFeeForSubtotal(
+  subtotalCents: number,
+  deliveryFeeCents: number,
+  freeDeliveryMinCents: number | null,
+): number {
+  if (freeDeliveryMinCents !== null && subtotalCents >= freeDeliveryMinCents) {
+    return 0;
+  }
+  return Math.max(0, deliveryFeeCents);
+}
+
+export function makeOrderPublicCode(random = Math.random): string {
+  const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  let code = "";
+  for (let index = 0; index < 6; index += 1) {
+    code += alphabet[Math.floor(random() * alphabet.length)] ?? "X";
+  }
+  return code;
+}
+
+export function isOrderStatus(value: string): value is OrderStatus {
+  return orderStatuses.some((status) => status === value);
+}

@@ -112,6 +112,10 @@ describe("public menu assembly", () => {
     });
 
     assert.ok(menu);
+    assert.equal(menu.businessId, businessId);
+    assert.equal(menu.ordering.enabled, false);
+    assert.equal(menu.ordering.deliveryFeeCents, 0);
+    assert.equal(menu.ordering.freeDeliveryMinCents, null);
     assert.equal(menu.theme, "clean-light");
     assert.equal(menu.mapUrl, null);
     assert.equal(menu.phone, "+1 202 555 0147");

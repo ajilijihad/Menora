@@ -11,6 +11,7 @@ const hidden = [
   "/*/admin",
   "/*/login",
   "/*/register",
+  "/*/account",
   "/*/forgot-password",
   "/*/reset-password",
   "/*/verify-email",

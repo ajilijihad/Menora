@@ -110,7 +110,10 @@ export function LoginForm({ locale, copy, nextPath, notice }: LoginFormProps) {
       </button>
       <p className="text-center text-sm text-[#6b7c93] dark:text-muted">
         {copy.auth.noAccount}{" "}
-        <Link href={`/${locale}/register`} className="font-semibold text-[#FF5722] hover:text-[#f0441e]">
+        <Link
+          href={nextPath ? `/${locale}/register?next=${encodeURIComponent(nextPath)}` : `/${locale}/register`}
+          className="font-semibold text-[#FF5722] hover:text-[#f0441e]"
+        >
           {copy.nav.register}
         </Link>
       </p>

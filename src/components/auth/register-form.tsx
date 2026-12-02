@@ -15,6 +15,7 @@ import { Notice } from "./notice";
 type RegisterFormProps = {
   locale: Locale;
   copy: Dictionary;
+  nextPath?: string | null;
 };
 
 const fieldClassName =
@@ -23,7 +24,7 @@ const fieldClassName =
 const buttonClassName =
   "inline-flex h-12 w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#ff7043] to-[#ff5722] text-sm font-semibold text-white shadow-sm transition hover:from-[#ff5722] hover:to-[#f0441e] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FF5722] motion-reduce:transition-none disabled:cursor-wait disabled:opacity-60";
 
-export function RegisterForm({ locale, copy }: RegisterFormProps) {
+export function RegisterForm({ locale, copy, nextPath = null }: RegisterFormProps) {
   const [state, action, pending] = useActionState(registerAction, idleAuthState);
   const [password, setPassword] = useState(state.values?.password ?? "");
   const [showPassword, setShowPassword] = useState(false);
@@ -50,6 +51,7 @@ export function RegisterForm({ locale, copy }: RegisterFormProps) {
       aria-busy={pending}
     >
       <input type="hidden" name="locale" value={locale} />
+      {nextPath ? <input type="hidden" name="next" value={nextPath} /> : null}
       {state.status === "error" && message ? <Notice tone="error">{message}</Notice> : null}
       <Field
         id="name"
@@ -135,7 +137,10 @@ export function RegisterForm({ locale, copy }: RegisterFormProps) {
       </button>
       <p className="text-center text-sm text-[#6b7c93] dark:text-muted">
         {copy.auth.hasAccount}{" "}
-        <Link href={`/${locale}/login`} className="font-semibold text-[#FF5722] hover:text-[#f0441e]">
+        <Link
+          href={nextPath ? `/${locale}/login?next=${encodeURIComponent(nextPath)}` : `/${locale}/login`}
+          className="font-semibold text-[#FF5722] hover:text-[#f0441e]"
+        >
           {copy.nav.login}
         </Link>
       </p>

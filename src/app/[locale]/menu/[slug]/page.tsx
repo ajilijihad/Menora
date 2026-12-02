@@ -12,6 +12,8 @@ import { isLocale, LOCALE_COOKIE, menuLanguageChoice } from "@/lib/i18n/locales"
 import { isPublicSlug } from "@/lib/businesses/slug";
 import { menuJsonLd } from "@/lib/menus/structured-data";
 import { absoluteMenuUrl, publishedMenuMetadata } from "@/lib/seo/public-metadata";
+import { getAuthenticatedUser } from "@/modules/auth";
+import { listCustomerAddresses } from "@/modules/orders/queries";
 import { getPublishedMenu, resolvePublishedSlug } from "@/modules/menus/public-query";
 
 type MenuPageProps = {
@@ -102,13 +104,23 @@ export default async function PublicMenuPage({ params }: MenuPageProps) {
 
   const app = publicApp();
   const jsonLd = menuJsonLd(result.menu, locale, absoluteMenuUrl(result.menu.slug, app.url, app.nodeEnv));
+  const dict = getDictionary(locale);
+  const user = await getAuthenticatedUser();
+  const addresses = user ? await listCustomerAddresses() : [];
 
   return (
     <div data-public-menu className="flex flex-1 flex-col">
       <style>{`body > header { display: none !important; }`}</style>
       {jsonLd ? <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd }} /> : null}
       <MenuBeacon slug={result.menu.slug} />
-      <MenuView menu={result.menu} locale={locale} copy={copy} />
+      <MenuView
+        menu={result.menu}
+        locale={locale}
+        copy={copy}
+        ordersCopy={dict.orders}
+        customerSignedIn={Boolean(user)}
+        addresses={addresses}
+      />
     </div>
   );
 }

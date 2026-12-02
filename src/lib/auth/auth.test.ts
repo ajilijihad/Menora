@@ -9,6 +9,7 @@ import {
   publicForgotPasswordResult,
 } from "./errors";
 import { clientIpFromForwarded } from "./ip";
+import { postAuthPath } from "./account-kind";
 import { profileUpdatePayload, signUpOptions } from "./metadata";
 import { buildAvatarPath, isSafeAvatarPath, publicAvatarUrl } from "./avatar";
 import { authConfirmRedirect, safeNextPath } from "./paths";
@@ -30,10 +31,16 @@ describe("registration", () => {
       return;
     }
 
-    const options = signUpOptions(parsed.data.name, "https://app.example/auth/confirm");
-    assert.deepEqual(options.data, { full_name: "ليلى حسن" });
+    const options = signUpOptions(parsed.data.name, "https://app.example/auth/confirm", "customer");
+    assert.deepEqual(options.data, { full_name: "ليلى حسن", account_kind: "customer" });
     assert.equal("is_platform_admin" in options.data, false);
     assert.equal("app_metadata" in options, false);
+    const ownerOptions = signUpOptions(parsed.data.name, "https://app.example/auth/confirm");
+    assert.equal(ownerOptions.data.account_kind, "business");
+    assert.equal(postAuthPath("en", "customer", null), "/en/account");
+    assert.equal(postAuthPath("en", "business", null), "/en/dashboard");
+    assert.equal(postAuthPath("en", "customer", "/en/dashboard"), "/en/account");
+    assert.equal(postAuthPath("en", "customer", "/en/menu/cafe"), "/en/menu/cafe");
   });
 
   it("rejects a weak password, a mismatch, and an invalid email", () => {
@@ -145,9 +152,45 @@ describe("login and logout", () => {
       pathname: "/ar/dashboard",
       search: "",
     });
+    assert.deepEqual(sessionGate("/en/login", true, "?next=%2Fen%2Fmenu%2Fcafe"), {
+      type: "redirect",
+      pathname: "/en/menu/cafe",
+      search: "",
+    });
+    assert.deepEqual(sessionGate("/en/account/login", true), {
+      type: "redirect",
+      pathname: "/en/account",
+      search: "",
+    });
+    assert.deepEqual(sessionGate("/en/account/login", true, "?next=%2Fen%2Fmenu%2Fcafe"), {
+      type: "redirect",
+      pathname: "/en/menu/cafe",
+      search: "",
+    });
+    assert.deepEqual(sessionGate("/en/account/orders", false), {
+      type: "redirect",
+      pathname: "/en/account/login",
+      search: "?next=%2Fen%2Faccount%2Forders",
+    });
     assert.equal(sessionGate("/en/dashboard", false).type, "redirect");
     assert.equal(mapAuthError({ message: "Invalid login credentials" }), "invalid_credentials");
     assert.equal(mapAuthError({ message: "Email not confirmed" }), "email_unconfirmed");
+    assert.equal(
+      mapAuthError({
+        message: 'Email address "a@temp.example" is invalid',
+        code: "email_address_invalid",
+        status: 400,
+      }),
+      "email_invalid",
+    );
+    assert.equal(
+      mapAuthError({
+        message: "email rate limit exceeded",
+        code: "over_email_send_rate_limit",
+        status: 429,
+      }),
+      "rate_limited",
+    );
   });
 
   it("rejects an external next path", () => {
@@ -199,7 +242,7 @@ describe("unauthorized access", () => {
   it("does not grant admin from registration metadata or a mismatched user id", () => {
     const options = signUpOptions("Nour", "https://app.example/auth/confirm");
     assert.deepEqual(profileUpdatePayload("Nour"), { full_name: "Nour" });
-    assert.equal(Object.keys(options.data).join(","), "full_name");
+    assert.equal(Object.keys(options.data).join(","), "full_name,account_kind");
     assert.equal(canAccessAdmin({ userId: "user-1", appointed: false }), false);
     assert.equal(canAccessAdmin(null), false);
     assert.equal(canAccessAdmin({ userId: "user-1", appointed: true }), true);

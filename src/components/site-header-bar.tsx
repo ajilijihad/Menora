@@ -45,7 +45,11 @@ export function SiteHeaderBar({
   const [openPath, setOpenPath] = useState<string | null>(null);
   const open = openPath === pathname;
 
-  if (isPublicMenuPath(pathname) || /\/login(?:\/|$)/.test(pathname)) {
+  if (
+    isPublicMenuPath(pathname)
+    || /\/login(?:\/|$)/.test(pathname)
+    || /\/account(?:\/|$)/.test(pathname)
+  ) {
     return <header className="hidden" />;
   }
 

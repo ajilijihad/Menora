@@ -2,6 +2,7 @@
 
 import {
   BarChart3,
+  ClipboardList,
   CreditCard,
   Globe,
   LayoutDashboard,
@@ -71,6 +72,13 @@ export function DashboardSidebar({ locale, copy, brand, pathname: serverPathname
       label: copy.nav.qr,
       icon: QrCode,
       active: Boolean(business) && pathname.includes("/menu/qr"),
+      show: Boolean(business),
+    },
+    {
+      href: `${base}/orders`,
+      label: copy.nav.orders,
+      icon: ClipboardList,
+      active: Boolean(business) && pathname.startsWith(`${base}/orders`),
       show: Boolean(business),
     },
     {

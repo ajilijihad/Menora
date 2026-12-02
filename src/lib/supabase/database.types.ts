@@ -43,6 +43,7 @@ export type Database = {
           email: string | null;
           full_name: string;
           is_platform_admin: boolean;
+          account_kind: "customer" | "business";
           avatar_path: string | null;
           created_at: string;
           updated_at: string;
@@ -52,6 +53,7 @@ export type Database = {
           email?: string | null;
           full_name?: string;
           is_platform_admin?: boolean;
+          account_kind?: "customer" | "business";
           avatar_path?: string | null;
           created_at?: string;
           updated_at?: string;
@@ -60,6 +62,7 @@ export type Database = {
           email?: string | null;
           full_name?: string;
           is_platform_admin?: boolean;
+          account_kind?: "customer" | "business";
           avatar_path?: string | null;
           updated_at?: string;
         };
@@ -915,6 +918,175 @@ export type Database = {
           },
         ];
       };
+      business_ordering_settings: {
+        Row: {
+          business_id: string;
+          ordering_enabled: boolean;
+          delivery_enabled: boolean;
+          dine_in_enabled: boolean;
+          delivery_fee_cents: number;
+          free_delivery_min_cents: number | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          business_id: string;
+          ordering_enabled?: boolean;
+          delivery_enabled?: boolean;
+          dine_in_enabled?: boolean;
+          delivery_fee_cents?: number;
+          free_delivery_min_cents?: number | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          ordering_enabled?: boolean;
+          delivery_enabled?: boolean;
+          dine_in_enabled?: boolean;
+          delivery_fee_cents?: number;
+          free_delivery_min_cents?: number | null;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "business_ordering_settings_business_id_fkey";
+            columns: ["business_id"];
+            isOneToOne: true;
+            referencedRelation: "businesses";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      customer_addresses: {
+        Row: {
+          id: string;
+          user_id: string;
+          label: string;
+          line1: string;
+          notes: string | null;
+          is_default: boolean;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          label: string;
+          line1: string;
+          notes?: string | null;
+          is_default?: boolean;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          label?: string;
+          line1?: string;
+          notes?: string | null;
+          is_default?: boolean;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "customer_addresses_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      menu_orders: {
+        Row: {
+          id: string;
+          business_id: string;
+          customer_user_id: string;
+          public_code: string;
+          fulfillment: "delivery" | "dine_in";
+          status: "pending" | "accepted" | "preparing" | "ready" | "completed" | "cancelled";
+          payment_method: "cash";
+          table_number: string | null;
+          delivery_address_snapshot: Json | null;
+          currency: string;
+          subtotal_cents: number;
+          delivery_fee_cents: number;
+          total_cents: number;
+          customer_note: string | null;
+          customer_name: string | null;
+          customer_email: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          business_id: string;
+          customer_user_id: string;
+          public_code: string;
+          fulfillment: "delivery" | "dine_in";
+          status?: "pending" | "accepted" | "preparing" | "ready" | "completed" | "cancelled";
+          payment_method?: "cash";
+          table_number?: string | null;
+          delivery_address_snapshot?: Json | null;
+          currency: string;
+          subtotal_cents: number;
+          delivery_fee_cents?: number;
+          total_cents: number;
+          customer_note?: string | null;
+          customer_name?: string | null;
+          customer_email?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          status?: "pending" | "accepted" | "preparing" | "ready" | "completed" | "cancelled";
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "menu_orders_business_id_fkey";
+            columns: ["business_id"];
+            isOneToOne: false;
+            referencedRelation: "businesses";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      menu_order_items: {
+        Row: {
+          id: string;
+          order_id: string;
+          product_id: string | null;
+          name: string;
+          name_ar: string | null;
+          unit_price_cents: number;
+          quantity: number;
+          options_snapshot: Json;
+          sort_order: number;
+        };
+        Insert: {
+          id?: string;
+          order_id: string;
+          product_id?: string | null;
+          name: string;
+          name_ar?: string | null;
+          unit_price_cents: number;
+          quantity: number;
+          options_snapshot?: Json;
+          sort_order?: number;
+        };
+        Update: {
+          name?: string;
+          quantity?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "menu_order_items_order_id_fkey";
+            columns: ["order_id"];
+            isOneToOne: false;
+            referencedRelation: "menu_orders";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
     };
     Views: {
       public_businesses: {
@@ -1197,6 +1369,16 @@ export type Database = {
           social_links: Json;
           default_language: string;
           time_zone: string;
+        }[];
+      };
+      published_ordering_settings: {
+        Args: { target_business_id: string };
+        Returns: {
+          ordering_enabled: boolean;
+          delivery_enabled: boolean;
+          dine_in_enabled: boolean;
+          delivery_fee_cents: number;
+          free_delivery_min_cents: number | null;
         }[];
       };
     };

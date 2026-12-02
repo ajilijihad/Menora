@@ -47,6 +47,9 @@ const loadDashboardChrome = cache(async function loadDashboardChrome(locale: Loc
 
   const dict = getDictionary(locale);
   const [businesses, profile] = await Promise.all([listMyBusinesses(), getOwnProfile()]);
+  if (profile?.account_kind === "customer") {
+    redirect(`/${locale}/account`);
+  }
   const displayName = profile?.full_name || user.email || dict.brand;
   let isAdmin = profile?.is_platform_admin === true;
   if (!isAdmin) {

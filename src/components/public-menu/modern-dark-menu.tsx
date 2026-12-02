@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 
+import { CustomerBottomNav } from "@/components/customer/customer-bottom-nav";
 import { formatMoney } from "@/lib/i18n/format";
 import type { PublicCategory, PublicProduct } from "@/lib/menus/public-menu";
 
@@ -22,6 +23,7 @@ import {
   productName,
   productSecondary,
 } from "./menu-details";
+import { MenuCheckoutSheet } from "./menu-checkout-sheet";
 import {
   BrandMark,
   CategoryMark,
@@ -35,6 +37,9 @@ import {
 
 type CartLine = {
   id: string;
+  productId: string;
+  variantId: string | null;
+  addonIds: string[];
   name: string;
   priceMinor: number;
   quantity: number;
@@ -46,18 +51,33 @@ type PendingAdd = {
   addonIds: string[];
 };
 
-export function ModernDarkMenu({ menu, locale, copy, query, search, language }: ThemeProps) {
+export function ModernDarkMenu({
+  menu,
+  locale,
+  copy,
+  query,
+  search,
+  language,
+  ordersCopy,
+  customerSignedIn = false,
+  addresses = [],
+  menuMode = "browse",
+  onRequestOrder,
+}: ThemeProps) {
   const hero = heroSource(menu);
+  const orderingEnabled = menu.ordering.enabled;
   const [lines, setLines] = useState<CartLine[]>([]);
   const [cartOpen, setCartOpen] = useState(false);
+  const [checkoutOpen, setCheckoutOpen] = useState(false);
+  const [placedCode, setPlacedCode] = useState<string | null>(null);
   const [searchOpen, setSearchOpen] = useState(false);
-  const [favorite, setFavorite] = useState(false);
-  const [shareNote, setShareNote] = useState<string | null>(null);
+   const [shareNote, setShareNote] = useState<string | null>(null);
   const [pending, setPending] = useState<PendingAdd | null>(null);
   const [pickedCategory, setPickedCategory] = useState<string | null>(null);
   const activeCategory = menu.categories.some((category) => category.id === pickedCategory)
     ? pickedCategory!
     : menu.categories[0]?.id ?? "";
+  const canOrder = menuMode === "order" && customerSignedIn && orderingEnabled;
 
   const ui = locale === "ar"
     ? {
@@ -65,9 +85,7 @@ export function ModernDarkMenu({ menu, locale, copy, query, search, language }: 
         cart: "السلة",
         items: "عناصر",
         decrease: "أنقص",
-        increase: "زد",
-        favorite: "المفضلة",
-        unfavorite: "إزالة من المفضلة",
+        increase: "زد",  
         share: "مشاركة",
         shared: "تم نسخ الرابط",
         shareFailed: "تعذرت المشاركة",
@@ -82,9 +100,7 @@ export function ModernDarkMenu({ menu, locale, copy, query, search, language }: 
         cart: "Cart",
         items: "items",
         decrease: "Decrease",
-        increase: "Increase",
-        favorite: "Save favorite",
-        unfavorite: "Remove favorite",
+        increase: "Increase", 
         share: "Share",
         shared: "Link copied",
         shareFailed: "Could not share",
@@ -108,7 +124,18 @@ export function ModernDarkMenu({ menu, locale, copy, query, search, language }: 
   }, [lines]);
   const typeLabel = businessTypeLabel(menu.businessType, locale);
   const bottomNotice = menu.address ?? menu.phone ?? null;
-  const bottomPad = count > 0 || bottomNotice ? "pb-[calc(5.5rem+env(safe-area-inset-bottom))]" : "pb-8";
+  const showCustomerNav = Boolean(customerSignedIn && ordersCopy);
+  const showBrowseBar = menuMode === "browse" && orderingEnabled && ordersCopy && !showCustomerNav;
+  const showLoginBar = menuMode === "order" && !customerSignedIn && orderingEnabled && ordersCopy;
+  const showAddressBar = Boolean(bottomNotice) && !showCustomerNav && !showBrowseBar && !showLoginBar && !(canOrder && count > 0);
+  const bottomPad =
+    showCustomerNav
+      ? canOrder && count > 0
+        ? "pb-[calc(10.5rem+env(safe-area-inset-bottom))]"
+        : "pb-[calc(5.75rem+env(safe-area-inset-bottom))]"
+      : (canOrder && count > 0) || showBrowseBar || showLoginBar || showAddressBar
+        ? "pb-[calc(5.5rem+env(safe-area-inset-bottom))]"
+        : "pb-8";
 
   useEffect(() => {
     if (!shareNote) {
@@ -119,7 +146,7 @@ export function ModernDarkMenu({ menu, locale, copy, query, search, language }: 
   }, [shareNote]);
 
   function startAdd(product: PublicProduct) {
-    if (product.unavailable) {
+    if (!canOrder || product.unavailable) {
       return;
     }
     if (product.variants.length > 0 || product.addons.length > 0) {
@@ -148,7 +175,18 @@ export function ModernDarkMenu({ menu, locale, copy, query, search, language }: 
     setLines((current) => {
       const existing = current.find((line) => line.id === lineId);
       if (!existing) {
-        return [...current, { id: lineId, name, priceMinor, quantity: 1 }];
+        return [
+          ...current,
+          {
+            id: lineId,
+            productId: product.id,
+            variantId: variant?.id ?? null,
+            addonIds: addons.map((option) => option.id),
+            name,
+            priceMinor,
+            quantity: 1,
+          },
+        ];
       }
       return current.map((line) => (line.id === lineId ? { ...line, quantity: line.quantity + 1 } : line));
     });
@@ -199,16 +237,10 @@ export function ModernDarkMenu({ menu, locale, copy, query, search, language }: 
               {menu.name}
             </p>
             <div className="flex shrink-0 items-center gap-0.5">
+               
               <IconButton label={ui.share} onClick={shareMenu}>
                 <Share2 className="size-4" />
-              </IconButton>
-              <IconButton
-                label={favorite ? ui.unfavorite : ui.favorite}
-                onClick={() => setFavorite((value) => !value)}
-                pressed={favorite}
-              >
-                <Heart className={`size-4 ${favorite ? "fill-[var(--menu-primary)] text-[var(--menu-primary)]" : ""}`} />
-              </IconButton>
+              </IconButton> 
               <IconButton label={ui.search} onClick={() => setSearchOpen(true)}>
                 <Search className="size-4" />
               </IconButton>
@@ -290,6 +322,7 @@ export function ModernDarkMenu({ menu, locale, copy, query, search, language }: 
                     copy={copy}
                     ui={ui}
                     count={quantityByProduct.get(product.id)}
+                    canOrder={canOrder}
                     onAdd={() => startAdd(product)}
                   />
                 ))}
@@ -306,14 +339,21 @@ export function ModernDarkMenu({ menu, locale, copy, query, search, language }: 
               copy={copy}
               ui={ui}
               quantityByProduct={quantityByProduct}
+              canOrder={canOrder}
               onAdd={startAdd}
             />
           ))}
         </main>
       </div>
 
-      {count > 0 ? (
-        <div className="fixed inset-x-0 bottom-0 z-40 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2">
+      {canOrder && count > 0 ? (
+        <div
+          className={`fixed inset-x-0 z-40 px-3 pt-2 ${
+            showCustomerNav
+              ? "bottom-[calc(4.25rem+env(safe-area-inset-bottom))]"
+              : "bottom-0 pb-[max(0.75rem,env(safe-area-inset-bottom))]"
+          }`}
+        >
           <div className="mx-auto w-full max-w-lg overflow-hidden rounded-2xl border border-black/5 bg-[var(--menu-bg)] shadow-[0_10px_30px_rgba(0,0,0,0.14)]">
             {cartOpen ? (
               <ul className="max-h-52 space-y-2 overflow-y-auto px-4 py-3 text-sm">
@@ -346,6 +386,20 @@ export function ModernDarkMenu({ menu, locale, copy, query, search, language }: 
                     </span>
                   </li>
                 ))}
+                {ordersCopy ? (
+                  <li>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setCartOpen(false);
+                        setCheckoutOpen(true);
+                      }}
+                      className="mt-1 w-full rounded-xl border border-black/10 px-3 py-2.5 text-sm font-semibold"
+                    >
+                      {ordersCopy.checkout}
+                    </button>
+                  </li>
+                ) : null}
               </ul>
             ) : null}
             <button
@@ -365,12 +419,40 @@ export function ModernDarkMenu({ menu, locale, copy, query, search, language }: 
             </button>
           </div>
         </div>
-      ) : bottomNotice ? (
+      ) : showBrowseBar ? (
+        <div className="fixed inset-x-0 bottom-0 z-30 border-t border-black/5 bg-[var(--menu-bg)] px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] text-center">
+          <p className="text-sm font-medium">{ordersCopy!.browseOnly}</p>
+          <button
+            type="button"
+            onClick={() => onRequestOrder?.()}
+            className="mt-1 text-sm font-semibold text-[var(--menu-primary)] underline-offset-4 hover:underline"
+          >
+            {ordersCopy!.gateOrder}
+          </button>
+        </div>
+      ) : showLoginBar ? (
+        <div className="fixed inset-x-0 bottom-0 z-30 border-t border-black/5 bg-[var(--menu-bg)] px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] text-center">
+          <a
+            href={`/${locale}/account/login?next=${encodeURIComponent(`/${locale}/menu/${menu.slug}`)}`}
+            className="text-sm font-semibold text-[var(--menu-primary)] underline-offset-4 hover:underline"
+          >
+            {ordersCopy!.loginToOrder}
+          </a>
+        </div>
+      ) : showAddressBar ? (
         <div className="fixed inset-x-0 bottom-0 z-30 border-t border-black/5 bg-[color-mix(in_srgb,var(--menu-secondary)_28%,white)] px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] text-center text-sm font-medium text-[var(--menu-text)]">
           <p dir="auto" className="mx-auto max-w-lg truncate">
             {bottomNotice}
           </p>
         </div>
+      ) : null}
+
+      {showCustomerNav && ordersCopy ? (
+        <CustomerBottomNav
+          locale={locale}
+          copy={ordersCopy}
+          homeHref={`/${locale}/menu/${menu.slug}`}
+        />
       ) : null}
 
       {searchOpen ? (
@@ -407,8 +489,49 @@ export function ModernDarkMenu({ menu, locale, copy, query, search, language }: 
         />
       ) : null}
 
+      {checkoutOpen && ordersCopy ? (
+        <MenuCheckoutSheet
+          menu={menu}
+          locale={locale}
+          copy={ordersCopy}
+          lines={lines}
+          addresses={addresses}
+          onClose={() => setCheckoutOpen(false)}
+          onPlaced={(code) => {
+            setCheckoutOpen(false);
+            setLines([]);
+            setPlacedCode(code);
+          }}
+        />
+      ) : null}
+
+      {placedCode && ordersCopy ? (
+        <div className="fixed inset-0 z-[70] grid place-items-center bg-black/45 px-4">
+          <div className="w-full max-w-sm rounded-3xl bg-white p-5 text-center text-zinc-900 shadow-2xl">
+            <p className="text-lg font-bold">{ordersCopy.orderPlaced}</p>
+            <p className="mt-2 text-sm text-zinc-600">
+              {ordersCopy.orderPlacedBody.replace("{code}", placedCode)}
+            </p>
+            <button
+              type="button"
+              className="mt-4 inline-flex h-11 items-center rounded-full bg-[var(--menu-primary)] px-5 text-sm font-semibold text-[var(--menu-on-primary)]"
+              onClick={() => setPlacedCode(null)}
+            >
+              OK
+            </button>
+          </div>
+        </div>
+      ) : null}
+
       {shareNote ? (
-        <p role="status" className="fixed inset-x-0 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-50 mx-auto w-fit rounded-full bg-black/80 px-3 py-1.5 text-xs text-white">
+        <p
+          role="status"
+          className={`fixed inset-x-0 z-50 mx-auto w-fit rounded-full bg-black/80 px-3 py-1.5 text-xs text-white ${
+            showCustomerNav
+              ? "bottom-[calc(9.5rem+env(safe-area-inset-bottom))]"
+              : "bottom-[calc(5rem+env(safe-area-inset-bottom))]"
+          }`}
+        >
           {shareNote}
         </p>
       ) : null}
@@ -423,6 +546,7 @@ function CategorySection({
   copy,
   ui,
   quantityByProduct,
+  canOrder,
   onAdd,
 }: {
   category: PublicCategory;
@@ -431,6 +555,7 @@ function CategorySection({
   copy: ThemeProps["copy"];
   ui: { add: string; off: string };
   quantityByProduct: Map<string, number>;
+  canOrder: boolean;
   onAdd: (product: PublicProduct) => void;
 }) {
   return (
@@ -449,6 +574,7 @@ function CategorySection({
             copy={copy}
             ui={ui}
             count={quantityByProduct.get(product.id)}
+            canOrder={canOrder}
             onAdd={() => onAdd(product)}
           />
         ))}
@@ -464,6 +590,7 @@ function ProductRow({
   copy,
   ui,
   count,
+  canOrder,
   onAdd,
 }: {
   product: PublicProduct;
@@ -472,10 +599,10 @@ function ProductRow({
   copy: ThemeProps["copy"];
   ui: { add: string; off: string };
   count?: number;
+  canOrder: boolean;
   onAdd: () => void;
 }) {
   const description = productDescription(locale, product);
-  const secondary = productSecondary(locale, product);
   const discount = product.discountPercent;
   const photo = product.imageUrls[0] ?? null;
 
@@ -522,7 +649,7 @@ function ProductRow({
           alt=""
           className="aspect-square w-full rounded-[var(--menu-radius)] object-cover ring-1 ring-black/5"
         />
-        {!product.unavailable ? (
+        {canOrder && !product.unavailable ? (
           <button
             type="button"
             aria-label={`${ui.add} ${productName(locale, product)}`}

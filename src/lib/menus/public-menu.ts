@@ -63,7 +63,16 @@ export type PublicCategory = {
   products: PublicProduct[];
 };
 
+export type PublicOrdering = {
+  enabled: boolean;
+  deliveryEnabled: boolean;
+  dineInEnabled: boolean;
+  deliveryFeeCents: number;
+  freeDeliveryMinCents: number | null;
+};
+
 export type PublicMenu = {
+  businessId: string;
   slug: string;
   name: string;
   businessType: BusinessType;
@@ -79,14 +88,23 @@ export type PublicMenu = {
   hours: OpeningHours;
   socialLinks: SocialLinks;
   timeZone: string;
+  ordering: PublicOrdering;
   defaultLanguage: "en" | "ar";
   categories: PublicCategory[];
   featured: PublicProduct[];
 };
 
 export function publicMenuTag(slug: string) {
-  return `public-menu-v5:${slug}`;
+  return `public-menu-v6:${slug}`;
 }
+
+export const disabledPublicOrdering: PublicOrdering = {
+  enabled: false,
+  deliveryEnabled: false,
+  dineInEnabled: false,
+  deliveryFeeCents: 0,
+  freeDeliveryMinCents: null,
+};
 
 export function parseMenuTheme(value: unknown): MenuTheme | null {
   return normalizeMenuTheme(value);
@@ -251,6 +269,7 @@ export function assemblePublicMenu(input: {
   variants: OptionSource[];
   addons: OptionSource[];
   images: ImageSource[];
+  ordering?: PublicOrdering | null;
 }): PublicMenu | null {
   const slug = typeof input.business.slug === "string" ? input.business.slug : "";
   const name = typeof input.business.name === "string" ? input.business.name.trim() : "";
@@ -296,6 +315,7 @@ export function assemblePublicMenu(input: {
   const appearance = appearanceFromRow(theme, { ...(input.themeSettings ?? {}), menu_theme: theme });
 
   return {
+    businessId: input.businessId,
     slug,
     name,
     businessType,
@@ -311,6 +331,7 @@ export function assemblePublicMenu(input: {
     hours: parseOpeningHours(input.business.opening_hours),
     socialLinks: parseSocialLinks(input.business.social_links),
     timeZone: parseTimeZone(input.business.time_zone),
+    ordering: input.ordering ?? disabledPublicOrdering,
     defaultLanguage: input.business.default_language === "ar" ? "ar" : "en",
     categories: withProducts.map(stripSort),
     featured: featured.map(stripProductSort),

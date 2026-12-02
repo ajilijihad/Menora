@@ -1,17 +1,26 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
+import type { OrdersCopy } from "@/lib/i18n/orders-copy";
 import type { PublicMenuCopy } from "@/lib/i18n/public-menu-copy";
 import type { Locale } from "@/lib/i18n/locales";
 import { filterPublicMenu, type PublicMenu } from "@/lib/menus/public-menu";
+import type { CustomerAddressRecord } from "@/modules/orders/queries";
+
+import { MenuOrderingGate } from "./menu-ordering-gate";
 
 type MenuViewProps = {
   menu: PublicMenu;
   locale: Locale;
   copy: PublicMenuCopy;
+  ordersCopy?: OrdersCopy;
+  customerSignedIn?: boolean;
+  addresses?: CustomerAddressRecord[];
 };
+
+type MenuMode = "browse" | "order";
 
 const themeLoading = (
   <div className="min-h-dvh animate-pulse bg-[color-mix(in_oklab,currentColor_6%,transparent)]" aria-hidden="true" />
@@ -38,10 +47,71 @@ const TraditionalBeigeMenu = dynamic(
   { loading: () => themeLoading },
 );
 
-export function MenuView({ menu, locale, copy }: MenuViewProps) {
+export function MenuView({
+  menu,
+  locale,
+  copy,
+  ordersCopy,
+  customerSignedIn = false,
+  addresses = [],
+}: MenuViewProps) {
+  const orderingEnabled = menu.ordering.enabled;
+  const storageKey = `menora-menu-mode:${menu.slug}`;
+  const [mode, setMode] = useState<MenuMode | null>(
+    orderingEnabled ? (customerSignedIn ? "order" : null) : "browse",
+  );
   const [query, setQuery] = useState("");
   const visible = useMemo(() => filterPublicMenu(menu, query), [menu, query]);
   const other = locale === "ar" ? "en" : "ar";
+
+  useEffect(() => {
+    if (!orderingEnabled) {
+      setMode("browse");
+      return;
+    }
+    if (customerSignedIn) {
+      setMode("order");
+      try {
+        sessionStorage.setItem(storageKey, "order");
+      } catch {
+        /* ignore */
+      }
+      return;
+    }
+    try {
+      const stored = sessionStorage.getItem(storageKey);
+      if (stored === "browse" || stored === "order") {
+        setMode(stored);
+      }
+    } catch {
+      /* ignore */
+    }
+  }, [orderingEnabled, storageKey, customerSignedIn]);
+
+  function chooseMode(next: MenuMode) {
+    setMode(next);
+    try {
+      sessionStorage.setItem(storageKey, next);
+    } catch {
+      /* ignore */
+    }
+    if (next === "order" && !customerSignedIn) {
+      const nextPath = `/${locale}/menu/${menu.slug}`;
+      window.location.href = `/${locale}/account/login?next=${encodeURIComponent(nextPath)}`;
+    }
+  }
+
+  if (orderingEnabled && mode === null && ordersCopy && !customerSignedIn) {
+    return (
+      <MenuOrderingGate
+        menu={menu}
+        copy={ordersCopy}
+        onBrowse={() => chooseMode("browse")}
+        onOrder={() => chooseMode("order")}
+      />
+    );
+  }
+
   const search = (
     <div role="search">
       <label className="flex flex-col gap-2 text-sm">
@@ -61,7 +131,19 @@ export function MenuView({ menu, locale, copy }: MenuViewProps) {
       {copy.switchLanguage}
     </a>
   );
-  const props = { menu: visible, locale, copy, query: query.trim(), search, language };
+  const props = {
+    menu: visible,
+    locale,
+    copy,
+    query: query.trim(),
+    search,
+    language,
+    ordersCopy,
+    customerSignedIn,
+    addresses,
+    menuMode: (mode ?? "browse") as MenuMode,
+    onRequestOrder: () => chooseMode("order"),
+  };
 
   if (menu.theme === "clean-light") {
     return <CleanLightMenu {...props} />;

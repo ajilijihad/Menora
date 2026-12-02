@@ -14,8 +14,10 @@ import {
 import { MenuInfoDialog } from "@/components/public-menu/menu-info-dialog";
 import { CategoryGlyph } from "@/components/menu/category-glyph";
 import { MenuImage } from "@/components/public-menu/menu-image";
+import type { OrdersCopy } from "@/lib/i18n/orders-copy";
 import type { PublicMenuCopy } from "@/lib/i18n/public-menu-copy";
 import type { Locale } from "@/lib/i18n/locales";
+import type { CustomerAddressRecord } from "@/modules/orders/queries";
 import {
   appearanceStyle,
   featuredItemClass,
@@ -48,6 +50,11 @@ export type ThemeProps = {
   query: string;
   search: ReactNode;
   language: ReactNode;
+  ordersCopy?: OrdersCopy;
+  customerSignedIn?: boolean;
+  addresses?: CustomerAddressRecord[];
+  menuMode?: "browse" | "order";
+  onRequestOrder?: () => void;
 };
 
 export function heroSource(menu: PublicMenu): string | null {
