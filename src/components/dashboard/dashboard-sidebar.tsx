@@ -9,6 +9,7 @@ import {
   Palette,
   QrCode,
   Settings,
+  TicketPercent,
   UtensilsCrossed,
 } from "lucide-react";
 import Link from "next/link";
@@ -79,6 +80,13 @@ export function DashboardSidebar({ locale, copy, brand, pathname: serverPathname
       label: copy.nav.orders,
       icon: ClipboardList,
       active: Boolean(business) && pathname.startsWith(`${base}/orders`),
+      show: Boolean(business),
+    },
+    {
+      href: `${base}/coupons`,
+      label: copy.nav.coupons,
+      icon: TicketPercent,
+      active: Boolean(business) && pathname.startsWith(`${base}/coupons`),
       show: Boolean(business),
     },
     {

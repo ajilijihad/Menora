@@ -1,7 +1,18 @@
 "use client";
 
-import { useMemo, useState, useTransition } from "react";
-import { X } from "lucide-react";
+import { useMemo, useState, useTransition, type ReactNode } from "react";
+import {
+  Banknote,
+  Check,
+  ClipboardList,
+  MapPin,
+  Pencil,
+  ShoppingBag,
+  Store,
+  Bike,
+  UtensilsCrossed,
+  X,
+} from "lucide-react";
 
 import { formatMoney } from "@/lib/i18n/format";
 import type { OrdersCopy } from "@/lib/i18n/orders-copy";
@@ -26,11 +37,23 @@ type Props = {
   copy: OrdersCopy;
   lines: CheckoutLine[];
   addresses: CustomerAddressRecord[];
+  couponCode?: string | null;
+  discountCents?: number;
   onClose: () => void;
   onPlaced: (code: string) => void;
 };
 
-export function MenuCheckoutSheet({ menu, locale, copy, lines, addresses, onClose, onPlaced }: Props) {
+export function MenuCheckoutSheet({
+  menu,
+  locale,
+  copy,
+  lines,
+  addresses,
+  couponCode = null,
+  discountCents = 0,
+  onClose,
+  onPlaced,
+}: Props) {
   const ordering = menu.ordering;
   const defaultFulfillment: OrderFulfillment =
     ordering.dineInEnabled ? "dine_in" : "delivery";
@@ -49,155 +72,321 @@ export function MenuCheckoutSheet({ menu, locale, copy, lines, addresses, onClos
     fulfillment === "delivery"
       ? deliveryFeeForSubtotal(subtotal, ordering.deliveryFeeCents, ordering.freeDeliveryMinCents)
       : 0;
-  const total = subtotal + deliveryFee;
+  const discount = Math.min(Math.max(0, discountCents), subtotal);
+  const total = subtotal + deliveryFee - discount;
+  const bothFulfillments = ordering.dineInEnabled && ordering.deliveryEnabled;
 
   return (
     <div className="fixed inset-0 z-[60]">
-      <button type="button" className="absolute inset-0 bg-black/45" aria-label={copy.checkout} onClick={onClose} />
-      <div className="absolute inset-x-0 bottom-0 mx-auto max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-t-3xl bg-[var(--menu-bg)] px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-4 text-[var(--menu-text)] shadow-2xl">
-        <div className="mb-3 flex items-start justify-between gap-3">
-          <h2 className="text-lg font-bold">{copy.checkout}</h2>
-          <button type="button" aria-label={copy.backToOrders} onClick={onClose} className="grid size-9 place-items-center rounded-full border border-black/10">
+      <button type="button" className="absolute inset-0 bg-black/50" aria-label={copy.checkout} onClick={onClose} />
+      <div className="absolute inset-x-0 bottom-0 mx-auto flex max-h-[94dvh] w-full max-w-lg flex-col overflow-hidden rounded-t-[1.75rem] bg-white text-neutral-900 shadow-2xl">
+        <div className="relative shrink-0 overflow-hidden bg-[var(--menu-primary)] px-4 pb-5 pt-4 text-[var(--menu-on-primary)]">
+          <ShoppingBag
+            className="pointer-events-none absolute -end-2 -top-1 size-28 rotate-12 text-white/10"
+            aria-hidden="true"
+          />
+          <button
+            type="button"
+            aria-label={copy.backToOrders}
+            onClick={onClose}
+            className="absolute end-3 top-3 grid size-9 place-items-center rounded-full bg-black/20 text-white backdrop-blur-sm"
+          >
             <X className="size-4" />
           </button>
+          <div className="relative flex items-center gap-3 pe-10">
+            <span className="grid size-12 place-items-center rounded-full bg-white text-[var(--menu-primary)] shadow-sm">
+              <ShoppingBag className="size-5" aria-hidden="true" />
+            </span>
+            <div className="min-w-0">
+              <h2 className="text-2xl font-extrabold tracking-tight">{copy.checkout}</h2>
+              <p className="mt-0.5 text-sm text-white/80">{copy.checkoutSubtitle}</p>
+            </div>
+          </div>
         </div>
 
-        <fieldset className="mb-4">
-          <legend className="mb-2 text-sm font-semibold">{copy.chooseFulfillment}</legend>
-          <div className="grid gap-2">
-            {ordering.dineInEnabled ? (
-              <label className="flex items-center gap-2 rounded-xl border border-black/8 px-3 py-2.5 text-sm">
-                <input
-                  type="radio"
-                  name="fulfillment"
-                  checked={fulfillment === "dine_in"}
-                  onChange={() => setFulfillment("dine_in")}
+        <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-3 pt-4">
+          <SectionIcon
+            icon={<ClipboardList className="size-4" aria-hidden="true" />}
+            title={copy.chooseFulfillment}
+          >
+            <div className={`grid gap-2.5 ${bothFulfillments ? "grid-cols-2" : "grid-cols-1"}`}>
+              {ordering.dineInEnabled ? (
+                <FulfillmentCard
+                  selected={fulfillment === "dine_in"}
+                  title={copy.fulfillmentDineIn}
+                  hint={copy.fulfillmentDineInHint}
+                  icon={<Store className="size-5" aria-hidden="true" />}
+                  onSelect={() => setFulfillment("dine_in")}
                 />
-                {copy.fulfillmentDineIn}
-              </label>
-            ) : null}
-            {ordering.deliveryEnabled ? (
-              <label className="flex items-center gap-2 rounded-xl border border-black/8 px-3 py-2.5 text-sm">
-                <input
-                  type="radio"
-                  name="fulfillment"
-                  checked={fulfillment === "delivery"}
-                  onChange={() => setFulfillment("delivery")}
+              ) : null}
+              {ordering.deliveryEnabled ? (
+                <FulfillmentCard
+                  selected={fulfillment === "delivery"}
+                  title={copy.fulfillmentDelivery}
+                  hint={copy.fulfillmentDeliveryHint}
+                  icon={<Bike className="size-5" aria-hidden="true" />}
+                  onSelect={() => setFulfillment("delivery")}
                 />
-                {copy.fulfillmentDelivery}
-              </label>
-            ) : null}
-          </div>
-        </fieldset>
-
-        {fulfillment === "dine_in" ? (
-          <label className="mb-4 grid gap-1.5 text-sm">
-            <span className="font-semibold">{copy.tableNumber}</span>
-            <input
-              value={tableNumber}
-              onChange={(event) => setTableNumber(event.target.value)}
-              className="h-11 rounded-xl border border-black/10 bg-black/[0.03] px-3"
-              required
-            />
-          </label>
-        ) : (
-          <div className="mb-4 space-y-2">
-            <p className="text-sm font-semibold">{copy.selectAddress}</p>
-            {addresses.length === 0 ? (
-              <p className="text-sm text-[var(--menu-text)]/60">
-                {copy.noAddresses}{" "}
-                <a href={`/${locale}/account/addresses`} className="underline underline-offset-4">
-                  {copy.addAddress}
-                </a>
-              </p>
-            ) : (
-              <ul className="space-y-2">
-                {addresses.map((address) => (
-                  <li key={address.id}>
-                    <label className="flex cursor-pointer items-start gap-2 rounded-xl border border-black/8 px-3 py-2.5 text-sm">
-                      <input
-                        type="radio"
-                        name="address"
-                        checked={addressId === address.id}
-                        onChange={() => setAddressId(address.id)}
-                        className="mt-1"
-                      />
-                      <span>
-                        <span className="font-medium">{address.label}</span>
-                        <span className="mt-0.5 block text-[var(--menu-text)]/65">{address.line1}</span>
-                      </span>
-                    </label>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
-        )}
-
-        <label className="mb-4 grid gap-1.5 text-sm">
-          <span className="font-semibold">{copy.note}</span>
-          <textarea
-            value={note}
-            onChange={(event) => setNote(event.target.value)}
-            rows={2}
-            className="rounded-xl border border-black/10 bg-black/[0.03] px-3 py-2"
-          />
-        </label>
-
-        <dl className="mb-4 space-y-1 text-sm">
-          <div className="flex justify-between gap-3">
-            <dt>{copy.subtotal}</dt>
-            <dd className="tabular-nums">{formatMoney(subtotal, menu.currency, locale)}</dd>
-          </div>
-          {fulfillment === "delivery" ? (
-            <div className="flex justify-between gap-3">
-              <dt>{deliveryFee === 0 && ordering.freeDeliveryMinCents ? copy.freeDeliveryApplied : copy.delivery}</dt>
-              <dd className="tabular-nums">{formatMoney(deliveryFee, menu.currency, locale)}</dd>
+              ) : null}
             </div>
-          ) : null}
-          <div className="flex justify-between gap-3 font-semibold">
-            <dt>{copy.total}</dt>
-            <dd className="tabular-nums">{formatMoney(total, menu.currency, locale)}</dd>
-          </div>
-          <p className="text-xs text-[var(--menu-text)]/55">{copy.cash}</p>
-        </dl>
+          </SectionIcon>
 
-        {error ? <p className="mb-3 text-sm text-red-600">{error}</p> : null}
+          {fulfillment === "dine_in" ? (
+            <SectionIcon
+              icon={<UtensilsCrossed className="size-4" aria-hidden="true" />}
+              title={copy.tableNumber}
+              className="mt-5"
+            >
+              <label className="flex h-12 items-center gap-2 rounded-2xl border border-neutral-200 bg-white px-3 shadow-sm">
+                <span className="text-sm font-bold text-[var(--menu-primary)]">#</span>
+                <input
+                  value={tableNumber}
+                  onChange={(event) => setTableNumber(event.target.value)}
+                  placeholder={copy.tableNumberPlaceholder}
+                  className="h-full min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-neutral-400"
+                  required
+                />
+              </label>
+            </SectionIcon>
+          ) : (
+            <SectionIcon
+              icon={<MapPin className="size-4" aria-hidden="true" />}
+              title={copy.selectAddress}
+              className="mt-5"
+            >
+              {addresses.length === 0 ? (
+                <p className="rounded-2xl border border-dashed border-neutral-200 px-3 py-3 text-sm text-neutral-500">
+                  {copy.noAddresses}{" "}
+                  <a href={`/${locale}/account/addresses`} className="font-semibold text-[var(--menu-primary)] underline-offset-4 hover:underline">
+                    {copy.addAddress}
+                  </a>
+                </p>
+              ) : (
+                <ul className="space-y-2">
+                  {addresses.map((address) => {
+                    const selected = addressId === address.id;
+                    return (
+                      <li key={address.id}>
+                        <button
+                          type="button"
+                          aria-pressed={selected}
+                          onClick={() => setAddressId(address.id)}
+                          className={`flex w-full items-start gap-3 rounded-2xl border px-3 py-3 text-start transition ${
+                            selected
+                              ? "border-[var(--menu-primary)] bg-[color-mix(in_srgb,var(--menu-primary)_6%,white)] ring-1 ring-[var(--menu-primary)]"
+                              : "border-neutral-200 bg-white hover:border-neutral-300"
+                          }`}
+                        >
+                          <span
+                            className={`mt-0.5 grid size-5 shrink-0 place-items-center rounded-full border ${
+                              selected
+                                ? "border-[var(--menu-primary)] bg-[var(--menu-primary)] text-white"
+                                : "border-neutral-300"
+                            }`}
+                          >
+                            {selected ? <Check className="size-3" strokeWidth={3} aria-hidden="true" /> : null}
+                          </span>
+                          <span className="min-w-0">
+                            <span className="block text-sm font-semibold text-neutral-900">{address.label}</span>
+                            <span className="mt-0.5 block text-xs text-neutral-500">{address.line1}</span>
+                          </span>
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </SectionIcon>
+          )}
 
-        <button
-          type="button"
-          disabled={pending || lines.length === 0}
-          className="flex w-full items-center justify-center rounded-2xl bg-[var(--menu-primary)] px-4 py-3.5 text-sm font-semibold text-[var(--menu-on-primary)] disabled:opacity-60"
-          onClick={() => {
-            setError(null);
-            startTransition(async () => {
-              const result = await placeMenuOrderAction({
-                businessId: menu.businessId,
-                slug: menu.slug,
-                fulfillment,
-                tableNumber: fulfillment === "dine_in" ? tableNumber : null,
-                addressId: fulfillment === "delivery" ? addressId : null,
-                customerNote: note.trim() || null,
-                lines: lines.map((line) => ({
-                  productId: line.productId,
-                  variantId: line.variantId,
-                  addonIds: line.addonIds,
-                  quantity: line.quantity,
-                  name: line.name,
-                  unitPriceCents: line.priceMinor,
-                })),
+          <SectionIcon
+            icon={<Pencil className="size-4" aria-hidden="true" />}
+            title={copy.noteOptional}
+            className="mt-5"
+          >
+            <label className="relative block">
+              <Pencil
+                className="pointer-events-none absolute start-3 top-3 size-4 text-neutral-400"
+                aria-hidden="true"
+              />
+              <textarea
+                value={note}
+                onChange={(event) => setNote(event.target.value)}
+                rows={3}
+                placeholder={copy.notePlaceholder}
+                className="w-full resize-none rounded-2xl border border-neutral-200 bg-white py-3 pe-3 ps-10 text-sm shadow-sm outline-none placeholder:text-neutral-400 focus:border-[var(--menu-primary)]"
+              />
+            </label>
+          </SectionIcon>
+
+          <SectionIcon
+            icon={<ClipboardList className="size-4" aria-hidden="true" />}
+            title={copy.orderSummary}
+            className="mt-5"
+          >
+            <div className="rounded-2xl bg-[color-mix(in_srgb,var(--menu-primary)_8%,white)] px-4 py-3.5">
+              <dl className="space-y-2 text-sm">
+                <div className="flex justify-between gap-3 text-neutral-700">
+                  <dt>{copy.subtotal}</dt>
+                  <dd className="font-medium tabular-nums">{formatMoney(subtotal, menu.currency, locale)}</dd>
+                </div>
+                {discount > 0 ? (
+                  <div className="flex justify-between gap-3 text-[var(--menu-primary)]">
+                    <dt>
+                      {copy.discount}
+                      {couponCode ? ` (${couponCode})` : ""}
+                    </dt>
+                    <dd className="font-semibold tabular-nums">-{formatMoney(discount, menu.currency, locale)}</dd>
+                  </div>
+                ) : null}
+                {fulfillment === "delivery" ? (
+                  <div className="flex justify-between gap-3 text-neutral-700">
+                    <dt>
+                      {deliveryFee === 0 && ordering.freeDeliveryMinCents
+                        ? copy.freeDeliveryApplied
+                        : copy.delivery}
+                    </dt>
+                    <dd className="font-medium tabular-nums">
+                      {formatMoney(deliveryFee, menu.currency, locale)}
+                    </dd>
+                  </div>
+                ) : null}
+                <div className="flex items-end justify-between gap-3 border-t border-[color-mix(in_srgb,var(--menu-primary)_18%,transparent)] pt-2.5">
+                  <dt className="text-base font-bold text-neutral-900">{copy.total}</dt>
+                  <dd className="text-xl font-extrabold tabular-nums text-[var(--menu-primary)]">
+                    {formatMoney(total, menu.currency, locale)}
+                  </dd>
+                </div>
+              </dl>
+            </div>
+          </SectionIcon>
+
+          <SectionIcon
+            icon={<Banknote className="size-4" aria-hidden="true" />}
+            title={copy.paymentMethod}
+            className="mt-5"
+          >
+            <div className="flex h-12 items-center gap-3 rounded-2xl border border-neutral-200 bg-white px-3 shadow-sm">
+              <span className="grid size-8 place-items-center rounded-full bg-[color-mix(in_srgb,var(--menu-primary)_10%,white)] text-[var(--menu-primary)]">
+                <Banknote className="size-4" aria-hidden="true" />
+              </span>
+              <span className="text-sm font-semibold text-neutral-900">{copy.cash}</span>
+            </div>
+          </SectionIcon>
+
+          {error ? <p className="mt-4 text-sm font-medium text-red-600">{error}</p> : null}
+        </div>
+
+        <div className="shrink-0 border-t border-neutral-100 bg-white px-4 pb-[max(0.85rem,env(safe-area-inset-bottom))] pt-3">
+          <button
+            type="button"
+            disabled={pending || lines.length === 0}
+            className="flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-[var(--menu-primary)] px-4 text-sm font-bold text-[var(--menu-on-primary)] shadow-md disabled:opacity-60"
+            onClick={() => {
+              setError(null);
+              startTransition(async () => {
+                const result = await placeMenuOrderAction({
+                  businessId: menu.businessId,
+                  slug: menu.slug,
+                  fulfillment,
+                  tableNumber: fulfillment === "dine_in" ? tableNumber : null,
+                  addressId: fulfillment === "delivery" ? addressId : null,
+                  customerNote: note.trim() || null,
+                  couponCode,
+                  lines: lines.map((line) => ({
+                    productId: line.productId,
+                    variantId: line.variantId,
+                    addonIds: line.addonIds,
+                    quantity: line.quantity,
+                    name: line.name,
+                    unitPriceCents: line.priceMinor,
+                  })),
+                });
+                if (!result.ok) {
+                  setError(copy.messages[result.message]);
+                  return;
+                }
+                onPlaced(result.publicCode);
               });
-              if (!result.ok) {
-                setError(copy.messages[result.message]);
-                return;
-              }
-              onPlaced(result.publicCode);
-            });
-          }}
-        >
-          {pending ? copy.placing : `${copy.placeOrder} · ${formatMoney(total, menu.currency, locale)}`}
-        </button>
+            }}
+          >
+            <ShoppingBag className="size-4 shrink-0" aria-hidden="true" />
+            <span>
+              {pending
+                ? copy.placing
+                : `${copy.placeOrder} · ${formatMoney(total, menu.currency, locale)}`}
+            </span>
+          </button>
+        </div>
       </div>
     </div>
+  );
+}
+
+function SectionIcon({
+  icon,
+  title,
+  className = "",
+  children,
+}: {
+  icon: ReactNode;
+  title: string;
+  className?: string;
+  children: ReactNode;
+}) {
+  return (
+    <section className={className}>
+      <div className="mb-2.5 flex items-center gap-2">
+        <span className="grid size-8 place-items-center rounded-full bg-[color-mix(in_srgb,var(--menu-primary)_12%,white)] text-[var(--menu-primary)]">
+          {icon}
+        </span>
+        <h3 className="text-sm font-bold text-neutral-900">{title}</h3>
+      </div>
+      {children}
+    </section>
+  );
+}
+
+function FulfillmentCard({
+  selected,
+  title,
+  hint,
+  icon,
+  onSelect,
+}: {
+  selected: boolean;
+  title: string;
+  hint: string;
+  icon: ReactNode;
+  onSelect: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      aria-pressed={selected}
+      onClick={onSelect}
+      className={`relative flex min-h-[7.5rem] flex-col items-start gap-2 rounded-2xl border px-3 py-3 text-start transition ${
+        selected
+          ? "border-[var(--menu-primary)] bg-[color-mix(in_srgb,var(--menu-primary)_6%,white)] ring-1 ring-[var(--menu-primary)]"
+          : "border-neutral-200 bg-white hover:border-neutral-300"
+      }`}
+    >
+      {selected ? (
+        <span className="absolute end-2 top-2 grid size-5 place-items-center rounded-full bg-[var(--menu-primary)] text-white">
+          <Check className="size-3" strokeWidth={3} aria-hidden="true" />
+        </span>
+      ) : null}
+      <span
+        className={`grid size-10 place-items-center rounded-full ${
+          selected
+            ? "bg-[var(--menu-primary)] text-[var(--menu-on-primary)]"
+            : "bg-[color-mix(in_srgb,var(--menu-primary)_10%,white)] text-[var(--menu-primary)]"
+        }`}
+      >
+        {icon}
+      </span>
+      <span className="pe-4 text-sm font-bold leading-tight text-neutral-900">{title}</span>
+      <span className="text-[11px] leading-snug text-neutral-500">{hint}</span>
+    </button>
   );
 }

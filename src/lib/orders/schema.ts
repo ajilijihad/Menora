@@ -33,6 +33,8 @@ export const orderMessageCodes = [
   "fee_invalid",
   "status_invalid",
   "auth_required",
+  "coupon_invalid",
+  "coupon_taken",
 ] as const;
 
 export type OrderMessageCode = (typeof orderMessageCodes)[number];
@@ -149,6 +151,7 @@ export function parsePlaceOrderPayload(raw: unknown):
         tableNumber: string | null;
         addressId: string | null;
         customerNote: string | null;
+        couponCode: string | null;
         lines: PlaceOrderLineInput[];
       };
     }
@@ -176,6 +179,11 @@ export function parsePlaceOrderPayload(raw: unknown):
     ? parseBusinessId(source.addressId)
     : null;
   const customerNote = text(source.customerNote);
+  const couponRaw = text(source.couponCode).toUpperCase();
+  const couponCode = couponRaw.length > 0 ? couponRaw : null;
+  if (couponCode && !/^[A-Z0-9][A-Z0-9_-]{1,31}$/.test(couponCode)) {
+    return { ok: false, message: "coupon_invalid" };
+  }
 
   if (fulfillment === "dine_in") {
     if (tableNumber.length < 1 || tableNumber.length > 20) {
@@ -218,6 +226,7 @@ export function parsePlaceOrderPayload(raw: unknown):
       tableNumber: fulfillment === "dine_in" ? tableNumber : null,
       addressId: fulfillment === "delivery" ? addressId : null,
       customerNote: customerNote.length > 0 ? customerNote : null,
+      couponCode,
       lines,
     },
   };

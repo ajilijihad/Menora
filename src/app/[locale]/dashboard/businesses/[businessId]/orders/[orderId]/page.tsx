@@ -125,6 +125,15 @@ async function OrderDetailContent({ params, searchParams }: PageProps) {
             <dt>{copy.subtotal}</dt>
             <dd className="tabular-nums">{formatMoney(order.subtotalCents, currency, locale)}</dd>
           </div>
+          {order.discountCents > 0 ? (
+            <div className="flex justify-between gap-3">
+              <dt>
+                {copy.discount}
+                {order.couponCode ? ` (${order.couponCode})` : ""}
+              </dt>
+              <dd className="tabular-nums">-{formatMoney(order.discountCents, currency, locale)}</dd>
+            </div>
+          ) : null}
           <div className="flex justify-between gap-3">
             <dt>{copy.delivery}</dt>
             <dd className="tabular-nums">{formatMoney(order.deliveryFeeCents, currency, locale)}</dd>

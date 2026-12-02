@@ -39,6 +39,8 @@ export type MenuOrderRecord = {
   currency: string;
   subtotalCents: number;
   deliveryFeeCents: number;
+  discountCents: number;
+  couponCode: string | null;
   totalCents: number;
   customerNote: string | null;
   createdAt: string;
@@ -88,7 +90,7 @@ export async function listBusinessOrders(businessId: string, limit = 50): Promis
   const { data, error } = await supabase
     .from("menu_orders")
     .select(
-      "id, business_id, customer_user_id, public_code, fulfillment, status, payment_method, table_number, delivery_address_snapshot, currency, subtotal_cents, delivery_fee_cents, total_cents, customer_note, customer_name, customer_email, created_at",
+      "id, business_id, customer_user_id, public_code, fulfillment, status, payment_method, table_number, delivery_address_snapshot, currency, subtotal_cents, delivery_fee_cents, discount_cents, coupon_code, total_cents, customer_note, customer_name, customer_email, created_at",
     )
     .eq("business_id", businessId)
     .order("created_at", { ascending: false })
@@ -111,7 +113,7 @@ export async function getBusinessOrder(
   const { data, error } = await supabase
     .from("menu_orders")
     .select(
-      "id, business_id, customer_user_id, public_code, fulfillment, status, payment_method, table_number, delivery_address_snapshot, currency, subtotal_cents, delivery_fee_cents, total_cents, customer_note, customer_name, customer_email, created_at",
+      "id, business_id, customer_user_id, public_code, fulfillment, status, payment_method, table_number, delivery_address_snapshot, currency, subtotal_cents, delivery_fee_cents, discount_cents, coupon_code, total_cents, customer_note, customer_name, customer_email, created_at",
     )
     .eq("business_id", businessId)
     .eq("id", orderId)
@@ -138,7 +140,7 @@ export async function listCustomerOrders(limit = 40): Promise<MenuOrderRecord[]>
   const { data, error } = await supabase
     .from("menu_orders")
     .select(
-      "id, business_id, customer_user_id, public_code, fulfillment, status, payment_method, table_number, delivery_address_snapshot, currency, subtotal_cents, delivery_fee_cents, total_cents, customer_note, customer_name, customer_email, created_at, businesses(name, slug, logo_path)",
+      "id, business_id, customer_user_id, public_code, fulfillment, status, payment_method, table_number, delivery_address_snapshot, currency, subtotal_cents, delivery_fee_cents, discount_cents, coupon_code, total_cents, customer_note, customer_name, customer_email, created_at, businesses(name, slug, logo_path)",
     )
     .eq("customer_user_id", user.id)
     .order("created_at", { ascending: false })
@@ -229,6 +231,8 @@ function toOrderRecord(
     currency: string;
     subtotal_cents: number;
     delivery_fee_cents: number;
+    discount_cents: number;
+    coupon_code: string | null;
     total_cents: number;
     customer_note: string | null;
     customer_name: string | null;
@@ -255,6 +259,8 @@ function toOrderRecord(
     currency: order.currency,
     subtotalCents: order.subtotal_cents,
     deliveryFeeCents: order.delivery_fee_cents,
+    discountCents: order.discount_cents,
+    couponCode: order.coupon_code,
     totalCents: order.total_cents,
     customerNote: order.customer_note,
     createdAt: order.created_at,

@@ -38,9 +38,17 @@ export type OrdersCopy = {
   gateOrder: string;
   gateOrderHint: string;
   checkout: string;
+  checkoutSubtitle: string;
   placeOrder: string;
   placing: string;
   chooseFulfillment: string;
+  fulfillmentDineInHint: string;
+  fulfillmentDeliveryHint: string;
+  tableNumberPlaceholder: string;
+  noteOptional: string;
+  notePlaceholder: string;
+  orderSummary: string;
+  paymentMethod: string;
   selectAddress: string;
   addAddress: string;
   addressLabel: string;
@@ -79,6 +87,33 @@ export type OrdersCopy = {
   homeEmptyTitle: string;
   homeEmptyBody: string;
   openMenu: string;
+  cartTitle: string;
+  cartItemsBadge: string;
+  couponPrompt: string;
+  couponAdd: string;
+  couponApply: string;
+  couponRemove: string;
+  couponPlaceholder: string;
+  couponApplied: string;
+  discount: string;
+  completeOrder: string;
+  couponsTitle: string;
+  couponsDescription: string;
+  couponCode: string;
+  couponType: string;
+  couponTypePercent: string;
+  couponTypeFixed: string;
+  couponValue: string;
+  couponMinSubtotal: string;
+  couponMaxDiscount: string;
+  couponMaxUses: string;
+  couponActive: string;
+  couponCreate: string;
+  couponEmpty: string;
+  couponUses: string;
+  couponDisable: string;
+  couponEnable: string;
+  couponDelete: string;
   messages: Record<OrderMessageCode, string>;
 };
 
@@ -117,6 +152,8 @@ const messagesEn: Record<OrderMessageCode, string> = {
   fee_invalid: "Check the delivery fee values.",
   status_invalid: "That status is not allowed.",
   auth_required: "Sign in to place an order.",
+  coupon_invalid: "That coupon code is not valid.",
+  coupon_taken: "That coupon code already exists.",
 };
 
 const messagesAr: Record<OrderMessageCode, string> = {
@@ -136,6 +173,8 @@ const messagesAr: Record<OrderMessageCode, string> = {
   fee_invalid: "راجع قيم رسوم التوصيل.",
   status_invalid: "هذه الحالة غير مسموحة.",
   auth_required: "سجّل الدخول لإتمام الطلب.",
+  coupon_invalid: "رمز الكوبون غير صالح.",
+  coupon_taken: "رمز الكوبون مستخدم مسبقاً.",
 };
 
 export const ordersCopyEn: OrdersCopy = {
@@ -176,9 +215,17 @@ export const ordersCopyEn: OrdersCopy = {
   gateOrder: "Order from menu",
   gateOrderHint: "Sign in and place a cash order.",
   checkout: "Checkout",
+  checkoutSubtitle: "Complete your order",
   placeOrder: "Place order",
   placing: "Placing order…",
   chooseFulfillment: "Order type",
+  fulfillmentDineInHint: "Dine in at the restaurant",
+  fulfillmentDeliveryHint: "Deliver to your address",
+  tableNumberPlaceholder: "Enter table number",
+  noteOptional: "Note (optional)",
+  notePlaceholder: "Add a note (e.g. no onion, extra sauce…)",
+  orderSummary: "Order summary",
+  paymentMethod: "Payment method",
   selectAddress: "Delivery address",
   addAddress: "Add address",
   addressLabel: "Label",
@@ -217,6 +264,33 @@ export const ordersCopyEn: OrdersCopy = {
   homeEmptyTitle: "No orders yet",
   homeEmptyBody: "Open a restaurant menu to place your first cash order.",
   openMenu: "Open menu",
+  cartTitle: "Order cart",
+  cartItemsBadge: "{count} items",
+  couponPrompt: "Have a discount coupon?",
+  couponAdd: "+ Add coupon",
+  couponApply: "Apply",
+  couponRemove: "Remove",
+  couponPlaceholder: "Coupon code",
+  couponApplied: "Coupon applied",
+  discount: "Discount",
+  completeOrder: "Complete order",
+  couponsTitle: "Coupon codes",
+  couponsDescription: "Create discount codes customers can apply at checkout.",
+  couponCode: "Code",
+  couponType: "Discount type",
+  couponTypePercent: "Percent",
+  couponTypeFixed: "Fixed amount",
+  couponValue: "Value",
+  couponMinSubtotal: "Minimum subtotal",
+  couponMaxDiscount: "Max discount",
+  couponMaxUses: "Max uses",
+  couponActive: "Active",
+  couponCreate: "Create coupon",
+  couponEmpty: "No coupons yet.",
+  couponUses: "{count} uses",
+  couponDisable: "Disable",
+  couponEnable: "Enable",
+  couponDelete: "Delete",
   messages: messagesEn,
 };
 
@@ -258,9 +332,17 @@ export const ordersCopyAr: OrdersCopy = {
   gateOrder: "طلب من المنيو",
   gateOrderHint: "سجّل الدخول وأرسل طلبًا كاش.",
   checkout: "إتمام الطلب",
+  checkoutSubtitle: "أكمل طلبك",
   placeOrder: "تأكيد الطلب",
   placing: "جارٍ إرسال الطلب…",
   chooseFulfillment: "نوع الطلب",
+  fulfillmentDineInHint: "تناول الطعام في المطعم",
+  fulfillmentDeliveryHint: "توصيل إلى عنوانك",
+  tableNumberPlaceholder: "أدخل رقم الطاولة",
+  noteOptional: "ملاحظة (اختياري)",
+  notePlaceholder: "أضف ملاحظة (مثلاً بدون بصل، صلصة إضافية…)",
+  orderSummary: "ملخص الطلب",
+  paymentMethod: "طريقة الدفع",
   selectAddress: "عنوان التوصيل",
   addAddress: "إضافة عنوان",
   addressLabel: "التسمية",
@@ -299,5 +381,32 @@ export const ordersCopyAr: OrdersCopy = {
   homeEmptyTitle: "لا توجد طلبات بعد",
   homeEmptyBody: "افتح منيو مطعم لترسل أول طلب كاش.",
   openMenu: "فتح المنيو",
+  cartTitle: "سلة الطلبات",
+  cartItemsBadge: "{count} عناصر",
+  couponPrompt: "لديك كوبون خصم؟",
+  couponAdd: "+ إضافة الكوبون",
+  couponApply: "تطبيق",
+  couponRemove: "إزالة",
+  couponPlaceholder: "رمز الكوبون",
+  couponApplied: "تم تطبيق الكوبون",
+  discount: "الخصم",
+  completeOrder: "إتمام الطلب",
+  couponsTitle: "أكواد الخصم",
+  couponsDescription: "أنشئ أكواد خصم يمكن للزبائن استخدامها عند الطلب.",
+  couponCode: "الرمز",
+  couponType: "نوع الخصم",
+  couponTypePercent: "نسبة مئوية",
+  couponTypeFixed: "مبلغ ثابت",
+  couponValue: "القيمة",
+  couponMinSubtotal: "حد أدنى للمجموع",
+  couponMaxDiscount: "أقصى خصم",
+  couponMaxUses: "أقصى استخدامات",
+  couponActive: "مفعّل",
+  couponCreate: "إنشاء كوبون",
+  couponEmpty: "لا توجد كوبونات بعد.",
+  couponUses: "{count} استخدامات",
+  couponDisable: "إيقاف",
+  couponEnable: "تفعيل",
+  couponDelete: "حذف",
   messages: messagesAr,
 };

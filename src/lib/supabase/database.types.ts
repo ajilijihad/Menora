@@ -995,6 +995,62 @@ export type Database = {
           },
         ];
       };
+      business_coupons: {
+        Row: {
+          id: string;
+          business_id: string;
+          code: string;
+          discount_type: "percent" | "fixed";
+          discount_value: number;
+          min_subtotal_cents: number | null;
+          max_discount_cents: number | null;
+          starts_at: string | null;
+          ends_at: string | null;
+          max_redemptions: number | null;
+          redemption_count: number;
+          is_active: boolean;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          business_id: string;
+          code: string;
+          discount_type: "percent" | "fixed";
+          discount_value: number;
+          min_subtotal_cents?: number | null;
+          max_discount_cents?: number | null;
+          starts_at?: string | null;
+          ends_at?: string | null;
+          max_redemptions?: number | null;
+          redemption_count?: number;
+          is_active?: boolean;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          code?: string;
+          discount_type?: "percent" | "fixed";
+          discount_value?: number;
+          min_subtotal_cents?: number | null;
+          max_discount_cents?: number | null;
+          starts_at?: string | null;
+          ends_at?: string | null;
+          max_redemptions?: number | null;
+          redemption_count?: number;
+          is_active?: boolean;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "business_coupons_business_id_fkey";
+            columns: ["business_id"];
+            isOneToOne: false;
+            referencedRelation: "businesses";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       menu_orders: {
         Row: {
           id: string;
@@ -1009,6 +1065,9 @@ export type Database = {
           currency: string;
           subtotal_cents: number;
           delivery_fee_cents: number;
+          discount_cents: number;
+          coupon_code: string | null;
+          coupon_id: string | null;
           total_cents: number;
           customer_note: string | null;
           customer_name: string | null;
@@ -1029,6 +1088,9 @@ export type Database = {
           currency: string;
           subtotal_cents: number;
           delivery_fee_cents?: number;
+          discount_cents?: number;
+          coupon_code?: string | null;
+          coupon_id?: string | null;
           total_cents: number;
           customer_note?: string | null;
           customer_name?: string | null;
@@ -1046,6 +1108,13 @@ export type Database = {
             columns: ["business_id"];
             isOneToOne: false;
             referencedRelation: "businesses";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "menu_orders_coupon_id_fkey";
+            columns: ["coupon_id"];
+            isOneToOne: false;
+            referencedRelation: "business_coupons";
             referencedColumns: ["id"];
           },
         ];
@@ -1111,6 +1180,24 @@ export type Database = {
       };
     };
     Functions: {
+      lookup_business_coupon: {
+        Args: {
+          target_business_id: string;
+          raw_code: string;
+          subtotal_cents: number;
+        };
+        Returns: {
+          coupon_id: string;
+          code: string;
+          discount_cents: number;
+        }[];
+      };
+      redeem_business_coupon: {
+        Args: {
+          target_coupon_id: string;
+        };
+        Returns: boolean;
+      };
       is_platform_admin: {
         Args: Record<PropertyKey, never>;
         Returns: boolean;

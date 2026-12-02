@@ -1,20 +1,28 @@
 "use client";
 
 import {
+  ArrowRight,
+  Check,
   ChevronLeft,
+  CirclePlus,
   Heart,
   Minus,
   Plus,
   Search,
   Share2,
   ShoppingBag,
+  Ticket,
+  UtensilsCrossed,
+  Wallet,
   X,
 } from "lucide-react";
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, useTransition, type ReactNode } from "react";
 
 import { CustomerBottomNav } from "@/components/customer/customer-bottom-nav";
 import { formatMoney } from "@/lib/i18n/format";
-import type { PublicCategory, PublicProduct } from "@/lib/menus/public-menu";
+import type { OrdersCopy } from "@/lib/i18n/orders-copy";
+import type { PublicCategory, PublicOption, PublicProduct } from "@/lib/menus/public-menu";
+import { previewCouponAction } from "@/modules/orders/coupons";
 
 import {
   LabelList,
@@ -41,14 +49,22 @@ type CartLine = {
   variantId: string | null;
   addonIds: string[];
   name: string;
+  nameSecondary: string | null;
+  imageUrl: string | null;
   priceMinor: number;
   quantity: number;
+};
+
+type AppliedCoupon = {
+  code: string;
+  discountCents: number;
 };
 
 type PendingAdd = {
   product: PublicProduct;
   variantId: string | null;
   addonIds: string[];
+  quantity: number;
 };
 
 export function ModernDarkMenu({
@@ -69,6 +85,7 @@ export function ModernDarkMenu({
   const [lines, setLines] = useState<CartLine[]>([]);
   const [cartOpen, setCartOpen] = useState(false);
   const [checkoutOpen, setCheckoutOpen] = useState(false);
+  const [appliedCoupon, setAppliedCoupon] = useState<AppliedCoupon | null>(null);
   const [placedCode, setPlacedCode] = useState<string | null>(null);
   const [searchOpen, setSearchOpen] = useState(false);
    const [shareNote, setShareNote] = useState<string | null>(null);
@@ -85,14 +102,16 @@ export function ModernDarkMenu({
         cart: "السلة",
         items: "عناصر",
         decrease: "أنقص",
-        increase: "زد",  
+        increase: "زد",
         share: "مشاركة",
         shared: "تم نسخ الرابط",
         shareFailed: "تعذرت المشاركة",
         search: "بحث",
         closeSearch: "إغلاق البحث",
-        confirm: "إضافة إلى السلة",
-        chooseOptions: "الخيارات",
+        confirm: "أضف إلى السلة",
+        chooseOptions: "تخصيص الطلب",
+        chooseSize: "اختر الحجم المناسب",
+        addMore: "يمكنك إضافة المزيد",
         off: "خصم",
       }
     : {
@@ -100,20 +119,55 @@ export function ModernDarkMenu({
         cart: "Cart",
         items: "items",
         decrease: "Decrease",
-        increase: "Increase", 
+        increase: "Increase",
         share: "Share",
         shared: "Link copied",
         shareFailed: "Could not share",
         search: "Search",
         closeSearch: "Close search",
         confirm: "Add to cart",
-        chooseOptions: "Options",
+        chooseOptions: "Customize order",
+        chooseSize: "Choose a size",
+        addMore: "You can add more",
         off: "off",
       };
 
   const count = lines.reduce((sum, line) => sum + line.quantity, 0);
-  const totalMinor = lines.reduce((sum, line) => sum + line.priceMinor * line.quantity, 0);
+  const subtotalMinor = lines.reduce((sum, line) => sum + line.priceMinor * line.quantity, 0);
+  const discountMinor = Math.min(appliedCoupon?.discountCents ?? 0, subtotalMinor);
+  const totalMinor = Math.max(0, subtotalMinor - discountMinor);
   const totalLabel = formatMoney(totalMinor, menu.currency, locale);
+
+  useEffect(() => {
+    if (lines.length === 0) {
+      setAppliedCoupon(null);
+      setCartOpen(false);
+    }
+  }, [lines.length]);
+
+  useEffect(() => {
+    if (!appliedCoupon) {
+      return;
+    }
+    let cancelled = false;
+    void previewCouponAction({
+      businessId: menu.businessId,
+      code: appliedCoupon.code,
+      subtotalCents: subtotalMinor,
+    }).then((result) => {
+      if (cancelled) {
+        return;
+      }
+      if (!result.ok) {
+        setAppliedCoupon(null);
+        return;
+      }
+      setAppliedCoupon({ code: result.code, discountCents: result.discountCents });
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [appliedCoupon?.code, menu.businessId, subtotalMinor]);
   const quantityByProduct = useMemo(() => {
     const map = new Map<string, number>();
     for (const line of lines) {
@@ -154,13 +208,19 @@ export function ModernDarkMenu({
         product,
         variantId: product.variants[0]?.id ?? null,
         addonIds: [],
+        quantity: 1,
       });
       return;
     }
-    commitAdd(product, null, []);
+    commitAdd(product, null, [], 1);
   }
 
-  function commitAdd(product: PublicProduct, variantId: string | null, addonIds: string[]) {
+  function commitAdd(
+    product: PublicProduct,
+    variantId: string | null,
+    addonIds: string[],
+    quantity: number,
+  ) {
     const variant = product.variants.find((option) => option.id === variantId) ?? null;
     const addons = product.addons.filter((option) => addonIds.includes(option.id));
     // Variants are full size prices (replace base). Add-ons stay additive.
@@ -169,8 +229,16 @@ export function ModernDarkMenu({
       .filter(Boolean)
       .map((option) => productName(locale, option!))
       .join(", ");
-    const name = suffix ? `${productName(locale, product)} (${suffix})` : productName(locale, product);
+    const baseName = productName(locale, product);
+    const name = suffix ? `${baseName} (${suffix})` : baseName;
+    const secondaryBase = productSecondary(locale, product);
+    const nameSecondary = secondaryBase
+      ? suffix
+        ? `${secondaryBase} (${suffix})`
+        : secondaryBase
+      : null;
     const lineId = [product.id, variant?.id ?? "base", ...addons.map((option) => option.id).sort()].join(":");
+    const addQty = Math.max(1, quantity);
 
     setLines((current) => {
       const existing = current.find((line) => line.id === lineId);
@@ -183,12 +251,16 @@ export function ModernDarkMenu({
             variantId: variant?.id ?? null,
             addonIds: addons.map((option) => option.id),
             name,
+            nameSecondary,
+            imageUrl: product.imageUrls[0] ?? null,
             priceMinor,
-            quantity: 1,
+            quantity: addQty,
           },
         ];
       }
-      return current.map((line) => (line.id === lineId ? { ...line, quantity: line.quantity + 1 } : line));
+      return current.map((line) =>
+        line.id === lineId ? { ...line, quantity: line.quantity + addQty } : line,
+      );
     });
     setPending(null);
     setCartOpen(false);
@@ -346,7 +418,7 @@ export function ModernDarkMenu({
         </main>
       </div>
 
-      {canOrder && count > 0 ? (
+      {canOrder && count > 0 && !cartOpen && !checkoutOpen && ordersCopy ? (
         <div
           className={`fixed inset-x-0 z-40 px-3 pt-2 ${
             showCustomerNav
@@ -354,68 +426,38 @@ export function ModernDarkMenu({
               : "bottom-0 pb-[max(0.75rem,env(safe-area-inset-bottom))]"
           }`}
         >
-          <div className="mx-auto w-full max-w-lg overflow-hidden rounded-2xl border border-black/5 bg-[var(--menu-bg)] shadow-[0_10px_30px_rgba(0,0,0,0.14)]">
-            {cartOpen ? (
-              <ul className="max-h-52 space-y-2 overflow-y-auto px-4 py-3 text-sm">
-                {lines.map((line) => (
-                  <li key={line.id} className="flex items-center gap-3">
-                    <span dir="auto" className="min-w-0 flex-1 truncate font-medium">
-                      {line.name}
-                    </span>
-                    <span className="tabular-nums text-[var(--menu-primary)]">
-                      {formatMoney(line.priceMinor * line.quantity, menu.currency, locale)}
-                    </span>
-                    <span className="inline-flex items-center gap-1">
-                      <button
-                        type="button"
-                        aria-label={`${ui.decrease} ${line.name}`}
-                        onClick={() => changeQuantity(line.id, -1)}
-                        className="grid size-7 place-items-center rounded-md border border-black/10"
-                      >
-                        <Minus className="size-3.5" />
-                      </button>
-                      <span className="w-5 text-center tabular-nums">{line.quantity}</span>
-                      <button
-                        type="button"
-                        aria-label={`${ui.increase} ${line.name}`}
-                        onClick={() => changeQuantity(line.id, 1)}
-                        className="grid size-7 place-items-center rounded-md border border-black/10"
-                      >
-                        <Plus className="size-3.5" />
-                      </button>
-                    </span>
-                  </li>
-                ))}
-                {ordersCopy ? (
-                  <li>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setCartOpen(false);
-                        setCheckoutOpen(true);
-                      }}
-                      className="mt-1 w-full rounded-xl border border-black/10 px-3 py-2.5 text-sm font-semibold"
-                    >
-                      {ordersCopy.checkout}
-                    </button>
-                  </li>
-                ) : null}
-              </ul>
-            ) : null}
+          <div className="mx-auto mb-4 flex w-full max-w-lg items-center gap-2.5 rounded-full bg-[var(--menu-primary)] p-2 ps-2.5 pe-2 text-[var(--menu-on-primary)] shadow-[0_12px_28px_rgba(0,0,0,0.22)]">
             <button
               type="button"
-              aria-expanded={cartOpen}
-              onClick={() => setCartOpen((open) => !open)}
-              className="flex w-full items-center justify-between gap-3 bg-[var(--menu-primary)] px-4 py-3.5 text-sm font-semibold text-[var(--menu-on-primary)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--menu-text)]"
+              aria-expanded={false}
+              onClick={() => setCartOpen(true)}
+              className="flex min-w-0 flex-1 items-center gap-2.5 rounded-full text-start focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
             >
-              <span className="inline-flex items-center gap-2">
-                <ShoppingBag className="size-4" aria-hidden="true" />
-                <span>{ui.cart}</span>
-                <span className="rounded-full bg-black/15 px-2 py-0.5 text-xs tabular-nums">
-                  {count} {ui.items}
+              <span className="relative grid size-11 shrink-0 place-items-center rounded-2xl bg-white text-[var(--menu-primary)] shadow-sm">
+                <ShoppingBag className="size-5" aria-hidden="true" />
+                <span className="absolute -end-1 -top-1 grid min-w-5 place-items-center rounded-full bg-[var(--menu-primary)] px-1 text-[10px] font-bold leading-5 text-white ring-2 ring-white tabular-nums">
+                  {count}
                 </span>
               </span>
-              <span className="tabular-nums">{totalLabel}</span>
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-sm font-bold leading-tight">{ordersCopy.cartTitle}</span>
+                <span className="mt-0.5 block truncate text-[11px] font-medium text-white/85">
+                  {ordersCopy.cartItemsBadge.replace("{count}", String(count))}
+                </span>
+              </span>
+              <span className="mx-0.5 hidden h-8 w-px shrink-0 bg-white/30 sm:block" aria-hidden="true" />
+              <span className="shrink-0 pe-1 text-start">
+                <span className="block text-[10px] font-medium text-white/85">{ordersCopy.total}</span>
+                <span className="block text-sm font-extrabold tabular-nums leading-tight">{totalLabel}</span>
+              </span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setCartOpen(true)}
+              className="inline-flex h-11 shrink-0 items-center gap-1.5 rounded-full bg-white px-3.5 text-sm font-bold text-[var(--menu-primary)] shadow-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+            >
+              <span>{ordersCopy.completeOrder}</span>
+              <ArrowRight className="size-4 rtl:rotate-180" aria-hidden="true" />
             </button>
           </div>
         </div>
@@ -483,9 +525,38 @@ export function ModernDarkMenu({
           currency={menu.currency}
           confirmLabel={ui.confirm}
           title={ui.chooseOptions}
+          chooseSizeHint={ui.chooseSize}
+          addMoreHint={ui.addMore}
+          decreaseLabel={ui.decrease}
+          increaseLabel={ui.increase}
           onClose={() => setPending(null)}
           onChange={setPending}
-          onConfirm={() => commitAdd(pending.product, pending.variantId, pending.addonIds)}
+          onConfirm={() =>
+            commitAdd(pending.product, pending.variantId, pending.addonIds, pending.quantity)
+          }
+        />
+      ) : null}
+
+      {cartOpen && ordersCopy && count > 0 ? (
+        <CartSheet
+          lines={lines}
+          locale={locale}
+          currency={menu.currency}
+          businessId={menu.businessId}
+          copy={ordersCopy}
+          decreaseLabel={ui.decrease}
+          increaseLabel={ui.increase}
+          subtotalMinor={subtotalMinor}
+          discountMinor={discountMinor}
+          totalMinor={totalMinor}
+          appliedCoupon={appliedCoupon}
+          onClose={() => setCartOpen(false)}
+          onChangeQuantity={changeQuantity}
+          onCouponApplied={setAppliedCoupon}
+          onCheckout={() => {
+            setCartOpen(false);
+            setCheckoutOpen(true);
+          }}
         />
       ) : null}
 
@@ -496,9 +567,12 @@ export function ModernDarkMenu({
           copy={ordersCopy}
           lines={lines}
           addresses={addresses}
+          couponCode={appliedCoupon?.code ?? null}
+          discountCents={discountMinor}
           onClose={() => setCheckoutOpen(false)}
           onPlaced={(code) => {
             setCheckoutOpen(false);
+            setAppliedCoupon(null);
             setLines([]);
             setPlacedCode(code);
           }}
@@ -670,6 +744,221 @@ function ProductRow({
   );
 }
 
+function CartSheet({
+  lines,
+  locale,
+  currency,
+  businessId,
+  copy,
+  decreaseLabel,
+  increaseLabel,
+  subtotalMinor,
+  discountMinor,
+  totalMinor,
+  appliedCoupon,
+  onClose,
+  onChangeQuantity,
+  onCouponApplied,
+  onCheckout,
+}: {
+  lines: CartLine[];
+  locale: ThemeProps["locale"];
+  currency: string;
+  businessId: string;
+  copy: OrdersCopy;
+  decreaseLabel: string;
+  increaseLabel: string;
+  subtotalMinor: number;
+  discountMinor: number;
+  totalMinor: number;
+  appliedCoupon: AppliedCoupon | null;
+  onClose: () => void;
+  onChangeQuantity: (id: string, delta: number) => void;
+  onCouponApplied: (coupon: AppliedCoupon | null) => void;
+  onCheckout: () => void;
+}) {
+  const itemCount = lines.reduce((sum, line) => sum + line.quantity, 0);
+  const [couponOpen, setCouponOpen] = useState(false);
+  const [couponInput, setCouponInput] = useState(appliedCoupon?.code ?? "");
+  const [couponError, setCouponError] = useState<string | null>(null);
+  const [pending, startTransition] = useTransition();
+
+  return (
+    <div className="fixed inset-0 z-50">
+      <button type="button" className="absolute inset-0 bg-black/45" aria-label={copy.cartTitle} onClick={onClose} />
+      <div className="absolute inset-x-0 bottom-0 mx-auto flex max-h-[92dvh] w-full max-w-lg flex-col overflow-hidden rounded-t-[1.75rem] bg-white shadow-2xl">
+        <div className="relative shrink-0 px-4 pb-3 pt-3">
+          <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-neutral-300/80" aria-hidden="true" />
+          <button
+            type="button"
+            aria-label={copy.backToOrders}
+            onClick={onClose}
+            className="absolute end-3 top-3 grid size-9 place-items-center rounded-full border border-neutral-200 bg-white text-neutral-700"
+          >
+            <X className="size-4" />
+          </button>
+          <div className="flex items-center gap-3 pe-10">
+            <span className="grid size-11 place-items-center rounded-full bg-[var(--menu-primary)] text-[var(--menu-on-primary)] shadow-sm">
+              <ShoppingBag className="size-5" aria-hidden="true" />
+            </span>
+            <div className="min-w-0">
+              <h2 className="text-xl font-extrabold tracking-tight text-neutral-900">{copy.cartTitle}</h2>
+              <p className="mt-1 inline-flex rounded-full bg-[color-mix(in_srgb,var(--menu-primary)_12%,white)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--menu-primary)]">
+                {copy.cartItemsBadge.replace("{count}", String(itemCount))}
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <ul className="min-h-0 flex-1 overflow-y-auto px-4">
+          {lines.map((line, index) => (
+            <li
+              key={line.id}
+              className={`flex items-center gap-3 py-3.5 ${index > 0 ? "border-t border-neutral-100" : ""}`}
+            >
+              <div className="size-14 shrink-0 overflow-hidden rounded-2xl bg-neutral-100">
+                <ProductPhoto src={line.imageUrl} alt={line.name} className="size-full object-cover" />
+              </div>
+              <div className="min-w-0 flex-1">
+                <p dir="auto" className="truncate text-sm font-bold text-neutral-900">
+                  {line.name}
+                </p>
+                <p className="mt-1 text-sm font-bold tabular-nums text-[var(--menu-primary)]">
+                  {formatMoney(line.priceMinor * line.quantity, currency, locale)}
+                </p>
+              </div>
+              <div className="inline-flex h-10 shrink-0 items-center gap-0.5 rounded-full border border-neutral-200 bg-white px-1 shadow-sm">
+                <button
+                  type="button"
+                  aria-label={`${decreaseLabel} ${line.name}`}
+                  onClick={() => onChangeQuantity(line.id, -1)}
+                  className="grid size-8 place-items-center rounded-full text-neutral-700"
+                >
+                  <Minus className="size-3.5" />
+                </button>
+                <span className="min-w-5 text-center text-sm font-bold tabular-nums text-neutral-900">
+                  {line.quantity}
+                </span>
+                <button
+                  type="button"
+                  aria-label={`${increaseLabel} ${line.name}`}
+                  onClick={() => onChangeQuantity(line.id, 1)}
+                  className="grid size-8 place-items-center rounded-full text-neutral-700"
+                >
+                  <Plus className="size-3.5" />
+                </button>
+              </div>
+            </li>
+          ))}
+        </ul>
+
+        <div className="shrink-0 border-t border-neutral-100 bg-white px-4 pb-[max(0.85rem,env(safe-area-inset-bottom))] pt-3">
+          <div className="mb-3 rounded-2xl bg-[color-mix(in_srgb,var(--menu-primary)_7%,white)] px-3 py-3">
+            {appliedCoupon ? (
+              <div className="flex items-center justify-between gap-3">
+                <p className="inline-flex items-center gap-2 text-sm font-semibold text-neutral-800">
+                  <Ticket className="size-4 text-[var(--menu-primary)]" aria-hidden="true" />
+                  <span>
+                    {copy.couponApplied}: {appliedCoupon.code}
+                  </span>
+                </p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    onCouponApplied(null);
+                    setCouponInput("");
+                    setCouponError(null);
+                    setCouponOpen(false);
+                  }}
+                  className="text-sm font-semibold text-[var(--menu-primary)]"
+                >
+                  {copy.couponRemove}
+                </button>
+              </div>
+            ) : couponOpen ? (
+              <div className="space-y-2">
+                <div className="flex gap-2">
+                  <input
+                    value={couponInput}
+                    onChange={(event) => {
+                      setCouponInput(event.target.value.toUpperCase());
+                      setCouponError(null);
+                    }}
+                    placeholder={copy.couponPlaceholder}
+                    className="h-11 min-w-0 flex-1 rounded-xl border border-neutral-200 bg-white px-3 text-sm uppercase tracking-wide"
+                  />
+                  <button
+                    type="button"
+                    disabled={pending || couponInput.trim().length < 2}
+                    onClick={() => {
+                      setCouponError(null);
+                      startTransition(async () => {
+                        const result = await previewCouponAction({
+                          businessId,
+                          code: couponInput,
+                          subtotalCents: subtotalMinor,
+                        });
+                        if (!result.ok) {
+                          setCouponError(copy.messages[result.message]);
+                          return;
+                        }
+                        onCouponApplied({ code: result.code, discountCents: result.discountCents });
+                        setCouponOpen(false);
+                      });
+                    }}
+                    className="h-11 shrink-0 rounded-xl bg-[var(--menu-primary)] px-3 text-sm font-semibold text-[var(--menu-on-primary)] disabled:opacity-60"
+                  >
+                    {copy.couponApply}
+                  </button>
+                </div>
+                {couponError ? <p className="text-xs font-medium text-red-600">{couponError}</p> : null}
+              </div>
+            ) : (
+              <div className="flex items-center justify-between gap-3">
+                <p className="inline-flex items-center gap-2 text-sm font-medium text-neutral-700">
+                  <Ticket className="size-4 text-[var(--menu-primary)]" aria-hidden="true" />
+                  <span>{copy.couponPrompt}</span>
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setCouponOpen(true)}
+                  className="text-sm font-bold text-[var(--menu-primary)]"
+                >
+                  {copy.couponAdd}
+                </button>
+              </div>
+            )}
+          </div>
+
+          <div className="mb-3 flex items-center justify-between gap-3 rounded-2xl bg-[color-mix(in_srgb,var(--menu-primary)_10%,white)] px-4 py-3">
+            <div>
+              <p className="text-sm font-bold text-neutral-900">{copy.total}</p>
+              {discountMinor > 0 ? (
+                <p className="mt-0.5 text-[11px] font-medium text-neutral-500">
+                  {copy.discount}: -{formatMoney(discountMinor, currency, locale)}
+                </p>
+              ) : null}
+            </div>
+            <p className="text-lg font-extrabold tabular-nums text-[var(--menu-primary)]">
+              {formatMoney(totalMinor, currency, locale)}
+            </p>
+          </div>
+
+          <button
+            type="button"
+            onClick={onCheckout}
+            className="flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-[var(--menu-primary)] px-4 text-sm font-bold text-[var(--menu-on-primary)] shadow-md"
+          >
+            <Wallet className="size-4 shrink-0" aria-hidden="true" />
+            <span>{copy.completeOrder}</span>
+            <ArrowRight className="size-4 shrink-0 rtl:rotate-180" aria-hidden="true" />
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function OptionsSheet({
   pending,
   locale,
@@ -677,6 +966,10 @@ function OptionsSheet({
   currency,
   confirmLabel,
   title,
+  chooseSizeHint,
+  addMoreHint,
+  decreaseLabel,
+  increaseLabel,
   onClose,
   onChange,
   onConfirm,
@@ -687,117 +980,250 @@ function OptionsSheet({
   currency: string;
   confirmLabel: string;
   title: string;
+  chooseSizeHint: string;
+  addMoreHint: string;
+  decreaseLabel: string;
+  increaseLabel: string;
   onClose: () => void;
   onChange: (next: PendingAdd) => void;
   onConfirm: () => void;
 }) {
   const { product } = pending;
-  const totalMinor = linePriceMinor(product, pending.variantId, pending.addonIds);
-  const totalCompare = lineListMinor(product, pending.variantId, pending.addonIds);
+  const unitMinor = linePriceMinor(product, pending.variantId, pending.addonIds);
+  const unitCompare = lineListMinor(product, pending.variantId, pending.addonIds);
+  const totalMinor = unitMinor * pending.quantity;
+  const totalCompare = unitCompare === null ? null : unitCompare * pending.quantity;
+  const description = productDescription(locale, product);
+  const photo = product.imageUrls[0] ?? null;
+  const variantsHint = "Sizes / الحجم";
+  const addonsHint = "Add-ons / إضافات";
 
   return (
     <div className="fixed inset-0 z-50">
-      <button type="button" className="absolute inset-0 bg-black/45" aria-label={copy.closeMenu} onClick={onClose} />
-      <div className="absolute inset-x-0 bottom-0 mx-auto max-h-[85dvh] w-full max-w-lg overflow-y-auto rounded-t-3xl bg-[var(--menu-bg)] px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-4 shadow-2xl">
-        <div className="mb-3 flex items-start justify-between gap-3">
-          <div className="min-w-0">
-            <p className="text-xs font-medium text-[var(--menu-text)]/55">{title}</p>
-            <h2 dir="auto" className="truncate text-lg font-bold">
-              {productName(locale, product)}
-            </h2>
-          </div>
-          <button type="button" aria-label={copy.closeMenu} onClick={onClose} className="grid size-9 place-items-center rounded-full border border-black/10">
+      <button type="button" className="absolute inset-0 bg-black/50" aria-label={copy.closeMenu} onClick={onClose} />
+      <div className="absolute inset-x-0 bottom-0 mx-auto flex max-h-[92dvh] w-full max-w-lg flex-col overflow-hidden rounded-t-[1.75rem] bg-white shadow-2xl">
+        <div className="relative shrink-0 overflow-hidden bg-[var(--menu-primary)] px-4 pb-5 pt-3 text-[var(--menu-on-primary)]">
+          <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-white/35" aria-hidden="true" />
+          <button
+            type="button"
+            aria-label={copy.closeMenu}
+            onClick={onClose}
+            className="absolute end-3 top-3 grid size-9 place-items-center rounded-full bg-black/20 text-white backdrop-blur-sm"
+          >
             <X className="size-4" />
           </button>
+          <div className="flex items-end gap-3 pe-10">
+            <div className="min-w-0 flex-1 pb-1">
+              <p className="inline-flex items-center gap-1.5 text-[11px] font-medium text-white/80">
+                <UtensilsCrossed className="size-3.5 shrink-0 opacity-90" aria-hidden="true" />
+                <span>{title}</span>
+              </p>
+              <h2 dir="auto" className="mt-1 text-[1.65rem] font-extrabold leading-none tracking-tight">
+                {productName(locale, product)}
+              </h2>
+              {description ? (
+                <p dir="auto" className="mt-2 line-clamp-2 text-[11px] leading-4 text-white/75">
+                  {description}
+                </p>
+              ) : null}
+            </div>
+            <div className="relative size-[7.25rem] shrink-0">
+              <div className="absolute inset-0 rounded-full bg-black/15 blur-md" aria-hidden="true" />
+              <ProductPhoto
+                src={photo}
+                alt={productName(locale, product)}
+                className="relative size-full rounded-full object-cover shadow-lg ring-2 ring-white/25"
+              />
+            </div>
+          </div>
         </div>
 
-        {product.variants.length > 0 ? (
-          <fieldset className="mb-4">
-            <legend className="mb-2 text-sm font-semibold">{copy.variants}</legend>
-            <ul className="space-y-2">
-              {product.variants.map((option) => (
-                  <li key={option.id}>
-                    <label className="flex cursor-pointer items-center justify-between gap-3 rounded-xl border border-black/8 px-3 py-2.5 text-sm">
-                      <span className="inline-flex items-center gap-2">
-                        <input
-                          type="radio"
-                          name={`variant-${product.id}`}
-                          checked={pending.variantId === option.id}
-                          onChange={() => onChange({ ...pending, variantId: option.id })}
-                        />
-                        <span dir="auto">{productName(locale, option)}</span>
-                      </span>
-                      <span className="inline-flex items-center gap-1.5 tabular-nums text-[var(--menu-text)]/70">
-                        <span className="font-medium text-[var(--menu-primary)]">
-                          {formatMoney(option.priceMinor, currency, locale) || option.priceLabel}
-                        </span>
-                        {option.listMinor !== null && option.listMinor > option.priceMinor ? (
-                          <span className="text-xs text-[var(--menu-text)]/40 line-through">
-                            <span className="sr-only">{copy.was} </span>
-                            {formatMoney(option.listMinor, currency, locale)}
+        <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-3 pt-4">
+          {product.variants.length > 0 ? (
+            <fieldset className="mb-5">
+              <legend className="mb-3 flex w-full items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-2 text-sm font-bold text-neutral-900">
+                  <span className="grid size-7 place-items-center rounded-full bg-[color-mix(in_srgb,var(--menu-primary)_12%,white)] text-[var(--menu-primary)]">
+                    <UtensilsCrossed className="size-3.5" aria-hidden="true" />
+                  </span>
+                  {variantsHint}
+                </span>
+                <span className="text-[11px] font-medium text-[var(--menu-primary)]">{chooseSizeHint}</span>
+              </legend>
+              <ul
+                className={`grid gap-2.5 ${
+                  product.variants.length === 1
+                    ? "grid-cols-1"
+                    : product.variants.length === 2
+                      ? "grid-cols-2"
+                      : "grid-cols-3"
+                }`}
+              >
+                {product.variants.map((option) => {
+                  const selected = pending.variantId === option.id;
+                  return (
+                    <li key={option.id}>
+                      <button
+                        type="button"
+                        aria-pressed={selected}
+                        onClick={() => onChange({ ...pending, variantId: option.id })}
+                        className={`relative flex h-full w-full flex-col items-center rounded-2xl border bg-white px-2 pb-3 pt-3 text-center shadow-sm transition ${
+                          selected
+                            ? "border-[var(--menu-primary)] ring-1 ring-[var(--menu-primary)]"
+                            : "border-neutral-200/90 hover:border-neutral-300"
+                        }`}
+                      >
+                        {selected ? (
+                          <span className="absolute end-1.5 top-1.5 grid size-5 place-items-center rounded-full bg-[var(--menu-primary)] text-white">
+                            <Check className="size-3" strokeWidth={3} aria-hidden="true" />
                           </span>
                         ) : null}
-                      </span>
-                    </label>
-                  </li>
-              ))}
-            </ul>
-          </fieldset>
-        ) : null}
+                        <span className="mb-2 grid size-11 place-items-center overflow-hidden rounded-full bg-neutral-100">
+                          {photo ? (
+                            // eslint-disable-next-line @next/next/no-img-element
+                            <img src={photo} alt="" className="size-full object-cover" />
+                          ) : (
+                            <UtensilsCrossed className="size-5 text-neutral-400" aria-hidden="true" />
+                          )}
+                        </span>
+                        <span dir="auto" className="line-clamp-2 min-h-[2.25rem] text-[11px] font-semibold leading-tight text-neutral-900">
+                          {optionBilingual(locale, option)}
+                        </span>
+                        <span className="mt-1.5 flex flex-col items-center tabular-nums">
+                          <span className="text-sm font-bold text-[var(--menu-primary)]">
+                            {formatMoney(option.priceMinor, currency, locale) || option.priceLabel}
+                          </span>
+                          {option.listMinor !== null && option.listMinor > option.priceMinor ? (
+                            <span className="text-[10px] text-neutral-400 line-through">
+                              <span className="sr-only">{copy.was} </span>
+                              {formatMoney(option.listMinor, currency, locale)}
+                            </span>
+                          ) : null}
+                        </span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            </fieldset>
+          ) : null}
 
-        {product.addons.length > 0 ? (
-          <fieldset className="mb-4">
-            <legend className="mb-2 text-sm font-semibold">{copy.addons}</legend>
-            <ul className="space-y-2">
-              {product.addons.map((option) => {
-                const checked = pending.addonIds.includes(option.id);
-                return (
-                  <li key={option.id}>
-                    <label className="flex cursor-pointer items-center justify-between gap-3 rounded-xl border border-black/8 px-3 py-2.5 text-sm">
-                      <span className="inline-flex items-center gap-2">
-                        <input
-                          type="checkbox"
-                          checked={checked}
-                          onChange={() =>
-                            onChange({
-                              ...pending,
-                              addonIds: checked
-                                ? pending.addonIds.filter((id) => id !== option.id)
-                                : [...pending.addonIds, option.id],
-                            })
-                          }
-                        />
-                        <span dir="auto">{productName(locale, option)}</span>
-                      </span>
-                      <span className="tabular-nums text-[var(--menu-text)]/70">
-                        +{formatMoney(option.priceMinor, currency, locale) || option.priceLabel}
-                      </span>
-                    </label>
-                  </li>
-                );
-              })}
-            </ul>
-          </fieldset>
-        ) : null}
+          {product.addons.length > 0 ? (
+            <fieldset className="mb-2">
+              <legend className="mb-3 flex w-full items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-2 text-sm font-bold text-neutral-900">
+                  <span className="grid size-7 place-items-center rounded-full bg-[color-mix(in_srgb,var(--menu-primary)_12%,white)] text-[var(--menu-primary)]">
+                    <CirclePlus className="size-3.5" aria-hidden="true" />
+                  </span>
+                  {addonsHint}
+                </span>
+                <span className="text-[11px] font-medium text-[var(--menu-primary)]">{addMoreHint}</span>
+              </legend>
+              <ul className="space-y-2">
+                {product.addons.map((option) => {
+                  const checked = pending.addonIds.includes(option.id);
+                  return (
+                    <li key={option.id}>
+                      <button
+                        type="button"
+                        aria-pressed={checked}
+                        onClick={() =>
+                          onChange({
+                            ...pending,
+                            addonIds: checked
+                              ? pending.addonIds.filter((id) => id !== option.id)
+                              : [...pending.addonIds, option.id],
+                          })
+                        }
+                        className={`flex w-full items-center gap-3 rounded-2xl border px-3 py-2.5 text-start transition ${
+                          checked
+                            ? "border-[color-mix(in_srgb,var(--menu-primary)_35%,white)] bg-[color-mix(in_srgb,var(--menu-primary)_8%,white)]"
+                            : "border-neutral-200/90 bg-white hover:border-neutral-300"
+                        }`}
+                      >
+                        <span
+                          className={`grid size-5 shrink-0 place-items-center rounded-md border ${
+                            checked
+                              ? "border-[var(--menu-primary)] bg-[var(--menu-primary)] text-white"
+                              : "border-neutral-300 bg-white text-transparent"
+                          }`}
+                        >
+                          <Check className="size-3" strokeWidth={3} aria-hidden="true" />
+                        </span>
+                        <span className="grid size-9 shrink-0 place-items-center overflow-hidden rounded-full bg-neutral-100">
+                          {photo ? (
+                            // eslint-disable-next-line @next/next/no-img-element
+                            <img src={photo} alt="" className="size-full object-cover opacity-80" />
+                          ) : (
+                            <CirclePlus className="size-4 text-neutral-400" aria-hidden="true" />
+                          )}
+                        </span>
+                        <span dir="auto" className="min-w-0 flex-1 text-sm font-semibold text-neutral-900">
+                          {optionBilingual(locale, option)}
+                        </span>
+                        <span className="shrink-0 text-sm font-semibold tabular-nums text-[var(--menu-primary)]">
+                          +{formatMoney(option.priceMinor, currency, locale) || option.priceLabel}
+                        </span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            </fieldset>
+          ) : null}
+        </div>
 
-        <button
-          type="button"
-          onClick={onConfirm}
-          className="mt-1 flex w-full items-center justify-center gap-2 rounded-2xl bg-[var(--menu-primary)] px-4 py-3.5 text-sm font-semibold text-[var(--menu-on-primary)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--menu-text)]"
-        >
-          <span>{confirmLabel}</span>
-          <span className="inline-flex items-center gap-1.5 tabular-nums">
-            <span>{formatMoney(totalMinor, currency, locale)}</span>
-            {totalCompare !== null ? (
-              <span className="text-xs font-medium text-[var(--menu-on-primary)]/70 line-through">
-                {formatMoney(totalCompare, currency, locale)}
+        <div className="shrink-0 border-t border-neutral-100 bg-white px-4 pb-[max(0.85rem,env(safe-area-inset-bottom))] pt-3">
+          <div className="flex items-center gap-2.5">
+            <div className="inline-flex h-12 shrink-0 items-center gap-1 rounded-full border border-neutral-200 bg-white px-1.5 shadow-sm">
+              <button
+                type="button"
+                aria-label={decreaseLabel}
+                disabled={pending.quantity <= 1}
+                onClick={() => onChange({ ...pending, quantity: Math.max(1, pending.quantity - 1) })}
+                className="grid size-9 place-items-center rounded-full text-neutral-700 disabled:opacity-35"
+              >
+                <Minus className="size-4" />
+              </button>
+              <span className="min-w-6 text-center text-base font-bold tabular-nums text-neutral-900">
+                {pending.quantity}
               </span>
-            ) : null}
-          </span>
-        </button>
+              <button
+                type="button"
+                aria-label={increaseLabel}
+                onClick={() => onChange({ ...pending, quantity: pending.quantity + 1 })}
+                className="grid size-9 place-items-center rounded-full text-neutral-700"
+              >
+                <Plus className="size-4" />
+              </button>
+            </div>
+            <button
+              type="button"
+              onClick={onConfirm}
+              className="flex h-12 min-w-0 flex-1 items-center justify-center gap-2 rounded-2xl bg-[var(--menu-primary)] px-3 text-sm font-bold text-[var(--menu-on-primary)] shadow-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--menu-text)]"
+            >
+              <ShoppingBag className="size-4 shrink-0 opacity-95" aria-hidden="true" />
+              <span className="truncate">{confirmLabel}</span>
+              <span className="inline-flex shrink-0 items-center gap-1.5 tabular-nums">
+                <span>{formatMoney(totalMinor, currency, locale)}</span>
+                {totalCompare !== null ? (
+                  <span className="text-[11px] font-medium text-[var(--menu-on-primary)]/65 line-through">
+                    {formatMoney(totalCompare, currency, locale)}
+                  </span>
+                ) : null}
+              </span>
+            </button>
+          </div>
+        </div>
       </div>
     </div>
   );
+}
+
+function optionBilingual(locale: ThemeProps["locale"], option: PublicOption) {
+  const primary = productName(locale, option);
+  const secondary = productSecondary(locale, option);
+  return secondary ? `${primary} / ${secondary}` : primary;
 }
 
 function IconButton({

@@ -276,7 +276,26 @@ export async function placeMenuOrderAction(payload: unknown): Promise<PlaceOrder
     parsed.data.fulfillment === "delivery"
       ? deliveryFeeForSubtotal(subtotalCents, ordering.deliveryFeeCents, ordering.freeDeliveryMinCents)
       : 0;
-  const totalCents = subtotalCents + deliveryFeeCents;
+
+  let discountCents = 0;
+  let couponId: string | null = null;
+  let couponCode: string | null = null;
+  if (parsed.data.couponCode) {
+    const couponLookup = await supabase.rpc("lookup_business_coupon", {
+      target_business_id: menuResult.menu.businessId,
+      raw_code: parsed.data.couponCode,
+      subtotal_cents: subtotalCents,
+    });
+    const couponRow = Array.isArray(couponLookup.data) ? couponLookup.data[0] : couponLookup.data;
+    if (couponLookup.error || !couponRow?.coupon_id || !couponRow.code || !couponRow.discount_cents) {
+      return { ok: false, message: "coupon_invalid" };
+    }
+    couponId = couponRow.coupon_id;
+    couponCode = couponRow.code;
+    discountCents = couponRow.discount_cents;
+  }
+
+  const totalCents = subtotalCents + deliveryFeeCents - discountCents;
 
   let deliverySnapshot: Json | null = null;
   if (parsed.data.fulfillment === "delivery" && parsed.data.addressId) {
@@ -316,6 +335,9 @@ export async function placeMenuOrderAction(payload: unknown): Promise<PlaceOrder
         currency: menuResult.menu.currency,
         subtotal_cents: subtotalCents,
         delivery_fee_cents: deliveryFeeCents,
+        discount_cents: discountCents,
+        coupon_code: couponCode,
+        coupon_id: couponId,
         total_cents: totalCents,
         customer_note: parsed.data.customerNote,
         customer_name: profile?.full_name?.slice(0, 120) ?? null,
@@ -357,6 +379,14 @@ export async function placeMenuOrderAction(payload: unknown): Promise<PlaceOrder
   if (itemsError) {
     await supabase.from("menu_orders").delete().eq("id", orderId).eq("customer_user_id", user.id);
     return { ok: false, message: "save_failed" };
+  }
+
+  if (couponId) {
+    const redeemed = await supabase.rpc("redeem_business_coupon", { target_coupon_id: couponId });
+    if (redeemed.error || redeemed.data === false) {
+      await supabase.from("menu_orders").delete().eq("id", orderId).eq("customer_user_id", user.id);
+      return { ok: false, message: "coupon_invalid" };
+    }
   }
 
   revalidatePath(`/en/menu/${menuResult.menu.slug}`);
