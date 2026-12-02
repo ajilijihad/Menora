@@ -1,5 +1,5 @@
 import { productName } from "./menu-details";
-import { BrandMark, CategoryMark, CategoryScroller, FeaturedDishes, MenuDrawer, MenuProducts, MenuStatus, ProductPhoto, heroSource, themeStyle, type ThemeProps } from "./theme-parts";
+import { BrandMark, CategoryMark, CategoryScroller, FeaturedDishes, MenuChromeTools, MenuDrawer, MenuProducts, MenuStatus, ProductPhoto, heroSource, themeStyle, type ThemeProps } from "./theme-parts";
 
 export function PremiumGoldMenu({ menu, locale, copy, query, search, language }: ThemeProps) {
   const hero = heroSource(menu);
@@ -9,9 +9,16 @@ export function PremiumGoldMenu({ menu, locale, copy, query, search, language }:
       <a href="#menu-content" className="sr-only focus:not-sr-only focus:absolute focus:z-20 focus:bg-black focus:px-4 focus:py-2">{copy.skipToMenu}</a>
       <header>
         <div className="flex items-center justify-between gap-3 px-4 py-3 sm:px-6">
-          <MenuDrawer copy={copy} menu={menu} locale={locale} search={search} buttonClassName="grid size-10 place-items-center rounded-full border border-[var(--menu-primary)]/40 text-[var(--menu-primary)]" />
+          <MenuDrawer copy={copy} menu={menu} search={search} buttonClassName="grid size-10 place-items-center rounded-full border border-[var(--menu-primary)]/40 text-[var(--menu-primary)]" />
           <BrandMark menu={menu} className="flex min-w-0 items-center gap-2 text-[var(--menu-primary)]" imageClassName="size-9 rounded-full object-cover ring-1 ring-[var(--menu-primary)]" />
-          <div className="rounded-full border border-[var(--menu-primary)]/40 px-3 py-1 text-xs text-[var(--menu-primary)]">{language}</div>
+          <MenuChromeTools
+            menu={menu}
+            locale={locale}
+            copy={copy}
+            language={language}
+            languageClassName="rounded-full border border-[var(--menu-primary)]/40 px-3 py-1 text-xs text-[var(--menu-primary)]"
+            infoButtonClassName="grid size-9 place-items-center rounded-full border border-[var(--menu-primary)]/40 text-[var(--menu-primary)]"
+          />
         </div>
         <div className="relative mx-4 min-h-80 overflow-hidden border border-[var(--menu-primary)]/30 sm:mx-6 sm:min-h-[28rem]" style={{ borderRadius: "var(--menu-radius)" }}>
           <ProductPhoto src={hero} alt="" className="absolute inset-0 h-full w-full" />

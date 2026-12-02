@@ -31,11 +31,25 @@ export type PublicMenuCopy = {
   viewAll: string;
   openMenu: string;
   closeMenu: string;
+  openInfo: string;
+  closeInfo: string;
+  infoTitle: string;
+  hoursHeading: string;
+  hoursHeadingAlt: string;
+  visitHeading: string;
+  visitHeadingAlt: string;
+  followHeading: string;
+  followHeadingAlt: string;
+  openNow: string;
+  closedNow: string;
+  copyPhone: string;
+  phoneCopied: string;
   was: string;
   backHome: string;
   days: Record<WeekDay, string>;
   socials: Record<SocialNetwork, string>;
   labels: Record<DietaryLabel, string>;
+  businessTypes: Record<"restaurant" | "cafe" | "bakery" | "other", string | null>;
 };
 
 const days = {
@@ -126,11 +140,30 @@ export const publicMenuCopyEn: PublicMenuCopy = {
   viewAll: "View all",
   openMenu: "Open menu details",
   closeMenu: "Close menu details",
+  openInfo: "Restaurant info",
+  closeInfo: "Close info",
+  infoTitle: "Info",
+  hoursHeading: "Working Hours",
+  hoursHeadingAlt: "ساعات العمل",
+  visitHeading: "Visit Us",
+  visitHeadingAlt: "تواصل معنا",
+  followHeading: "Follow Us",
+  followHeadingAlt: "تابعنا على",
+  openNow: "Open now",
+  closedNow: "Closed now",
+  copyPhone: "Copy phone number",
+  phoneCopied: "Copied",
   was: "Was",
   backHome: "Back to home",
   days,
   socials,
   labels,
+  businessTypes: {
+    restaurant: "Restaurant",
+    cafe: "Cafe",
+    bakery: "Bakery",
+    other: null,
+  },
 };
 
 export const publicMenuCopyAr: PublicMenuCopy = {
@@ -163,9 +196,28 @@ export const publicMenuCopyAr: PublicMenuCopy = {
   viewAll: "عرض الكل",
   openMenu: "فتح تفاصيل المنيو",
   closeMenu: "إغلاق تفاصيل المنيو",
+  openInfo: "معلومات المطعم",
+  closeInfo: "إغلاق المعلومات",
+  infoTitle: "معلومات",
+  hoursHeading: "ساعات العمل",
+  hoursHeadingAlt: "Working Hours",
+  visitHeading: "تواصل معنا",
+  visitHeadingAlt: "Visit Us",
+  followHeading: "تابعنا على",
+  followHeadingAlt: "Follow Us",
+  openNow: "مفتوح الآن",
+  closedNow: "مغلق الآن",
+  copyPhone: "نسخ رقم الهاتف",
+  phoneCopied: "تم النسخ",
   was: "كان",
   backHome: "العودة إلى الرئيسية",
   days: daysAr,
   socials: socialsAr,
   labels: labelsAr,
+  businessTypes: {
+    restaurant: "مطعم",
+    cafe: "مقهى",
+    bakery: "مخبز",
+    other: null,
+  },
 };

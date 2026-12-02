@@ -25,7 +25,7 @@ import {
 import {
   BrandMark,
   CategoryMark,
-  MenuDrawer,
+  MenuChromeTools,
   MenuStatus,
   ProductPhoto,
   heroSource,
@@ -194,13 +194,6 @@ export function ModernDarkMenu({ menu, locale, copy, query, search, language }: 
       <div className="mx-auto min-h-dvh w-full max-w-lg">
         <header className="sticky top-0 z-30 border-b border-black/5 bg-[var(--menu-bg)]/95 pt-[env(safe-area-inset-top)] backdrop-blur-md">
           <div className="flex items-center gap-2 px-3 py-2.5 sm:px-4">
-            <a
-              href={`/${locale}`}
-              aria-label={copy.backHome}
-              className="grid size-9 shrink-0 place-items-center rounded-full text-[var(--menu-text)] transition hover:bg-black/5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--menu-primary)]"
-            >
-              <ChevronLeft className="size-5 rtl:rotate-180" aria-hidden="true" />
-            </a>
             <p dir="auto" className="min-w-0 flex-1 truncate text-[15px] font-bold tracking-tight">
               {menu.name}
             </p>
@@ -236,30 +229,20 @@ export function ModernDarkMenu({ menu, locale, copy, query, search, language }: 
               className="flex min-w-0 flex-1 items-center gap-3"
               imageClassName="size-12 shrink-0 rounded-xl object-cover ring-1 ring-black/5"
             />
-            <div className="shrink-0 rounded-full border border-black/10 px-2.5 py-1 text-[11px] font-medium">{language}</div>
+            <MenuChromeTools
+              menu={menu}
+              locale={locale}
+              copy={copy}
+              language={language}
+              languageClassName="rounded-full border border-black/10 px-2.5 py-1 text-[11px] font-medium"
+              infoButtonClassName="grid size-8 place-items-center rounded-full border border-black/10"
+            />
           </div>
           {typeLabel || menu.description ? (
             <p dir="auto" className="mt-2 text-sm leading-5 text-[var(--menu-text)]/65">
               {[typeLabel, menu.description].filter(Boolean).join(" · ")}
             </p>
           ) : null}
-          {(menu.address || menu.phone) && (
-            <div className="mt-3 grid grid-cols-2 gap-2 rounded-2xl border border-black/8 bg-[color-mix(in_srgb,var(--menu-secondary)_12%,white)] px-3 py-2.5 text-xs">
-              {menu.address ? (
-                <p dir="auto" className="min-w-0 truncate font-medium">
-                  <span className="sr-only">{copy.address}: </span>
-                  {menu.address}
-                </p>
-              ) : (
-                <span />
-              )}
-              {menu.phone ? (
-                <a href={`tel:${menu.phone}`} className="min-w-0 truncate text-end font-medium underline-offset-2 hover:underline">
-                  {menu.phone}
-                </a>
-              ) : null}
-            </div>
-          )}
         </section>
 
         <nav
@@ -267,15 +250,6 @@ export function ModernDarkMenu({ menu, locale, copy, query, search, language }: 
           className="sticky top-[calc(2.75rem+env(safe-area-inset-top))] z-20 border-b border-black/5 bg-[var(--menu-bg)]/95 backdrop-blur-md"
         >
           <div className="flex items-stretch gap-1 px-2 sm:px-3">
-            <div className="flex items-center py-2">
-              <MenuDrawer
-                copy={copy}
-                menu={menu}
-                locale={locale}
-                search={search}
-                buttonClassName="grid size-9 place-items-center rounded-lg text-[var(--menu-text)] transition hover:bg-black/5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--menu-primary)]"
-              />
-            </div>
             <ul className="flex min-w-0 flex-1 gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
               {menu.categories.map((category) => {
                 const active = category.id === activeCategory;
@@ -509,12 +483,7 @@ function ProductRow({
       <div className="min-w-0 flex-1">
         <h3 dir="auto" className="text-[15px] font-bold leading-5">
           {productName(locale, product)}
-        </h3>
-        {secondary ? (
-          <p dir="auto" className="mt-0.5 text-xs text-[var(--menu-text)]/55">
-            {secondary}
-          </p>
-        ) : null}
+        </h3> 
         {description ? (
           <p dir="auto" className="mt-1 line-clamp-2 text-xs leading-5 text-[var(--menu-text)]/60">
             {description}

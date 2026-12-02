@@ -1,5 +1,5 @@
 import { productName } from "./menu-details";
-import { BrandMark, CategoryMark, CategoryScroller, FeaturedDishes, MenuDrawer, MenuProducts, MenuStatus, ProductPhoto, heroSource, themeStyle, type ThemeProps } from "./theme-parts";
+import { BrandMark, CategoryMark, CategoryScroller, FeaturedDishes, MenuChromeTools, MenuDrawer, MenuProducts, MenuStatus, ProductPhoto, heroSource, themeStyle, type ThemeProps } from "./theme-parts";
 
 export function FreshGreenMenu({ menu, locale, copy, query, search, language }: ThemeProps) {
   const hero = heroSource(menu);
@@ -11,9 +11,16 @@ export function FreshGreenMenu({ menu, locale, copy, query, search, language }: 
         <div className="pointer-events-none absolute -end-8 top-0 h-40 w-40 rounded-full bg-[var(--menu-secondary)]/20 blur-2xl" />
         <div className="pointer-events-none absolute start-0 top-24 h-24 w-24 rounded-full bg-[var(--menu-primary)]/10 blur-xl" />
         <div className="relative flex items-center justify-between gap-3 px-4 py-3 sm:px-6">
-          <MenuDrawer copy={copy} menu={menu} locale={locale} search={search} buttonClassName="grid size-10 place-items-center rounded-full border border-[var(--menu-primary)]/20 text-[var(--menu-primary)]" />
+          <MenuDrawer copy={copy} menu={menu} search={search} buttonClassName="grid size-10 place-items-center rounded-full border border-[var(--menu-primary)]/20 text-[var(--menu-primary)]" />
           <BrandMark menu={menu} className="flex min-w-0 items-center gap-2 text-[var(--menu-primary)]" imageClassName="size-10 rounded-full object-cover" />
-          <div className="rounded-full bg-[var(--menu-primary)]/10 px-3 py-1 text-xs text-[var(--menu-primary)]">{language}</div>
+          <MenuChromeTools
+            menu={menu}
+            locale={locale}
+            copy={copy}
+            language={language}
+            languageClassName="rounded-full bg-[var(--menu-primary)]/10 px-3 py-1 text-xs text-[var(--menu-primary)]"
+            infoButtonClassName="grid size-9 place-items-center rounded-full border border-[var(--menu-primary)]/20 text-[var(--menu-primary)]"
+          />
         </div>
         <div className="relative mx-4 grid items-center gap-4 overflow-hidden bg-[#e7f0e4] p-5 sm:mx-6 sm:grid-cols-[minmax(0,1fr)_minmax(14rem,46%)] sm:p-8" style={{ borderRadius: "var(--menu-radius)" }}>
           <div>

@@ -1,5 +1,5 @@
 import { productName } from "./menu-details";
-import { BrandMark, CategoryMark, CategoryScroller, FeaturedDishes, MenuDrawer, MenuProducts, MenuStatus, ProductPhoto, heroSource, themeStyle, type ThemeProps } from "./theme-parts";
+import { BrandMark, CategoryMark, CategoryScroller, FeaturedDishes, MenuChromeTools, MenuDrawer, MenuProducts, MenuStatus, ProductPhoto, heroSource, themeStyle, type ThemeProps } from "./theme-parts";
 
 export function CleanLightMenu({ menu, locale, copy, query, search, language }: ThemeProps) {
   const hero = heroSource(menu);
@@ -9,9 +9,16 @@ export function CleanLightMenu({ menu, locale, copy, query, search, language }: 
       <a href="#menu-content" className="sr-only focus:not-sr-only focus:absolute focus:z-20 focus:bg-white focus:px-4 focus:py-2">{copy.skipToMenu}</a>
       <header>
         <div className="flex items-center justify-between gap-3 px-4 py-3 sm:px-6">
-          <MenuDrawer copy={copy} menu={menu} locale={locale} search={search} buttonClassName="grid size-10 place-items-center rounded-full border border-black/10" />
+          <MenuDrawer copy={copy} menu={menu} search={search} buttonClassName="grid size-10 place-items-center rounded-full border border-black/10" />
           <BrandMark menu={menu} className="flex min-w-0 items-center gap-2" imageClassName="size-10 rounded-full object-cover" />
-          <div className="rounded-full border border-black/10 px-3 py-1 text-xs">{language}</div>
+          <MenuChromeTools
+            menu={menu}
+            locale={locale}
+            copy={copy}
+            language={language}
+            languageClassName="rounded-full border border-black/10 px-3 py-1 text-xs"
+            infoButtonClassName="grid size-9 place-items-center rounded-full border border-black/10"
+          />
         </div>
         <div className="relative mx-4 overflow-hidden bg-orange-50 sm:mx-6" style={{ borderRadius: "var(--menu-radius)" }}>
           <div className="grid items-center gap-4 p-5 sm:grid-cols-[minmax(0,1fr)_minmax(12rem,42%)] sm:p-8">

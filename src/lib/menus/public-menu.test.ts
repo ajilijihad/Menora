@@ -6,10 +6,12 @@ import { isPublicMenuPath, menuLanguageChoice, publicMenuRewritePath } from "@/l
 import {
   assemblePublicMenu,
   filterPublicMenu,
+  isRestaurantOpenNow,
   parseMenuTheme,
   resolveMenuTheme,
   type PublicMenu,
 } from "./public-menu";
+import { emptyOpeningHours } from "@/lib/businesses/schema";
 
 const businessId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 const categoryId = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
@@ -113,6 +115,7 @@ describe("public menu assembly", () => {
     assert.equal(menu.theme, "clean-light");
     assert.equal(menu.mapUrl, null);
     assert.equal(menu.phone, "+1 202 555 0147");
+    assert.equal(menu.timeZone, "UTC");
     assert.equal(menu.featured.length, 1);
     assert.equal(menu.featured[0]?.unavailable, true);
     assert.deepEqual(menu.featured[0]?.labels, ["gluten"]);
@@ -141,6 +144,19 @@ describe("public menu assembly", () => {
     assert.equal(filtered.categories[0]?.products.length, 1);
     assert.equal(filtered.featured.length, 0);
     assert.equal(filterPublicMenu(menu, "missing").categories.length, 0);
+  });
+
+  it("evaluates open-now status in the restaurant timezone", () => {
+    const hours = emptyOpeningHours();
+    hours.monday = { closed: false, opens: "09:00", closes: "17:00" };
+    // Monday 12:00 in Riyadh
+    const midday = new Date("2026-03-02T09:00:00.000Z");
+    assert.equal(isRestaurantOpenNow(hours, "Asia/Riyadh", midday), true);
+    // Monday 20:00 in Riyadh
+    const evening = new Date("2026-03-02T17:00:00.000Z");
+    assert.equal(isRestaurantOpenNow(hours, "Asia/Riyadh", evening), false);
+    hours.monday = { closed: true, opens: "09:00", closes: "17:00" };
+    assert.equal(isRestaurantOpenNow(hours, "Asia/Riyadh", midday), false);
   });
 });
 

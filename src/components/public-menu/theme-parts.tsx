@@ -1,11 +1,9 @@
 "use client";
 
-import { Menu, X } from "lucide-react";
-import { useState, type CSSProperties, type ReactNode } from "react";
+import { Info, Menu, X } from "lucide-react";
+import { useId, useRef, useState, type CSSProperties, type ReactNode } from "react";
 
 import {
-  ContactLinks,
-  HoursList,
   LabelList,
   OptionList,
   PricePair,
@@ -13,6 +11,7 @@ import {
   productName,
   productSecondary,
 } from "@/components/public-menu/menu-details";
+import { MenuInfoDialog } from "@/components/public-menu/menu-info-dialog";
 import { CategoryGlyph } from "@/components/menu/category-glyph";
 import { MenuImage } from "@/components/public-menu/menu-image";
 import type { PublicMenuCopy } from "@/lib/i18n/public-menu-copy";
@@ -26,7 +25,14 @@ import {
   navListClass,
   type MenuAppearance,
 } from "@/lib/menus/appearance";
-import { menuHasContent, type PublicCategory, type PublicMenu, type PublicProduct } from "@/lib/menus/public-menu";
+import {
+  hasOpenHours,
+  menuHasContent,
+  orderedSocials,
+  type PublicCategory,
+  type PublicMenu,
+  type PublicProduct,
+} from "@/lib/menus/public-menu";
 
 export function themeStyle(appearance: MenuAppearance, scheme: "light" | "dark"): CSSProperties {
   return {
@@ -59,16 +65,69 @@ export function heroSource(menu: PublicMenu): string | null {
   return null;
 }
 
+function hasMenuInfo(menu: PublicMenu): boolean {
+  return (
+    hasOpenHours(menu.hours)
+    || Boolean(menu.phone)
+    || Boolean(menu.address)
+    || Boolean(menu.mapUrl)
+    || orderedSocials().some((network) => Boolean(menu.socialLinks[network]))
+  );
+}
+
+export function MenuChromeTools({
+  menu,
+  locale,
+  copy,
+  language,
+  languageClassName,
+  infoButtonClassName,
+}: {
+  menu: PublicMenu;
+  locale: Locale;
+  copy: PublicMenuCopy;
+  language: ReactNode;
+  languageClassName: string;
+  infoButtonClassName: string;
+}) {
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const titleId = useId();
+  const showInfo = hasMenuInfo(menu);
+
+  return (
+    <div className="flex shrink-0 items-center gap-1.5">
+      {showInfo ? (
+        <>
+          <button
+            type="button"
+            aria-label={copy.openInfo}
+            className={infoButtonClassName}
+            onClick={() => dialogRef.current?.showModal()}
+          >
+            <Info className="size-4" aria-hidden="true" />
+          </button>
+          <MenuInfoDialog
+            menu={menu}
+            locale={locale}
+            copy={copy}
+            dialogRef={dialogRef}
+            titleId={titleId}
+          />
+        </>
+      ) : null}
+      <div className={languageClassName}>{language}</div>
+    </div>
+  );
+}
+
 export function MenuDrawer({
   copy,
   menu,
-  locale,
   search,
   buttonClassName,
 }: {
   copy: PublicMenuCopy;
   menu: PublicMenu;
-  locale: Locale;
   search: ReactNode;
   buttonClassName: string;
 }) {
@@ -90,8 +149,6 @@ export function MenuDrawer({
               </button>
             </div>
             {search}
-            <HoursList menu={menu} copy={copy} locale={locale} className="mt-2 grid gap-1 text-sm" itemClassName="flex justify-between gap-3" />
-            <ContactLinks menu={menu} copy={copy} className="grid gap-2 text-sm" linkClassName="underline-offset-4 hover:underline" />
           </div>
         </div>
       ) : null}

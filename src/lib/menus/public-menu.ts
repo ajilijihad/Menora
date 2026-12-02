@@ -4,6 +4,7 @@ import {
   parseOpeningHours,
   parseSocialLinks,
   socialNetworks,
+  timeZones,
   weekDays,
   type BusinessType,
   type OpeningHours,
@@ -75,13 +76,14 @@ export type PublicMenu = {
   mapUrl: string | null;
   hours: OpeningHours;
   socialLinks: SocialLinks;
+  timeZone: string;
   defaultLanguage: "en" | "ar";
   categories: PublicCategory[];
   featured: PublicProduct[];
 };
 
 export function publicMenuTag(slug: string) {
-  return `public-menu-v3:${slug}`;
+  return `public-menu-v4:${slug}`;
 }
 
 export function parseMenuTheme(value: unknown): MenuTheme | null {
@@ -187,6 +189,7 @@ type BusinessSource = {
   map_url?: unknown;
   opening_hours?: unknown;
   social_links?: unknown;
+  time_zone?: unknown;
   default_language?: unknown;
 };
 
@@ -304,6 +307,7 @@ export function assemblePublicMenu(input: {
     mapUrl: optionalHttps(input.business.map_url),
     hours: parseOpeningHours(input.business.opening_hours),
     socialLinks: parseSocialLinks(input.business.social_links),
+    timeZone: parseTimeZone(input.business.time_zone),
     defaultLanguage: input.business.default_language === "ar" ? "ar" : "en",
     categories: withProducts.map(stripSort),
     featured: featured.map(stripProductSort),
@@ -535,4 +539,117 @@ export function orderedSocials(): readonly SocialNetwork[] {
 
 export function menuHasContent(menu: PublicMenu): boolean {
   return menu.categories.some((category) => category.products.length > 0);
+}
+
+const weekdayLongToKey: Record<string, WeekDay> = {
+  Monday: "monday",
+  Tuesday: "tuesday",
+  Wednesday: "wednesday",
+  Thursday: "thursday",
+  Friday: "friday",
+  Saturday: "saturday",
+  Sunday: "sunday",
+};
+
+function clockToMinutes(value: string): number | null {
+  const match = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(value);
+  if (!match) {
+    return null;
+  }
+
+  return Number(match[1]) * 60 + Number(match[2]);
+}
+
+export function restaurantLocalDay(
+  timeZone: string,
+  now: Date = new Date(),
+): WeekDay | null {
+  try {
+    const weekday = new Intl.DateTimeFormat("en-US", {
+      timeZone,
+      weekday: "long",
+    }).format(now);
+    return weekdayLongToKey[weekday] ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/** Returns whether the restaurant is open right now in its configured timezone. Null when the schedule cannot be evaluated. */
+export function isRestaurantOpenNow(
+  hours: OpeningHours,
+  timeZone: string,
+  now: Date = new Date(),
+): boolean | null {
+  let weekday: string | undefined;
+  let hour: string | undefined;
+  let minute: string | undefined;
+
+  try {
+    const parts = new Intl.DateTimeFormat("en-US", {
+      timeZone,
+      weekday: "long",
+      hour: "2-digit",
+      minute: "2-digit",
+      hourCycle: "h23",
+    }).formatToParts(now);
+
+    for (const part of parts) {
+      if (part.type === "weekday") weekday = part.value;
+      if (part.type === "hour") hour = part.value;
+      if (part.type === "minute") minute = part.value;
+    }
+  } catch {
+    return null;
+  }
+
+  const day = weekday ? weekdayLongToKey[weekday] : null;
+  if (!day || hour === undefined || minute === undefined) {
+    return null;
+  }
+
+  const today = hours[day];
+  if (today.closed) {
+    return false;
+  }
+
+  const opens = clockToMinutes(today.opens);
+  const closes = clockToMinutes(today.closes);
+  const current = Number(hour) * 60 + Number(minute);
+  if (opens === null || closes === null || !Number.isFinite(current)) {
+    return null;
+  }
+
+  // OpeningHours schema requires opens < closes (no overnight spans).
+  return current >= opens && current < closes;
+}
+
+export function mapsDestinationUrl(mapUrl: string | null, address: string | null): string | null {
+  if (mapUrl) {
+    return mapUrl;
+  }
+
+  const place = address?.trim() ?? "";
+  if (!place) {
+    return null;
+  }
+
+  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(place)}`;
+}
+
+function parseTimeZone(value: unknown): string {
+  if (typeof value !== "string") {
+    return "UTC";
+  }
+
+  const trimmed = value.trim();
+  if ((timeZones as readonly string[]).includes(trimmed)) {
+    return trimmed;
+  }
+
+  if (/^[A-Za-z0-9_+-]{1,32}(?:\/[A-Za-z0-9_+-]{1,32}){0,2}$/.test(trimmed)) {
+    return trimmed;
+  }
+
+  return "UTC";
 }

@@ -1,5 +1,5 @@
 import { productName } from "./menu-details";
-import { BrandMark, CategoryMark, CategoryScroller, FeaturedDishes, MenuDrawer, MenuProducts, MenuStatus, ProductPhoto, heroSource, themeStyle, type ThemeProps } from "./theme-parts";
+import { BrandMark, CategoryMark, CategoryScroller, FeaturedDishes, MenuChromeTools, MenuDrawer, MenuProducts, MenuStatus, ProductPhoto, heroSource, themeStyle, type ThemeProps } from "./theme-parts";
 
 const paper = {
   backgroundImage:
@@ -15,9 +15,16 @@ export function TraditionalBeigeMenu({ menu, locale, copy, query, search, langua
         <a href="#menu-content" className="sr-only focus:not-sr-only focus:absolute focus:z-20 focus:bg-[#f4e7d2] focus:px-4 focus:py-2">{copy.skipToMenu}</a>
         <header>
           <div className="flex items-center justify-between gap-3 px-3 py-3 sm:px-5">
-            <MenuDrawer copy={copy} menu={menu} locale={locale} search={search} buttonClassName="grid size-10 place-items-center rounded-full border border-[#6b3e26]/30" />
+            <MenuDrawer copy={copy} menu={menu} search={search} buttonClassName="grid size-10 place-items-center rounded-full border border-[#6b3e26]/30" />
             <BrandMark menu={menu} className="flex min-w-0 flex-col items-center gap-1 text-center" imageClassName="size-12 rounded-full object-cover" />
-            <div className="rounded-full border border-[#6b3e26]/30 px-3 py-1 text-xs">{language}</div>
+            <MenuChromeTools
+              menu={menu}
+              locale={locale}
+              copy={copy}
+              language={language}
+              languageClassName="rounded-full border border-[#6b3e26]/30 px-3 py-1 text-xs"
+              infoButtonClassName="grid size-9 place-items-center rounded-full border border-[#6b3e26]/30"
+            />
           </div>
           <div className="relative mx-3 overflow-hidden border border-[#8a5a32]/40 sm:mx-5" style={{ borderRadius: "var(--menu-radius)" }}>
             <ProductPhoto src={hero} alt="" className="aspect-[16/10] w-full" />
