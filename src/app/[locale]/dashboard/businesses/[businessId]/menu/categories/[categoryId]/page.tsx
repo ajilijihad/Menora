@@ -8,7 +8,7 @@ import { CategoryForm } from "@/components/menu/category-form";
 import { LoadingState } from "@/components/states/loading-state";
 import { canEditMenu } from "@/lib/businesses/access";
 import { getDictionary } from "@/lib/i18n/dictionaries";
-import { isLocale, type Locale } from "@/lib/i18n/locales";
+import { isLocale } from "@/lib/i18n/locales";
 import { menuPhotoUrl } from "@/lib/menus/image-url";
 import { getMyBusiness } from "@/modules/businesses/queries";
 import { getCategory } from "@/modules/menus/queries";
@@ -21,26 +21,17 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   return { title: getDictionary(locale).menu.categoryEditTitle, robots: { index: false, follow: false } };
 }
 
-export default async function EditCategoryPage({ params }: PageProps) {
-  const { locale, businessId, categoryId } = await params;
-  if (!isLocale(locale)) notFound();
-  const dict = getDictionary(locale);
+export default function EditCategoryPage({ params }: PageProps) {
   return (
-    <Suspense fallback={<main className="flex flex-1 justify-center"><LoadingState label={dict.states.loading} /></main>}>
-      <EditCategoryContent locale={locale} businessId={businessId} categoryId={categoryId} />
+    <Suspense fallback={<main className="flex flex-1 justify-center"><LoadingState /></main>}>
+      <EditCategoryContent params={params} />
     </Suspense>
   );
 }
 
-async function EditCategoryContent({
-  locale,
-  businessId,
-  categoryId,
-}: {
-  locale: Locale;
-  businessId: string;
-  categoryId: string;
-}) {
+async function EditCategoryContent({ params }: PageProps) {
+  const { locale, businessId, categoryId } = await params;
+  if (!isLocale(locale)) notFound();
   const business = await getMyBusiness(businessId);
   if (!business || !canEditMenu(business.role)) notFound();
   const category = await getCategory(business.id, categoryId);

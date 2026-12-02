@@ -9,7 +9,7 @@ import { LoadingState } from "@/components/states/loading-state";
 import { statusActionClassName } from "@/components/states/status-panel";
 import { canEditMenu } from "@/lib/businesses/access";
 import { getDictionary } from "@/lib/i18n/dictionaries";
-import { isLocale, type Locale } from "@/lib/i18n/locales";
+import { isLocale } from "@/lib/i18n/locales";
 import { canAddProduct } from "@/modules/billing/queries";
 import { getMyBusiness } from "@/modules/businesses/queries";
 import { businessCurrency, listCategories } from "@/modules/menus/queries";
@@ -22,18 +22,17 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   return { title: getDictionary(locale).menu.productTitle, robots: { index: false, follow: false } };
 }
 
-export default async function NewProductPage({ params }: PageProps) {
-  const { locale, businessId } = await params;
-  if (!isLocale(locale)) notFound();
-  const dict = getDictionary(locale);
+export default function NewProductPage({ params }: PageProps) {
   return (
-    <Suspense fallback={<main className="flex flex-1 justify-center"><LoadingState label={dict.states.loading} /></main>}>
-      <NewProductContent locale={locale} businessId={businessId} />
+    <Suspense fallback={<main className="flex flex-1 justify-center"><LoadingState /></main>}>
+      <NewProductContent params={params} />
     </Suspense>
   );
 }
 
-async function NewProductContent({ locale, businessId }: { locale: Locale; businessId: string }) {
+async function NewProductContent({ params }: PageProps) {
+  const { locale, businessId } = await params;
+  if (!isLocale(locale)) notFound();
   const business = await getMyBusiness(businessId);
   if (!business || !canEditMenu(business.role)) notFound();
   const copy = getDictionary(locale).menu;

@@ -23,28 +23,26 @@ export async function generateMetadata({ params }: ProfilePageProps): Promise<Me
   return { title: getDictionary(locale).nav.profile, robots: { index: false, follow: false } };
 }
 
-export default async function ProfilePage({ params }: ProfilePageProps) {
+export default function ProfilePage({ params }: ProfilePageProps) {
+  return (
+    <Suspense
+      fallback={
+        <main className="flex flex-1 flex-col justify-center">
+          <LoadingState />
+        </main>
+      }
+    >
+      <ProfileContent params={params} />
+    </Suspense>
+  );
+}
+
+async function ProfileContent({ params }: ProfilePageProps) {
   const { locale } = await params;
   if (!isLocale(locale)) {
     notFound();
   }
 
-  const dict = getDictionary(locale);
-
-  return (
-    <Suspense
-      fallback={
-        <main className="flex flex-1 flex-col justify-center">
-          <LoadingState label={dict.states.loading} />
-        </main>
-      }
-    >
-      <ProfileContent locale={locale} />
-    </Suspense>
-  );
-}
-
-async function ProfileContent({ locale }: { locale: Locale }) {
   const dict = getDictionary(locale);
   const user = await getAuthenticatedUser();
 

@@ -26,28 +26,25 @@ export async function generateMetadata({ params }: NewBusinessPageProps): Promis
   };
 }
 
-export default async function NewBusinessPage({ params }: NewBusinessPageProps) {
-  const { locale } = await params;
-  if (!isLocale(locale)) {
-    notFound();
-  }
-
-  const dict = getDictionary(locale);
-
+export default function NewBusinessPage({ params }: NewBusinessPageProps) {
   return (
     <Suspense
       fallback={
         <main className="flex flex-1 flex-col justify-center">
-          <LoadingState label={dict.states.loading} />
+          <LoadingState />
         </main>
       }
     >
-      <NewBusinessContent locale={locale} />
+      <NewBusinessContent params={params} />
     </Suspense>
   );
 }
 
-async function NewBusinessContent({ locale }: { locale: Locale }) {
+async function NewBusinessContent({ params }: NewBusinessPageProps) {
+  const { locale } = await params;
+  if (!isLocale(locale)) {
+    notFound();
+  }
   const copy = getDictionary(locale).business;
   let menuOrigin: string | null = null;
   try {

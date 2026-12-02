@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { BarChart3, Bookmark, Box, Star } from "lucide-react";
 import { notFound } from "next/navigation";
-import { connection } from "next/server";
 import { Suspense } from "react";
 
 import { Notice } from "@/components/auth/notice";
@@ -77,7 +76,6 @@ async function BusinessContent({
     notFound();
   }
 
-  await connection();
   const business = await getMyBusiness(businessId);
   if (!business) {
     notFound();
@@ -89,16 +87,23 @@ async function BusinessContent({
   const notice = messageFromBusinessQuery(query.notice);
   const publishedNotice = (Array.isArray(query.notice) ? query.notice[0] : query.notice) === "published";
   const supabase = await createServerSupabaseClient();
-  const [categories, products, publishedProducts, featuredProducts, theme, currency, recent, analytics] = await Promise.all([
-    supabase.from("menu_categories").select("id", { count: "exact", head: true }).eq("business_id", business.id),
-    supabase.from("menu_products").select("id", { count: "exact", head: true }).eq("business_id", business.id),
-    supabase.from("menu_products").select("id", { count: "exact", head: true }).eq("business_id", business.id).eq("is_published", true),
-    supabase.from("menu_products").select("id", { count: "exact", head: true }).eq("business_id", business.id).eq("is_featured", true),
-    supabase.from("business_theme_settings").select(themeColumns).eq("business_id", business.id).maybeSingle(),
-    businessCurrency(business.id),
-    listProducts(business.id, { term: "", filter: "all", categoryId: null, page: 1 }),
-    loadAnalyticsSummary(business.id, undefined, undefined),
-  ]);
+  const user = await getAuthenticatedUser();
+  const billingPromise =
+    user && canEditBusiness(business.role)
+      ? loadBusinessBilling(business.id, user.id).catch(() => null)
+      : Promise.resolve(null);
+  const [categories, products, publishedProducts, featuredProducts, theme, currency, recent, analytics, billing] =
+    await Promise.all([
+      supabase.from("menu_categories").select("id", { count: "exact", head: true }).eq("business_id", business.id),
+      supabase.from("menu_products").select("id", { count: "exact", head: true }).eq("business_id", business.id),
+      supabase.from("menu_products").select("id", { count: "exact", head: true }).eq("business_id", business.id).eq("is_published", true),
+      supabase.from("menu_products").select("id", { count: "exact", head: true }).eq("business_id", business.id).eq("is_featured", true),
+      supabase.from("business_theme_settings").select(themeColumns).eq("business_id", business.id).maybeSingle(),
+      businessCurrency(business.id),
+      listProducts(business.id, { term: "", filter: "all", categoryId: null, page: 1 }),
+      loadAnalyticsSummary(business.id, undefined, undefined),
+      billingPromise,
+    ]);
 
   const failure = [categories, products, publishedProducts, featuredProducts, theme].find((result) => result.error);
   if (failure?.error) {
@@ -112,18 +117,12 @@ async function BusinessContent({
     designSaved: Boolean(theme.data),
     published: business.isPublished,
   });
-  const user = await getAuthenticatedUser();
-  let billing = null;
-  if (user && canEditBusiness(business.role)) {
-    try {
-      billing = await loadBusinessBilling(business.id, user.id);
-    } catch {
-      billing = null;
-    }
-  }
 
   const status = billing?.subscription?.status;
-  const days = status === "active" || status === "past_due" ? daysRemaining(billing?.subscription?.currentPeriodEnd ?? null) : null;
+  const days =
+    status === "active" || status === "past_due"
+      ? daysRemaining(billing?.subscription?.currentPeriodEnd ?? null, new Date())
+      : null;
   const trend = analytics.ok ? viewTrend(analytics.summary.days) : null;
   const menuViews = analytics.ok ? analytics.summary.menuViews : null;
   let publicUrl = `/menu/${business.slug}`;

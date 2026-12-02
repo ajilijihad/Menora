@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import { connection } from "next/server";
 import { notFound } from "next/navigation";
+import { connection } from "next/server";
 import { Suspense } from "react";
 
 import { FinanceDashboard, FinanceFilters } from "@/components/admin/analytics-dashboard";
@@ -47,11 +47,11 @@ async function AnalyticsContent({
   if (!isLocale(locale)) {
     notFound();
   }
-  await connection();
   const dict = getDictionary(locale);
   const copy = dict.admin;
   const studio = copy.analyticsPage;
   const query = await searchParams;
+  await connection();
   const now = new Date();
   const result = await loadAdminFinance({
     range: first(query.range),

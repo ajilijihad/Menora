@@ -114,6 +114,7 @@ export async function requestPlanAction(_state: BillingActionState, formData: Fo
       analyticsRetentionDays: planResult.data.analytics_retention_days,
       customDomains: planResult.data.custom_domains,
     },
+    new Date(),
   );
   if (decision.kind === "unavailable") {
     return failed("plan_invalid");

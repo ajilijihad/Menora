@@ -48,7 +48,7 @@ export function viewTrend(days: { menu: number }[]): number | null {
   return Math.round(((recent - previous) / previous) * 100);
 }
 
-export function daysRemaining(periodEnd: string | null, now = new Date()): number | null {
+export function daysRemaining(periodEnd: string | null, now: Date): number | null {
   if (!periodEnd) {
     return null;
   }

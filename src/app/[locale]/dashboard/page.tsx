@@ -3,7 +3,6 @@ import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { connection } from "next/server";
 import { Suspense } from "react";
 
 import { Notice } from "@/components/auth/notice";
@@ -35,35 +34,32 @@ export async function generateMetadata({ params }: DashboardPageProps): Promise<
   return { title: getDictionary(locale).dashboard.title, robots: { index: false, follow: false } };
 }
 
-export default async function DashboardPage({ params, searchParams }: DashboardPageProps) {
-  const { locale } = await params;
-  if (!isLocale(locale)) {
-    notFound();
-  }
-
-  const dict = getDictionary(locale);
-
+export default function DashboardPage({ params, searchParams }: DashboardPageProps) {
   return (
     <Suspense
       fallback={
         <main className="flex flex-1 flex-col justify-center">
-          <LoadingState label={dict.states.loading} />
+          <LoadingState />
         </main>
       }
     >
-      <DashboardContent locale={locale} searchParams={searchParams} />
+      <DashboardContent params={params} searchParams={searchParams} />
     </Suspense>
   );
 }
 
 async function DashboardContent({
-  locale,
+  params,
   searchParams,
 }: {
-  locale: Locale;
+  params: DashboardPageProps["params"];
   searchParams: DashboardPageProps["searchParams"];
 }) {
-  await connection();
+  const { locale } = await params;
+  if (!isLocale(locale)) {
+    notFound();
+  }
+
   const query = await searchParams;
   const dict = getDictionary(locale);
   const copy = dict.business;
@@ -71,18 +67,15 @@ async function DashboardContent({
   const authNotice = messageFromQuery(query.notice);
   const businessNotice = messageFromBusinessQuery(query.notice);
   const user = await getAuthenticatedUser();
-  const profile = user ? await getOwnProfile() : null;
+  const [profile, memberships, usage] = user
+    ? await Promise.all([
+        getOwnProfile(),
+        listMyBusinesses(),
+        businessPlanUsage(user.id).catch(() => null),
+      ])
+    : [null, [], null];
   const displayName = profile?.full_name || profile?.email || user?.email || "";
-  const memberships = user ? await listMyBusinesses() : [];
   const cardStats = await loadBusinessCardStats(memberships.map((business) => business.id));
-  let usage: { used: number; limit: number; canAdd: boolean } | null = null;
-  if (user) {
-    try {
-      usage = await businessPlanUsage(user.id);
-    } catch {
-      usage = null;
-    }
-  }
   const canAdd = usage?.canAdd ?? true;
   const roleLabel = {
     owner: home.roleOwner,

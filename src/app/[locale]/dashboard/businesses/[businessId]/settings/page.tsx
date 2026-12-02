@@ -32,36 +32,32 @@ export async function generateMetadata({ params }: SettingsPageProps): Promise<M
   };
 }
 
-export default async function BusinessSettingsPage({ params, searchParams }: SettingsPageProps) {
-  const { locale, businessId } = await params;
-  if (!isLocale(locale)) {
-    notFound();
-  }
-
-  const dict = getDictionary(locale);
-
+export default function BusinessSettingsPage({ params, searchParams }: SettingsPageProps) {
   return (
     <Suspense
       fallback={
         <main className="flex flex-1 flex-col justify-center">
-          <LoadingState label={dict.states.loading} />
+          <LoadingState />
         </main>
       }
     >
-      <SettingsContent locale={locale} businessId={businessId} searchParams={searchParams} />
+      <SettingsContent params={params} searchParams={searchParams} />
     </Suspense>
   );
 }
 
 async function SettingsContent({
-  locale,
-  businessId,
+  params,
   searchParams,
 }: {
-  locale: Locale;
-  businessId: string;
+  params: SettingsPageProps["params"];
   searchParams: SettingsPageProps["searchParams"];
 }) {
+  const { locale, businessId } = await params;
+  if (!isLocale(locale)) {
+    notFound();
+  }
+
   const business = await getMyBusiness(businessId);
   if (!business) {
     notFound();

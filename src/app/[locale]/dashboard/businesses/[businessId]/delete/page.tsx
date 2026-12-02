@@ -31,28 +31,26 @@ export async function generateMetadata({ params }: DeletePageProps): Promise<Met
   };
 }
 
-export default async function DeleteBusinessPage({ params }: DeletePageProps) {
+export default function DeleteBusinessPage({ params }: DeletePageProps) {
+  return (
+    <Suspense
+      fallback={
+        <main className="flex flex-1 flex-col justify-center">
+          <LoadingState />
+        </main>
+      }
+    >
+      <DeleteContent params={params} />
+    </Suspense>
+  );
+}
+
+async function DeleteContent({ params }: DeletePageProps) {
   const { locale, businessId } = await params;
   if (!isLocale(locale)) {
     notFound();
   }
 
-  const dict = getDictionary(locale);
-
-  return (
-    <Suspense
-      fallback={
-        <main className="flex flex-1 flex-col justify-center">
-          <LoadingState label={dict.states.loading} />
-        </main>
-      }
-    >
-      <DeleteContent locale={locale} businessId={businessId} />
-    </Suspense>
-  );
-}
-
-async function DeleteContent({ locale, businessId }: { locale: Locale; businessId: string }) {
   const business = await getMyBusiness(businessId);
   if (!business) {
     notFound();

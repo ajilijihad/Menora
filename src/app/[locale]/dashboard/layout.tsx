@@ -1,5 +1,4 @@
 import { notFound, redirect } from "next/navigation";
-import { connection } from "next/server";
 import { cache, Suspense, type ReactNode } from "react";
 
 import { DashboardFrame } from "@/components/dashboard/dashboard-frame";
@@ -14,31 +13,24 @@ import { getAuthenticatedUser, getOwnProfile } from "@/modules/auth";
 import { listMyBusinesses } from "@/modules/businesses/queries";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 
-export default async function DashboardLayout({
+export default function DashboardLayout({
   children,
   params,
 }: {
   children: ReactNode;
   params: Promise<{ locale: string }>;
 }) {
-  const { locale } = await params;
-  if (!isLocale(locale)) {
-    notFound();
-  }
-
-  const dict = getDictionary(locale);
-
   return (
     <DashboardFrame
-      menuLabel={dict.dashboard.menuLabel}
+      menuLabel="Menu"
       sidebar={
         <Suspense fallback={<div className="h-dvh bg-surface" />}>
-          <DashboardSidebarSlot locale={locale} />
+          <DashboardSidebarSlot params={params} />
         </Suspense>
       }
       topbar={
         <Suspense fallback={<div className="h-10" />}>
-          <DashboardTopbarSlot locale={locale} />
+          <DashboardTopbarSlot params={params} />
         </Suspense>
       }
     >
@@ -48,15 +40,13 @@ export default async function DashboardLayout({
 }
 
 const loadDashboardChrome = cache(async function loadDashboardChrome(locale: Locale) {
-  await connection();
   const user = await getAuthenticatedUser();
   if (!user) {
     redirect(`/${locale}/login?next=${encodeURIComponent(`/${locale}/dashboard`)}`);
   }
 
   const dict = getDictionary(locale);
-  const businesses = await listMyBusinesses();
-  const profile = await getOwnProfile();
+  const [businesses, profile] = await Promise.all([listMyBusinesses(), getOwnProfile()]);
   const displayName = profile?.full_name || user.email || dict.brand;
   let isAdmin = profile?.is_platform_admin === true;
   if (!isAdmin) {
@@ -85,7 +75,16 @@ const loadDashboardChrome = cache(async function loadDashboardChrome(locale: Loc
   };
 });
 
-async function DashboardSidebarSlot({ locale }: { locale: Locale }) {
+async function resolveLocale(params: Promise<{ locale: string }>): Promise<Locale> {
+  const { locale } = await params;
+  if (!isLocale(locale)) {
+    notFound();
+  }
+  return locale;
+}
+
+async function DashboardSidebarSlot({ params }: { params: Promise<{ locale: string }> }) {
+  const locale = await resolveLocale(params);
   const chrome = await loadDashboardChrome(locale);
   return (
     <DashboardSidebar
@@ -98,7 +97,8 @@ async function DashboardSidebarSlot({ locale }: { locale: Locale }) {
   );
 }
 
-async function DashboardTopbarSlot({ locale }: { locale: Locale }) {
+async function DashboardTopbarSlot({ params }: { params: Promise<{ locale: string }> }) {
+  const locale = await resolveLocale(params);
   const chrome = await loadDashboardChrome(locale);
   const dict = chrome.dict;
   return (

@@ -2,6 +2,7 @@ import "server-only";
 
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
+import { cache } from "react";
 
 import { getPublicEnv } from "@/lib/env/public";
 
@@ -10,13 +11,13 @@ import type { Database } from "./database.types";
 /**
  * Session-scoped Supabase client for Server Components, Server Functions,
  * and Route Handlers. Tenant access is enforced by Postgres row-level security.
- * Create a new client for each request.
+ * Cached once per request so layouts and pages share the same client.
  *
  * `cookies()` already postpones this to the incoming request. Do not await
  * `connection()` here — that is uncached IO and blocks instant navigations
  * from every layout that builds a session client.
  */
-export async function createServerSupabaseClient() {
+export const createServerSupabaseClient = cache(async function createServerSupabaseClient() {
   const env = getPublicEnv();
   const cookieStore = await cookies();
 
@@ -41,4 +42,4 @@ export async function createServerSupabaseClient() {
       },
     },
   );
-}
+});

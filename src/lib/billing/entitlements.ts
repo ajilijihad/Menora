@@ -129,6 +129,7 @@ export function analyticsVisibleFrom(retentionDays: number, now: Date): Date {
 export function planSelection(
   current: SubscriptionSnapshot,
   selected: PlanLimits,
+  now: Date,
 ): { kind: "free" } | { kind: "request" } | { kind: "unavailable" } {
   if (!selected.isActive) {
     return { kind: "unavailable" };
@@ -138,7 +139,7 @@ export function planSelection(
     return { kind: "free" };
   }
 
-  if (current.planCode === selected.code && isSubscriptionCurrent(current.status, current.currentPeriodEnd, new Date())) {
+  if (current.planCode === selected.code && isSubscriptionCurrent(current.status, current.currentPeriodEnd, now)) {
     return { kind: "unavailable" };
   }
 

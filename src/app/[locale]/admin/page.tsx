@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import { connection } from "next/server";
 import { notFound } from "next/navigation";
+import { connection } from "next/server";
 import { Suspense } from "react";
 
 import { AdminNotice } from "@/components/admin/frame";
@@ -48,10 +48,10 @@ async function Overview({
   if (!isLocale(locale)) {
     notFound();
   }
-  await connection();
   const dict = getDictionary(locale);
   const query = await searchParams;
   const notice = first(query.notice);
+  await connection();
   const now = new Date();
   const overview = await loadAdminOverview({
     range: first(query.range),

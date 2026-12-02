@@ -7,7 +7,7 @@ import { AppearanceEditor } from "@/components/menu/appearance-editor";
 import { LoadingState } from "@/components/states/loading-state";
 import { canEditBusiness, canEditMenu } from "@/lib/businesses/access";
 import { getDictionary } from "@/lib/i18n/dictionaries";
-import { isLocale, type Locale } from "@/lib/i18n/locales";
+import { isLocale } from "@/lib/i18n/locales";
 import { getMyBusiness } from "@/modules/businesses/queries";
 import { loadAppearancePreview } from "@/modules/menus/appearance-query";
 
@@ -24,21 +24,26 @@ export async function generateMetadata({ params }: AppearancePageProps): Promise
   return { title: getDictionary(locale).appearance.title, robots: { index: false, follow: false } };
 }
 
-export default async function AppearancePage({ params }: AppearancePageProps) {
+export default function AppearancePage({ params }: AppearancePageProps) {
+  return (
+    <Suspense
+      fallback={
+        <main className="flex flex-1 flex-col justify-center">
+          <LoadingState />
+        </main>
+      }
+    >
+      <AppearanceContent params={params} />
+    </Suspense>
+  );
+}
+
+async function AppearanceContent({ params }: AppearancePageProps) {
   const { locale, businessId } = await params;
   if (!isLocale(locale)) {
     notFound();
   }
 
-  const dict = getDictionary(locale);
-  return (
-    <Suspense fallback={<main className="flex flex-1 flex-col justify-center"><LoadingState label={dict.states.loading} /></main>}>
-      <AppearanceContent locale={locale} businessId={businessId} />
-    </Suspense>
-  );
-}
-
-async function AppearanceContent({ locale, businessId }: { locale: Locale; businessId: string }) {
   const business = await getMyBusiness(businessId);
   if (!business || !canEditMenu(business.role)) {
     notFound();

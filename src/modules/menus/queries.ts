@@ -112,22 +112,10 @@ export async function menuStats(businessId: string, categoryIds: string[]): Prom
   byCategory: Map<string, number>;
 }> {
   const supabase = await createServerSupabaseClient();
-  const [all, published, counts] = await Promise.all([
+  const [all, published, rows] = await Promise.all([
     supabase.from("menu_products").select("id", { count: "exact", head: true }).eq("business_id", businessId),
     supabase.from("menu_products").select("id", { count: "exact", head: true }).eq("business_id", businessId).eq("is_published", true),
-    Promise.all(
-      categoryIds.map(async (categoryId) => {
-        const result = await supabase
-          .from("menu_products")
-          .select("id", { count: "exact", head: true })
-          .eq("business_id", businessId)
-          .eq("category_id", categoryId);
-        if (result.error) {
-          throw result.error;
-        }
-        return [categoryId, result.count ?? 0] as const;
-      }),
-    ),
+    supabase.from("menu_products").select("category_id").eq("business_id", businessId),
   ]);
   if (all.error) {
     throw all.error;
@@ -135,11 +123,19 @@ export async function menuStats(businessId: string, categoryIds: string[]): Prom
   if (published.error) {
     throw published.error;
   }
+  if (rows.error) {
+    throw rows.error;
+  }
+
+  const byCategory = new Map(categoryIds.map((categoryId) => [categoryId, 0]));
+  for (const row of rows.data ?? []) {
+    byCategory.set(row.category_id, (byCategory.get(row.category_id) ?? 0) + 1);
+  }
 
   return {
     products: all.count ?? 0,
     published: published.count ?? 0,
-    byCategory: new Map(counts),
+    byCategory,
   };
 }
 

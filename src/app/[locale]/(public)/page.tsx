@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { connection } from "next/server";
 import { Suspense } from "react";
 
 import { LandingPage } from "@/components/home/landing-page";
@@ -111,7 +110,6 @@ async function loadHomeShell(locale: Locale): Promise<HomeShell> {
 }
 
 async function HomeWithSession({ shell }: { shell: HomeShell }) {
-  await connection();
   let signedIn = false;
   try {
     signedIn = Boolean(await getAuthenticatedUser());

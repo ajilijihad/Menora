@@ -1,7 +1,6 @@
 "use client";
 
 import { Menu } from "lucide-react";
-import { usePathname } from "next/navigation";
 import { useState, type ReactNode } from "react";
 
 type DashboardFrameProps = {
@@ -12,9 +11,7 @@ type DashboardFrameProps = {
 };
 
 export function DashboardFrame({ menuLabel, sidebar, topbar, children }: DashboardFrameProps) {
-  const pathname = usePathname();
-  const [openPath, setOpenPath] = useState<string | null>(null);
-  const open = openPath === pathname;
+  const [open, setOpen] = useState(false);
 
   return (
     <div data-dashboard="" className="min-h-dvh bg-background text-foreground">
@@ -23,11 +20,14 @@ export function DashboardFrame({ menuLabel, sidebar, topbar, children }: Dashboa
           type="button"
           aria-label={menuLabel}
           className="fixed inset-0 z-30 bg-slate-950/45 lg:hidden"
-          onClick={() => setOpenPath(null)}
+          onClick={() => setOpen(false)}
         />
       ) : null}
       <div className="lg:grid lg:min-h-dvh lg:grid-cols-[260px_minmax(0,1fr)]">
-        <div className={open ? "fixed inset-y-0 z-40 w-[260px] start-0 lg:static lg:block" : "hidden lg:sticky lg:top-0 lg:block lg:h-dvh"}>
+        <div
+          className={open ? "fixed inset-y-0 z-40 w-[260px] start-0 lg:static lg:block" : "hidden lg:sticky lg:top-0 lg:block lg:h-dvh"}
+          onClick={() => setOpen(false)}
+        >
           {sidebar}
         </div>
         <div className="min-w-0">
@@ -35,7 +35,7 @@ export function DashboardFrame({ menuLabel, sidebar, topbar, children }: Dashboa
             <button
               type="button"
               aria-label={menuLabel}
-              onClick={() => setOpenPath(pathname)}
+              onClick={() => setOpen(true)}
               className="inline-flex size-10 items-center justify-center rounded-full border border-line bg-surface text-foreground lg:hidden"
             >
               <Menu className="size-4" />

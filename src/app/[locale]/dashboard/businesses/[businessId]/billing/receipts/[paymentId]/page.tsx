@@ -24,15 +24,10 @@ export async function generateMetadata({ params }: ReceiptPageProps): Promise<Me
   return { title: getDictionary(locale).billing.receipt, robots: { index: false, follow: false } };
 }
 
-export default async function ReceiptPage({ params }: ReceiptPageProps) {
-  const { locale, businessId, paymentId } = await params;
-  if (!isLocale(locale)) {
-    notFound();
-  }
-  const dict = getDictionary(locale);
+export default function ReceiptPage({ params }: ReceiptPageProps) {
   return (
-    <Suspense fallback={<main className="flex flex-1 flex-col justify-center"><LoadingState label={dict.states.loading} /></main>}>
-      <ReceiptContent locale={locale} businessId={businessId} paymentId={paymentId} />
+    <Suspense fallback={<main className="flex flex-1 flex-col justify-center"><LoadingState /></main>}>
+      <ReceiptContent params={params} />
     </Suspense>
   );
 }
@@ -48,15 +43,12 @@ function formatWhen(value: string | null, locale: Locale, empty: string): string
   return new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short", timeZone: "UTC" }).format(date);
 }
 
-async function ReceiptContent({
-  locale,
-  businessId,
-  paymentId,
-}: {
-  locale: Locale;
-  businessId: string;
-  paymentId: string;
-}) {
+async function ReceiptContent({ params }: ReceiptPageProps) {
+  const { locale, businessId, paymentId } = await params;
+  if (!isLocale(locale)) {
+    notFound();
+  }
+
   const business = await getMyBusiness(businessId);
   if (!business || !canEditBusiness(business.role)) {
     notFound();

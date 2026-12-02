@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { connection } from "next/server";
 import { Suspense, type ReactNode } from "react";
 
 import { AdminNav } from "@/components/admin/admin-nav";
@@ -12,41 +11,38 @@ import { isLocale, type Locale } from "@/lib/i18n/locales";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { getAuthenticatedUser } from "@/modules/auth";
 
-export default async function AdminLayout({
+export default function AdminLayout({
   children,
   params,
 }: {
   children: ReactNode;
   params: Promise<{ locale: string }>;
 }) {
-  const { locale } = await params;
-  if (!isLocale(locale)) {
-    notFound();
-  }
-
-  const dict = getDictionary(locale);
-
   return (
     <Suspense
       fallback={
         <main className="flex flex-1 flex-col justify-center">
-          <LoadingState label={dict.states.loading} />
+          <LoadingState />
         </main>
       }
     >
-      <AdminGuard locale={locale}>{children}</AdminGuard>
+      <AdminGuard params={params}>{children}</AdminGuard>
     </Suspense>
   );
 }
 
 async function AdminGuard({
-  locale,
+  params,
   children,
 }: {
-  locale: Locale;
+  params: Promise<{ locale: string }>;
   children: ReactNode;
 }) {
-  await connection();
+  const { locale } = await params;
+  if (!isLocale(locale)) {
+    notFound();
+  }
+
   const user = await getAuthenticatedUser();
   if (!user) {
     redirect(`/${locale}/login?next=${encodeURIComponent(`/${locale}/admin`)}`);

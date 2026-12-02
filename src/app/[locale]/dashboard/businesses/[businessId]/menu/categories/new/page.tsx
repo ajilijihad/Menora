@@ -8,7 +8,7 @@ import { CategoryForm } from "@/components/menu/category-form";
 import { LoadingState } from "@/components/states/loading-state";
 import { canEditMenu } from "@/lib/businesses/access";
 import { getDictionary } from "@/lib/i18n/dictionaries";
-import { isLocale, type Locale } from "@/lib/i18n/locales";
+import { isLocale } from "@/lib/i18n/locales";
 import { canAddCategory } from "@/modules/billing/queries";
 import { getMyBusiness } from "@/modules/businesses/queries";
 
@@ -20,18 +20,17 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   return { title: getDictionary(locale).menu.categoryTitle, robots: { index: false, follow: false } };
 }
 
-export default async function NewCategoryPage({ params }: PageProps) {
-  const { locale, businessId } = await params;
-  if (!isLocale(locale)) notFound();
-  const dict = getDictionary(locale);
+export default function NewCategoryPage({ params }: PageProps) {
   return (
-    <Suspense fallback={<main className="flex flex-1 justify-center"><LoadingState label={dict.states.loading} /></main>}>
-      <NewCategoryContent locale={locale} businessId={businessId} />
+    <Suspense fallback={<main className="flex flex-1 justify-center"><LoadingState /></main>}>
+      <NewCategoryContent params={params} />
     </Suspense>
   );
 }
 
-async function NewCategoryContent({ locale, businessId }: { locale: Locale; businessId: string }) {
+async function NewCategoryContent({ params }: PageProps) {
+  const { locale, businessId } = await params;
+  if (!isLocale(locale)) notFound();
   const business = await getMyBusiness(businessId);
   if (!business || !canEditMenu(business.role)) notFound();
   const copy = getDictionary(locale).menu;

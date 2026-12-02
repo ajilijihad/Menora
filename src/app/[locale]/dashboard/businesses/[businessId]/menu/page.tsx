@@ -99,11 +99,16 @@ async function MenuContent({
   const categoryTerm = searchTerm(first(query.cq));
   const categorySort = first(query.csort) === "name" ? "name" : "order";
   const tab = first(query.tab) === "products" ? "products" : "categories";
-  const categories = await listCategories(business.id);
-  const selectedCategory = categories.some((category) => category.id === categoryId) ? categoryId : null;
-  const [currency, theme, stats, listed] = await Promise.all([
+  const canManageLimits = canEditBusiness(business.role);
+  const [categories, currency, theme, productAllowed, categoryAllowed] = await Promise.all([
+    listCategories(business.id),
     businessCurrency(business.id),
     getMenuTheme(business.id, business.businessType),
+    canManageLimits ? canAddProduct(business.id) : Promise.resolve(true),
+    canManageLimits ? canAddCategory(business.id) : Promise.resolve(true),
+  ]);
+  const selectedCategory = categories.some((category) => category.id === categoryId) ? categoryId : null;
+  const [stats, listed] = await Promise.all([
     menuStats(business.id, categories.map((category) => category.id)),
     listProducts(business.id, { term, filter, categoryId: selectedCategory, page }),
   ]);
@@ -112,12 +117,8 @@ async function MenuContent({
   const base = `/${locale}/dashboard/businesses/${business.id}/menu`;
   const publicPath = `/menu/${business.slug}`;
   const publishedMenu = business.isPublished && business.status === "active";
-  const [productLimitReached, categoryLimitReached] = canEditBusiness(business.role)
-    ? await Promise.all([
-        canAddProduct(business.id).then((allowed) => !allowed),
-        canAddCategory(business.id).then((allowed) => !allowed),
-      ])
-    : [false, false];
+  const productLimitReached = !productAllowed;
+  const categoryLimitReached = !categoryAllowed;
   const planLimitReached = productLimitReached || categoryLimitReached;
   const numbers = new Intl.NumberFormat(locale);
   const filtered = Boolean(term || filter !== "all" || selectedCategory);

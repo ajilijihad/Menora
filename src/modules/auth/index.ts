@@ -8,6 +8,8 @@ import { createServerSupabaseClient } from "@/lib/supabase/server";
 
 export const getAuthenticatedUser = cache(async function getAuthenticatedUser() {
   try {
+    // Auth token checks read the current time. Opt into the request inside the
+    // nearest Suspense boundary (layouts/pages already wrap these reads).
     await connection();
     const supabase = await createServerSupabaseClient();
     const { data, error } = await supabase.auth.getUser();

@@ -9,7 +9,7 @@ import { ProductForm } from "@/components/menu/product-form";
 import { LoadingState } from "@/components/states/loading-state";
 import { canEditMenu } from "@/lib/businesses/access";
 import { getDictionary } from "@/lib/i18n/dictionaries";
-import { isLocale, type Locale } from "@/lib/i18n/locales";
+import { isLocale } from "@/lib/i18n/locales";
 import { currencyExponent, formatMinor } from "@/lib/menus/money";
 import { menuPhotoUrl } from "@/lib/menus/image-url";
 import { messageFromMenuQuery } from "@/lib/menus/schema";
@@ -27,28 +27,23 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   return { title: getDictionary(locale).menu.productEditTitle, robots: { index: false, follow: false } };
 }
 
-export default async function EditProductPage({ params, searchParams }: PageProps) {
-  const { locale, businessId, productId } = await params;
-  if (!isLocale(locale)) notFound();
-  const dict = getDictionary(locale);
+export default function EditProductPage({ params, searchParams }: PageProps) {
   return (
-    <Suspense fallback={<main className="flex flex-1 justify-center"><LoadingState label={dict.states.loading} /></main>}>
-      <EditProductContent locale={locale} businessId={businessId} productId={productId} searchParams={searchParams} />
+    <Suspense fallback={<main className="flex flex-1 justify-center"><LoadingState /></main>}>
+      <EditProductContent params={params} searchParams={searchParams} />
     </Suspense>
   );
 }
 
 async function EditProductContent({
-  locale,
-  businessId,
-  productId,
+  params,
   searchParams,
 }: {
-  locale: Locale;
-  businessId: string;
-  productId: string;
+  params: PageProps["params"];
   searchParams: PageProps["searchParams"];
 }) {
+  const { locale, businessId, productId } = await params;
+  if (!isLocale(locale)) notFound();
   const business = await getMyBusiness(businessId);
   if (!business || !canEditMenu(business.role)) notFound();
   const product = await getProduct(business.id, productId);
