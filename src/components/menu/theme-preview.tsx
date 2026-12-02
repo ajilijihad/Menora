@@ -57,12 +57,15 @@ export function ThemePreview({ theme }: { theme: MenuTheme }) {
   }
 
   return (
-    <div className="flex h-28 flex-col gap-2 rounded-xl bg-[#0c0c0e] p-2">
-      <div className="h-8 rounded-lg bg-gradient-to-t from-black to-[#3a2418]" />
-      <div className="h-4 w-10 rounded-md bg-[#ff7a1a]" />
-      <div className="grid flex-1 gap-1">
-        <div className="rounded-md border border-white/15" />
-        <div className="rounded-md border border-white/15" />
+    <div className="flex h-28 flex-col gap-2 rounded-xl bg-white p-2 ring-1 ring-black/5">
+      <div className="h-8 rounded-lg bg-[#f3f3f3]" />
+      <div className="h-1 w-10 rounded-full bg-[#111111]" />
+      <div className="grid flex-1 grid-cols-[1.2fr_0.8fr] gap-1">
+        <div className="space-y-1">
+          <div className="h-2 w-4/5 rounded-sm bg-black/15" />
+          <div className="h-2 w-1/2 rounded-sm bg-[#f05a1a]" />
+        </div>
+        <div className="rounded-md bg-[#ececec]" />
       </div>
     </div>
   );

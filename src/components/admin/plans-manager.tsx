@@ -1,6 +1,6 @@
 "use client";
 
-import { BarChart3, Crown, Database, Layers, Leaf, MoreHorizontal, Pencil, Plane, Plus, Search, Users, type LucideIcon } from "lucide-react";
+import { BarChart3, Crown, Database, Layers, Leaf, MoreHorizontal, Pencil, Plane, Plus, Search, Trash2, Users, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
@@ -12,7 +12,7 @@ import type { AdminCopy } from "@/lib/i18n/admin-copy";
 import { formatMoney } from "@/lib/i18n/format";
 import type { Locale } from "@/lib/i18n/locales";
 import { currencies } from "@/lib/menus/money";
-import { savePlanFormAction } from "@/modules/admin/actions";
+import { deletePlanFormAction, savePlanFormAction } from "@/modules/admin/actions";
 
 const descriptionLimit = 2000;
 const fieldClassName =
@@ -32,6 +32,7 @@ export type AdminPlan = {
   is_active: boolean;
   max_businesses: number;
   max_products: number;
+  max_categories: number;
   max_themes: number;
   analytics_retention_days: number;
   custom_domains: boolean;
@@ -67,7 +68,9 @@ export function PlansManager({ locale, copy, plans, total, pageSize, counts, fil
   const [editing, setEditing] = useState<AdminPlan | null>(null);
   const [reset, setReset] = useState(0);
   const [change, setChange] = useState<{ plan: AdminPlan; active: boolean } | null>(null);
+  const [removing, setRemoving] = useState<AdminPlan | null>(null);
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const deleteRef = useRef<HTMLDialogElement>(null);
   const pathname = `/${locale}/admin/plans`;
 
   useEffect(() => {
@@ -82,6 +85,19 @@ export function PlansManager({ locale, copy, plans, total, pageSize, counts, fil
       dialog.close();
     }
   }, [change]);
+
+  useEffect(() => {
+    const dialog = deleteRef.current;
+    if (!dialog) {
+      return;
+    }
+    if (removing && !dialog.open) {
+      dialog.showModal();
+    }
+    if (!removing && dialog.open) {
+      dialog.close();
+    }
+  }, [removing]);
 
   function focusForm(plan: AdminPlan | null) {
     setEditing(plan);
@@ -148,6 +164,7 @@ export function PlansManager({ locale, copy, plans, total, pageSize, counts, fil
                   <th className="px-3 py-3 text-start font-medium">{page.columnPrice}</th>
                   <th className="px-3 py-3 text-start font-medium">{page.columnBusinesses}</th>
                   <th className="px-3 py-3 text-start font-medium">{page.columnProducts}</th>
+                  <th className="px-3 py-3 text-start font-medium">{page.columnCategories}</th>
                   <th className="px-3 py-3 text-start font-medium">{page.columnLayouts}</th>
                   <th className="px-3 py-3 text-start font-medium">{page.columnAnalytics}</th>
                   <th className="px-3 py-3 text-start font-medium">{page.columnDomains}</th>
@@ -173,6 +190,7 @@ export function PlansManager({ locale, copy, plans, total, pageSize, counts, fil
                     </td>
                     <td className="px-3 py-3 tabular-nums">{plan.max_businesses}</td>
                     <td className="px-3 py-3 tabular-nums">{plan.max_products}</td>
+                    <td className="px-3 py-3 tabular-nums">{plan.max_categories}</td>
                     <td className="px-3 py-3 tabular-nums">{plan.max_themes}</td>
                     <td className="whitespace-nowrap px-3 py-3">{page.days.replace("{count}", String(plan.analytics_retention_days))}</td>
                     <td className="px-3 py-3">{plan.custom_domains ? page.included : page.notIncluded}</td>
@@ -203,6 +221,19 @@ export function PlansManager({ locale, copy, plans, total, pageSize, counts, fil
                             >
                               {plan.is_active ? page.deactivate : page.activate}
                             </button>
+                            {plan.code !== "free" ? (
+                              <button
+                                type="button"
+                                onClick={(event) => {
+                                  setRemoving(plan);
+                                  event.currentTarget.closest("details")?.removeAttribute("open");
+                                }}
+                                className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-start text-rose-600 hover:bg-rose-500/10 dark:text-rose-300"
+                              >
+                                <Trash2 className="size-3.5" aria-hidden="true" />
+                                {page.delete}
+                              </button>
+                            ) : null}
                           </div>
                         </details>
                       </div>
@@ -240,6 +271,36 @@ export function PlansManager({ locale, copy, plans, total, pageSize, counts, fil
             <div className="flex justify-end gap-2">
               <button type="button" onClick={() => setChange(null)} className={secondaryClassName}>{page.cancel}</button>
               <button type="submit" className={primaryClassName}>{page.confirm}</button>
+            </div>
+          </form>
+        ) : null}
+      </dialog>
+
+      <dialog
+        ref={deleteRef}
+        className="w-[min(28rem,calc(100%-2rem))] rounded-2xl border border-line bg-surface p-5 text-foreground shadow-[var(--shadow-card)] backdrop:bg-slate-950/40"
+        onClose={() => setRemoving(null)}
+      >
+        {removing ? (
+          <form action={deletePlanFormAction} className="flex flex-col gap-4">
+            <input type="hidden" name="locale" value={locale} />
+            <input type="hidden" name="planId" value={removing.id} />
+            <input type="hidden" name="confirm" value="yes" />
+            <FilterFields filters={filters} />
+            <div>
+              <h2 className="text-lg font-semibold">{page.deleteTitle}</h2>
+              <p className="mt-1 text-sm text-muted">{page.deleteBody.replace("{plan}", removing.name)}</p>
+            </div>
+            <label className="flex flex-col gap-1.5 text-sm">
+              <span className="font-medium">{page.reason} <span className="text-brand">*</span></span>
+              <textarea name="reason" required minLength={8} maxLength={500} rows={3} autoFocus placeholder={page.reasonPlaceholder} className="w-full rounded-xl border border-line bg-surface px-3 py-2 text-sm outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand" />
+              <span className="text-xs text-muted">{page.reasonHint}</span>
+            </label>
+            <div className="flex justify-end gap-2">
+              <button type="button" onClick={() => setRemoving(null)} className={secondaryClassName}>{page.cancel}</button>
+              <button type="submit" className="inline-flex h-11 items-center justify-center rounded-xl bg-rose-600 px-4 text-sm font-semibold text-white transition hover:bg-rose-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-600">
+                {page.deleteConfirm}
+              </button>
             </div>
           </form>
         ) : null}
@@ -343,6 +404,9 @@ function PlanEditor({
             <Field label={copy.productLimit} htmlFor="plan-products" required>
               <input id="plan-products" name="maxProducts" required type="number" min={1} max={100000} step={1} defaultValue={plan?.max_products ?? 25} className={fieldClassName} />
             </Field>
+            <Field label={copy.categoryLimit} htmlFor="plan-categories" required>
+              <input id="plan-categories" name="maxCategories" required type="number" min={1} max={100000} step={1} defaultValue={plan?.max_categories ?? 10} className={fieldClassName} />
+            </Field>
             <Field label={copy.layoutLimit} htmlFor="plan-layouts" required>
               <input id="plan-layouts" name="maxThemes" required type="number" min={1} max={5} step={1} defaultValue={plan?.max_themes ?? 1} className={fieldClassName} />
             </Field>
@@ -406,6 +470,7 @@ function HiddenPlan({
       <input type="hidden" name="currency" value={plan.currency} />
       <input type="hidden" name="maxBusinesses" value={plan.max_businesses} />
       <input type="hidden" name="maxProducts" value={plan.max_products} />
+      <input type="hidden" name="maxCategories" value={plan.max_categories} />
       <input type="hidden" name="maxThemes" value={plan.max_themes} />
       <input type="hidden" name="analyticsRetentionDays" value={plan.analytics_retention_days} />
       {active ? <input type="hidden" name="isActive" value="on" /> : null}

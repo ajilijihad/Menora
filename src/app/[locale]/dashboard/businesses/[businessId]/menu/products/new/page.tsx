@@ -1,7 +1,7 @@
 import { ArrowLeft } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 
 import { ProductForm } from "@/components/menu/product-form";
@@ -10,6 +10,7 @@ import { statusActionClassName } from "@/components/states/status-panel";
 import { canEditMenu } from "@/lib/businesses/access";
 import { getDictionary } from "@/lib/i18n/dictionaries";
 import { isLocale, type Locale } from "@/lib/i18n/locales";
+import { canAddProduct } from "@/modules/billing/queries";
 import { getMyBusiness } from "@/modules/businesses/queries";
 import { businessCurrency, listCategories } from "@/modules/menus/queries";
 
@@ -36,9 +37,16 @@ async function NewProductContent({ locale, businessId }: { locale: Locale; busin
   const business = await getMyBusiness(businessId);
   if (!business || !canEditMenu(business.role)) notFound();
   const copy = getDictionary(locale).menu;
+  const menuHref = `/${locale}/dashboard/businesses/${business.id}/menu`;
+  try {
+    if (!(await canAddProduct(business.id))) {
+      redirect(`${menuHref}?tab=products&notice=plan_limit`);
+    }
+  } catch {
+    redirect(`${menuHref}?tab=products&notice=save_failed`);
+  }
   const categories = await listCategories(business.id);
   const currency = await businessCurrency(business.id);
-  const menuHref = `/${locale}/dashboard/businesses/${business.id}/menu`;
 
   return (
     <main className="flex-1 flex-col">

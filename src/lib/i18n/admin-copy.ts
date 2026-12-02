@@ -222,6 +222,7 @@ export type AdminCopy = {
     columnPrice: string;
     columnBusinesses: string;
     columnProducts: string;
+    columnCategories: string;
     columnLayouts: string;
     columnAnalytics: string;
     columnDomains: string;
@@ -231,6 +232,10 @@ export type AdminCopy = {
     more: string;
     activate: string;
     deactivate: string;
+    delete: string;
+    deleteTitle: string;
+    deleteBody: string;
+    deleteConfirm: string;
     included: string;
     notIncluded: string;
     days: string;
@@ -257,6 +262,7 @@ export type AdminCopy = {
     intervalNote: string;
     businessLimit: string;
     productLimit: string;
+    categoryLimit: string;
     layoutLimit: string;
     retention: string;
     catalog: string;
@@ -311,6 +317,8 @@ export type AdminCopy = {
   messages: {
     saved: string;
     created: string;
+    deleted: string;
+    in_use: string;
     forbidden: string;
     invalid: string;
     failed: string;
@@ -550,6 +558,7 @@ export const adminCopyEn: AdminCopy = {
     columnPrice: "Price",
     columnBusinesses: "Businesses",
     columnProducts: "Products",
+    columnCategories: "Categories",
     columnLayouts: "Layouts",
     columnAnalytics: "Analytics",
     columnDomains: "Custom domains",
@@ -559,6 +568,10 @@ export const adminCopyEn: AdminCopy = {
     more: "More actions",
     activate: "Activate",
     deactivate: "Deactivate",
+    delete: "Delete",
+    deleteTitle: "Delete this plan?",
+    deleteBody: "Delete {plan} permanently. Plans that still have subscriptions or payments cannot be deleted.",
+    deleteConfirm: "Delete plan",
     included: "Included",
     notIncluded: "No",
     days: "{count} days",
@@ -585,6 +598,7 @@ export const adminCopyEn: AdminCopy = {
     intervalNote: "Every plan is billed monthly. This cannot be changed.",
     businessLimit: "Businesses limit",
     productLimit: "Products limit",
+    categoryLimit: "Categories limit",
     layoutLimit: "Layouts limit",
     retention: "Analytics retention (days)",
     catalog: "Available in catalog",
@@ -639,6 +653,8 @@ export const adminCopyEn: AdminCopy = {
   messages: {
     saved: "The plan was saved.",
     created: "The plan was created.",
+    deleted: "The plan was deleted.",
+    in_use: "This plan still has subscriptions or payments, so it cannot be deleted.",
     forbidden: "That action is limited to platform administrators.",
     invalid: "Check the values and the confirmation, then try again.",
     failed: "The change was not saved.",
@@ -878,6 +894,7 @@ export const adminCopyAr: AdminCopy = {
     columnPrice: "السعر",
     columnBusinesses: "الأعمال",
     columnProducts: "المنتجات",
+    columnCategories: "الأصناف",
     columnLayouts: "التخطيطات",
     columnAnalytics: "التحليلات",
     columnDomains: "النطاق الخاص",
@@ -887,6 +904,10 @@ export const adminCopyAr: AdminCopy = {
     more: "المزيد",
     activate: "تفعيل",
     deactivate: "إيقاف الظهور",
+    delete: "حذف",
+    deleteTitle: "حذف هذه الخطة؟",
+    deleteBody: "سيحذف {plan} نهائيًا. لا يمكن حذف خطة ما زالت مرتبطة باشتراكات أو دفعات.",
+    deleteConfirm: "حذف الخطة",
     included: "مشمول",
     notIncluded: "لا",
     days: "{count} يوم",
@@ -913,6 +934,7 @@ export const adminCopyAr: AdminCopy = {
     intervalNote: "كل الخطط تُفوتر شهريًا. لا يمكن تغيير ذلك.",
     businessLimit: "حد الأعمال",
     productLimit: "حد المنتجات",
+    categoryLimit: "حد الأصناف",
     layoutLimit: "حد التخطيطات",
     retention: "الاحتفاظ بالتحليلات (أيام)",
     catalog: "ظاهرة في قائمة الأسعار",
@@ -967,6 +989,8 @@ export const adminCopyAr: AdminCopy = {
   messages: {
     saved: "تم حفظ الخطة.",
     created: "تم إنشاء الخطة.",
+    deleted: "تم حذف الخطة.",
+    in_use: "هذه الخطة ما زالت مرتبطة باشتراكات أو دفعات، لذلك لا يمكن حذفها.",
     forbidden: "هذا الإجراء مقصور على مسؤولي المنصة.",
     invalid: "راجع القيم والتأكيد ثم أعد المحاولة.",
     failed: "لم يُحفظ التغيير.",

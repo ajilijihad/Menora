@@ -1,6 +1,8 @@
 "use client";
 
+import { Loader2 } from "lucide-react";
 import { useId, useRef, type ReactNode } from "react";
+import { useFormStatus } from "react-dom";
 
 type ConfirmFormProps = {
   action: (formData: FormData) => void | Promise<void>;
@@ -8,6 +10,7 @@ type ConfirmFormProps = {
   description: string;
   confirmLabel: string;
   cancelLabel: string;
+  pendingLabel: string;
   triggerLabel: string;
   fields: Record<string, string>;
 };
@@ -18,6 +21,7 @@ export function ConfirmForm({
   description,
   confirmLabel,
   cancelLabel,
+  pendingLabel,
   triggerLabel,
   fields,
 }: ConfirmFormProps) {
@@ -28,7 +32,7 @@ export function ConfirmForm({
     <>
       <button
         type="button"
-        className="text-sm font-medium text-red-700 underline-offset-4 hover:underline dark:text-red-400"
+        className="flex w-full items-center rounded-lg px-3 py-2 text-start text-sm font-medium text-red-700 hover:bg-surface-muted dark:text-red-400"
         onClick={() => dialogRef.current?.showModal()}
       >
         {triggerLabel}
@@ -36,7 +40,7 @@ export function ConfirmForm({
       <dialog
         ref={dialogRef}
         aria-labelledby={titleId}
-        className="w-[min(100%,28rem)] rounded-xl border border-zinc-200 p-0 text-inherit backdrop:bg-black/40 dark:border-zinc-700"
+        className="fixed left-1/2 top-1/2 z-50 m-0 w-[min(calc(100%-2rem),28rem)] -translate-x-1/2 -translate-y-1/2 rounded-2xl border border-line bg-surface p-0 text-foreground shadow-[var(--shadow-card)] open:flex open:flex-col backdrop:bg-slate-950/45"
       >
         <form action={action} className="flex flex-col gap-4 p-5">
           {Object.entries(fields).map(([name, value]) => (
@@ -45,25 +49,52 @@ export function ConfirmForm({
           <h2 id={titleId} className="text-lg font-semibold">
             {title}
           </h2>
-          <p className="text-sm leading-6 text-zinc-600 dark:text-zinc-400">{description}</p>
-          <div className="flex flex-wrap gap-3">
-            <button
-              type="submit"
-              className="inline-flex h-10 items-center justify-center rounded-full bg-red-700 px-4 text-sm font-medium text-white"
-            >
-              {confirmLabel}
-            </button>
-            <button
-              type="button"
-              className="inline-flex h-10 items-center justify-center rounded-full border border-zinc-300 px-4 text-sm font-medium dark:border-zinc-700"
-              onClick={() => dialogRef.current?.close()}
-            >
-              {cancelLabel}
-            </button>
-          </div>
+          <p className="text-sm leading-6 text-muted">{description}</p>
+          <ConfirmActions
+            confirmLabel={confirmLabel}
+            cancelLabel={cancelLabel}
+            pendingLabel={pendingLabel}
+            onCancel={() => dialogRef.current?.close()}
+          />
         </form>
       </dialog>
     </>
+  );
+}
+
+function ConfirmActions({
+  confirmLabel,
+  cancelLabel,
+  pendingLabel,
+  onCancel,
+}: {
+  confirmLabel: string;
+  cancelLabel: string;
+  pendingLabel: string;
+  onCancel: () => void;
+}) {
+  const { pending } = useFormStatus();
+
+  return (
+    <div className="flex flex-wrap gap-3">
+      <button
+        type="submit"
+        disabled={pending}
+        aria-busy={pending}
+        className="inline-flex h-10 min-w-24 items-center justify-center gap-2 rounded-full bg-red-700 px-4 text-sm font-medium text-white transition disabled:cursor-not-allowed disabled:opacity-70"
+      >
+        {pending ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : null}
+        {pending ? pendingLabel : confirmLabel}
+      </button>
+      <button
+        type="button"
+        disabled={pending}
+        className="inline-flex h-10 items-center justify-center rounded-full border border-line px-4 text-sm font-medium text-foreground transition hover:bg-surface-muted disabled:cursor-not-allowed disabled:opacity-50"
+        onClick={onCancel}
+      >
+        {cancelLabel}
+      </button>
+    </div>
   );
 }
 

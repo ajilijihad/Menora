@@ -49,6 +49,7 @@ export const menuMessageCodes = [
   "rate_limited",
   "unconfigured",
   "plan_limit",
+  "category_plan_limit",
   "theme_locked",
 ] as const;
 

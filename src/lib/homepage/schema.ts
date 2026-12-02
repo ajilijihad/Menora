@@ -303,6 +303,7 @@ export type PublicPlan = {
   currency: string;
   maxBusinesses: number;
   maxProducts: number;
+  maxCategories: number;
   maxThemes: number;
   analyticsRetentionDays: number;
   customDomains: boolean;

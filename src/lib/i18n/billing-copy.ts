@@ -65,6 +65,7 @@ export type BillingCopy = {
   oneBusiness: string;
   manyBusinesses: string;
   productLimit: string;
+  categoryLimit: string;
   themeLimit: string;
   analyticsLimit: string;
   historyDescription: string;
@@ -215,6 +216,7 @@ export const billingCopyEn: BillingCopy = {
   oneBusiness: "1 business on your account",
   manyBusinesses: "Up to {count} businesses, each with these features",
   productLimit: "Up to {count} products on each business",
+  categoryLimit: "Up to {count} categories on each business",
   themeLimit: "{count} menu layouts on each business",
   analyticsLimit: "{count} days of analytics on each business",
   historyDescription: "Your completed payments and receipts will appear here.",
@@ -374,6 +376,7 @@ export const billingCopyAr: BillingCopy = {
   oneBusiness: "نشاط واحد في حسابك",
   manyBusinesses: "حتى {count} نشاطات، ولكل منها هذه المميزات",
   productLimit: "حتى {count} منتج في كل نشاط",
+  categoryLimit: "حتى {count} صنف في كل نشاط",
   themeLimit: "{count} تخطيطات في كل نشاط",
   analyticsLimit: "{count} يومًا من التحليلات لكل نشاط",
   historyDescription: "ستظهر هنا الدفعات المكتملة والإيصالات.",

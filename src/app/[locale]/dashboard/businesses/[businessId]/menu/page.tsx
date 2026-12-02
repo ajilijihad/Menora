@@ -29,7 +29,7 @@ import {
   menuFilters,
 } from "@/lib/menus/schema";
 import type { MenuCopy } from "@/lib/i18n/menu-copy";
-import { canAddProduct } from "@/modules/billing/queries";
+import { canAddCategory, canAddProduct } from "@/modules/billing/queries";
 import { getMyBusiness } from "@/modules/businesses/queries";
 import { businessCurrency, getMenuTheme, listCategories, listProducts, menuStats, type MenuCategoryRecord, type MenuProductRecord } from "@/modules/menus/queries";
 
@@ -68,7 +68,7 @@ function fill(template: string, count: number) {
 }
 
 function errorNotice(notice: string) {
-  return notice === "save_failed" || notice === "not_found" || notice.endsWith("invalid") || notice.includes("failed") || notice === "forbidden" || notice === "rate_limited" || notice === "unconfigured" || notice === "name_taken" || notice === "image_limit" || notice === "plan_limit";
+  return notice === "save_failed" || notice === "not_found" || notice.endsWith("invalid") || notice.includes("failed") || notice === "forbidden" || notice === "rate_limited" || notice === "unconfigured" || notice === "name_taken" || notice === "image_limit" || notice === "plan_limit" || notice === "category_plan_limit";
 }
 
 async function MenuContent({
@@ -112,7 +112,13 @@ async function MenuContent({
   const base = `/${locale}/dashboard/businesses/${business.id}/menu`;
   const publicPath = `/menu/${business.slug}`;
   const publishedMenu = business.isPublished && business.status === "active";
-  const productLimitReached = canEditBusiness(business.role) ? !(await canAddProduct(business.id)) : false;
+  const [productLimitReached, categoryLimitReached] = canEditBusiness(business.role)
+    ? await Promise.all([
+        canAddProduct(business.id).then((allowed) => !allowed),
+        canAddCategory(business.id).then((allowed) => !allowed),
+      ])
+    : [false, false];
+  const planLimitReached = productLimitReached || categoryLimitReached;
   const numbers = new Intl.NumberFormat(locale);
   const filtered = Boolean(term || filter !== "all" || selectedCategory);
   const shownCategories = categories
@@ -157,10 +163,16 @@ async function MenuContent({
         <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">{copy.title}</h1>
         <p className="mt-1 text-sm text-muted">{copy.description}</p>
       </header>
-      {productLimitReached ? (
+      {planLimitReached ? (
         <UpgradePrompt
           title={dictionary.billing.upgradeTitle}
-          description={dictionary.billing.upgradeDescription}
+          description={
+            productLimitReached && categoryLimitReached
+              ? dictionary.billing.upgradeDescription
+              : productLimitReached
+                ? copy.messages.plan_limit
+                : copy.messages.category_plan_limit
+          }
           href={`/${locale}/dashboard/billing`}
           action={dictionary.billing.upgradeAction}
         />
@@ -228,7 +240,7 @@ async function MenuContent({
                 className="h-10 rounded-xl border border-line bg-surface px-3 text-sm"
               />
             </label>
-            <Link href={`${base}/categories/new`} className={primaryClassName}><Plus className="size-4" />{copy.addCategory}</Link>
+              {categoryLimitReached ? null : <Link href={`${base}/categories/new`} className={primaryClassName}><Plus className="size-4" />{copy.addCategory}</Link>}
             <button type="submit" className="sr-only">{copy.search}</button>
           </MenuFilters>
         </div>
@@ -237,7 +249,7 @@ async function MenuContent({
             <span className="inline-flex size-14 items-center justify-center rounded-2xl bg-orange-500/10 text-brand"><FolderTree className="size-7" /></span>
             <h3 className="mt-3 font-semibold">{copy.emptyCategoriesTitle}</h3>
             <p className="mt-1 max-w-sm text-sm text-muted">{copy.emptyCategoriesDescription}</p>
-            <Link href={`${base}/categories/new`} className={`${primaryClassName} mt-4`}>{copy.addCategory}</Link>
+            {!categoryLimitReached ? <Link href={`${base}/categories/new`} className={`${primaryClassName} mt-4`}>{copy.addCategory}</Link> : null}
           </div>
         ) : shownCategories.length === 0 ? (
           <p className="mt-6 text-sm text-muted">{copy.noMatches}</p>
@@ -302,7 +314,7 @@ async function MenuContent({
                 options={menuFilters.map((item) => ({ value: item, label: copy.filters[item] }))}
                 className="h-10 rounded-xl border border-line bg-surface px-3 text-sm"
               />
-              <Link href={`${base}/products/new`} className={primaryClassName}><Plus className="size-4" />{copy.addProduct}</Link>
+              {productLimitReached ? null : <Link href={`${base}/products/new`} className={primaryClassName}><Plus className="size-4" />{copy.addProduct}</Link>}
               <button type="submit" className="sr-only">{copy.search}</button>
             </MenuFilters>
           ) : null}
@@ -312,7 +324,7 @@ async function MenuContent({
             <span className="inline-flex size-14 items-center justify-center rounded-2xl bg-violet-500/10 text-violet-600 dark:text-violet-300"><Box className="size-7" /></span>
             <h3 className="mt-3 font-semibold">{emptyCopy.title}</h3>
             <p className="mt-1 max-w-sm text-sm text-muted">{emptyCopy.body}</p>
-            {!filtered && categories.length > 0 ? <Link href={`${base}/products/new`} className={`${primaryClassName} mt-4`}>{copy.addProduct}</Link> : null}
+            {!filtered && categories.length > 0 && !productLimitReached ? <Link href={`${base}/products/new`} className={`${primaryClassName} mt-4`}>{copy.addProduct}</Link> : null}
             {filtered ? <Link href={clearProductFilters(base, categoryTerm, categorySort)} className={`${secondaryClassName} mt-4`}>{copy.filters.all}</Link> : null}
           </div>
         ) : (

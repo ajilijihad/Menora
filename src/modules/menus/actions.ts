@@ -22,14 +22,32 @@ import {
   type MenuMessageCode,
   type PricedOption,
 } from "@/lib/menus/schema";
+import { createAdminSupabaseClient } from "@/lib/supabase/admin";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 
-import { canAddProduct } from "@/modules/billing/queries";
+import { canAddCategory, canAddProduct } from "@/modules/billing/queries";
 
 import { requireMenu } from "./menu-access";
 import { businessCurrency } from "./queries";
 
 const mediaBucket = "menu-media";
+
+/** Clears product analytics so ON DELETE SET NULL does not hit hour-dedupe uniqueness. */
+async function clearProductAnalytics(businessId: string, productIds: string[]) {
+  if (productIds.length === 0) {
+    return;
+  }
+  try {
+    const admin = createAdminSupabaseClient();
+    await admin
+      .from("analytics_events")
+      .delete()
+      .eq("business_id", businessId)
+      .in("menu_product_id", productIds);
+  } catch {
+    // Admin client may be unconfigured in local stubs; delete still proceeds.
+  }
+}
 
 async function requestIp() {
   const headerStore = await headers();
@@ -402,6 +420,15 @@ export async function saveCategoryAction(_state: unknown, formData: FormData) {
       return { message: "not_found" as const };
     }
   } else {
+    try {
+      const allowed = await canAddCategory(access.business.id);
+      if (!allowed) {
+        return { message: "category_plan_limit" as const };
+      }
+    } catch {
+      return { message: "save_failed" as const };
+    }
+
     categoryId = crypto.randomUUID();
     const sortOrder = await nextCategorySort(access.supabase, access.business.id);
     const { error } = await access.supabase.from("menu_categories").insert({
@@ -411,6 +438,9 @@ export async function saveCategoryAction(_state: unknown, formData: FormData) {
       sort_order: sortOrder,
     });
     if (error) {
+      if (error.message.includes("category_limit")) {
+        return { message: "category_plan_limit" as const };
+      }
       return { message: error.code === "23505" ? ("name_taken" as const) : ("save_failed" as const) };
     }
   }
@@ -614,6 +644,7 @@ export async function deleteCategoryAction(formData: FormData) {
     for (const image of images ?? []) {
       await removeStored(access.supabase, access.business.id, image.product_id, image.image_path);
     }
+    await clearProductAnalytics(access.business.id, productIds);
   }
 
   const { data, error } = await access.supabase
@@ -650,6 +681,8 @@ export async function deleteProductAction(formData: FormData) {
   for (const image of images ?? []) {
     await removeStored(access.supabase, access.business.id, productId, image.image_path);
   }
+
+  await clearProductAnalytics(access.business.id, [productId]);
 
   const { data, error } = await access.supabase
     .from("menu_products")

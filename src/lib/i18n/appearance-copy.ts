@@ -102,7 +102,7 @@ export const appearanceCopyEn: AppearanceCopy = {
   applyTheme: "Apply",
   selectedTheme: "Selected",
   themes: {
-    "modern-dark": "Modern Dark",
+    "modern-dark": "Modern App",
     "clean-light": "Clean Light",
     "premium-gold": "Premium Gold",
     "fresh-green": "Fresh Green",
@@ -159,7 +159,7 @@ export const appearanceCopyAr: AppearanceCopy = {
   applyTheme: "تطبيق",
   selectedTheme: "محدد",
   themes: {
-    "modern-dark": "داكن حديث",
+    "modern-dark": "تطبيق حديث",
     "clean-light": "فاتح نظيف",
     "premium-gold": "ذهبي فاخر",
     "fresh-green": "أخضر منعش",

@@ -505,6 +505,7 @@ export type Database = {
           is_active: boolean;
           max_businesses: number;
           max_products: number;
+          max_categories: number;
           max_themes: number;
           analytics_retention_days: number;
           custom_domains: boolean;
@@ -522,6 +523,7 @@ export type Database = {
           is_active?: boolean;
           max_businesses?: number;
           max_products?: number;
+          max_categories?: number;
           max_themes?: number;
           analytics_retention_days?: number;
           custom_domains?: boolean;
@@ -536,6 +538,7 @@ export type Database = {
           is_active?: boolean;
           max_businesses?: number;
           max_products?: number;
+          max_categories?: number;
           max_themes?: number;
           analytics_retention_days?: number;
           custom_domains?: boolean;
@@ -948,12 +951,26 @@ export type Database = {
           target_active: boolean;
           target_businesses: number;
           target_products: number;
+          target_categories: number;
           target_themes: number;
           target_retention: number;
           target_domains: boolean;
           target_reason: string;
         };
         Returns: string;
+      };
+      admin_delete_plan: {
+        Args: {
+          target_id: string;
+          target_reason: string;
+        };
+        Returns: undefined;
+      };
+      business_category_limit: {
+        Args: {
+          target_business_id: string;
+        };
+        Returns: number;
       };
       admin_adjust_subscription: {
         Args: {

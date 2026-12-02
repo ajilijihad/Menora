@@ -36,7 +36,7 @@ export function AdminNotice({ copy, notice }: { copy: AdminCopy; notice: string 
     return null;
   }
   const key = notice as keyof AdminCopy["messages"];
-  const tone = notice === "saved" || notice === "created" || notice === "suspended" || notice === "reactivated" || notice === "adjusted" || notice === "refunded" || notice === "granted"
+  const tone = notice === "saved" || notice === "created" || notice === "deleted" || notice === "suspended" || notice === "reactivated" || notice === "adjusted" || notice === "refunded" || notice === "granted"
     ? "success"
     : "error";
   return <Notice tone={tone}>{copy.messages[key]}</Notice>;

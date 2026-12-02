@@ -68,7 +68,7 @@ export async function requestPlanAction(_state: BillingActionState, formData: Fo
   const [planResult, subscriptionResult] = await Promise.all([
     admin
       .from("subscription_plans")
-      .select("id, code, name, description, amount_cents, currency, is_active, max_businesses, max_products, max_themes, analytics_retention_days, custom_domains")
+      .select("id, code, name, description, amount_cents, currency, is_active, max_businesses, max_products, max_categories, max_themes, analytics_retention_days, custom_domains")
       .eq("code", planCode)
       .maybeSingle(),
     admin
@@ -109,6 +109,7 @@ export async function requestPlanAction(_state: BillingActionState, formData: Fo
       isActive: planResult.data.is_active,
       maxBusinesses: planResult.data.max_businesses,
       maxProducts: planResult.data.max_products,
+      maxCategories: planResult.data.max_categories,
       maxThemes: planResult.data.max_themes,
       analyticsRetentionDays: planResult.data.analytics_retention_days,
       customDomains: planResult.data.custom_domains,
@@ -196,13 +197,22 @@ export async function savePlanAction(_state: BillingActionState, formData: FormD
   const currency = String(formData.get("currency") ?? "");
   const maxBusinesses = readBounded(formData.get("maxBusinesses"), 1, 100000);
   const maxProducts = readBounded(formData.get("maxProducts"), 1, 100000);
+  const maxCategories = readBounded(formData.get("maxCategories"), 1, 100000);
   const maxThemes = readBounded(formData.get("maxThemes"), 1, 5);
   const retention = readBounded(formData.get("analyticsRetentionDays"), 1, 3650);
   const reason = String(formData.get("reason") ?? "");
   if (!planId || name.length < 1 || name.length > 120 || description.length > 2000 || reason.trim().length < 8) {
     return failed("plan_invalid");
   }
-  if (amount === null || !isCurrencyCode(currency) || maxBusinesses === null || maxProducts === null || maxThemes === null || retention === null) {
+  if (
+    amount === null
+    || !isCurrencyCode(currency)
+    || maxBusinesses === null
+    || maxProducts === null
+    || maxCategories === null
+    || maxThemes === null
+    || retention === null
+  ) {
     return failed("plan_invalid");
   }
 
@@ -221,6 +231,7 @@ export async function savePlanAction(_state: BillingActionState, formData: FormD
     target_active: formData.get("isActive") === "on",
     target_businesses: maxBusinesses,
     target_products: maxProducts,
+    target_categories: maxCategories,
     target_themes: maxThemes,
     target_retention: retention,
     target_domains: formData.get("customDomains") === "on",

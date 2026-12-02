@@ -16,7 +16,7 @@ import { createServerSupabaseClient } from "@/lib/supabase/server";
 import type { Database } from "@/lib/supabase/database.types";
 
 const planColumns =
-  "id, code, name, description, amount_cents, currency, is_active, max_businesses, max_products, max_themes, analytics_retention_days, custom_domains";
+  "id, code, name, description, amount_cents, currency, is_active, max_businesses, max_products, max_categories, max_themes, analytics_retention_days, custom_domains";
 
 type PlanRow = {
   id: string;
@@ -28,6 +28,7 @@ type PlanRow = {
   is_active: boolean;
   max_businesses: number;
   max_products: number;
+  max_categories: number;
   max_themes: number;
   analytics_retention_days: number;
   custom_domains: boolean;
@@ -67,6 +68,7 @@ function toPlan(row: PlanRow): PlanLimits {
     isActive: row.is_active,
     maxBusinesses: row.max_businesses,
     maxProducts: row.max_products,
+    maxCategories: row.max_categories,
     maxThemes: row.max_themes,
     analyticsRetentionDays: row.analytics_retention_days,
     customDomains: row.custom_domains,
@@ -207,6 +209,19 @@ export async function canAddProduct(businessId: string): Promise<boolean> {
   ]);
   if (countResult.error || limitResult.error || limitResult.data === null) {
     throw countResult.error ?? limitResult.error ?? new Error("product limit unavailable");
+  }
+
+  return withinLimit(countResult.count ?? 0, limitResult.data);
+}
+
+export async function canAddCategory(businessId: string): Promise<boolean> {
+  const supabase = await createServerSupabaseClient();
+  const [countResult, limitResult] = await Promise.all([
+    supabase.from("menu_categories").select("id", { count: "exact", head: true }).eq("business_id", businessId),
+    supabase.rpc("business_category_limit", { target_business_id: businessId }),
+  ]);
+  if (countResult.error || limitResult.error || limitResult.data === null) {
+    throw countResult.error ?? limitResult.error ?? new Error("category limit unavailable");
   }
 
   return withinLimit(countResult.count ?? 0, limitResult.data);

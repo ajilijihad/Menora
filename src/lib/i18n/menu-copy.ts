@@ -216,6 +216,7 @@ const messages: Record<MenuMessageCode, string> = {
   rate_limited: "Too many menu changes. Wait a few minutes and try again.",
   unconfigured: "Menu storage is not configured in this environment yet.",
   plan_limit: "This plan has reached its product limit. Choose a higher plan to add another.",
+  category_plan_limit: "This plan has reached its category limit. Choose a higher plan to add another.",
   theme_locked: "This layout is not included in the current plan.",
 };
 
@@ -248,6 +249,7 @@ const messagesAr: Record<MenuMessageCode, string> = {
   rate_limited: "تغييرات كثيرة في القائمة. انتظر بضع دقائق ثم أعد المحاولة.",
   unconfigured: "تخزين القائمة غير مُعد في هذه البيئة بعد.",
   plan_limit: "وصلت هذه الخطة إلى حد المنتجات. اختر خطة أعلى لإضافة منتج آخر.",
+  category_plan_limit: "وصلت هذه الخطة إلى حد الأصناف. اختر خطة أعلى لإضافة صنف آخر.",
   theme_locked: "هذا التخطيط غير مشمول في الخطة الحالية.",
 };
 

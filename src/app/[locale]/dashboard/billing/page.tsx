@@ -88,6 +88,7 @@ function planFeatures(plan: PlanLimits, copy: BillingCopy): string[] {
   return [
     plan.maxBusinesses === 1 ? copy.oneBusiness : fill(copy.manyBusinesses, { count: plan.maxBusinesses }),
     fill(copy.productLimit, { count: plan.maxProducts }),
+    fill(copy.categoryLimit, { count: plan.maxCategories }),
     fill(copy.themeLimit, { count: plan.maxThemes }),
     fill(copy.analyticsLimit, { count: plan.analyticsRetentionDays }),
     `${copy.domains}: ${plan.customDomains ? copy.domainsYes : copy.domainsNo}`,

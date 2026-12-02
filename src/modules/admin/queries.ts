@@ -420,12 +420,16 @@ export async function loadUsers(input: { q?: string; page?: string }) {
     planCurrency: string | null;
     status: "pending" | "active" | "past_due" | null;
   }>>();
+  const now = Date.now();
   for (const business of businesses.data ?? []) {
     const subscription = subscriptionByBusiness.get(business.id);
-    const plan = subscription ? planById.get(subscription.plan_id) : undefined;
-    const status = subscription?.status === "pending" || subscription?.status === "active" || subscription?.status === "past_due"
-      ? subscription.status
-      : null;
+    const periodOpen =
+      !subscription?.current_period_end || new Date(subscription.current_period_end).getTime() > now;
+    const plan = subscription && periodOpen ? planById.get(subscription.plan_id) : undefined;
+    const status =
+      subscription && periodOpen && (subscription.status === "pending" || subscription.status === "active" || subscription.status === "past_due")
+        ? subscription.status
+        : null;
     const entry = {
       id: business.id,
       name: business.name,
@@ -483,7 +487,7 @@ export async function loadPlans(input: { q?: string; page?: string; status?: str
   };
   let pageQuery = access.supabase
     .from("subscription_plans")
-    .select("id, code, name, description, amount_cents, currency, is_active, max_businesses, max_products, max_themes, analytics_retention_days, custom_domains", { count: "exact" });
+    .select("id, code, name, description, amount_cents, currency, is_active, max_businesses, max_products, max_categories, max_themes, analytics_retention_days, custom_domains", { count: "exact" });
   if (term) {
     pageQuery = pageQuery.or(orIlike(["name", "code"], term));
   }

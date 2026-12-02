@@ -116,6 +116,7 @@ export async function savePlanFormAction(formData: FormData): Promise<void> {
   const currency = String(formData.get("currency") ?? "");
   const maxBusinesses = readBounded(formData.get("maxBusinesses"), 1, 100000);
   const maxProducts = readBounded(formData.get("maxProducts"), 1, 100000);
+  const maxCategories = readBounded(formData.get("maxCategories"), 1, 100000);
   const maxThemes = readBounded(formData.get("maxThemes"), 1, 5);
   const retention = readBounded(formData.get("analyticsRetentionDays"), 1, 3650);
   const reason = String(formData.get("reason") ?? "");
@@ -126,6 +127,7 @@ export async function savePlanFormAction(formData: FormData): Promise<void> {
     || !isCurrencyCode(currency)
     || maxBusinesses === null
     || maxProducts === null
+    || maxCategories === null
     || maxThemes === null
     || retention === null
     || reason.trim().length < 8
@@ -144,6 +146,7 @@ export async function savePlanFormAction(formData: FormData): Promise<void> {
     target_active: formData.get("isActive") === "on",
     target_businesses: maxBusinesses,
     target_products: maxProducts,
+    target_categories: maxCategories,
     target_themes: maxThemes,
     target_retention: retention,
     target_domains: formData.get("customDomains") === "on",
@@ -152,6 +155,33 @@ export async function savePlanFormAction(formData: FormData): Promise<void> {
   const failure = rpcNotice(saved.error);
   revalidatePath(`/${locale}/admin/plans`);
   redirect(plansNotice(locale, failure ?? (creating ? "created" : "saved"), formData));
+}
+
+export async function deletePlanFormAction(formData: FormData): Promise<void> {
+  const locale = parseLocale(formData.get("locale"));
+  if (!locale) {
+    return;
+  }
+  const access = await requirePlatformAdmin();
+  if (!access.ok) {
+    redirect(plansNotice(locale, "forbidden", formData));
+  }
+
+  const planId = String(formData.get("planId") ?? "").trim();
+  const reason = String(formData.get("reason") ?? "");
+  if (!uuidPattern.test(planId) || reason.trim().length < 8 || reason.length > 500 || formData.get("confirm") !== "yes") {
+    redirect(plansNotice(locale, "invalid", formData));
+  }
+
+  const removed = await access.supabase.rpc("admin_delete_plan", {
+    target_id: planId,
+    target_reason: reason,
+  });
+  const failure = removed.error?.message?.includes("still referenced")
+    ? "in_use"
+    : rpcNotice(removed.error);
+  revalidatePath(`/${locale}/admin/plans`);
+  redirect(plansNotice(locale, failure ?? "deleted", formData));
 }
 
 type SubscriptionAdjustState = {

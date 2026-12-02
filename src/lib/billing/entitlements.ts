@@ -15,6 +15,7 @@ export type PlanLimits = {
   isActive: boolean;
   maxBusinesses: number;
   maxProducts: number;
+  maxCategories: number;
   maxThemes: number;
   analyticsRetentionDays: number;
   customDomains: boolean;
@@ -44,6 +45,7 @@ const fallbackFree: PlanLimits = {
   isActive: true,
   maxBusinesses: 1,
   maxProducts: 25,
+  maxCategories: 10,
   maxThemes: 1,
   analyticsRetentionDays: 7,
   customDomains: false,

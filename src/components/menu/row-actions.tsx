@@ -55,13 +55,14 @@ export function RowActions({ locale, copy, businessId, recordId, kind, isPublish
           <input type="hidden" name="published" value={isPublished ? "0" : "1"} />
           <button className={itemClassName} type="submit">{isPublished ? copy.unpublish : copy.publish}</button>
         </form>
-        <div className="border-t border-line px-1 py-1">
+        <div className="border-t border-line  ">
           <ConfirmForm
             action={deleteAction}
             title={kind === "category" ? copy.deleteCategory : copy.deleteProduct}
             description={kind === "category" ? copy.confirmCategory : copy.confirmProduct}
             confirmLabel={copy.confirm}
             cancelLabel={copy.cancel}
+            pendingLabel={copy.pending}
             triggerLabel={kind === "category" ? copy.deleteCategory : copy.deleteProduct}
             fields={deleteFields}
           />

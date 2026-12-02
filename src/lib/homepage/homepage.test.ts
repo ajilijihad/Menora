@@ -18,6 +18,7 @@ const plan = (code: string, amountCents: number): PublicPlan => ({
   currency: "USD",
   maxBusinesses: 1,
   maxProducts: 25,
+  maxCategories: 10,
   maxThemes: 1,
   analyticsRetentionDays: 7,
   customDomains: false,

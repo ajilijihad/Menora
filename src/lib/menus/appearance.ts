@@ -46,17 +46,17 @@ const hexPattern = /^#[0-9A-Fa-f]{6}$/;
 const themeDefaults: Record<MenuTheme, MenuAppearance> = {
   "modern-dark": {
     theme: "modern-dark",
-    primary: "#ff7a1a",
-    secondary: "#ffb020",
-    background: "#0c0c0e",
-    text: "#f5f5f4",
+    primary: "#f05a1a",
+    secondary: "#f5c518",
+    background: "#ffffff",
+    text: "#111111",
     font: "sans",
     typeScale: "md",
     cardLayout: "horizontal",
     imageRatio: "square",
-    radius: 18,
+    radius: 12,
     spacing: "compact",
-    navStyle: "pills",
+    navStyle: "underline",
     featuredStyle: "list",
   },
   "clean-light": {

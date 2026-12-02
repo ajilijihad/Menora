@@ -1,7 +1,7 @@
 import { ArrowLeft } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 
 import { CategoryForm } from "@/components/menu/category-form";
@@ -9,6 +9,7 @@ import { LoadingState } from "@/components/states/loading-state";
 import { canEditMenu } from "@/lib/businesses/access";
 import { getDictionary } from "@/lib/i18n/dictionaries";
 import { isLocale, type Locale } from "@/lib/i18n/locales";
+import { canAddCategory } from "@/modules/billing/queries";
 import { getMyBusiness } from "@/modules/businesses/queries";
 
 type PageProps = { params: Promise<{ locale: string; businessId: string }> };
@@ -34,9 +35,17 @@ async function NewCategoryContent({ locale, businessId }: { locale: Locale; busi
   const business = await getMyBusiness(businessId);
   if (!business || !canEditMenu(business.role)) notFound();
   const copy = getDictionary(locale).menu;
+  const menuHref = `/${locale}/dashboard/businesses/${business.id}/menu`;
+  try {
+    if (!(await canAddCategory(business.id))) {
+      redirect(`${menuHref}?notice=category_plan_limit`);
+    }
+  } catch {
+    redirect(`${menuHref}?notice=save_failed`);
+  }
   return (
     <main className="flex-1 flex-col">
-      <Link href={`/${locale}/dashboard/businesses/${business.id}/menu`} className="inline-flex w-fit items-center gap-1.5 text-sm font-medium text-brand transition hover:text-brand-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand">
+      <Link href={menuHref} className="inline-flex w-fit items-center gap-1.5 text-sm font-medium text-brand transition hover:text-brand-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand">
         <ArrowLeft className="size-4 rtl:rotate-180" aria-hidden="true" />
         {copy.back}
       </Link>

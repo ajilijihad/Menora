@@ -80,7 +80,7 @@ async function readPublicPlansCached(): Promise<PublicPlan[]> {
   const result = await supabase
     .from("subscription_plans")
     .select(
-      "id, code, name, description, amount_cents, currency, is_active, max_businesses, max_products, max_themes, analytics_retention_days, custom_domains",
+      "id, code, name, description, amount_cents, currency, is_active, max_businesses, max_products, max_categories, max_themes, analytics_retention_days, custom_domains",
     )
     .eq("is_active", true)
     .order("amount_cents");
@@ -96,6 +96,7 @@ async function readPublicPlansCached(): Promise<PublicPlan[]> {
     currency: plan.currency,
     maxBusinesses: plan.max_businesses,
     maxProducts: plan.max_products,
+    maxCategories: plan.max_categories,
     maxThemes: plan.max_themes,
     analyticsRetentionDays: plan.analytics_retention_days,
     customDomains: plan.custom_domains,
