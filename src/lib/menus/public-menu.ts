@@ -19,7 +19,7 @@ import { appearanceFromRow, menuThemes, normalizeMenuTheme, type MenuAppearance,
 import { parseCategoryIcon, type CategoryIcon } from "./category-icons";
 import { isSafeCategoryImagePath, isSafeMenuImagePath, menuImageUrl } from "./media";
 import { dietaryLabels, type DietaryLabel } from "./schema";
-import { currencyExponent, formatMinor } from "./money";
+import { currencyExponent, formatMinor, saleMinorUnits } from "./money";
 
 export { menuThemes, type MenuTheme };
 
@@ -28,6 +28,7 @@ export type PublicOption = {
   name: string;
   nameAr: string | null;
   priceMinor: number;
+  listMinor: number | null;
   priceLabel: string;
 };
 
@@ -40,6 +41,7 @@ export type PublicProduct = {
   descriptionAr: string | null;
   priceMinor: number;
   compareMinor: number | null;
+  discountPercent: number | null;
   priceLabel: string;
   compareAtLabel: string | null;
   imageUrls: string[];
@@ -83,7 +85,7 @@ export type PublicMenu = {
 };
 
 export function publicMenuTag(slug: string) {
-  return `public-menu-v4:${slug}`;
+  return `public-menu-v5:${slug}`;
 }
 
 export function parseMenuTheme(value: unknown): MenuTheme | null {
@@ -212,6 +214,7 @@ type ProductSource = {
   description?: unknown;
   description_ar?: unknown;
   price_cents?: unknown;
+  discount_percent?: unknown;
   compare_at_cents?: unknown;
   stock_status?: unknown;
   is_featured?: unknown;
@@ -352,19 +355,26 @@ function toProduct(
   const id = textId(source.id);
   const categoryId = textId(source.category_id);
   const name = typeof source.name === "string" ? source.name.trim() : "";
-  const price = integer(source.price_cents);
-  if (!id || !categoryId || !categoryIds.has(categoryId) || name.length === 0 || price === null) {
+  const storedPrice = integer(source.price_cents);
+  if (!id || !categoryId || !categoryIds.has(categoryId) || name.length === 0 || storedPrice === null) {
     return null;
   }
 
-  const priceLabel = moneyLabel(price, exponent, currency);
+  const priced = publicListPricing(source.discount_percent, storedPrice, integer(source.compare_at_cents));
+  const salePrice = priced.pricesAreList
+    ? saleMinorUnits(priced.listCents, priced.discountPercent)
+    : storedPrice;
+  const priceLabel = moneyLabel(salePrice, exponent, currency);
   if (!priceLabel) {
     return null;
   }
 
-  const compare = integer(source.compare_at_cents);
-  const compareAtLabel =
-    compare !== null && compare > price ? moneyLabel(compare, exponent, currency) : null;
+  const compareMinor =
+    priced.discountPercent !== null && priced.listCents > salePrice ? priced.listCents : null;
+  const compareAtLabel = compareMinor !== null ? moneyLabel(compareMinor, exponent, currency) : null;
+  const variants = priced.pricesAreList
+    ? discountOptions(variantsByProduct.get(id) ?? [], priced.discountPercent, exponent)
+    : scaleLegacyVariantLists(variantsByProduct.get(id) ?? [], salePrice, compareMinor, exponent);
 
   return {
     id,
@@ -373,18 +383,84 @@ function toProduct(
     nameAr: optionalText(source.name_ar),
     description: optionalText(source.description),
     descriptionAr: optionalText(source.description_ar),
-    priceMinor: price,
-    compareMinor: compare !== null && compare > price ? compare : null,
+    priceMinor: salePrice,
+    compareMinor,
+    discountPercent: priced.discountPercent,
     priceLabel,
     compareAtLabel,
     imageUrls: imagesByProduct.get(id) ?? [],
     unavailable: source.stock_status === "out_of_stock",
     featured: source.is_featured === true,
     labels: labelsFrom(source.dietary_labels),
-    variants: variantsByProduct.get(id) ?? [],
+    variants,
     addons: addonsByProduct.get(id) ?? [],
     sortOrder: numberOrZero(source.sort_order),
   };
+}
+
+function discountOptions(
+  options: PublicOption[],
+  discountPercent: number | null,
+  exponent: number,
+): PublicOption[] {
+  if (discountPercent === null) {
+    return options;
+  }
+
+  return options.map((option) => {
+    const listMinor = option.listMinor ?? option.priceMinor;
+    const sale = saleMinorUnits(listMinor, discountPercent);
+    return {
+      ...option,
+      priceMinor: sale,
+      listMinor: listMinor > sale ? listMinor : null,
+      priceLabel: formatMinor(sale, exponent),
+    };
+  });
+}
+
+function publicListPricing(
+  discountPercent: unknown,
+  priceCents: number,
+  compareAtCents: number | null,
+): { listCents: number; discountPercent: number | null; pricesAreList: boolean } {
+  if (
+    typeof discountPercent === "number"
+    && Number.isSafeInteger(discountPercent)
+    && discountPercent >= 1
+    && discountPercent <= 90
+  ) {
+    return { listCents: priceCents, discountPercent, pricesAreList: true };
+  }
+  if (compareAtCents !== null && compareAtCents > priceCents && priceCents > 0) {
+    return {
+      listCents: compareAtCents,
+      discountPercent: Math.max(1, Math.min(90, Math.round((1 - priceCents / compareAtCents) * 100))),
+      pricesAreList: false,
+    };
+  }
+  return { listCents: priceCents, discountPercent: null, pricesAreList: true };
+}
+
+/** Pre-migration variants are already sale prices; attach proportional list amounts for display. */
+function scaleLegacyVariantLists(
+  options: PublicOption[],
+  salePrice: number,
+  listPrice: number | null,
+  exponent: number,
+): PublicOption[] {
+  if (listPrice === null || listPrice <= salePrice || salePrice <= 0) {
+    return options;
+  }
+
+  return options.map((option) => {
+    const listMinor = Math.round((option.priceMinor * listPrice) / salePrice);
+    return {
+      ...option,
+      listMinor: listMinor > option.priceMinor ? listMinor : null,
+      priceLabel: formatMinor(option.priceMinor, exponent),
+    };
+  });
 }
 
 function groupOptions(rows: OptionSource[], exponent: number): Map<string, PublicOption[]> {
@@ -409,6 +485,7 @@ function groupOptions(rows: OptionSource[], exponent: number): Map<string, Publi
       name,
       nameAr: optionalText(row.name_ar),
       priceMinor: price,
+      listMinor: null,
       priceLabel,
       sortOrder: numberOrZero(row.sort_order),
     });

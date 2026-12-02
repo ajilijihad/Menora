@@ -74,8 +74,8 @@ describe("public menu assembly", () => {
           name: "Steak",
           name_ar: "ستيك",
           description: "Aged",
-          price_cents: 2400,
-          compare_at_cents: 2800,
+          price_cents: 2800,
+          discount_percent: 20,
           stock_status: "out_of_stock",
           is_featured: true,
           dietary_labels: ["gluten", "secret"],
@@ -118,8 +118,13 @@ describe("public menu assembly", () => {
     assert.equal(menu.timeZone, "UTC");
     assert.equal(menu.featured.length, 1);
     assert.equal(menu.featured[0]?.unavailable, true);
+    assert.equal(menu.featured[0]?.discountPercent, 20);
+    assert.equal(menu.featured[0]?.priceMinor, 2240);
+    assert.equal(menu.featured[0]?.compareMinor, 2800);
     assert.deepEqual(menu.featured[0]?.labels, ["gluten"]);
     assert.equal(menu.featured[0]?.variants.length, 1);
+    assert.equal(menu.featured[0]?.variants[0]?.priceMinor, 2240);
+    assert.equal(menu.featured[0]?.variants[0]?.listMinor, 2800);
     assert.equal(menu.featured[0]?.imageUrls.length, 1);
     assert.equal(menu.categories[0]?.icon, null);
     assert.equal(menu.categories[0]?.imageUrl?.includes(`/cat-${categoryId}-`), true);

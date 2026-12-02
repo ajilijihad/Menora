@@ -50,6 +50,7 @@ function sampleProduct(id: string, name: string, featured: boolean): PublicProdu
     descriptionAr: null,
     priceMinor: 1200,
     compareMinor: null,
+    discountPercent: null,
     priceLabel: "12.00",
     compareAtLabel: null,
     imageUrls: [],

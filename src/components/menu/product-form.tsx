@@ -44,7 +44,7 @@ type ProductFormProps = {
     description: string;
     descriptionAr: string;
     price: string;
-    compareAt: string;
+    discount: string;
     isActive: boolean;
     isPublished: boolean;
     isFeatured: boolean;
@@ -208,16 +208,22 @@ export function ProductForm(props: ProductFormProps) {
           locale={props.locale}
           required
         />
-        <PriceEntry
-          id="compareAt"
-          name="compareAt"
-          label={props.copy.fields.compareAt}
-          placeholder={pricePlaceholder}
-          defaultValue={props.initial.compareAt}
-          hint={props.copy.compareHint}
-          currency={props.currency}
-          locale={props.locale}
-        />
+        <label className="flex flex-col gap-1.5">
+          <span className="text-sm font-medium text-foreground">{props.copy.fields.discount}</span>
+          <input
+            id="discount"
+            name="discount"
+            type="number"
+            inputMode="numeric"
+            min={1}
+            max={90}
+            step={1}
+            placeholder="10"
+            defaultValue={props.initial.discount}
+            className="h-11 rounded-xl border border-line bg-surface px-3 text-sm tabular-nums outline-none transition focus:border-brand focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+          />
+          <span className="text-xs text-muted">{props.copy.discountHint}</span>
+        </label>
       </div>
 
       <div className="mt-5 grid gap-4 border-t border-line pt-5 sm:grid-cols-2 xl:grid-cols-4">

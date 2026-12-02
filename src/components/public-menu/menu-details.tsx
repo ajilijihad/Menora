@@ -135,7 +135,14 @@ export function OptionList({ label, options, locale, currency, className }: Opti
         {options.map((option) => (
           <li key={option.id}>
             <span dir="auto">{localizedText(locale, option.name, option.nameAr)}</span>
-            <span className="ps-2 tabular-nums">{formatMoney(option.priceMinor, currency, locale) || option.priceLabel}</span>
+            <span className="ps-2 tabular-nums">
+              {formatMoney(option.priceMinor, currency, locale) || option.priceLabel}
+              {option.listMinor !== null && option.listMinor > option.priceMinor ? (
+                <span className="ms-1 text-[0.7em] opacity-50 line-through">
+                  {formatMoney(option.listMinor, currency, locale)}
+                </span>
+              ) : null}
+            </span>
           </li>
         ))}
       </ul>
@@ -159,7 +166,7 @@ export function LabelList({
   return (
     <ul className={className}>
       {labels.map((label) => (
-        <li key={label}>{copy.labels[label]}</li>
+        <li  key={label}>{copy.labels[label]}</li>
       ))}
     </ul>
   );

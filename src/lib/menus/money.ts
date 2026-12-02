@@ -78,3 +78,20 @@ export function formatMinor(amount: number, exponent: number): string {
   const fraction = String(amount % scale).padStart(exponent, "0");
   return `${whole}.${fraction}`;
 }
+
+/** List/regular minor units → sale minor units for a whole-percent discount. */
+export function saleMinorUnits(listMinor: number, discountPercent: number | null | undefined): number {
+  if (!Number.isSafeInteger(listMinor) || listMinor < 0) {
+    return 0;
+  }
+  if (
+    typeof discountPercent !== "number"
+    || !Number.isSafeInteger(discountPercent)
+    || discountPercent < 1
+    || discountPercent > 90
+  ) {
+    return listMinor;
+  }
+
+  return Math.max(0, Math.round((listMinor * (100 - discountPercent)) / 100));
+}

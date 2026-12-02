@@ -21,6 +21,7 @@ import { getDictionary } from "@/lib/i18n/dictionaries";
 import { formatMoney } from "@/lib/i18n/format";
 import { isLocale, type Locale } from "@/lib/i18n/locales";
 import { menuPhotoUrl } from "@/lib/menus/image-url";
+import { saleMinorUnits } from "@/lib/menus/money";
 import {
   messageFromMenuQuery,
   parseMenuFilter,
@@ -395,10 +396,16 @@ function clearProductFilters(base: string, categoryTerm: string, categorySort: s
 }
 
 function PriceLine({ product, currency, locale }: { product: MenuProductRecord; currency: string; locale: Locale }) {
+  const sale = saleMinorUnits(product.priceCents, product.discountPercent);
   return (
     <p className="text-sm font-semibold">
-      {formatMoney(product.priceCents, currency, locale)}
-      {product.compareAtCents !== null ? <span className="ms-2 font-normal text-muted line-through">{formatMoney(product.compareAtCents, currency, locale)}</span> : null}
+      {formatMoney(sale, currency, locale)}
+      {product.discountPercent !== null && sale < product.priceCents ? (
+        <>
+          <span className="ms-2 font-normal text-muted line-through">{formatMoney(product.priceCents, currency, locale)}</span>
+          <span className="ms-2 text-xs font-semibold text-brand">{product.discountPercent}%</span>
+        </>
+      ) : null}
     </p>
   );
 }

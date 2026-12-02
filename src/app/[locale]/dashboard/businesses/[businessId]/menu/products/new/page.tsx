@@ -78,7 +78,7 @@ async function NewProductContent({ params }: PageProps) {
               description: "",
               descriptionAr: "",
               price: "",
-              compareAt: "",
+              discount: "",
               isActive: true,
               isPublished: false,
               isFeatured: false,

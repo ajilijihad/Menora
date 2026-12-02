@@ -83,7 +83,7 @@ async function EditProductContent({
             description: product.description ?? "",
             descriptionAr: product.descriptionAr ?? "",
             price: formatMinor(product.priceCents, exponent),
-            compareAt: product.compareAtCents === null ? "" : formatMinor(product.compareAtCents, exponent),
+            discount: product.discountPercent === null ? "" : String(product.discountPercent),
             isActive: product.isActive,
             isPublished: product.isPublished,
             isFeatured: product.isFeatured,

@@ -27,7 +27,7 @@ describe("menu money", () => {
 });
 
 describe("menu validation", () => {
-  it("accepts bilingual products and rejects a compare price that is not higher", () => {
+  it("accepts bilingual products and rejects an invalid discount percent", () => {
     const parsed = parseProductForm(
       {
         categoryId,
@@ -36,7 +36,7 @@ describe("menu validation", () => {
         description: "Short shot",
         descriptionAr: "جرعة قصيرة",
         price: "4.00",
-        compareAt: "5.00",
+        discount: "20",
         isActive: "on",
         isPublished: "on",
         isFeatured: "on",
@@ -60,23 +60,23 @@ describe("menu validation", () => {
       return;
     }
     assert.equal(parsed.data.priceCents, 400);
-    assert.equal(parsed.data.compareAtCents, 500);
+    assert.equal(parsed.data.discountPercent, 20);
     assert.equal(parsed.data.variants[0]?.priceCents, 550);
     assert.equal(parsed.data.addons[0]?.nameAr, "حليب الشوفان");
 
-    const cheaper = parseProductForm(
+    const invalid = parseProductForm(
       {
         categoryId,
         name: "Espresso",
         nameAr: "إسبريسو",
         price: "4.00",
-        compareAt: "4.00",
+        discount: "95",
       },
       2,
     );
-    assert.equal(cheaper.ok, false);
-    if (!cheaper.ok) {
-      assert.equal(cheaper.message, "compare_invalid");
+    assert.equal(invalid.ok, false);
+    if (!invalid.ok) {
+      assert.equal(invalid.message, "discount_invalid");
     }
   });
 

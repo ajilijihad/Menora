@@ -249,6 +249,7 @@ export type Database = {
           description: string | null;
           description_ar: string | null;
           price_cents: number;
+          discount_percent: number | null;
           compare_at_cents: number | null;
           image_path: string | null;
           sort_order: number;
@@ -269,6 +270,7 @@ export type Database = {
           description?: string | null;
           description_ar?: string | null;
           price_cents: number;
+          discount_percent?: number | null;
           compare_at_cents?: number | null;
           image_path?: string | null;
           sort_order?: number;
@@ -287,6 +289,7 @@ export type Database = {
           description?: string | null;
           description_ar?: string | null;
           price_cents?: number;
+          discount_percent?: number | null;
           compare_at_cents?: number | null;
           image_path?: string | null;
           sort_order?: number;

@@ -267,8 +267,7 @@ function SectionHeading({
           {icon}
         </span>
         <div className="min-w-0">
-          <p className="text-sm font-bold leading-tight text-zinc-900">{title}</p>
-          <p className="text-[0.7rem] font-medium leading-tight text-zinc-400">{alt}</p>
+          <p className="text-sm font-bold leading-tight text-zinc-900">{title}</p> 
         </div>
       </div>
       {trailing}

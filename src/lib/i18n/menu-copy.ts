@@ -71,7 +71,7 @@ export type MenuCopy = {
   productNameArPlaceholder: string;
   productDescriptionPlaceholder: string;
   productDescriptionArPlaceholder: string;
-  compareHint: string;
+  discountHint: string;
   productAvailableHint: string;
   productStockHint: string;
   productPublishedHint: string;
@@ -87,7 +87,7 @@ export type MenuCopy = {
     description: string;
     descriptionAr: string;
     price: string;
-    compareAt: string;
+    discount: string;
     currency: string;
     published: string;
     available: string;
@@ -194,7 +194,7 @@ const messages: Record<MenuMessageCode, string> = {
   name_ar_too_long: "Use a shorter Arabic name.",
   description_too_long: "Use a shorter description.",
   price_invalid: "Enter a price with the allowed decimal places.",
-  compare_invalid: "The compare-at price must be higher than the selling price.",
+  discount_invalid: "Enter a whole discount percent from 1 to 90, or leave it empty.",
   category_invalid: "Choose a category from this business.",
   labels_invalid: "Choose dietary labels from the list.",
   variant_invalid: "Check the sizes. Each one needs a name and a price.",
@@ -227,7 +227,7 @@ const messagesAr: Record<MenuMessageCode, string> = {
   name_ar_too_long: "استخدم اسمًا عربيًا أقصر.",
   description_too_long: "استخدم وصفًا أقصر.",
   price_invalid: "أدخل سعرًا بعدد المنازل العشرية المسموح.",
-  compare_invalid: "يجب أن يكون سعر المقارنة أعلى من سعر البيع.",
+  discount_invalid: "أدخل نسبة خصم صحيحة من 1 إلى 90، أو اترك الحقل فارغًا.",
   category_invalid: "اختر تصنيفًا من هذا العمل.",
   labels_invalid: "اختر تصنيفات غذائية من القائمة.",
   variant_invalid: "راجع الأحجام. كل حجم يحتاج إلى اسم وسعر.",
@@ -355,12 +355,12 @@ export const menuCopyEn: MenuCopy = {
   productNameArPlaceholder: "أدخل اسم المنتج بالعربية",
   productDescriptionPlaceholder: "Enter a description for this product in English...",
   productDescriptionArPlaceholder: "أدخل وصفًا للمنتج بالعربية...",
-  compareHint: "Optional. Show the original price for discounts.",
+  discountHint: "Optional. Applies this percent off to the product price and every size/variant.",
   productAvailableHint: "Show this product in your menu.",
   productStockHint: "Mark as out of stock.",
   productPublishedHint: "Make this product visible to customers.",
   productFeaturedHint: "Highlight this product in your menu.",
-  variantsHint: "Add different sizes, options, or variations for this product.",
+  variantsHint: "Add different sizes with their regular prices. Product discount applies to every size.",
   addonsHint: "Add optional items that customers can choose with this product.",
   changeImage: "Change image",
   uploadImage: "Upload image",
@@ -371,7 +371,7 @@ export const menuCopyEn: MenuCopy = {
     description: "English description",
     descriptionAr: "Arabic description",
     price: "Price",
-    compareAt: "Compare-at price",
+    discount: "Discount %",
     currency: "Currency",
     published: "Published",
     available: "Available",
@@ -385,7 +385,7 @@ export const menuCopyEn: MenuCopy = {
   },
   currencies,
   labels,
-  priceHint: "Enter the amount in the business currency. It is stored as an exact minor-unit integer.",
+  priceHint: "Regular price before any discount. Entered in the business currency.",
   imageHint: "JPG, PNG, or WebP. Up to 8 photos, 1.5 MB each. Large photos are reduced before upload.",
   addRow: "Add another",
   removeRow: "Remove",
@@ -521,12 +521,12 @@ export const menuCopyAr: MenuCopy = {
   productNameArPlaceholder: "أدخل اسم المنتج بالعربية",
   productDescriptionPlaceholder: "Enter a description for this product in English...",
   productDescriptionArPlaceholder: "أدخل وصفًا للمنتج بالعربية...",
-  compareHint: "اختياري. أظهر السعر الأصلي للتخفيضات.",
+  discountHint: "اختياري. تُطبَّق هذه النسبة على سعر المنتج وكل الأحجام/الأنواع.",
   productAvailableHint: "أظهر هذا المنتج في قائمتك.",
   productStockHint: "علّمه كغير متوفر.",
   productPublishedHint: "اجعل هذا المنتج ظاهرًا للزبائن.",
   productFeaturedHint: "أبرز هذا المنتج في قائمتك.",
-  variantsHint: "أضف أحجامًا أو خيارات أو تنويعات لهذا المنتج.",
+  variantsHint: "أضف أحجامًا بأسعارها العادية. خصم المنتج يُطبَّق على كل الأحجام.",
   addonsHint: "أضف أصنافًا اختيارية يمكن للزبائن اختيارها مع هذا المنتج.",
   changeImage: "تغيير الصورة",
   uploadImage: "رفع صورة",
@@ -537,7 +537,7 @@ export const menuCopyAr: MenuCopy = {
     description: "الوصف بالإنجليزية",
     descriptionAr: "الوصف بالعربية",
     price: "السعر",
-    compareAt: "سعر المقارنة",
+    discount: "نسبة الخصم %",
     currency: "العملة",
     published: "منشور",
     available: "متاح",
@@ -551,7 +551,7 @@ export const menuCopyAr: MenuCopy = {
   },
   currencies: currenciesAr,
   labels: labelsAr,
-  priceHint: "أدخل المبلغ بعملة العمل. يُحفظ كعدد صحيح لوحدة العملة الصغرى.",
+  priceHint: "السعر العادي قبل الخصم. أدخله بعملة العمل.",
   imageHint: "JPG أو PNG أو WebP. حتى 8 صور، 1.5 ميغابايت لكل صورة. تُصغّر الصور الكبيرة قبل الرفع.",
   addRow: "إضافة أخرى",
   removeRow: "إزالة",

@@ -43,7 +43,7 @@ export type MenuProductRecord = {
   description: string | null;
   descriptionAr: string | null;
   priceCents: number;
-  compareAtCents: number | null;
+  discountPercent: number | null;
   imagePath: string | null;
   sortOrder: number;
   isActive: boolean;
@@ -237,7 +237,7 @@ export async function listProducts(
   let query = supabase
     .from("menu_products")
     .select(
-      "id, category_id, name, name_ar, description, description_ar, price_cents, compare_at_cents, image_path, sort_order, is_active, is_published, is_featured, stock_status, dietary_labels",
+      "id, category_id, name, name_ar, description, description_ar, price_cents, discount_percent, compare_at_cents, image_path, sort_order, is_active, is_published, is_featured, stock_status, dietary_labels",
       { count: "exact" },
     )
     .eq("business_id", businessId);
@@ -272,26 +272,29 @@ export async function listProducts(
   }
 
   return {
-    products: (data ?? []).map((row) => ({
-      id: row.id,
-      categoryId: row.category_id,
-      name: row.name,
-      nameAr: row.name_ar,
-      description: row.description,
-      descriptionAr: row.description_ar,
-      priceCents: row.price_cents,
-      compareAtCents: row.compare_at_cents,
-      imagePath: row.image_path,
-      sortOrder: row.sort_order,
-      isActive: row.is_active,
-      isPublished: row.is_published,
-      isFeatured: row.is_featured,
-      stockStatus: row.stock_status,
-      dietaryLabels: labels(row.dietary_labels),
-      images: [],
-      variants: [],
-      addons: [],
-    })),
+    products: (data ?? []).map((row) => {
+      const priced = productListPricing(row.discount_percent, row.price_cents, row.compare_at_cents);
+      return {
+        id: row.id,
+        categoryId: row.category_id,
+        name: row.name,
+        nameAr: row.name_ar,
+        description: row.description,
+        descriptionAr: row.description_ar,
+        priceCents: priced.listCents,
+        discountPercent: priced.discountPercent,
+        imagePath: row.image_path,
+        sortOrder: row.sort_order,
+        isActive: row.is_active,
+        isPublished: row.is_published,
+        isFeatured: row.is_featured,
+        stockStatus: row.stock_status,
+        dietaryLabels: labels(row.dietary_labels),
+        images: [],
+        variants: [],
+        addons: [],
+      };
+    }),
     total: count ?? 0,
     pageSize,
   };
@@ -310,7 +313,7 @@ export async function getProduct(
   const { data, error } = await supabase
     .from("menu_products")
     .select(
-      "id, category_id, name, name_ar, description, description_ar, price_cents, compare_at_cents, image_path, sort_order, is_active, is_published, is_featured, stock_status, dietary_labels",
+      "id, category_id, name, name_ar, description, description_ar, price_cents, discount_percent, compare_at_cents, image_path, sort_order, is_active, is_published, is_featured, stock_status, dietary_labels",
     )
     .eq("business_id", businessId)
     .eq("id", id)
@@ -348,6 +351,8 @@ export async function getProduct(
     throw images.error ?? variants.error ?? addons.error;
   }
 
+  const priced = productListPricing(data.discount_percent, data.price_cents, data.compare_at_cents);
+
   return {
     id: data.id,
     categoryId: data.category_id,
@@ -355,8 +360,8 @@ export async function getProduct(
     nameAr: data.name_ar,
     description: data.description,
     descriptionAr: data.description_ar,
-    priceCents: data.price_cents,
-    compareAtCents: data.compare_at_cents,
+    priceCents: priced.listCents,
+    discountPercent: priced.discountPercent,
     imagePath: data.image_path,
     sortOrder: data.sort_order,
     isActive: data.is_active,
@@ -409,4 +414,22 @@ function optionFrom(row: {
     sortOrder: row.sort_order,
     isActive: row.is_active,
   };
+}
+
+/** Normalize stored product pricing to list price + optional percent discount. */
+function productListPricing(
+  discountPercent: unknown,
+  priceCents: number,
+  compareAtCents: number | null,
+): { listCents: number; discountPercent: number | null } {
+  if (typeof discountPercent === "number" && Number.isSafeInteger(discountPercent) && discountPercent >= 1 && discountPercent <= 90) {
+    return { listCents: priceCents, discountPercent };
+  }
+  if (compareAtCents !== null && compareAtCents > priceCents && priceCents > 0) {
+    return {
+      listCents: compareAtCents,
+      discountPercent: Math.max(1, Math.min(90, Math.round((1 - priceCents / compareAtCents) * 100))),
+    };
+  }
+  return { listCents: priceCents, discountPercent: null };
 }

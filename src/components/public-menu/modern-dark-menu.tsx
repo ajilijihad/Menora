@@ -136,7 +136,8 @@ export function ModernDarkMenu({ menu, locale, copy, query, search, language }: 
   function commitAdd(product: PublicProduct, variantId: string | null, addonIds: string[]) {
     const variant = product.variants.find((option) => option.id === variantId) ?? null;
     const addons = product.addons.filter((option) => addonIds.includes(option.id));
-    const priceMinor = product.priceMinor + (variant?.priceMinor ?? 0) + addons.reduce((sum, option) => sum + option.priceMinor, 0);
+    // Variants are full size prices (replace base). Add-ons stay additive.
+    const priceMinor = linePriceMinor(product, variantId, addonIds);
     const suffix = [variant, ...addons]
       .filter(Boolean)
       .map((option) => productName(locale, option!))
@@ -475,17 +476,17 @@ function ProductRow({
 }) {
   const description = productDescription(locale, product);
   const secondary = productSecondary(locale, product);
-  const discount = discountPercent(product.priceMinor, product.compareMinor);
+  const discount = product.discountPercent;
   const photo = product.imageUrls[0] ?? null;
 
   return (
     <li data-analytics-product={product.id} className="flex items-start gap-3 py-3.5">
       <div className="min-w-0 flex-1">
-        <h3 dir="auto" className="text-[15px] font-bold leading-5">
+        <h3 dir="auto" className="text-[12px] font-bold leading-5">
           {productName(locale, product)}
         </h3> 
         {description ? (
-          <p dir="auto" className="mt-1 line-clamp-2 text-xs leading-5 text-[var(--menu-text)]/60">
+          <p dir="auto" className="mt-1 line-clamp-2 text-xs leading-5 text-[var(--menu-text)]/50">
             {description}
           </p>
         ) : null}
@@ -515,7 +516,7 @@ function ProductRow({
         </div>
       </div>
 
-      <div className="relative w-[5.75rem] shrink-0 sm:w-28">
+      <div className="relative w-[4.75rem] shrink-0 sm:w-28">
         <ProductPhoto
           src={photo}
           alt=""
@@ -526,7 +527,8 @@ function ProductRow({
             type="button"
             aria-label={`${ui.add} ${productName(locale, product)}`}
             onClick={onAdd}
-            className="absolute -bottom-1 -end-1 grid size-8 place-items-center rounded-lg border border-black/10 bg-white text-[var(--menu-text)] shadow-[0_2px_8px_rgba(0,0,0,0.12)] transition active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--menu-primary)]"
+            className="absolute -bottom-1 -end-1 grid size-6 place-items-center rounded-lg border
+             border-black/10 bg-white text-[var(--menu-text)] shadow-[0_2px_8px_rgba(0,0,0,0.12)] transition active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--menu-primary)]"
           >
             <Plus className="size-4" aria-hidden="true" />
             {count ? (
@@ -563,6 +565,8 @@ function OptionsSheet({
   onConfirm: () => void;
 }) {
   const { product } = pending;
+  const totalMinor = linePriceMinor(product, pending.variantId, pending.addonIds);
+  const totalCompare = lineListMinor(product, pending.variantId, pending.addonIds);
 
   return (
     <div className="fixed inset-0 z-50">
@@ -585,22 +589,30 @@ function OptionsSheet({
             <legend className="mb-2 text-sm font-semibold">{copy.variants}</legend>
             <ul className="space-y-2">
               {product.variants.map((option) => (
-                <li key={option.id}>
-                  <label className="flex cursor-pointer items-center justify-between gap-3 rounded-xl border border-black/8 px-3 py-2.5 text-sm">
-                    <span className="inline-flex items-center gap-2">
-                      <input
-                        type="radio"
-                        name={`variant-${product.id}`}
-                        checked={pending.variantId === option.id}
-                        onChange={() => onChange({ ...pending, variantId: option.id })}
-                      />
-                      <span dir="auto">{productName(locale, option)}</span>
-                    </span>
-                    <span className="tabular-nums text-[var(--menu-text)]/70">
-                      {formatMoney(option.priceMinor, currency, locale) || option.priceLabel}
-                    </span>
-                  </label>
-                </li>
+                  <li key={option.id}>
+                    <label className="flex cursor-pointer items-center justify-between gap-3 rounded-xl border border-black/8 px-3 py-2.5 text-sm">
+                      <span className="inline-flex items-center gap-2">
+                        <input
+                          type="radio"
+                          name={`variant-${product.id}`}
+                          checked={pending.variantId === option.id}
+                          onChange={() => onChange({ ...pending, variantId: option.id })}
+                        />
+                        <span dir="auto">{productName(locale, option)}</span>
+                      </span>
+                      <span className="inline-flex items-center gap-1.5 tabular-nums text-[var(--menu-text)]/70">
+                        <span className="font-medium text-[var(--menu-primary)]">
+                          {formatMoney(option.priceMinor, currency, locale) || option.priceLabel}
+                        </span>
+                        {option.listMinor !== null && option.listMinor > option.priceMinor ? (
+                          <span className="text-xs text-[var(--menu-text)]/40 line-through">
+                            <span className="sr-only">{copy.was} </span>
+                            {formatMoney(option.listMinor, currency, locale)}
+                          </span>
+                        ) : null}
+                      </span>
+                    </label>
+                  </li>
               ))}
             </ul>
           </fieldset>
@@ -631,7 +643,7 @@ function OptionsSheet({
                         <span dir="auto">{productName(locale, option)}</span>
                       </span>
                       <span className="tabular-nums text-[var(--menu-text)]/70">
-                        {formatMoney(option.priceMinor, currency, locale) || option.priceLabel}
+                        +{formatMoney(option.priceMinor, currency, locale) || option.priceLabel}
                       </span>
                     </label>
                   </li>
@@ -644,9 +656,17 @@ function OptionsSheet({
         <button
           type="button"
           onClick={onConfirm}
-          className="mt-1 flex w-full items-center justify-center rounded-2xl bg-[var(--menu-primary)] px-4 py-3.5 text-sm font-semibold text-[var(--menu-on-primary)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--menu-text)]"
+          className="mt-1 flex w-full items-center justify-center gap-2 rounded-2xl bg-[var(--menu-primary)] px-4 py-3.5 text-sm font-semibold text-[var(--menu-on-primary)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--menu-text)]"
         >
-          {confirmLabel}
+          <span>{confirmLabel}</span>
+          <span className="inline-flex items-center gap-1.5 tabular-nums">
+            <span>{formatMoney(totalMinor, currency, locale)}</span>
+            {totalCompare !== null ? (
+              <span className="text-xs font-medium text-[var(--menu-on-primary)]/70 line-through">
+                {formatMoney(totalCompare, currency, locale)}
+              </span>
+            ) : null}
+          </span>
         </button>
       </div>
     </div>
@@ -677,11 +697,26 @@ function IconButton({
   );
 }
 
-function discountPercent(priceMinor: number, compareMinor: number | null) {
-  if (compareMinor === null || compareMinor <= priceMinor || compareMinor <= 0) {
-    return null;
-  }
-  return Math.max(1, Math.round((1 - priceMinor / compareMinor) * 100));
+function linePriceMinor(product: PublicProduct, variantId: string | null, addonIds: string[]) {
+  const variant = product.variants.find((option) => option.id === variantId) ?? null;
+  const addonsTotal = product.addons
+    .filter((option) => addonIds.includes(option.id))
+    .reduce((sum, option) => sum + option.priceMinor, 0);
+  const base = variant ? variant.priceMinor : product.priceMinor;
+  return base + addonsTotal;
+}
+
+function lineListMinor(product: PublicProduct, variantId: string | null, addonIds: string[]) {
+  const variant = product.variants.find((option) => option.id === variantId) ?? null;
+  const addonsTotal = product.addons
+    .filter((option) => addonIds.includes(option.id))
+    .reduce((sum, option) => sum + option.priceMinor, 0);
+  const baseList = variant
+    ? (variant.listMinor ?? variant.priceMinor)
+    : (product.compareMinor ?? product.priceMinor);
+  const totalList = baseList + addonsTotal;
+  const totalSale = linePriceMinor(product, variantId, addonIds);
+  return totalList > totalSale ? totalList : null;
 }
 
 function businessTypeLabel(type: ThemeProps["menu"]["businessType"], locale: ThemeProps["locale"]) {

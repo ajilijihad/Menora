@@ -27,7 +27,7 @@ export const menuMessageCodes = [
   "name_ar_too_long",
   "description_too_long",
   "price_invalid",
-  "compare_invalid",
+  "discount_invalid",
   "category_invalid",
   "labels_invalid",
   "variant_invalid",
@@ -79,7 +79,7 @@ export type ProductInput = {
   description: string | null;
   descriptionAr: string | null;
   priceCents: number;
-  compareAtCents: number | null;
+  discountPercent: number | null;
   isActive: boolean;
   isPublished: boolean;
   isFeatured: boolean;
@@ -118,7 +118,7 @@ const productSchema = categorySchema.extend({
   name: z.string().trim().min(1).max(productNameMax),
   nameAr: z.string().trim().min(1).max(productNameMax),
   priceCents: z.number().int().min(0).max(2_000_000_000),
-  compareAtCents: z.number().int().min(0).max(2_000_000_000).nullable(),
+  discountPercent: z.number().int().min(1).max(90).nullable(),
   isFeatured: z.boolean(),
   stockStatus: z.enum(["in_stock", "out_of_stock"]),
   dietaryLabels: z.array(z.enum(dietaryLabels)).max(dietaryLabels.length),
@@ -248,8 +248,8 @@ export function parseProductForm(
   exponent: number,
 ): { ok: true; data: ProductInput } | { ok: false; message: MenuMessageCode } {
   const priceCents = minorUnits(text(source.price), exponent);
-  const compareText = text(source.compareAt);
-  const compareAtCents = compareText ? minorUnits(compareText, exponent) : null;
+  const discountText = text(source.discount);
+  const discountPercent = parseDiscountPercent(discountText);
   const labels = strings(source.label).filter((label): label is DietaryLabel =>
     dietaryLabels.some((allowed) => allowed === label),
   );
@@ -260,11 +260,8 @@ export function parseProductForm(
   if (priceCents === null) {
     return { ok: false, message: "price_invalid" };
   }
-  if (compareText && compareAtCents === null) {
-    return { ok: false, message: "compare_invalid" };
-  }
-  if (compareAtCents !== null && compareAtCents <= priceCents) {
-    return { ok: false, message: "compare_invalid" };
+  if (discountText && discountPercent === null) {
+    return { ok: false, message: "discount_invalid" };
   }
   if (!categoryId) {
     return { ok: false, message: "category_invalid" };
@@ -286,7 +283,7 @@ export function parseProductForm(
     description: optionalText(source.description),
     descriptionAr: optionalText(source.descriptionAr),
     priceCents,
-    compareAtCents,
+    discountPercent,
     isActive: checked(source, "isActive"),
     isPublished: checked(source, "isPublished"),
     isFeatured: checked(source, "isFeatured"),
@@ -308,6 +305,7 @@ export function parseProductForm(
         message: (candidate.nameAr?.length ?? 0) > 160 ? "name_ar_too_long" : "name_ar_required",
       };
     }
+    if (field === "discountPercent") return { ok: false, message: "discount_invalid" };
     if (field === "variants") return { ok: false, message: "variant_invalid" };
     if (field === "addons") return { ok: false, message: "addon_invalid" };
     if (field === "dietaryLabels") return { ok: false, message: "labels_invalid" };
@@ -315,11 +313,21 @@ export function parseProductForm(
     return { ok: false, message: "save_failed" };
   }
 
-  if (parsed.data.compareAtCents !== null && parsed.data.compareAtCents <= parsed.data.priceCents) {
-    return { ok: false, message: "compare_invalid" };
-  }
-
   return { ok: true, data: parsed.data };
+}
+
+function parseDiscountPercent(value: string): number | null {
+  if (!value) {
+    return null;
+  }
+  if (!/^\d{1,2}$/.test(value)) {
+    return null;
+  }
+  const amount = Number(value);
+  if (!Number.isSafeInteger(amount) || amount < 1 || amount > 90) {
+    return null;
+  }
+  return amount;
 }
 
 export function parseCurrency(value: unknown): CurrencyCode | null {
