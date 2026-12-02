@@ -438,13 +438,7 @@ export function ModernDarkMenu({
                 <span className="absolute -end-1 -top-1 grid min-w-5 place-items-center rounded-full bg-[var(--menu-primary)] px-1 text-[10px] font-bold leading-5 text-white ring-2 ring-white tabular-nums">
                   {count}
                 </span>
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="block truncate text-sm font-bold leading-tight">{ordersCopy.cartTitle}</span>
-                <span className="mt-0.5 block truncate text-[11px] font-medium text-white/85">
-                  {ordersCopy.cartItemsBadge.replace("{count}", String(count))}
-                </span>
-              </span>
+              </span> 
               <span className="mx-0.5 hidden h-8 w-px shrink-0 bg-white/30 sm:block" aria-hidden="true" />
               <span className="shrink-0 pe-1 text-start">
                 <span className="block text-[10px] font-medium text-white/85">{ordersCopy.total}</span>
@@ -802,8 +796,8 @@ function CartSheet({
               <ShoppingBag className="size-5" aria-hidden="true" />
             </span>
             <div className="min-w-0">
-              <h2 className="text-xl font-extrabold tracking-tight text-neutral-900">{copy.cartTitle}</h2>
-              <p className="mt-1 inline-flex rounded-full bg-[color-mix(in_srgb,var(--menu-primary)_12%,white)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--menu-primary)]">
+              <h2 className="text-sm font-extrabold tracking-tight text-neutral-900">{copy.cartTitle}</h2>
+              <p className="mt-1 inline-flex rounded-full bg-[color-mix(in_srgb,var(--menu-primary)_12%,white)] px-2.5 py-0.5 text-[4px] font-semibold text-[var(--menu-primary)]">
                 {copy.cartItemsBadge.replace("{count}", String(itemCount))}
               </p>
             </div>
@@ -820,10 +814,10 @@ function CartSheet({
                 <ProductPhoto src={line.imageUrl} alt={line.name} className="size-full object-cover" />
               </div>
               <div className="min-w-0 flex-1">
-                <p dir="auto" className="truncate text-sm font-bold text-neutral-900">
+                <p dir="auto" className="truncate text-xs font-bold text-neutral-900">
                   {line.name}
                 </p>
-                <p className="mt-1 text-sm font-bold tabular-nums text-[var(--menu-primary)]">
+                <p className="mt-1 text-xs font-bold tabular-nums text-[var(--menu-primary)]">
                   {formatMoney(line.priceMinor * line.quantity, currency, locale)}
                 </p>
               </div>
