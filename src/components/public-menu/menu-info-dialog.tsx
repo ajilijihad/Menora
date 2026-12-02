@@ -54,12 +54,11 @@ export function MenuInfoDialog({ menu, locale, copy, dialogRef, titleId }: MenuI
       ref={dialogRef}
       aria-labelledby={titleId}
       dir={dir}
-      className="fixed inset-0 z-50 m-auto h-fit max-h-[min(92dvh,44rem)] w-[min(calc(100%-1.5rem),26rem)] max-w-[calc(100%-1.5rem)] overflow-hidden rounded-[1.75rem] border-0 bg-transparent p-0 text-zinc-900 shadow-[0_24px_64px_-16px_rgba(0,0,0,0.45)] open:flex open:flex-col backdrop:bg-black/50 backdrop:backdrop-blur-[2px] max-[380px]:w-[min(calc(100%-1rem),26rem)]"
-      style={{ paddingBottom: "env(safe-area-inset-bottom, 0px)" }}
+      className="fixed left-1/2 top-1/2 z-50 m-0 max-h-[min(92dvh,44rem)] w-[min(calc(100%-1.5rem),26rem)] -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-[1.75rem] border-0 bg-white p-0 text-zinc-900 shadow-[0_24px_64px_-16px_rgba(0,0,0,0.45)] open:flex open:flex-col backdrop:bg-black/50 backdrop:backdrop-blur-[2px]"
     >
-      <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-[1.75rem] bg-white">
+      <div className="flex max-h-[min(92dvh,44rem)] min-h-0 w-full flex-col overflow-hidden">
         <header
-          className="relative shrink-0 overflow-hidden px-4 pb-8 pt-[max(0.9rem,env(safe-area-inset-top))] sm:px-5 sm:pb-9 sm:pt-4"
+          className="relative shrink-0 overflow-hidden px-4 pb-8 pt-3.5 sm:px-5 sm:pb-9 sm:pt-4"
           style={{
             background: `linear-gradient(135deg, color-mix(in srgb, ${primary} 92%, #000) 0%, ${primary} 48%, color-mix(in srgb, ${primary} 78%, #fff) 100%)`,
           }}
@@ -92,7 +91,7 @@ export function MenuInfoDialog({ menu, locale, copy, dialogRef, titleId }: MenuI
             <button
               type="button"
               aria-label={copy.closeInfo}
-              className="absolute end-3 top-[max(0.75rem,env(safe-area-inset-top))] grid size-9 place-items-center rounded-full bg-white/20 text-white backdrop-blur-sm transition hover:bg-white/30 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+              className="absolute end-3 top-3 grid size-9 place-items-center rounded-full bg-white/20 text-white backdrop-blur-sm transition hover:bg-white/30 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
               onClick={() => dialogRef.current?.close()}
             >
               <X className="size-4" aria-hidden="true" />
