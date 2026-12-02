@@ -1,15 +1,26 @@
 import type { Metadata } from "next";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
-import { AppearanceEditor } from "@/components/menu/appearance-editor";
 import { LoadingState } from "@/components/states/loading-state";
 import { canEditBusiness, canEditMenu } from "@/lib/businesses/access";
 import { getDictionary } from "@/lib/i18n/dictionaries";
 import { isLocale } from "@/lib/i18n/locales";
 import { getMyBusiness } from "@/modules/businesses/queries";
 import { loadAppearancePreview } from "@/modules/menus/appearance-query";
+
+const AppearanceEditor = dynamic(
+  () => import("@/components/menu/appearance-editor").then((module) => ({ default: module.AppearanceEditor })),
+  {
+    loading: () => (
+      <div className="flex flex-1 flex-col justify-center">
+        <LoadingState />
+      </div>
+    ),
+  },
+);
 
 type AppearancePageProps = {
   params: Promise<{ locale: string; businessId: string }>;

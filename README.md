@@ -1,6 +1,6 @@
 # Menor
 
-Menor is a multi-tenant platform for digital menus. This repository is the Next.js application: authentication, businesses, menus, billing, email, administration, and public pages are separated into modules. Account, menu, and payment behavior is added in later phases.
+Menora is a multi-tenant platform for digital menus. This repository is the Next.js application: authentication, businesses, menus, billing, email, administration, and public pages are separated into modules. Account, menu, and payment behavior is added in later phases.
 
 ## Requirements
 
@@ -44,7 +44,7 @@ Copy-Item .env.example .env.local
 | `PAYPAL_LIVE_PAYMENTS` | Must be the exact string `true` before any live order is created. Leave it `false` until Sandbox tests pass and the PayPal account is approved |
 | `PAYPAL_WEBHOOK_ID` | Server-only PayPal webhook id. The webhook route stays disabled until this is set |
 | `RESEND_API_KEY` | Server-only Resend API key |
-| `RESEND_FROM_EMAIL` | Server-only sender, for example `Menor <billing@your-domain.com>`. Menor does not call Resend while this is empty |
+| `RESEND_FROM_EMAIL` | Server-only sender, for example `Menora <billing@your-domain.com>`. Menora does not call Resend while this is empty |
 | `CRON_SECRET` | Server-only bearer secret, at least 16 characters, for the daily reminder job |
 
 Next.js only inlines variables that start with `NEXT_PUBLIC_`. Service-role keys, PayPal secrets, and the Resend API key must never use that prefix. `.env.local` is gitignored. `.env.example` is the only environment file that belongs in git.

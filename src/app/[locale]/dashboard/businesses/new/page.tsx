@@ -6,7 +6,7 @@ import { BusinessForm } from "@/components/business/business-form";
 import { blankBusinessForm } from "@/components/business/form-values";
 import { LoadingState } from "@/components/states/loading-state";
 import { getDictionary } from "@/lib/i18n/dictionaries";
-import { isLocale, type Locale } from "@/lib/i18n/locales";
+import { isLocale } from "@/lib/i18n/locales";
 import { appOrigin } from "@/lib/menus/public-url";
 import { getPublicEnv } from "@/lib/env/public";
 

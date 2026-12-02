@@ -1,24 +1,35 @@
 import type { Metadata } from "next";
+import dynamic from "next/dynamic";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
-import { HomepageEditor } from "@/components/admin/homepage-editor";
 import { LoadingState } from "@/components/states/loading-state";
 import { EnvConfigError } from "@/lib/env/error";
 import { getPublicEnv } from "@/lib/env/public";
 import { getDictionary } from "@/lib/i18n/dictionaries";
 import { homeChrome } from "@/lib/i18n/home-copy";
 import { homepageEditorCopy } from "@/lib/i18n/homepage-editor-copy";
-import { isLocale, type Locale } from "@/lib/i18n/locales";
+import { isLocale } from "@/lib/i18n/locales";
 import { menuQrSvg } from "@/lib/menus/qr-code";
 import { appOrigin } from "@/lib/menus/public-url";
 import { loadHomepageForEditor } from "@/modules/homepage/queries";
 
-export async function generateMetadata({
-  params,
-}: {
+const HomepageEditor = dynamic(
+  () => import("@/components/admin/homepage-editor").then((module) => ({ default: module.HomepageEditor })),
+  {
+    loading: () => (
+      <main className="flex flex-1 flex-col justify-center">
+        <LoadingState />
+      </main>
+    ),
+  },
+);
+
+type PageProps = {
   params: Promise<{ locale: string }>;
-}): Promise<Metadata> {
+};
+
+export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { locale } = await params;
   if (!isLocale(locale)) {
     return {};
@@ -26,39 +37,27 @@ export async function generateMetadata({
   return { title: homepageEditorCopy(locale).title, robots: { index: false, follow: false } };
 }
 
-export default async function AdminHomepagePage({
-  params,
-}: {
-  params: Promise<{ locale: string }>;
-}) {
-  const { locale } = await params;
-  if (!isLocale(locale)) {
-    notFound();
-  }
-  const dict = getDictionary(locale);
-
+export default function AdminHomepagePage({ params }: PageProps) {
   return (
     <Suspense
       fallback={
         <main className="flex flex-1 flex-col justify-center">
-          <LoadingState label={dict.states.loading} />
+          <LoadingState />
         </main>
       }
     >
-      <EditorContent locale={locale} dashboardLabel={dict.nav.dashboard} brand={dict.brand} />
+      <EditorContent params={params} />
     </Suspense>
   );
 }
 
-async function EditorContent({
-  locale,
-  dashboardLabel,
-  brand,
-}: {
-  locale: Locale;
-  dashboardLabel: string;
-  brand: string;
-}) {
+async function EditorContent({ params }: PageProps) {
+  const { locale } = await params;
+  if (!isLocale(locale)) {
+    notFound();
+  }
+
+  const dict = getDictionary(locale);
   const loaded = await loadHomepageForEditor();
   let mediaBase: string | null = null;
   let origin: string | null = null;
@@ -83,8 +82,8 @@ async function EditorContent({
       storageReady={!loaded.unavailable}
       mediaBase={mediaBase}
       qrSvg={qrSvg}
-      brand={brand}
-      dashboardLabel={dashboardLabel}
+      brand={dict.brand}
+      dashboardLabel={dict.nav.dashboard}
       chrome={{ en: homeChrome("en"), ar: homeChrome("ar") }}
     />
   );

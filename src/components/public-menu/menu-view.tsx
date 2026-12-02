@@ -1,22 +1,42 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useMemo, useState } from "react";
 
 import type { PublicMenuCopy } from "@/lib/i18n/public-menu-copy";
 import type { Locale } from "@/lib/i18n/locales";
 import { filterPublicMenu, type PublicMenu } from "@/lib/menus/public-menu";
 
-import { CleanLightMenu } from "./clean-light-menu";
-import { FreshGreenMenu } from "./fresh-green-menu";
-import { ModernDarkMenu } from "./modern-dark-menu";
-import { PremiumGoldMenu } from "./premium-gold-menu";
-import { TraditionalBeigeMenu } from "./traditional-beige-menu";
-
 type MenuViewProps = {
   menu: PublicMenu;
   locale: Locale;
   copy: PublicMenuCopy;
 };
+
+const themeLoading = (
+  <div className="min-h-dvh animate-pulse bg-[color-mix(in_oklab,currentColor_6%,transparent)]" aria-hidden="true" />
+);
+
+const CleanLightMenu = dynamic(
+  () => import("./clean-light-menu").then((module) => ({ default: module.CleanLightMenu })),
+  { loading: () => themeLoading },
+);
+const FreshGreenMenu = dynamic(
+  () => import("./fresh-green-menu").then((module) => ({ default: module.FreshGreenMenu })),
+  { loading: () => themeLoading },
+);
+const ModernDarkMenu = dynamic(
+  () => import("./modern-dark-menu").then((module) => ({ default: module.ModernDarkMenu })),
+  { loading: () => themeLoading },
+);
+const PremiumGoldMenu = dynamic(
+  () => import("./premium-gold-menu").then((module) => ({ default: module.PremiumGoldMenu })),
+  { loading: () => themeLoading },
+);
+const TraditionalBeigeMenu = dynamic(
+  () => import("./traditional-beige-menu").then((module) => ({ default: module.TraditionalBeigeMenu })),
+  { loading: () => themeLoading },
+);
 
 export function MenuView({ menu, locale, copy }: MenuViewProps) {
   const [query, setQuery] = useState("");

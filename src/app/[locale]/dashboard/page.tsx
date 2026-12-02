@@ -15,7 +15,7 @@ import { canEditBusiness } from "@/lib/businesses/access";
 import { businessMediaUrl } from "@/lib/businesses/media-url";
 import { messageFromBusinessQuery } from "@/lib/businesses/schema";
 import { getDictionary } from "@/lib/i18n/dictionaries";
-import { isLocale, type Locale } from "@/lib/i18n/locales";
+import { isLocale } from "@/lib/i18n/locales";
 import { getAuthenticatedUser, getOwnProfile } from "@/modules/auth";
 import { businessPlanUsage } from "@/modules/billing/queries";
 import { listMyBusinesses, loadBusinessCardStats } from "@/modules/businesses/queries";

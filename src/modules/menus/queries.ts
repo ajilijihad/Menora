@@ -58,6 +58,41 @@ export type MenuProductRecord = {
 
 const pageSize = 10;
 
+export type RecentProductRecord = {
+  id: string;
+  name: string;
+  nameAr: string | null;
+  priceCents: number;
+  imagePath: string | null;
+  isActive: boolean;
+};
+
+/** Lightweight recent products for dashboard overview cards (no options/images join). */
+export async function listRecentProducts(
+  businessId: string,
+  limit = 4,
+): Promise<RecentProductRecord[]> {
+  const supabase = await createServerSupabaseClient();
+  const { data, error } = await supabase
+    .from("menu_products")
+    .select("id, name, name_ar, price_cents, image_path, is_active")
+    .eq("business_id", businessId)
+    .order("sort_order", { ascending: true })
+    .order("name", { ascending: true })
+    .limit(limit);
+  if (error) {
+    throw error;
+  }
+  return (data ?? []).map((row) => ({
+    id: row.id,
+    name: row.name,
+    nameAr: row.name_ar,
+    priceCents: row.price_cents,
+    imagePath: row.image_path,
+    isActive: row.is_active,
+  }));
+}
+
 function labels(value: unknown): DietaryLabel[] {
   if (!Array.isArray(value)) {
     return [];

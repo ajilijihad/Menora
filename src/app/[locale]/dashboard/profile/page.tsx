@@ -6,7 +6,7 @@ import { AuthScreen } from "@/components/auth/auth-screen";
 import { ProfileForm } from "@/components/auth/profile-form";
 import { LoadingState } from "@/components/states/loading-state";
 import { getDictionary } from "@/lib/i18n/dictionaries";
-import { isLocale, type Locale } from "@/lib/i18n/locales";
+import { isLocale } from "@/lib/i18n/locales";
 import { getAuthenticatedUser, getOwnProfile } from "@/modules/auth";
 import { profileAvatarUrl } from "@/lib/auth/avatar-url";
 

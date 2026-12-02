@@ -26,7 +26,7 @@ import { loadAnalyticsSummary } from "@/modules/analytics/queries";
 import { getAuthenticatedUser } from "@/modules/auth";
 import { loadBusinessBilling } from "@/modules/billing/queries";
 import { getMyBusiness } from "@/modules/businesses/queries";
-import { businessCurrency, listProducts } from "@/modules/menus/queries";
+import { businessCurrency, listRecentProducts } from "@/modules/menus/queries";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 
 type BusinessPageProps = {
@@ -92,7 +92,7 @@ async function BusinessContent({
     user && canEditBusiness(business.role)
       ? loadBusinessBilling(business.id, user.id).catch(() => null)
       : Promise.resolve(null);
-  const [categories, products, publishedProducts, featuredProducts, theme, currency, recent, analytics, billing] =
+  const [categories, products, publishedProducts, featuredProducts, theme, currency, recent, billing] =
     await Promise.all([
       supabase.from("menu_categories").select("id", { count: "exact", head: true }).eq("business_id", business.id),
       supabase.from("menu_products").select("id", { count: "exact", head: true }).eq("business_id", business.id),
@@ -100,8 +100,7 @@ async function BusinessContent({
       supabase.from("menu_products").select("id", { count: "exact", head: true }).eq("business_id", business.id).eq("is_featured", true),
       supabase.from("business_theme_settings").select(themeColumns).eq("business_id", business.id).maybeSingle(),
       businessCurrency(business.id),
-      listProducts(business.id, { term: "", filter: "all", categoryId: null, page: 1 }),
-      loadAnalyticsSummary(business.id, undefined, undefined),
+      listRecentProducts(business.id, 4),
       billingPromise,
     ]);
 
@@ -123,8 +122,6 @@ async function BusinessContent({
     status === "active" || status === "past_due"
       ? daysRemaining(billing?.subscription?.currentPeriodEnd ?? null, new Date())
       : null;
-  const trend = analytics.ok ? viewTrend(analytics.summary.days) : null;
-  const menuViews = analytics.ok ? analytics.summary.menuViews : null;
   let publicUrl = `/menu/${business.slug}`;
   try {
     publicUrl = canonicalMenuUrl(business.slug, getPublicEnv().NEXT_PUBLIC_APP_URL, process.env.NODE_ENV ?? "development") ?? publicUrl;
@@ -164,15 +161,19 @@ async function BusinessContent({
           />
         </div>
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-          <AnalyticsCard
-            label={copy.views}
-            value={menuViews === null ? "—" : countLabel(menuViews, locale)}
-            detail={menuViews === null ? copy.viewsUnavailable : undefined}
-            icon={<BarChart3 className="size-4" />}
-            tone="#3B82F6"
-            chart={analytics.ok ? analytics.summary.days.map((day) => day.menu) : undefined}
-            trend={trend === null ? null : `${trend > 0 ? "+" : ""}${trend}%`}
-          />
+          <Suspense
+            fallback={
+              <AnalyticsCard
+                label={copy.views}
+                value="—"
+                detail={copy.viewsUnavailable}
+                icon={<BarChart3 className="size-4" />}
+                tone="#3B82F6"
+              />
+            }
+          >
+            <ViewsAnalyticsCard locale={locale} businessId={business.id} copy={copy} />
+          </Suspense>
           <AnalyticsCard
             label={copy.publishedProducts}
             value={countLabel(publishedProducts.count ?? 0, locale)}
@@ -199,7 +200,7 @@ async function BusinessContent({
           currency={currency}
           menuHref={`${base}/menu`}
           canEdit={canEdit}
-          products={recent.products.slice(0, 4).map((product) => ({
+          products={recent.map((product) => ({
             id: product.id,
             name: locale === "ar" && product.nameAr ? product.nameAr : product.name,
             priceCents: product.priceCents,
@@ -218,5 +219,31 @@ async function BusinessContent({
         {canEdit ? <QuickActions copy={copy} base={base} /> : null}
       </div>
     </div>
+  );
+}
+
+async function ViewsAnalyticsCard({
+  locale,
+  businessId,
+  copy,
+}: {
+  locale: Locale;
+  businessId: string;
+  copy: ReturnType<typeof getDictionary>["dashboard"];
+}) {
+  const analytics = await loadAnalyticsSummary(businessId, undefined, undefined);
+  const trend = analytics.ok ? viewTrend(analytics.summary.days) : null;
+  const menuViews = analytics.ok ? analytics.summary.menuViews : null;
+
+  return (
+    <AnalyticsCard
+      label={copy.views}
+      value={menuViews === null ? "—" : countLabel(menuViews, locale)}
+      detail={menuViews === null ? copy.viewsUnavailable : undefined}
+      icon={<BarChart3 className="size-4" />}
+      tone="#3B82F6"
+      chart={analytics.ok ? analytics.summary.days.map((day) => day.menu) : undefined}
+      trend={trend === null ? null : `${trend > 0 ? "+" : ""}${trend}%`}
+    />
   );
 }

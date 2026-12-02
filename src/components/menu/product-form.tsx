@@ -311,7 +311,9 @@ function ImageField({
               onClick={onClear}
               disabled={pending}
               aria-label={copy.removeRow}
-              className="absolute end-2 top-2 grid size-8 place-items-center rounded-lg bg-white/90 text-foreground shadow-sm hover:bg-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+              className="absolute end-2 top-2 grid size-8 place-items-center rounded-lg bg-white/90 
+              text-red-500 shadow-sm hover:bg-white focus-visible:outline focus-visible:outline-2 
+              focus-visible:outline-offset-2 focus-visible:outline-brand"
             >
               <Trash2 className="size-4" aria-hidden="true" />
             </button>
@@ -332,7 +334,10 @@ function ImageField({
           type="button"
           onClick={() => fileRef.current?.click()}
           disabled={pending}
-          className="flex min-h-36 flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-line px-4 py-6 text-center hover:border-brand hover:bg-orange-500/5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:cursor-wait disabled:opacity-60"
+          className="flex min-h-36 flex-col items-center justify-center gap-2 rounded-xl border 
+          border-dashed border-brand px-4 py-6 text-center bg-orange-500/5 
+          focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 
+          focus-visible:outline-brand disabled:cursor-wait disabled:opacity-60"
         >
           <ImageIcon className="size-6 text-muted" aria-hidden="true" />
           <span className="text-sm font-medium">{copy.uploadImage}</span>
