@@ -9,6 +9,7 @@ import type { PublicCategory } from "@/lib/menus/public-menu";
 import { createBrowserSupabaseClient } from "@/lib/supabase/client";
 import type { MenuOrderRecord } from "@/modules/orders/queries";
 import { refreshPosOrdersAction } from "@/modules/orders/pos-actions";
+import type { RestaurantTableRecord } from "@/modules/tables/queries";
 
 import { PosCashier } from "./pos-cashier";
 import { PosHeader, type PosTab } from "./pos-header";
@@ -28,6 +29,7 @@ type Props = {
     freeDeliveryMinCents: number | null;
   };
   categories: PublicCategory[];
+  tables: RestaurantTableRecord[];
   initialOrders: MenuOrderRecord[];
   copy: PosCopy;
   ordersCopy: OrdersCopy;
@@ -41,6 +43,7 @@ export function PosApp({
   currency,
   ordering,
   categories,
+  tables,
   initialOrders,
   copy,
   ordersCopy,
@@ -126,6 +129,7 @@ export function PosApp({
           currency={currency}
           categories={categories}
           ordering={ordering}
+          tables={tables}
           copy={copy}
           ordersCopy={ordersCopy}
           onOrderPlaced={() => {

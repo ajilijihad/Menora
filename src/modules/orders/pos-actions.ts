@@ -44,6 +44,7 @@ function parsePosPayload(raw: unknown):
         businessId: string;
         slug: string;
         fulfillment: "delivery" | "dine_in" | "takeaway";
+        tableId: string | null;
         tableNumber: string | null;
         customerNote: string | null;
         deliveryLine: string | null;
@@ -64,11 +65,12 @@ function parsePosPayload(raw: unknown):
   if (!fulfillment) {
     return { ok: false, message: "fulfillment_invalid" };
   }
+  const tableId = fulfillment === "dine_in" ? parseBusinessId(source.tableId) : null;
   const tableNumber = typeof source.tableNumber === "string" ? source.tableNumber.trim() : "";
   const customerNote = typeof source.customerNote === "string" ? source.customerNote.trim() : "";
   const deliveryLine = typeof source.deliveryLine === "string" ? source.deliveryLine.trim() : "";
 
-  if (fulfillment === "dine_in" && (tableNumber.length < 1 || tableNumber.length > 20)) {
+  if (fulfillment === "dine_in" && !tableId) {
     return { ok: false, message: "table_required" };
   }
   if (fulfillment === "delivery" && deliveryLine.length < 3) {
@@ -103,7 +105,8 @@ function parsePosPayload(raw: unknown):
       businessId,
       slug,
       fulfillment,
-      tableNumber: fulfillment === "dine_in" ? tableNumber : null,
+      tableId: fulfillment === "dine_in" ? tableId : null,
+      tableNumber: fulfillment === "dine_in" ? (tableNumber.length > 0 ? tableNumber.slice(0, 20) : null) : null,
       customerNote: customerNote.length > 0 ? customerNote : null,
       deliveryLine: fulfillment === "delivery" ? deliveryLine : null,
       lines,
@@ -139,6 +142,23 @@ export async function placePosOrderAction(payload: unknown): Promise<PosActionRe
   }
   if (parsed.data.fulfillment === "dine_in" && !ordering.dineInEnabled) {
     return { ok: false, message: "fulfillment_invalid" };
+  }
+
+  let resolvedTableNumber = parsed.data.tableNumber;
+  if (parsed.data.fulfillment === "dine_in" && parsed.data.tableId) {
+    const tableResult = await supabase
+      .from("restaurant_tables")
+      .select("id, label, is_active")
+      .eq("id", parsed.data.tableId)
+      .eq("business_id", parsed.data.businessId)
+      .maybeSingle();
+    if (tableResult.error || !tableResult.data) {
+      return { ok: false, message: "table_required" };
+    }
+    if (!tableResult.data.is_active) {
+      return { ok: false, message: "table_inactive" };
+    }
+    resolvedTableNumber = tableResult.data.label;
   }
 
   const pricedLines: Array<{
@@ -218,7 +238,8 @@ export async function placePosOrderAction(payload: unknown): Promise<PosActionRe
         status: "preparing",
         payment_method: "cash",
         order_source: "pos",
-        table_number: parsed.data.tableNumber,
+        table_id: parsed.data.tableId,
+        table_number: resolvedTableNumber,
         delivery_address_snapshot: deliverySnapshot,
         currency: menuResult.menu.currency,
         subtotal_cents: subtotalCents,

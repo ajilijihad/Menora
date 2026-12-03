@@ -3,6 +3,8 @@
 import { Menu } from "lucide-react";
 import { useState, type ReactNode } from "react";
 
+import { SidebarCollapseProvider, useSidebarCollapse } from "./sidebar-collapse";
+
 type DashboardFrameProps = {
   menuLabel: string;
   sidebar: ReactNode;
@@ -11,7 +13,18 @@ type DashboardFrameProps = {
 };
 
 export function DashboardFrame({ menuLabel, sidebar, topbar, children }: DashboardFrameProps) {
+  return (
+    <SidebarCollapseProvider>
+      <DashboardFrameInner menuLabel={menuLabel} sidebar={sidebar} topbar={topbar}>
+        {children}
+      </DashboardFrameInner>
+    </SidebarCollapseProvider>
+  );
+}
+
+function DashboardFrameInner({ menuLabel, sidebar, topbar, children }: DashboardFrameProps) {
   const [open, setOpen] = useState(false);
+  const { collapsed } = useSidebarCollapse();
 
   return (
     <div data-dashboard="" className="min-h-dvh bg-background text-foreground">
@@ -23,10 +36,23 @@ export function DashboardFrame({ menuLabel, sidebar, topbar, children }: Dashboa
           onClick={() => setOpen(false)}
         />
       ) : null}
-      <div className="lg:grid lg:min-h-dvh lg:grid-cols-[260px_minmax(0,1fr)]">
+      <div
+        className={`lg:grid lg:min-h-dvh ${
+          collapsed
+            ? "lg:grid-cols-[4.5rem_minmax(0,1fr)]"
+            : "lg:grid-cols-[260px_minmax(0,1fr)]"
+        }`}
+      >
         <div
-          className={open ? "fixed inset-y-0 z-40 w-[260px] start-0 lg:static lg:block" : "hidden lg:sticky lg:top-0 lg:block lg:h-dvh"}
-          onClick={() => setOpen(false)}
+          className={
+            open
+              ? "fixed inset-y-0 z-40 w-[260px] start-0 lg:static lg:block lg:w-auto"
+              : "hidden lg:sticky lg:top-0 lg:block lg:h-dvh lg:w-auto"
+          }
+          onClick={(event) => {
+            const target = event.target as HTMLElement | null;
+            if (target?.closest("a,button")) setOpen(false);
+          }}
         >
           {sidebar}
         </div>

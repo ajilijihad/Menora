@@ -1,0 +1,186 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+
+import { canEditMenu } from "@/lib/businesses/access";
+import { parseBusinessId } from "@/lib/businesses/ids";
+import { parseFloorPlanSavePayload, type TableMessageCode } from "@/lib/tables/schema";
+import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { getMyBusiness } from "@/modules/businesses/queries";
+import {
+  listFloorElements,
+  listRestaurantTables,
+  type FloorElementRecord,
+  type RestaurantTableRecord,
+} from "@/modules/tables/queries";
+
+export type TablesActionResult =
+  | { ok: true; tables: RestaurantTableRecord[]; elements: FloorElementRecord[] }
+  | { ok: false; message: TableMessageCode };
+
+function revalidateTables(businessId: string) {
+  revalidatePath(`/en/dashboard/businesses/${businessId}/tables`);
+  revalidatePath(`/ar/dashboard/businesses/${businessId}/tables`);
+  revalidatePath(`/en/dashboard/businesses/${businessId}/pos`);
+  revalidatePath(`/ar/dashboard/businesses/${businessId}/pos`);
+}
+
+export async function saveFloorPlanAction(payload: {
+  businessId: string;
+  tables: unknown;
+  elements: unknown;
+  deletedTableIds?: unknown;
+  deletedElementIds?: unknown;
+}): Promise<TablesActionResult> {
+  const businessId = parseBusinessId(payload.businessId);
+  if (!businessId) {
+    return { ok: false, message: "not_found" };
+  }
+
+  const business = await getMyBusiness(businessId);
+  if (!business || !canEditMenu(business.role)) {
+    return { ok: false, message: "forbidden" };
+  }
+
+  const parsed = parseFloorPlanSavePayload({
+    tables: payload.tables,
+    elements: payload.elements,
+    deletedTableIds: payload.deletedTableIds,
+    deletedElementIds: payload.deletedElementIds,
+  });
+  if (!parsed.ok) {
+    return parsed;
+  }
+
+  const supabase = await createServerSupabaseClient();
+
+  if (parsed.data.deletedTableIds.length > 0) {
+    const active = await supabase
+      .from("menu_orders")
+      .select("table_id")
+      .eq("business_id", businessId)
+      .in("table_id", parsed.data.deletedTableIds)
+      .in("status", ["pending", "accepted", "preparing", "ready"])
+      .limit(1)
+      .maybeSingle();
+
+    if (active.data?.table_id) {
+      return { ok: false, message: "table_in_use" };
+    }
+
+    const { error } = await supabase
+      .from("restaurant_tables")
+      .delete()
+      .eq("business_id", businessId)
+      .in("id", parsed.data.deletedTableIds);
+    if (error) {
+      return { ok: false, message: "save_failed" };
+    }
+  }
+
+  if (parsed.data.deletedElementIds.length > 0) {
+    const { error } = await supabase
+      .from("restaurant_floor_elements")
+      .delete()
+      .eq("business_id", businessId)
+      .in("id", parsed.data.deletedElementIds);
+    if (error) {
+      return { ok: false, message: "save_failed" };
+    }
+  }
+
+  for (const [index, table] of parsed.data.tables.entries()) {
+    const row = {
+      id: table.id,
+      business_id: businessId,
+      label: table.label,
+      seats: table.seats,
+      shape: table.shape,
+      pos_x: table.posX,
+      pos_y: table.posY,
+      width: table.width,
+      height: table.height,
+      rotation_deg: table.rotationDeg,
+      is_active: table.isActive,
+      notes: table.notes,
+      sort_order: index,
+    };
+
+    if (table.isNew) {
+      const { error } = await supabase.from("restaurant_tables").insert(row);
+      if (error) {
+        return { ok: false, message: error.code === "23505" ? "label_taken" : "save_failed" };
+      }
+    } else {
+      const { error } = await supabase
+        .from("restaurant_tables")
+        .update({
+          label: row.label,
+          seats: row.seats,
+          shape: row.shape,
+          pos_x: row.pos_x,
+          pos_y: row.pos_y,
+          width: row.width,
+          height: row.height,
+          rotation_deg: row.rotation_deg,
+          is_active: row.is_active,
+          notes: row.notes,
+          sort_order: row.sort_order,
+        })
+        .eq("id", table.id)
+        .eq("business_id", businessId);
+      if (error) {
+        return { ok: false, message: error.code === "23505" ? "label_taken" : "save_failed" };
+      }
+    }
+  }
+
+  for (const [index, element] of parsed.data.elements.entries()) {
+    const row = {
+      id: element.id,
+      business_id: businessId,
+      element_type: element.elementType,
+      label: element.label,
+      pos_x: element.posX,
+      pos_y: element.posY,
+      width: element.width,
+      height: element.height,
+      rotation_deg: element.rotationDeg,
+      sort_order: index,
+    };
+
+    if (element.isNew) {
+      const { error } = await supabase.from("restaurant_floor_elements").insert(row);
+      if (error) {
+        return { ok: false, message: "save_failed" };
+      }
+    } else {
+      const { error } = await supabase
+        .from("restaurant_floor_elements")
+        .update({
+          element_type: row.element_type,
+          label: row.label,
+          pos_x: row.pos_x,
+          pos_y: row.pos_y,
+          width: row.width,
+          height: row.height,
+          rotation_deg: row.rotation_deg,
+          sort_order: row.sort_order,
+        })
+        .eq("id", element.id)
+        .eq("business_id", businessId);
+      if (error) {
+        return { ok: false, message: "save_failed" };
+      }
+    }
+  }
+
+  revalidateTables(businessId);
+
+  const [tables, elements] = await Promise.all([
+    listRestaurantTables(businessId),
+    listFloorElements(businessId),
+  ]);
+
+  return { ok: true, tables, elements };
+}

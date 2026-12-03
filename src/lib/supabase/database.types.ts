@@ -1051,6 +1051,160 @@ export type Database = {
           },
         ];
       };
+      restaurant_tables: {
+        Row: {
+          id: string;
+          business_id: string;
+          label: string;
+          seats: number;
+          shape: "round" | "square" | "rectangle";
+          pos_x: number;
+          pos_y: number;
+          width: number;
+          height: number;
+          rotation_deg: number;
+          is_active: boolean;
+          notes: string | null;
+          sort_order: number;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          business_id: string;
+          label: string;
+          seats?: number;
+          shape?: "round" | "square" | "rectangle";
+          pos_x?: number;
+          pos_y?: number;
+          width?: number;
+          height?: number;
+          rotation_deg?: number;
+          is_active?: boolean;
+          notes?: string | null;
+          sort_order?: number;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          label?: string;
+          seats?: number;
+          shape?: "round" | "square" | "rectangle";
+          pos_x?: number;
+          pos_y?: number;
+          width?: number;
+          height?: number;
+          rotation_deg?: number;
+          is_active?: boolean;
+          notes?: string | null;
+          sort_order?: number;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "restaurant_tables_business_id_fkey";
+            columns: ["business_id"];
+            isOneToOne: false;
+            referencedRelation: "businesses";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      restaurant_floor_elements: {
+        Row: {
+          id: string;
+          business_id: string;
+          element_type:
+            | "area"
+            | "wall"
+            | "plant"
+            | "divider"
+            | "entrance"
+            | "counter"
+            | "text"
+            | "floor_wood"
+            | "floor_tile"
+            | "floor_carpet"
+            | "floor_marble"
+            | "light_pendant"
+            | "light_wall"
+            | "light_spot"
+            | "light_strip";
+          label: string | null;
+          pos_x: number;
+          pos_y: number;
+          width: number;
+          height: number;
+          rotation_deg: number;
+          sort_order: number;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          business_id: string;
+          element_type:
+            | "area"
+            | "wall"
+            | "plant"
+            | "divider"
+            | "entrance"
+            | "counter"
+            | "text"
+            | "floor_wood"
+            | "floor_tile"
+            | "floor_carpet"
+            | "floor_marble"
+            | "light_pendant"
+            | "light_wall"
+            | "light_spot"
+            | "light_strip";
+          label?: string | null;
+          pos_x?: number;
+          pos_y?: number;
+          width?: number;
+          height?: number;
+          rotation_deg?: number;
+          sort_order?: number;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          element_type?:
+            | "area"
+            | "wall"
+            | "plant"
+            | "divider"
+            | "entrance"
+            | "counter"
+            | "text"
+            | "floor_wood"
+            | "floor_tile"
+            | "floor_carpet"
+            | "floor_marble"
+            | "light_pendant"
+            | "light_wall"
+            | "light_spot"
+            | "light_strip";
+          label?: string | null;
+          pos_x?: number;
+          pos_y?: number;
+          width?: number;
+          height?: number;
+          rotation_deg?: number;
+          sort_order?: number;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "restaurant_floor_elements_business_id_fkey";
+            columns: ["business_id"];
+            isOneToOne: false;
+            referencedRelation: "businesses";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       menu_orders: {
         Row: {
           id: string;
@@ -1061,6 +1215,7 @@ export type Database = {
           status: "pending" | "accepted" | "preparing" | "ready" | "completed" | "cancelled";
           payment_method: "cash";
           order_source: "online" | "pos";
+          table_id: string | null;
           table_number: string | null;
           delivery_address_snapshot: Json | null;
           currency: string;
@@ -1085,6 +1240,7 @@ export type Database = {
           status?: "pending" | "accepted" | "preparing" | "ready" | "completed" | "cancelled";
           payment_method?: "cash";
           order_source?: "online" | "pos";
+          table_id?: string | null;
           table_number?: string | null;
           delivery_address_snapshot?: Json | null;
           currency: string;
@@ -1102,6 +1258,8 @@ export type Database = {
         };
         Update: {
           status?: "pending" | "accepted" | "preparing" | "ready" | "completed" | "cancelled";
+          table_id?: string | null;
+          table_number?: string | null;
           updated_at?: string;
         };
         Relationships: [
@@ -1117,6 +1275,13 @@ export type Database = {
             columns: ["coupon_id"];
             isOneToOne: false;
             referencedRelation: "business_coupons";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "menu_orders_table_id_fkey";
+            columns: ["table_id"];
+            isOneToOne: false;
+            referencedRelation: "restaurant_tables";
             referencedColumns: ["id"];
           },
         ];

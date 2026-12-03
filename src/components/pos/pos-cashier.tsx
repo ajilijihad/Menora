@@ -21,6 +21,7 @@ import type { OrderFulfillment } from "@/lib/orders/schema";
 import type { PublicCategory, PublicProduct } from "@/lib/menus/public-menu";
 import { productName, productSecondary } from "@/components/public-menu/menu-details";
 import { placePosOrderAction } from "@/modules/orders/pos-actions";
+import type { RestaurantTableRecord } from "@/modules/tables/queries";
 
 type CartLine = {
   id: string;
@@ -48,6 +49,7 @@ type Props = {
   };
   copy: PosCopy;
   ordersCopy: OrdersCopy;
+  tables: RestaurantTableRecord[];
   onOrderPlaced: () => void;
 };
 
@@ -60,16 +62,18 @@ export function PosCashier({
   ordering,
   copy,
   ordersCopy,
+  tables,
   onOrderPlaced,
 }: Props) {
   const publishedCategories = categories.filter((category) => category.products.length > 0);
+  const activeTables = useMemo(() => tables.filter((table) => table.isActive), [tables]);
   const [categoryId, setCategoryId] = useState(publishedCategories[0]?.id ?? "");
   const [query, setQuery] = useState("");
   const [lines, setLines] = useState<CartLine[]>([]);
   const [fulfillment, setFulfillment] = useState<OrderFulfillment>(
     ordering.dineInEnabled ? "dine_in" : ordering.deliveryEnabled ? "delivery" : "takeaway",
   );
-  const [tableNumber, setTableNumber] = useState("1");
+  const [tableId, setTableId] = useState(activeTables[0]?.id ?? "");
   const [deliveryLine, setDeliveryLine] = useState("");
   const [note, setNote] = useState("");
   const [pendingProduct, setPendingProduct] = useState<PublicProduct | null>(null);
@@ -78,6 +82,10 @@ export function PosCashier({
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
+
+  const resolvedTableId = activeTables.some((table) => table.id === tableId)
+    ? tableId
+    : (activeTables[0]?.id ?? "");
 
   const activeCategory =
     publishedCategories.find((category) => category.id === categoryId) ?? publishedCategories[0] ?? null;
@@ -277,20 +285,32 @@ export function PosCashier({
           </div>
 
           {fulfillment === "dine_in" ? (
-            <label className="grid gap-1.5 text-sm">
-              <span className="font-semibold text-neutral-700">{copy.tableLabel}</span>
-              <select
-                value={tableNumber}
-                onChange={(event) => setTableNumber(event.target.value)}
-                className="h-11 rounded-2xl border border-neutral-200 bg-neutral-50 px-3 text-sm"
-              >
-                {Array.from({ length: 20 }, (_, index) => String(index + 1)).map((value) => (
-                  <option key={value} value={value}>
-                    {copy.tableLabel} {value}
+            activeTables.length === 0 ? (
+              <p className="rounded-2xl border border-dashed border-amber-200 bg-amber-50 px-3 py-3 text-sm text-amber-900">
+                {copy.noActiveTables}
+              </p>
+            ) : (
+              <label className="grid gap-1.5 text-sm">
+                <span className="font-semibold text-neutral-700">{copy.tableLabel}</span>
+                <select
+                  value={resolvedTableId}
+                  onChange={(event) => setTableId(event.target.value)}
+                  className="h-11 rounded-2xl border border-neutral-200 bg-neutral-50 px-3 text-sm"
+                >
+                  <option value="" disabled>
+                    {copy.tablePlaceholder}
                   </option>
-                ))}
-              </select>
-            </label>
+                  {activeTables.map((table) => (
+                    <option key={table.id} value={table.id}>
+                      {table.label}
+                      {" · "}
+                      {copy.seatsShort.replace("{count}", String(table.seats))}
+                      {table.occupied ? ` · ${copy.occupied}` : ""}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )
           ) : null}
 
           {fulfillment === "delivery" ? (
@@ -361,16 +381,25 @@ export function PosCashier({
           {notice ? <p className="text-sm font-medium text-emerald-700">{notice}</p> : null}
           <button
             type="button"
-            disabled={pending || lines.length === 0}
+            disabled={
+              pending
+              || lines.length === 0
+              || (fulfillment === "dine_in" && (!resolvedTableId || activeTables.length === 0))
+            }
             onClick={() => {
               setError(null);
               setNotice(null);
+              const selectedTable =
+                fulfillment === "dine_in"
+                  ? activeTables.find((table) => table.id === resolvedTableId) ?? null
+                  : null;
               startTransition(async () => {
                 const result = await placePosOrderAction({
                   businessId,
                   slug,
                   fulfillment,
-                  tableNumber: fulfillment === "dine_in" ? tableNumber : null,
+                  tableId: selectedTable?.id ?? null,
+                  tableNumber: selectedTable?.label ?? null,
                   deliveryLine: fulfillment === "delivery" ? deliveryLine : null,
                   customerNote: note.trim() || null,
                   lines: lines.map((line) => ({

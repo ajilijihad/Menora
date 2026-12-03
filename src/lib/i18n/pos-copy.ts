@@ -27,6 +27,9 @@ export type PosCopy = {
   orderPlaced: string;
   tableLabel: string;
   tablePlaceholder: string;
+  noActiveTables: string;
+  seatsShort: string;
+  occupied: string;
   notePlaceholder: string;
   cash: string;
   walkIn: string;
@@ -68,6 +71,9 @@ export const posCopyEn: PosCopy = {
   orderPlaced: "Order placed",
   tableLabel: "Table",
   tablePlaceholder: "Select table",
+  noActiveTables: "No active tables. Add tables in Tables Layout first.",
+  seatsShort: "{count} seats",
+  occupied: "Occupied",
   notePlaceholder: "Order note (optional)",
   cash: "Cash",
   walkIn: "Walk-in",
@@ -109,6 +115,9 @@ export const posCopyAr: PosCopy = {
   orderPlaced: "تم إنشاء الطلب",
   tableLabel: "الطاولة",
   tablePlaceholder: "اختر الطاولة",
+  noActiveTables: "لا توجد طاولات نشطة. أضف طاولات من تخطيط الطاولات أولاً.",
+  seatsShort: "{count} مقاعد",
+  occupied: "مشغولة",
   notePlaceholder: "ملاحظة الطلب (اختياري)",
   cash: "كاش",
   walkIn: "حضور",

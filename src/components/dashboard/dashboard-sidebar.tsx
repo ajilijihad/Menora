@@ -2,6 +2,7 @@
 
 import {
   BarChart3,
+  ChevronLeft,
   ClipboardList,
   CreditCard,
   Globe,
@@ -10,6 +11,7 @@ import {
   Palette,
   QrCode,
   Settings,
+  SquareStack,
   TicketPercent,
   UtensilsCrossed,
 } from "lucide-react";
@@ -21,6 +23,7 @@ import { businessIdFromPath } from "@/lib/businesses/ids";
 import type { DashboardCopy } from "@/lib/i18n/dashboard-copy";
 import type { Locale } from "@/lib/i18n/locales";
 
+import { useSidebarCollapse } from "./sidebar-collapse";
 import { useSyncedPathname } from "./use-synced-pathname";
 
 export type SidebarBusiness = {
@@ -44,6 +47,7 @@ type Icon = ComponentType<{ className?: string }>;
 
 export function DashboardSidebar({ locale, copy, brand, pathname: serverPathname, businesses }: DashboardSidebarProps) {
   const pathname = useSyncedPathname(serverPathname);
+  const { collapsed, toggle } = useSidebarCollapse();
   const currentId = businessIdFromPath(pathname);
   const business = businesses.find((item) => item.id.toLowerCase() === currentId) ?? null;
   const base = business ? `/${locale}/dashboard/businesses/${business.id}` : `/${locale}/dashboard`;
@@ -91,6 +95,13 @@ export function DashboardSidebar({ locale, copy, brand, pathname: serverPathname
       show: Boolean(business),
     },
     {
+      href: `${base}/tables`,
+      label: copy.nav.tables,
+      icon: SquareStack,
+      active: Boolean(business) && pathname.startsWith(`${base}/tables`),
+      show: Boolean(business),
+    },
+    {
       href: `${base}/coupons`,
       label: copy.nav.coupons,
       icon: TicketPercent,
@@ -128,11 +139,39 @@ export function DashboardSidebar({ locale, copy, brand, pathname: serverPathname
   ];
 
   return (
-    <aside className="flex h-full flex-col border-e border-line bg-sidebar px-3 py-4">
-      <Link href={`/${locale}/dashboard`} className="flex items-center gap-2 px-2 py-1">
-        <span className="grid size-9 place-items-center rounded-xl bg-brand text-sm font-semibold text-white">M</span>
-        <span className="text-lg font-semibold tracking-tight">{brand}</span>
-      </Link>
+    <aside
+      className={`flex h-full flex-col border-e border-line bg-sidebar py-4 transition-[width,padding] duration-200 ${
+        collapsed ? "px-2 lg:w-[4.5rem]" : "px-3 lg:w-[260px]"
+      }`}
+    >
+      <div className={`flex items-center gap-2 px-1 ${collapsed ? "flex-col" : "justify-between"}`}>
+        <Link
+          href={`/${locale}/dashboard`}
+          className={`flex min-w-0 items-center gap-2 py-1 ${collapsed ? "justify-center" : "px-1"}`}
+          title={brand}
+        >
+          <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-brand text-sm font-semibold text-white">
+            M
+          </span>
+          {!collapsed ? (
+            <span className="truncate text-lg font-semibold tracking-tight">{brand}</span>
+          ) : null}
+        </Link>
+        <button
+          type="button"
+          onClick={toggle}
+          aria-label={collapsed ? copy.expandSidebar : copy.collapseSidebar}
+          title={collapsed ? copy.expandSidebar : copy.collapseSidebar}
+          className="hidden size-9 shrink-0 place-items-center rounded-xl border border-line bg-surface text-muted transition hover:bg-surface-muted hover:text-foreground lg:grid"
+        >
+          <ChevronLeft
+            className={`size-4 transition-transform duration-200 rtl:-scale-x-100 ${
+              collapsed ? "rotate-180" : ""
+            }`}
+          />
+        </button>
+      </div>
+
       <nav className="mt-6 flex flex-1 flex-col gap-1">
         {items.filter((item) => item.show).map((item) => {
           const Icon = item.icon;
@@ -140,40 +179,74 @@ export function DashboardSidebar({ locale, copy, brand, pathname: serverPathname
             <Link
               key={item.href}
               href={item.href}
+              title={item.label}
+              aria-label={item.label}
               aria-current={item.active ? "page" : undefined}
-              className={`relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition ${
+              className={`relative flex items-center rounded-xl text-sm font-medium transition ${
+                collapsed ? "justify-center px-2 py-2.5" : "gap-3 px-3 py-2.5"
+              } ${
                 item.active ? "bg-brand/10 text-brand" : "text-muted hover:bg-surface-muted hover:text-foreground"
               }`}
             >
-              {item.active ? <span className="absolute inset-y-2 start-0 w-1 rounded-full bg-brand" /> : null}
+              {item.active && !collapsed ? (
+                <span className="absolute inset-y-2 start-0 w-1 rounded-full bg-brand" />
+              ) : null}
               <Icon className="size-4 shrink-0" />
-              <span>{item.label}</span>
+              {!collapsed ? <span className="truncate">{item.label}</span> : null}
             </Link>
           );
         })}
       </nav>
+
       {business ? (
-        <div className="mt-4 rounded-2xl border border-line bg-surface p-3 shadow-[var(--shadow-card)]">
-          <div className="flex items-center gap-3">
+        <div
+          className={`mt-4 rounded-2xl border border-line bg-surface shadow-[var(--shadow-card)] ${
+            collapsed ? "p-2" : "p-3"
+          }`}
+        >
+          <div className={`flex items-center ${collapsed ? "justify-center" : "gap-3"}`}>
             {business.logoUrl ? (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={business.logoUrl} alt="" className="size-10 rounded-xl object-cover" />
+              <img
+                src={business.logoUrl}
+                alt=""
+                title={business.name}
+                className={`rounded-xl object-cover ${collapsed ? "size-9" : "size-10"}`}
+              />
             ) : (
-              <span className="grid size-10 place-items-center rounded-xl bg-brand/15 text-sm font-semibold text-brand">
+              <span
+                title={business.name}
+                className={`grid place-items-center rounded-xl bg-brand/15 font-semibold text-brand ${
+                  collapsed ? "size-9 text-xs" : "size-10 text-sm"
+                }`}
+              >
                 {business.name.slice(0, 1)}
               </span>
             )}
-            <div className="min-w-0">
-              <p className="truncate text-sm font-semibold">{business.name}</p>
-              <p className="truncate text-xs text-muted">menu/{business.slug}</p>
-            </div>
+            {!collapsed ? (
+              <div className="min-w-0">
+                <p className="truncate text-sm font-semibold">{business.name}</p>
+                <p className="truncate text-xs text-muted">menu/{business.slug}</p>
+              </div>
+            ) : null}
           </div>
-          <Link
-            href={`/menu/${business.slug}`}
-            className="mt-3 inline-flex h-9 w-full items-center justify-center rounded-xl bg-brand text-sm font-medium text-white transition hover:bg-brand-hover"
-          >
-            {copy.menuButton}
-          </Link>
+          {!collapsed ? (
+            <Link
+              href={`/menu/${business.slug}`}
+              className="mt-3 inline-flex h-9 w-full items-center justify-center rounded-xl bg-brand text-sm font-medium text-white transition hover:bg-brand-hover"
+            >
+              {copy.menuButton}
+            </Link>
+          ) : (
+            <Link
+              href={`/menu/${business.slug}`}
+              title={copy.menuButton}
+              aria-label={copy.menuButton}
+              className="mt-2 grid size-9 place-items-center rounded-xl bg-brand text-xs font-bold text-white transition hover:bg-brand-hover"
+            >
+              {copy.menuButton.slice(0, 1)}
+            </Link>
+          )}
         </div>
       ) : null}
     </aside>

@@ -12,6 +12,8 @@ export type DashboardCopy = {
   noNotifications: string;
   openMenu: string;
   menuLabel: string;
+  collapseSidebar: string;
+  expandSidebar: string;
   theme: string;
   menuButton: string;
   accountMenu: string;
@@ -90,6 +92,7 @@ export type DashboardCopy = {
     qr: string;
     orders: string;
     pos: string;
+    tables: string;
     coupons: string;
     analytics: string;
     domain: string;
@@ -112,6 +115,8 @@ export const dashboardCopyEn: DashboardCopy = {
   noNotifications: "No notifications",
   openMenu: "Menu",
   menuLabel: "Open navigation",
+  collapseSidebar: "Collapse sidebar",
+  expandSidebar: "Expand sidebar",
   theme: "Switch color theme",
   menuButton: "Visit menu",
   accountMenu: "Account",
@@ -190,6 +195,7 @@ export const dashboardCopyEn: DashboardCopy = {
     qr: "QR code",
     orders: "Orders",
     pos: "POS",
+    tables: "Tables",
     coupons: "Coupons",
     analytics: "Analytics",
     domain: "Custom domain",
@@ -212,6 +218,8 @@ export const dashboardCopyAr: DashboardCopy = {
   noNotifications: "لا توجد إشعارات",
   openMenu: "القائمة",
   menuLabel: "فتح التنقل",
+  collapseSidebar: "طي الشريط الجانبي",
+  expandSidebar: "توسيع الشريط الجانبي",
   theme: "تبديل المظهر",
   menuButton: "زيارة المنيو",
   accountMenu: "الحساب",
@@ -290,6 +298,7 @@ export const dashboardCopyAr: DashboardCopy = {
     qr: "رمز QR",
     orders: "الطلبات",
     pos: "نقطة البيع",
+    tables: "الطاولات",
     coupons: "الكوبونات",
     analytics: "الإحصائيات",
     domain: "النطاق الخاص",

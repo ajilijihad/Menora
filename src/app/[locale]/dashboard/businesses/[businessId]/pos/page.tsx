@@ -9,6 +9,7 @@ import { isLocale } from "@/lib/i18n/locales";
 import { getMyBusiness } from "@/modules/businesses/queries";
 import { getPublishedMenu } from "@/modules/menus/public-query";
 import { listBusinessOrders } from "@/modules/orders/queries";
+import { listRestaurantTables } from "@/modules/tables/queries";
 import { LoadingState } from "@/components/states/loading-state";
 
 type PageProps = {
@@ -46,9 +47,10 @@ async function PosContent({ params }: PageProps) {
   }
 
   const dict = getDictionary(locale);
-  const [menuResult, orders] = await Promise.all([
+  const [menuResult, orders, tables] = await Promise.all([
     getPublishedMenu(business.slug),
     listBusinessOrders(business.id, 120),
+    listRestaurantTables(business.id, { activeOnly: true }),
   ]);
 
   if (menuResult.status !== "ready") {
@@ -76,6 +78,7 @@ async function PosContent({ params }: PageProps) {
       currency={menuResult.menu.currency}
       ordering={menuResult.menu.ordering}
       categories={menuResult.menu.categories}
+      tables={tables}
       initialOrders={orders}
       copy={dict.pos}
       ordersCopy={dict.orders}

@@ -26,6 +26,7 @@ export const orderMessageCodes = [
   "ordering_disabled",
   "fulfillment_invalid",
   "table_required",
+  "table_inactive",
   "address_required",
   "address_invalid",
   "cart_empty",

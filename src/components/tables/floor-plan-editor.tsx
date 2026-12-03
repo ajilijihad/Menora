@@ -1,0 +1,1715 @@
+"use client";
+
+import {
+  Armchair,
+  Copy,
+  Eye,
+  Grid3x3,
+  Maximize2,
+  Minimize2,
+  Minus,
+  MousePointer,
+  Move,
+  Pencil,
+  Plus,
+  RectangleHorizontal,
+  Redo2,
+  RotateCcw,
+  RotateCw,
+  Save,
+  Trash2,
+  Undo2,
+} from "lucide-react";
+import Link from "next/link";
+import {
+  useEffect,
+  useRef,
+  useState,
+  useTransition,
+  type PointerEvent as ReactPointerEvent,
+  type ReactNode,
+} from "react";
+
+import type { TablesCopy } from "@/lib/i18n/tables-copy";
+import type { Locale } from "@/lib/i18n/locales";
+import {
+  clampElementLayout,
+  clampLayout,
+  defaultElementSize,
+  defaultSizeForShape,
+  floorCanvas,
+  floorElementGroups,
+  normalizeTableLabel,
+  validateTableDraft,
+  type FloorElementType,
+  type TableShape,
+} from "@/lib/tables/schema";
+import { saveFloorPlanAction } from "@/modules/tables/actions";
+import type { FloorElementRecord, RestaurantTableRecord } from "@/modules/tables/queries";
+
+import { FloorElementVisual } from "./floor-element-visual";
+import { TableVisual } from "./table-visual";
+
+type LocalTable = RestaurantTableRecord & { isNew?: boolean };
+type LocalElement = FloorElementRecord & { isNew?: boolean };
+
+type SelectionItem = { id: string; kind: "table" | "element" };
+
+type ClipboardPayload = {
+  tables: Array<Omit<LocalTable, "id" | "occupied" | "isNew" | "sortOrder">>;
+  elements: Array<Omit<LocalElement, "id" | "isNew" | "sortOrder">>;
+};
+
+type HistorySnapshot = {
+  tables: LocalTable[];
+  elements: LocalElement[];
+};
+
+type ResizeCorner = "nw" | "ne" | "sw" | "se";
+
+type DragState =
+  | {
+      mode: "move";
+      id: string;
+      kind: "table" | "element";
+      offsetX: number;
+      offsetY: number;
+    }
+  | {
+      mode: "resize";
+      id: string;
+      kind: "table" | "element";
+      corner: ResizeCorner;
+      startX: number;
+      startY: number;
+      startW: number;
+      startH: number;
+      originX: number;
+      originY: number;
+      lockRatio: boolean;
+    }
+  | {
+      mode: "rotate";
+      id: string;
+      kind: "table" | "element";
+      centerX: number;
+      centerY: number;
+      startPointerAngle: number;
+      startRotation: number;
+    };
+
+type Props = {
+  locale: Locale;
+  businessId: string;
+  copy: TablesCopy;
+  initialTables: RestaurantTableRecord[];
+  initialElements: FloorElementRecord[];
+  notice?: string | null;
+};
+
+function newId() {
+  return crypto.randomUUID();
+}
+
+function nextLabel(tables: LocalTable[]) {
+  const used = new Set(tables.map((table) => table.label.toLowerCase()));
+  for (let index = 1; index < 200; index += 1) {
+    const label = `T${index}`;
+    if (!used.has(label.toLowerCase())) return label;
+  }
+  return `T${Date.now().toString().slice(-4)}`;
+}
+
+function normalizeRotation(value: number) {
+  return ((Math.round(value) % 360) + 360) % 360;
+}
+
+function pointerOnCanvas(
+  event: { clientX: number; clientY: number },
+  canvas: DOMRect,
+  zoom: number,
+) {
+  return {
+    x: (event.clientX - canvas.left) / zoom,
+    y: (event.clientY - canvas.top) / zoom,
+  };
+}
+
+export function FloorPlanEditor({
+  locale,
+  businessId,
+  copy,
+  initialTables,
+  initialElements,
+  notice,
+}: Props) {
+  const [tables, setTables] = useState<LocalTable[]>(() => initialTables.map((table) => ({ ...table })));
+  const [elements, setElements] = useState<LocalElement[]>(() =>
+    initialElements.map((element) => ({ ...element })),
+  );
+  const [deletedTableIds, setDeletedTableIds] = useState<string[]>([]);
+  const [deletedElementIds, setDeletedElementIds] = useState<string[]>([]);
+  const [selection, setSelection] = useState<SelectionItem[]>([]);
+  const [dirty, setDirty] = useState(false);
+  const [zoom, setZoom] = useState(1);
+  const [grid, setGrid] = useState(true);
+  const [panel, setPanel] = useState<"add" | "edit">("add");
+  const [preview, setPreview] = useState(false);
+  const [label, setLabel] = useState(() => nextLabel(initialTables));
+  const [seats, setSeats] = useState(4);
+  const [shape, setShape] = useState<TableShape>("round");
+  const [formError, setFormError] = useState<string | null>(null);
+  const [history, setHistory] = useState<HistorySnapshot[]>([]);
+  const [future, setFuture] = useState<HistorySnapshot[]>([]);
+  const [saveMessage, setSaveMessage] = useState<string | null>(null);
+  const [pending, startTransition] = useTransition();
+  const [fullscreen, setFullscreen] = useState(false);
+  const [hasClipboard, setHasClipboard] = useState(false);
+  const [editingTextId, setEditingTextId] = useState<string | null>(null);
+  const dragRef = useRef<DragState | null>(null);
+  const canvasRef = useRef<HTMLDivElement | null>(null);
+  const shellRef = useRef<HTMLDivElement | null>(null);
+  const textInputRef = useRef<HTMLInputElement | null>(null);
+  const clipboardRef = useRef<ClipboardPayload | null>(null);
+  const latestRef = useRef({
+    tables,
+    elements,
+    selection,
+    preview,
+  });
+  latestRef.current = { tables, elements, selection, preview };
+
+  useEffect(() => {
+    function syncFullscreen() {
+      setFullscreen(document.fullscreenElement === shellRef.current);
+    }
+    document.addEventListener("fullscreenchange", syncFullscreen);
+    return () => document.removeEventListener("fullscreenchange", syncFullscreen);
+  }, []);
+
+  async function toggleFullscreen() {
+    const shell = shellRef.current;
+    if (!shell) return;
+    try {
+      if (document.fullscreenElement) {
+        await document.exitFullscreen();
+      } else {
+        await shell.requestFullscreen();
+      }
+    } catch {
+      // Browser may block fullscreen without a gesture or permission.
+    }
+  }
+
+  const primary = selection.length === 1 ? selection[0]! : null;
+  const selectedTable =
+    primary?.kind === "table" ? tables.find((table) => table.id === primary.id) ?? null : null;
+  const selectedElement =
+    primary?.kind === "element"
+      ? elements.find((element) => element.id === primary.id) ?? null
+      : null;
+
+  function isSelected(id: string, kind: "table" | "element") {
+    return selection.some((item) => item.id === id && item.kind === kind);
+  }
+
+  function clearSelection() {
+    setSelection([]);
+  }
+
+  function commit(nextTables: LocalTable[], nextElements: LocalElement[]) {
+    setHistory((current) => [
+      ...current.slice(-29),
+      { tables: latestRef.current.tables, elements: latestRef.current.elements },
+    ]);
+    setFuture([]);
+    setTables(nextTables);
+    setElements(nextElements);
+    setDirty(true);
+    setSaveMessage(null);
+    setFormError(null);
+  }
+
+  function markDirty() {
+    setDirty(true);
+    setSaveMessage(null);
+  }
+
+  function selectTable(table: LocalTable, additive = false) {
+    setSelection((current) => {
+      if (additive) {
+        const exists = current.some((item) => item.id === table.id && item.kind === "table");
+        if (exists) return current.filter((item) => !(item.id === table.id && item.kind === "table"));
+        return [...current, { id: table.id, kind: "table" }];
+      }
+      return [{ id: table.id, kind: "table" }];
+    });
+    setLabel(table.label);
+    setSeats(table.seats);
+    setShape(table.shape);
+    setPanel("edit");
+    setFormError(null);
+  }
+
+  function selectElement(element: LocalElement, additive = false) {
+    setSelection((current) => {
+      if (additive) {
+        const exists = current.some((item) => item.id === element.id && item.kind === "element");
+        if (exists) return current.filter((item) => !(item.id === element.id && item.kind === "element"));
+        return [...current, { id: element.id, kind: "element" }];
+      }
+      return [{ id: element.id, kind: "element" }];
+    });
+    setPanel("edit");
+    setFormError(null);
+  }
+
+  function selectAllItems() {
+    setSelection([
+      ...latestRef.current.tables.map((table) => ({ id: table.id, kind: "table" as const })),
+      ...latestRef.current.elements.map((element) => ({ id: element.id, kind: "element" as const })),
+    ]);
+  }
+
+  function copySelection() {
+    const { tables: currentTables, elements: currentElements, selection: currentSelection } =
+      latestRef.current;
+    if (currentSelection.length === 0) return;
+    const selectedTableIds = new Set(
+      currentSelection.filter((item) => item.kind === "table").map((item) => item.id),
+    );
+    const selectedElementIds = new Set(
+      currentSelection.filter((item) => item.kind === "element").map((item) => item.id),
+    );
+    const nextClipboard = {
+      tables: currentTables
+        .filter((table) => selectedTableIds.has(table.id))
+        .map(({ id: _id, occupied: _occupied, isNew: _isNew, sortOrder: _sortOrder, ...rest }) => rest),
+      elements: currentElements
+        .filter((element) => selectedElementIds.has(element.id))
+        .map(({ id: _id, isNew: _isNew, sortOrder: _sortOrder, ...rest }) => rest),
+    };
+    clipboardRef.current = nextClipboard;
+    setHasClipboard(nextClipboard.tables.length > 0 || nextClipboard.elements.length > 0);
+  }
+
+  function pasteClipboard() {
+    const payload = clipboardRef.current;
+    if (!payload || (payload.tables.length === 0 && payload.elements.length === 0)) return;
+    const { tables: currentTables, elements: currentElements } = latestRef.current;
+    const offset = 24;
+    let workingLabels = currentTables.map((table) => table.label);
+    const pastedTables: LocalTable[] = payload.tables.map((table) => {
+      let next = `${table.label}-2`;
+      const used = new Set(workingLabels.map((label) => label.toLowerCase()));
+      let attempt = 2;
+      while (used.has(next.toLowerCase()) && attempt < 99) {
+        next = `${table.label}-${attempt}`;
+        attempt += 1;
+      }
+      if (next.length > 20) {
+        next = nextLabel(workingLabels.map((label) => ({ label })) as LocalTable[]);
+      }
+      workingLabels = [...workingLabels, next];
+      const layout = clampLayout(table.posX + offset, table.posY + offset, table.width, table.height);
+      return {
+        ...table,
+        id: newId(),
+        label: normalizeTableLabel(next),
+        posX: layout.posX,
+        posY: layout.posY,
+        occupied: false,
+        sortOrder: currentTables.length,
+        isNew: true,
+      };
+    });
+    const pastedElements: LocalElement[] = payload.elements.map((element) => {
+      const layout = clampElementLayout(
+        element.posX + offset,
+        element.posY + offset,
+        element.width,
+        element.height,
+      );
+      return {
+        ...element,
+        id: newId(),
+        posX: layout.posX,
+        posY: layout.posY,
+        sortOrder: currentElements.length,
+        isNew: true,
+      };
+    });
+    commit([...currentTables, ...pastedTables], [...currentElements, ...pastedElements]);
+    setSelection([
+      ...pastedTables.map((table) => ({ id: table.id, kind: "table" as const })),
+      ...pastedElements.map((element) => ({ id: element.id, kind: "element" as const })),
+    ]);
+  }
+
+  function deleteSelection(options: { confirm?: boolean } = {}) {
+    const { tables: currentTables, elements: currentElements, selection: currentSelection } =
+      latestRef.current;
+    if (currentSelection.length === 0) return;
+
+    const tableIds = new Set(
+      currentSelection.filter((item) => item.kind === "table").map((item) => item.id),
+    );
+    const elementIds = new Set(
+      currentSelection.filter((item) => item.kind === "element").map((item) => item.id),
+    );
+    const tablesToRemove = currentTables.filter((table) => tableIds.has(table.id));
+    if (tablesToRemove.some((table) => table.occupied)) {
+      setFormError(copy.messages.table_in_use);
+      return;
+    }
+    if (options.confirm !== false && tablesToRemove.length > 0) {
+      const message =
+        currentSelection.length > 1 ? copy.confirmDeleteSelected : copy.confirmDelete;
+      if (!window.confirm(message)) return;
+    }
+
+    for (const table of tablesToRemove) {
+      if (!table.isNew) {
+        setDeletedTableIds((current) => [...new Set([...current, table.id])]);
+      }
+    }
+    for (const element of currentElements.filter((item) => elementIds.has(item.id))) {
+      if (!element.isNew) {
+        setDeletedElementIds((current) => [...new Set([...current, element.id])]);
+      }
+    }
+
+    const nextTables = currentTables.filter((table) => !tableIds.has(table.id));
+    const nextElements = currentElements.filter((element) => !elementIds.has(element.id));
+    commit(nextTables, nextElements);
+    clearSelection();
+    setPanel("add");
+    setLabel(nextLabel(nextTables));
+  }
+
+  function undo() {
+    setHistory((current) => {
+      if (current.length === 0) return current;
+      const previous = current[current.length - 1]!;
+      setFuture((f) =>
+        [{ tables: latestRef.current.tables, elements: latestRef.current.elements }, ...f].slice(0, 30),
+      );
+      setTables(previous.tables);
+      setElements(previous.elements);
+      setDirty(true);
+      setSaveMessage(null);
+      return current.slice(0, -1);
+    });
+  }
+
+  function redo() {
+    setFuture((current) => {
+      if (current.length === 0) return current;
+      const next = current[0]!;
+      setHistory((h) =>
+        [...h, { tables: latestRef.current.tables, elements: latestRef.current.elements }].slice(-30),
+      );
+      setTables(next.tables);
+      setElements(next.elements);
+      setDirty(true);
+      setSaveMessage(null);
+      return current.slice(1);
+    });
+  }
+
+  const shortcutsRef = useRef({
+    selectAllItems,
+    copySelection,
+    pasteClipboard,
+    deleteSelection,
+    undo,
+    redo,
+  });
+  shortcutsRef.current = {
+    selectAllItems,
+    copySelection,
+    pasteClipboard,
+    deleteSelection,
+    undo,
+    redo,
+  };
+
+  useEffect(() => {
+    function isTypingTarget(target: EventTarget | null) {
+      if (!(target instanceof HTMLElement)) return false;
+      return Boolean(target.closest("input, textarea, select, [contenteditable='true']"));
+    }
+
+    function onKeyDown(event: KeyboardEvent) {
+      if (isTypingTarget(event.target)) return;
+      if (latestRef.current.preview) return;
+
+      const mod = event.ctrlKey || event.metaKey;
+      const key = event.key.toLowerCase();
+      const api = shortcutsRef.current;
+
+      if (mod && key === "a") {
+        event.preventDefault();
+        api.selectAllItems();
+        return;
+      }
+      if (mod && key === "c") {
+        event.preventDefault();
+        api.copySelection();
+        return;
+      }
+      if (mod && key === "v") {
+        event.preventDefault();
+        api.pasteClipboard();
+        return;
+      }
+      if (mod && key === "z" && !event.shiftKey) {
+        event.preventDefault();
+        api.undo();
+        return;
+      }
+      if (mod && (key === "y" || (key === "z" && event.shiftKey))) {
+        event.preventDefault();
+        api.redo();
+        return;
+      }
+      if (mod && key === "d") {
+        event.preventDefault();
+        api.copySelection();
+        api.pasteClipboard();
+        return;
+      }
+      if (event.key === "Delete" || event.key === "Backspace") {
+        event.preventDefault();
+        api.deleteSelection({ confirm: false });
+      }
+    }
+
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
+
+  function pushHistory() {
+    setHistory((current) => [...current.slice(-29), { tables, elements }]);
+    setFuture([]);
+  }
+
+  function addTable() {
+    const parsed = validateTableDraft({
+      label,
+      seats,
+      shape,
+      posX: 80 + (tables.length % 5) * 36,
+      posY: 80 + Math.floor(tables.length / 5) * 36,
+      isActive: true,
+    });
+    if (!parsed.ok) {
+      setFormError(copy.messages[parsed.message]);
+      return;
+    }
+    if (tables.some((table) => table.label.toLowerCase() === parsed.data.label.toLowerCase())) {
+      setFormError(copy.messages.label_taken);
+      return;
+    }
+
+    const size = defaultSizeForShape(parsed.data.shape);
+    const layout = clampLayout(parsed.data.posX, parsed.data.posY, size.width, size.height);
+    const table: LocalTable = {
+      id: newId(),
+      businessId,
+      label: parsed.data.label,
+      seats: parsed.data.seats,
+      shape: parsed.data.shape,
+      posX: layout.posX,
+      posY: layout.posY,
+      width: layout.width,
+      height: layout.height,
+      rotationDeg: 0,
+      isActive: true,
+      notes: null,
+      sortOrder: tables.length,
+      occupied: false,
+      isNew: true,
+    };
+    commit([...tables, table], elements);
+    selectTable(table);
+    setLabel(nextLabel([...tables, table]));
+    setSeats(4);
+    setShape("round");
+    setPanel("add");
+  }
+
+  function updateSelectedTable() {
+    if (!selectedTable) return;
+    const parsed = validateTableDraft({
+      label,
+      seats,
+      shape,
+      posX: selectedTable.posX,
+      posY: selectedTable.posY,
+      width: selectedTable.width,
+      height: selectedTable.height,
+      rotationDeg: selectedTable.rotationDeg,
+      isActive: selectedTable.isActive,
+      notes: selectedTable.notes,
+    });
+    if (!parsed.ok) {
+      setFormError(copy.messages[parsed.message]);
+      return;
+    }
+    if (
+      tables.some(
+        (table) =>
+          table.id !== selectedTable.id
+          && table.label.toLowerCase() === parsed.data.label.toLowerCase(),
+      )
+    ) {
+      setFormError(copy.messages.label_taken);
+      return;
+    }
+
+    const size = defaultSizeForShape(parsed.data.shape);
+    const layout = clampLayout(
+      selectedTable.posX,
+      selectedTable.posY,
+      selectedTable.shape === parsed.data.shape ? selectedTable.width : size.width,
+      selectedTable.shape === parsed.data.shape ? selectedTable.height : size.height,
+    );
+
+    commit(
+      tables.map((table) =>
+        table.id === selectedTable.id
+          ? {
+              ...table,
+              label: parsed.data.label,
+              seats: parsed.data.seats,
+              shape: parsed.data.shape,
+              width: layout.width,
+              height: layout.height,
+              posX: layout.posX,
+              posY: layout.posY,
+            }
+          : table,
+      ),
+      elements,
+    );
+  }
+
+  function addElement(type: FloorElementType) {
+    const size = defaultElementSize(type);
+    const layout = clampElementLayout(
+      60 + Math.random() * 180,
+      60 + Math.random() * 120,
+      size.width,
+      size.height,
+    );
+    const element: LocalElement = {
+      id: newId(),
+      businessId,
+      elementType: type,
+      label: type === "text" ? "Text" : null,
+      posX: layout.posX,
+      posY: layout.posY,
+      width: layout.width,
+      height: layout.height,
+      rotationDeg: 0,
+      sortOrder: elements.length,
+      isNew: true,
+    };
+    commit(tables, [...elements, element]);
+    selectElement(element);
+    if (type === "text") {
+      setEditingTextId(element.id);
+      requestAnimationFrame(() => textInputRef.current?.focus());
+    }
+  }
+
+  function duplicateTable(table: LocalTable) {
+    let next = `${table.label}-2`;
+    const used = new Set(tables.map((item) => item.label.toLowerCase()));
+    let attempt = 2;
+    while (used.has(next.toLowerCase()) && attempt < 99) {
+      next = `${table.label}-${attempt}`;
+      attempt += 1;
+    }
+    if (next.length > 20) next = nextLabel(tables);
+    const layout = clampLayout(table.posX + 24, table.posY + 24, table.width, table.height);
+    const copyTable: LocalTable = {
+      ...table,
+      id: newId(),
+      label: normalizeTableLabel(next),
+      posX: layout.posX,
+      posY: layout.posY,
+      occupied: false,
+      isNew: true,
+    };
+    commit([...tables, copyTable], elements);
+    selectTable(copyTable);
+  }
+
+  function removeTable(table: LocalTable) {
+    setSelection([{ id: table.id, kind: "table" }]);
+    latestRef.current = {
+      ...latestRef.current,
+      selection: [{ id: table.id, kind: "table" }],
+    };
+    deleteSelection({ confirm: true });
+  }
+
+  function removeElement(elementId: string) {
+    setSelection([{ id: elementId, kind: "element" }]);
+    latestRef.current = {
+      ...latestRef.current,
+      selection: [{ id: elementId, kind: "element" }],
+    };
+    deleteSelection({ confirm: false });
+  }
+
+  function toggleActive(table: LocalTable) {
+    commit(
+      tables.map((item) =>
+        item.id === table.id ? { ...item, isActive: !item.isActive } : item,
+      ),
+      elements,
+    );
+  }
+
+  function rotateSelected(delta: number) {
+    if (selectedTable) {
+      commit(
+        tables.map((table) =>
+          table.id === selectedTable.id
+            ? { ...table, rotationDeg: normalizeRotation(table.rotationDeg + delta) }
+            : table,
+        ),
+        elements,
+      );
+      return;
+    }
+    if (selectedElement) {
+      commit(
+        tables,
+        elements.map((element) =>
+          element.id === selectedElement.id
+            ? { ...element, rotationDeg: normalizeRotation(element.rotationDeg + delta) }
+            : element,
+        ),
+      );
+    }
+  }
+
+  function updateSelectedSize(nextWidth: number, nextHeight: number) {
+    if (selectedTable) {
+      const lock = selectedTable.shape === "round" || selectedTable.shape === "square";
+      const size = lock ? Math.max(nextWidth, nextHeight) : nextWidth;
+      const height = lock ? size : nextHeight;
+      const layout = clampLayout(selectedTable.posX, selectedTable.posY, size, height);
+      commit(
+        tables.map((table) =>
+          table.id === selectedTable.id
+            ? { ...table, ...layout }
+            : table,
+        ),
+        elements,
+      );
+      return;
+    }
+    if (selectedElement) {
+      const layout = clampElementLayout(
+        selectedElement.posX,
+        selectedElement.posY,
+        nextWidth,
+        nextHeight,
+      );
+      commit(
+        tables,
+        elements.map((element) =>
+          element.id === selectedElement.id ? { ...element, ...layout } : element,
+        ),
+      );
+    }
+  }
+
+  function updateSelectedRotation(value: number) {
+    const rotationDeg = normalizeRotation(value);
+    if (selectedTable) {
+      commit(
+        tables.map((table) =>
+          table.id === selectedTable.id ? { ...table, rotationDeg } : table,
+        ),
+        elements,
+      );
+      return;
+    }
+    if (selectedElement) {
+      commit(
+        tables,
+        elements.map((element) =>
+          element.id === selectedElement.id ? { ...element, rotationDeg } : element,
+        ),
+      );
+    }
+  }
+
+  function updateElementText(elementId: string, value: string) {
+    const nextLabel = value.slice(0, 40);
+    setElements((current) =>
+      current.map((element) =>
+        element.id === elementId ? { ...element, label: nextLabel } : element,
+      ),
+    );
+    setDirty(true);
+    setSaveMessage(null);
+  }
+
+  function finalizeElementText(elementId: string) {
+    const current = elements.find((element) => element.id === elementId);
+    if (!current || current.elementType !== "text") return;
+    const nextLabel = (current.label ?? "").trim().slice(0, 40) || "Text";
+    setEditingTextId(null);
+    if (current.label === nextLabel) return;
+    commit(
+      tables,
+      elements.map((element) =>
+        element.id === elementId ? { ...element, label: nextLabel } : element,
+      ),
+    );
+  }
+
+  function beginEditText(elementId: string) {
+    if (preview) return;
+    setEditingTextId(elementId);
+    setPanel("edit");
+    setSelection([{ id: elementId, kind: "element" }]);
+    requestAnimationFrame(() => textInputRef.current?.focus());
+  }
+
+  useEffect(() => {
+    if (editingTextId && selectedElement?.id !== editingTextId) {
+      setEditingTextId(null);
+    }
+  }, [selectedElement?.id, editingTextId]);
+
+  function onPointerDownMove(
+    event: ReactPointerEvent,
+    id: string,
+    kind: "table" | "element",
+    posX: number,
+    posY: number,
+  ) {
+    if (preview) return;
+    event.stopPropagation();
+    pushHistory();
+    const canvas = canvasRef.current?.getBoundingClientRect();
+    if (!canvas) return;
+    const point = pointerOnCanvas(event, canvas, zoom);
+    dragRef.current = {
+      mode: "move",
+      id,
+      kind,
+      offsetX: point.x - posX,
+      offsetY: point.y - posY,
+    };
+    if (kind === "table") {
+      const table = tables.find((entry) => entry.id === id);
+      if (table) selectTable(table, event.shiftKey);
+    } else {
+      const element = elements.find((entry) => entry.id === id);
+      if (element) selectElement(element, event.shiftKey);
+    }
+    (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
+  }
+
+  function onPointerDownResize(
+    event: ReactPointerEvent,
+    id: string,
+    kind: "table" | "element",
+    corner: ResizeCorner,
+    item: { posX: number; posY: number; width: number; height: number; shape?: TableShape },
+  ) {
+    if (preview) return;
+    event.stopPropagation();
+    event.preventDefault();
+    pushHistory();
+    const canvas = canvasRef.current?.getBoundingClientRect();
+    if (!canvas) return;
+    const point = pointerOnCanvas(event, canvas, zoom);
+    dragRef.current = {
+      mode: "resize",
+      id,
+      kind,
+      corner,
+      startX: item.posX,
+      startY: item.posY,
+      startW: item.width,
+      startH: item.height,
+      originX: point.x,
+      originY: point.y,
+      lockRatio: kind === "table" && (item.shape === "round" || item.shape === "square"),
+    };
+    (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
+  }
+
+  function onPointerDownRotate(
+    event: ReactPointerEvent,
+    id: string,
+    kind: "table" | "element",
+    item: { posX: number; posY: number; width: number; height: number; rotationDeg: number },
+  ) {
+    if (preview) return;
+    event.stopPropagation();
+    event.preventDefault();
+    pushHistory();
+    const canvas = canvasRef.current?.getBoundingClientRect();
+    if (!canvas) return;
+    const point = pointerOnCanvas(event, canvas, zoom);
+    const centerX = item.posX + item.width / 2;
+    const centerY = item.posY + item.height / 2;
+    dragRef.current = {
+      mode: "rotate",
+      id,
+      kind,
+      centerX,
+      centerY,
+      startPointerAngle: (Math.atan2(point.y - centerY, point.x - centerX) * 180) / Math.PI,
+      startRotation: item.rotationDeg,
+    };
+    (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
+  }
+
+  function onPointerMoveCanvas(event: ReactPointerEvent) {
+    const drag = dragRef.current;
+    if (!drag) return;
+    const canvas = canvasRef.current?.getBoundingClientRect();
+    if (!canvas) return;
+    const point = pointerOnCanvas(event, canvas, zoom);
+    const snap = (value: number) => (grid ? Math.round(value / 10) * 10 : value);
+
+    if (drag.mode === "move") {
+      const x = point.x - drag.offsetX;
+      const y = point.y - drag.offsetY;
+      if (drag.kind === "table") {
+        setTables((current) =>
+          current.map((table) => {
+            if (table.id !== drag.id) return table;
+            const layout = clampLayout(snap(x), snap(y), table.width, table.height);
+            return { ...table, posX: layout.posX, posY: layout.posY };
+          }),
+        );
+      } else {
+        setElements((current) =>
+          current.map((element) => {
+            if (element.id !== drag.id) return element;
+            const layout = clampElementLayout(snap(x), snap(y), element.width, element.height);
+            return { ...element, posX: layout.posX, posY: layout.posY };
+          }),
+        );
+      }
+      markDirty();
+      return;
+    }
+
+    if (drag.mode === "resize") {
+      const dx = point.x - drag.originX;
+      const dy = point.y - drag.originY;
+      let nextX = drag.startX;
+      let nextY = drag.startY;
+      let nextW = drag.startW;
+      let nextH = drag.startH;
+
+      if (drag.corner.includes("e")) nextW = drag.startW + dx;
+      if (drag.corner.includes("s")) nextH = drag.startH + dy;
+      if (drag.corner.includes("w")) {
+        nextW = drag.startW - dx;
+        nextX = drag.startX + dx;
+      }
+      if (drag.corner.includes("n")) {
+        nextH = drag.startH - dy;
+        nextY = drag.startY + dy;
+      }
+
+      if (drag.lockRatio) {
+        const size = Math.max(nextW, nextH);
+        if (drag.corner.includes("w")) nextX = drag.startX + drag.startW - size;
+        if (drag.corner.includes("n")) nextY = drag.startY + drag.startH - size;
+        nextW = size;
+        nextH = size;
+      }
+
+      if (drag.kind === "table") {
+        const layout = clampLayout(snap(nextX), snap(nextY), snap(nextW), snap(nextH));
+        setTables((current) =>
+          current.map((table) => (table.id === drag.id ? { ...table, ...layout } : table)),
+        );
+      } else {
+        const layout = clampElementLayout(snap(nextX), snap(nextY), snap(nextW), snap(nextH));
+        setElements((current) =>
+          current.map((element) => (element.id === drag.id ? { ...element, ...layout } : element)),
+        );
+      }
+      markDirty();
+      return;
+    }
+
+    if (drag.mode === "rotate") {
+      const angle = (Math.atan2(point.y - drag.centerY, point.x - drag.centerX) * 180) / Math.PI;
+      let rotation = normalizeRotation(drag.startRotation + (angle - drag.startPointerAngle));
+      if (grid) rotation = normalizeRotation(Math.round(rotation / 15) * 15);
+      if (drag.kind === "table") {
+        setTables((current) =>
+          current.map((table) =>
+            table.id === drag.id ? { ...table, rotationDeg: rotation } : table,
+          ),
+        );
+      } else {
+        setElements((current) =>
+          current.map((element) =>
+            element.id === drag.id ? { ...element, rotationDeg: rotation } : element,
+          ),
+        );
+      }
+      markDirty();
+    }
+  }
+
+  function onPointerUpCanvas() {
+    dragRef.current = null;
+  }
+
+  function saveLayout() {
+    setSaveMessage(null);
+    setFormError(null);
+    startTransition(async () => {
+      const result = await saveFloorPlanAction({
+        businessId,
+        tables: tables.map((table) => ({
+          id: table.id,
+          isNew: Boolean(table.isNew),
+          label: table.label,
+          seats: table.seats,
+          shape: table.shape,
+          posX: table.posX,
+          posY: table.posY,
+          width: table.width,
+          height: table.height,
+          rotationDeg: table.rotationDeg,
+          isActive: table.isActive,
+          notes: table.notes,
+        })),
+        elements: elements.map((element) => ({
+          id: element.id,
+          isNew: Boolean(element.isNew),
+          elementType: element.elementType,
+          label: element.label,
+          posX: element.posX,
+          posY: element.posY,
+          width: element.width,
+          height: element.height,
+          rotationDeg: element.rotationDeg,
+        })),
+        deletedTableIds,
+        deletedElementIds,
+      });
+
+      if (!result.ok) {
+        setSaveMessage(copy.messages[result.message]);
+        return;
+      }
+
+      setTables(result.tables.map((table) => ({ ...table })));
+      setElements(result.elements.map((element) => ({ ...element })));
+      setDeletedTableIds([]);
+      setDeletedElementIds([]);
+      setHistory([]);
+      setFuture([]);
+      setDirty(false);
+      setSaveMessage(copy.saved);
+      setLabel(nextLabel(result.tables));
+    });
+  }
+
+  const noticeText = notice && notice in copy.messages ? copy.messages[notice as keyof typeof copy.messages] : null;
+  const selectedTransform = selectedTable ?? selectedElement;
+
+  const shapeButtons: Array<{ value: TableShape; label: string }> = [
+    { value: "round", label: copy.shapeRound },
+    { value: "square", label: copy.shapeSquare },
+    { value: "rectangle", label: copy.shapeRectangle },
+  ];
+
+  const elementLabel = (type: FloorElementType) => {
+    const labels: Record<FloorElementType, string> = {
+      area: copy.elementArea,
+      wall: copy.elementWall,
+      plant: copy.elementPlant,
+      divider: copy.elementDivider,
+      entrance: copy.elementEntrance,
+      counter: copy.elementCounter,
+      text: copy.elementText,
+      floor_wood: copy.elementFloorWood,
+      floor_tile: copy.elementFloorTile,
+      floor_carpet: copy.elementFloorCarpet,
+      floor_marble: copy.elementFloorMarble,
+      light_pendant: copy.elementLightPendant,
+      light_wall: copy.elementLightWall,
+      light_spot: copy.elementLightSpot,
+      light_strip: copy.elementLightStrip,
+    };
+    return labels[type];
+  };
+
+  const elementGroupLabel = (id: (typeof floorElementGroups)[number]["id"]) => {
+    if (id === "structure") return copy.elementGroupStructure;
+    if (id === "floors") return copy.elementGroupFloors;
+    if (id === "lights") return copy.elementGroupLights;
+    return copy.elementGroupDecor;
+  };
+
+  const sortedElements = [...elements].sort((a, b) => {
+    const aFloor = a.elementType.startsWith("floor_") || a.elementType === "area" ? 0 : 1;
+    const bFloor = b.elementType.startsWith("floor_") || b.elementType === "area" ? 0 : 1;
+    if (aFloor !== bFloor) return aFloor - bFloor;
+    return a.sortOrder - b.sortOrder;
+  });
+
+  return (
+    <div
+      ref={shellRef}
+      className={`flex flex-col gap-3 overflow-hidden border border-line bg-[#f7f8fb] p-3 shadow-[var(--shadow-card)] ${
+        fullscreen
+          ? "h-dvh rounded-none"
+          : "h-[calc(100dvh-1.5rem)] rounded-[1.5rem]"
+      }`}
+    >
+      <header className="flex flex-wrap items-center gap-3 rounded-2xl border border-line bg-white px-3 py-2.5">
+        <div className="inline-flex items-center gap-2">
+          <h1 className="text-base font-bold tracking-tight">{copy.title}</h1>
+        </div>
+        <div className="mx-auto flex rounded-full border border-line bg-neutral-50 p-1">
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-brand bg-white px-3 py-1.5 text-sm font-semibold text-brand">
+            <Armchair className="size-3.5" />
+            {copy.tablesTab}
+          </span>
+        </div>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setPreview((value) => !value)}
+            className="inline-flex h-10 items-center gap-1.5 rounded-full border border-line bg-white px-3 text-sm font-semibold"
+          >
+            <Eye className="size-4" />
+            {copy.preview}
+          </button>
+          <button
+            type="button"
+            disabled={pending || !dirty}
+            onClick={saveLayout}
+            className="inline-flex h-10 items-center gap-1.5 rounded-full bg-brand px-4 text-sm font-semibold text-white disabled:opacity-50"
+          >
+            <Save className="size-4" />
+            {pending ? copy.saving : copy.saveLayout}
+          </button>
+        </div>
+      </header>
+
+      {(noticeText || saveMessage || formError || dirty) && (
+        <p
+          className={`px-1 text-sm font-medium ${
+            formError || (saveMessage && saveMessage !== copy.saved)
+              ? "text-red-600"
+              : dirty && !saveMessage
+                ? "text-amber-700"
+                : "text-emerald-700"
+          }`}
+        >
+          {formError || saveMessage || noticeText || (dirty ? copy.unsaved : null)}
+        </p>
+      )}
+
+      <div className="grid min-h-0 flex-1 gap-3 lg:grid-cols-[260px_minmax(0,1fr)_240px]">
+        <aside className="flex min-h-0 flex-col gap-3 overflow-y-auto rounded-2xl border border-line bg-white p-3">
+          <div className="flex rounded-xl bg-neutral-100 p-1 text-sm font-semibold">
+            <button
+              type="button"
+              onClick={() => {
+                setPanel("add");
+                clearSelection();
+                setLabel(nextLabel(tables));
+                setFormError(null);
+              }}
+              className={`flex-1 rounded-lg px-2 py-2 ${panel === "add" ? "bg-white text-brand shadow-sm" : "text-neutral-600"}`}
+            >
+              {copy.addTableTab}
+            </button>
+            <button
+              type="button"
+              onClick={() => setPanel("edit")}
+              className={`flex-1 rounded-lg px-2 py-2 ${panel === "edit" ? "bg-white text-brand shadow-sm" : "text-neutral-600"}`}
+            >
+              {copy.editDesignTab}
+            </button>
+          </div>
+
+          <div className="space-y-3">
+            <label className="grid gap-1.5 text-sm">
+              <span className="font-semibold">{copy.tableNumber}</span>
+              <input
+                value={label}
+                onChange={(event) => setLabel(event.target.value.toUpperCase())}
+                className="h-11 w-full rounded-xl border border-line px-3 uppercase"
+              />
+            </label>
+
+            <div className="grid gap-1.5 text-sm">
+              <span className="font-semibold">{copy.seats}</span>
+              <div className="inline-flex h-11 items-center justify-between rounded-xl border border-line px-2">
+                <button type="button" onClick={() => setSeats((value) => Math.max(1, value - 1))} className="grid size-8 place-items-center rounded-lg hover:bg-neutral-100">
+                  <Minus className="size-4" />
+                </button>
+                <span className="font-bold tabular-nums">{seats}</span>
+                <button type="button" onClick={() => setSeats((value) => Math.min(50, value + 1))} className="grid size-8 place-items-center rounded-lg hover:bg-neutral-100">
+                  <Plus className="size-4" />
+                </button>
+              </div>
+            </div>
+
+            <div className="grid gap-1.5 text-sm">
+              <span className="font-semibold">{copy.shape}</span>
+              <div className="grid grid-cols-3 gap-2">
+                {shapeButtons.map((button) => (
+                  <button
+                    key={button.value}
+                    type="button"
+                    onClick={() => setShape(button.value)}
+                    className={`flex flex-col items-stretch overflow-hidden rounded-xl border text-[11px] font-semibold ${
+                      shape === button.value ? "border-brand bg-brand/5 text-brand" : "border-line text-neutral-600"
+                    }`}
+                  >
+                    <span className="h-14 w-full bg-neutral-50 p-1">
+                      <TableVisual
+                        shape={button.value}
+                        label=""
+                        seatsLabel=""
+                        compact
+                      />
+                    </span>
+                    <span className="px-1 py-1.5 text-center">{button.label}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => {
+                if (selectedTable && panel === "edit") updateSelectedTable();
+                else addTable();
+              }}
+              className="inline-flex h-11 w-full items-center justify-center rounded-full bg-brand text-sm font-semibold text-white"
+            >
+              {selectedTable && panel === "edit" ? copy.updateTable : copy.addTable}
+            </button>
+          </div>
+
+          {selectedTransform ? (
+            <div className="space-y-3 border-t border-line pt-3">
+              <p className="text-sm font-semibold">{copy.transform}</p>
+              {selectedElement?.elementType === "text" ? (
+                <label className="grid gap-1.5 text-xs font-semibold text-neutral-600">
+                  {copy.elementTextContent}
+                  <input
+                    ref={textInputRef}
+                    type="text"
+                    maxLength={40}
+                    value={selectedElement.label ?? ""}
+                    placeholder={copy.elementTextPlaceholder}
+                    onChange={(event) => updateElementText(selectedElement.id, event.target.value)}
+                    onBlur={() => finalizeElementText(selectedElement.id)}
+                    onKeyDown={(event) => {
+                      event.stopPropagation();
+                      if (event.key === "Enter" || event.key === "Escape") {
+                        event.currentTarget.blur();
+                      }
+                    }}
+                    className="h-10 w-full rounded-xl border border-brand/40 bg-brand/5 px-3 text-sm font-medium text-foreground outline-none ring-2 ring-brand/20"
+                  />
+                </label>
+              ) : null}
+              <div className="grid grid-cols-2 gap-2">
+                <label className="grid gap-1 text-xs font-semibold text-neutral-600">
+                  {copy.width}
+                  <input
+                    type="number"
+                    min={selectedTable ? 48 : 16}
+                    max={selectedElement ? 800 : 320}
+                    value={Math.round(selectedTransform.width)}
+                    onChange={(event) =>
+                      updateSelectedSize(Number(event.target.value) || selectedTransform.width, selectedTransform.height)
+                    }
+                    className="h-10 w-full rounded-xl border border-line px-2 text-sm"
+                  />
+                </label>
+                <label className="grid gap-1 text-xs font-semibold text-neutral-600">
+                  {copy.height}
+                  <input
+                    type="number"
+                    min={selectedTable ? 48 : 16}
+                    max={selectedElement ? 800 : 320}
+                    value={Math.round(selectedTransform.height)}
+                    disabled={Boolean(selectedTable && (selectedTable.shape === "round" || selectedTable.shape === "square"))}
+                    onChange={(event) =>
+                      updateSelectedSize(selectedTransform.width, Number(event.target.value) || selectedTransform.height)
+                    }
+                    className="h-10 w-full rounded-xl border border-line px-2 text-sm disabled:bg-neutral-50"
+                  />
+                </label>
+              </div>
+              <div className="grid gap-1.5 text-xs font-semibold text-neutral-600">
+                <span>{copy.rotation}</span>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => rotateSelected(-15)}
+                    className="grid size-10 place-items-center rounded-xl border border-line hover:bg-neutral-50"
+                    aria-label={copy.rotateLeft}
+                  >
+                    <RotateCcw className="size-4" />
+                  </button>
+                  <input
+                    type="number"
+                    min={0}
+                    max={359}
+                    value={selectedTransform.rotationDeg}
+                    onChange={(event) => updateSelectedRotation(Number(event.target.value) || 0)}
+                    className="h-10 min-w-0 flex-1 rounded-xl border border-line px-2 text-sm tabular-nums"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => rotateSelected(15)}
+                    className="grid size-10 place-items-center rounded-xl border border-line hover:bg-neutral-50"
+                    aria-label={copy.rotateRight}
+                  >
+                    <RotateCw className="size-4" />
+                  </button>
+                </div>
+                <input
+                  type="range"
+                  min={0}
+                  max={359}
+                  value={selectedTransform.rotationDeg}
+                  onChange={(event) => updateSelectedRotation(Number(event.target.value))}
+                  className="w-full accent-[var(--brand,#e11d48)]"
+                  aria-label={copy.rotation}
+                />
+              </div>
+            </div>
+          ) : null}
+
+          <div className="space-y-3 border-t border-line pt-3">
+            <p className="text-sm font-semibold">{copy.layoutElements}</p>
+            {floorElementGroups.map((group) => (
+              <div key={group.id} className="space-y-1.5">
+                <p className="text-[11px] font-bold uppercase tracking-wide text-neutral-500">
+                  {elementGroupLabel(group.id)}
+                </p>
+                <div className="grid grid-cols-2 gap-2">
+                  {group.types.map((type) => (
+                    <button
+                      key={type}
+                      type="button"
+                      onClick={() => addElement(type)}
+                      className="flex flex-col items-stretch overflow-hidden rounded-xl border border-dashed border-line text-start hover:border-brand"
+                    >
+                      <span className="h-12 w-full">
+                        <FloorElementVisual type={type} />
+                      </span>
+                      <span className="px-2 py-1.5 text-[11px] font-semibold text-neutral-700">
+                        {elementLabel(type)}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
+        </aside>
+
+        <section className="flex min-h-0 flex-col gap-2 rounded-2xl border border-line bg-white p-2">
+          <div className="flex flex-wrap items-center gap-1.5 px-1">
+            <ToolButton label={copy.undo} onClick={undo} disabled={history.length === 0}><Undo2 className="size-4" /></ToolButton>
+            <ToolButton label={copy.redo} onClick={redo} disabled={future.length === 0}><Redo2 className="size-4" /></ToolButton>
+            <span className="mx-1 h-5 w-px bg-line" />
+            <ToolButton label={copy.grid} onClick={() => setGrid((value) => !value)} pressed={grid}><Grid3x3 className="size-4" /></ToolButton>
+            <ToolButton label={copy.zoomOut} onClick={() => setZoom((value) => Math.max(0.6, Number((value - 0.1).toFixed(1))))}><Minus className="size-4" /></ToolButton>
+            <span className="min-w-12 text-center text-xs font-semibold tabular-nums">{Math.round(zoom * 100)}%</span>
+            <ToolButton label={copy.zoomIn} onClick={() => setZoom((value) => Math.min(1.6, Number((value + 0.1).toFixed(1))))}><Plus className="size-4" /></ToolButton>
+            <ToolButton label={copy.zoomReset} onClick={() => setZoom(1)}><MousePointer className="size-4" /></ToolButton>
+            <span className="mx-1 h-5 w-px bg-line" />
+            <ToolButton label={copy.rotateLeft} onClick={() => rotateSelected(-15)} disabled={!selectedTransform}><RotateCcw className="size-4" /></ToolButton>
+            <ToolButton label={copy.rotateRight} onClick={() => rotateSelected(15)} disabled={!selectedTransform}><RotateCw className="size-4" /></ToolButton>
+            <span className="mx-1 h-5 w-px bg-line" />
+            <ToolButton label={copy.selectAll} onClick={selectAllItems}><MousePointer className="size-4" /></ToolButton>
+            <ToolButton
+              label={copy.copy}
+              onClick={copySelection}
+              disabled={selection.length === 0}
+            >
+              <Copy className="size-4" />
+            </ToolButton>
+            <ToolButton
+              label={copy.paste}
+              onClick={pasteClipboard}
+              disabled={!hasClipboard}
+            >
+              <RectangleHorizontal className="size-4" />
+            </ToolButton>
+            <span className="mx-1 h-5 w-px bg-line" />
+            <ToolButton
+              label={fullscreen ? copy.exitFullscreen : copy.fullscreen}
+              onClick={() => {
+                void toggleFullscreen();
+              }}
+              pressed={fullscreen}
+            >
+              {fullscreen ? <Minimize2 className="size-4" /> : <Maximize2 className="size-4" />}
+            </ToolButton>
+          </div>
+
+          <div className="relative w-full h-full flex-1 overflow-auto rounded-xl border border-line bg-[#efe6d8]">
+            <div
+              ref={canvasRef}
+              className="relative origin-top-left"
+              style={{
+                width: floorCanvas.width,
+                height: floorCanvas.height,
+                transform: `scale(${zoom})`,
+                backgroundImage: grid
+                  ? "linear-gradient(to right, rgba(0,0,0,0.05) 1px, transparent 1px), linear-gradient(to bottom, rgba(0,0,0,0.05) 1px, transparent 1px)"
+                  : undefined,
+                backgroundSize: grid ? "20px 20px" : undefined,
+              }}
+              onPointerMove={onPointerMoveCanvas}
+              onPointerUp={onPointerUpCanvas}
+              onPointerLeave={onPointerUpCanvas}
+              onClick={() => clearSelection()}
+            >
+              {sortedElements.map((element) => {
+                const selected = isSelected(element.id, "element");
+                const isFloor = element.elementType.startsWith("floor_") || element.elementType === "area";
+                const isEditingText =
+                  element.elementType === "text" && editingTextId === element.id && !preview;
+                return (
+                  <div
+                    key={element.id}
+                    className="absolute"
+                    style={{
+                      left: element.posX,
+                      top: element.posY,
+                      width: element.width,
+                      height: element.height,
+                      zIndex: isFloor ? 1 : 2,
+                    }}
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      selectElement(element, event.shiftKey);
+                    }}
+                    onDoubleClick={(event) => {
+                      if (element.elementType !== "text" || preview) return;
+                      event.stopPropagation();
+                      beginEditText(element.id);
+                    }}
+                  >
+                    {isEditingText ? (
+                      <input
+                        autoFocus
+                        type="text"
+                        maxLength={40}
+                        value={element.label ?? ""}
+                        placeholder={copy.elementTextPlaceholder}
+                        onChange={(event) => updateElementText(element.id, event.target.value)}
+                        onBlur={() => finalizeElementText(element.id)}
+                        onClick={(event) => event.stopPropagation()}
+                        onPointerDown={(event) => event.stopPropagation()}
+                        onKeyDown={(event) => {
+                          event.stopPropagation();
+                          if (event.key === "Enter" || event.key === "Escape") {
+                            event.currentTarget.blur();
+                          }
+                        }}
+                        className="size-full rounded-md border-2 border-brand bg-white px-2 text-center text-sm font-bold text-neutral-900 outline-none"
+                        style={{ transform: `rotate(${element.rotationDeg}deg)` }}
+                      />
+                    ) : (
+                      <button
+                        type="button"
+                        onPointerDown={(event) =>
+                          onPointerDownMove(event, element.id, "element", element.posX, element.posY)
+                        }
+                        className="size-full overflow-hidden bg-transparent p-0"
+                        style={{ transform: `rotate(${element.rotationDeg}deg)` }}
+                        aria-label={elementLabel(element.elementType)}
+                      >
+                        <FloorElementVisual
+                          type={element.elementType}
+                          label={element.label}
+                          selected={selected}
+                        />
+                      </button>
+                    )}
+                    {selected && selection.length === 1 && !preview && !isEditingText ? (
+                      <TransformHandles
+                        copy={copy}
+                        onResize={(event, corner) =>
+                          onPointerDownResize(event, element.id, "element", corner, element)
+                        }
+                        onRotate={(event) => onPointerDownRotate(event, element.id, "element", element)}
+                        onDuplicate={null}
+                        onDelete={() => removeElement(element.id)}
+                      />
+                    ) : null}
+                  </div>
+                );
+              })}
+
+              {tables.map((table) => {
+                const selected = isSelected(table.id, "table");
+                return (
+                  <div
+                    key={table.id}
+                    className="absolute z-[3]"
+                    style={{ left: table.posX, top: table.posY, width: table.width, height: table.height }}
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      selectTable(table, event.shiftKey);
+                    }}
+                  >
+                    <div
+                      role="button"
+                      tabIndex={0}
+                      onPointerDown={(event) =>
+                        onPointerDownMove(event, table.id, "table", table.posX, table.posY)
+                      }
+                      className="size-full cursor-grab bg-transparent p-0 active:cursor-grabbing"
+                      style={{ transform: `rotate(${table.rotationDeg}deg)` }}
+                    >
+                      <TableVisual
+                        shape={table.shape}
+                        label={table.label}
+                        seatsLabel={copy.seatsLabel.replace("{count}", String(table.seats))}
+                        occupiedLabel={table.occupied ? copy.occupied : null}
+                        selected={selected}
+                        inactive={!table.isActive}
+                      />
+                    </div>
+                    {selected && selection.length === 1 && !preview ? (
+                      <TransformHandles
+                        copy={copy}
+                        onResize={(event, corner) =>
+                          onPointerDownResize(event, table.id, "table", corner, table)
+                        }
+                        onRotate={(event) => onPointerDownRotate(event, table.id, "table", table)}
+                        onDuplicate={() => duplicateTable(table)}
+                        onDelete={() => removeTable(table)}
+                      />
+                    ) : null}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </section>
+
+        <aside className="flex min-h-0 flex-col rounded-2xl border border-line bg-white p-3">
+          <h2 className="mb-3 text-sm font-bold">{copy.tablesList.replace("{count}", String(tables.length))}</h2>
+          {tables.length === 0 ? (
+            <div className="rounded-xl border border-dashed border-line px-3 py-8 text-center">
+              <p className="text-sm font-semibold">{copy.emptyTitle}</p>
+              <p className="mt-1 text-xs text-muted">{copy.emptyBody}</p>
+            </div>
+          ) : (
+            <ul className="min-h-0 flex-1 space-y-1 overflow-y-auto">
+              {tables.map((table) => {
+                const selected = isSelected(table.id, "table");
+                return (
+                  <li key={table.id}>
+                    <div
+                      className={`flex items-center gap-2 rounded-xl px-2 py-2 ${
+                        selected ? "bg-brand/10 text-brand" : "hover:bg-neutral-50"
+                      }`}
+                    >
+                      <button
+                        type="button"
+                        onClick={(event) => selectTable(table, event.shiftKey)}
+                        className="flex min-w-0 flex-1 items-center gap-2 text-start"
+                      >
+                        <span className={`grid size-8 place-items-center overflow-hidden border ${table.shape === "round" ? "rounded-full" : "rounded-lg"} ${selected ? "border-brand bg-white" : "border-line bg-neutral-50"}`}>
+                          <TableVisual
+                            shape={table.shape}
+                            label={table.label}
+                            seatsLabel=""
+                            compact
+                            selected={selected}
+                            inactive={!table.isActive}
+                          />
+                        </span>
+                        <span className="min-w-0">
+                          <span className="block truncate text-sm font-bold">{table.label}</span>
+                          <span className="block text-[11px] opacity-70">
+                            {copy.seatsLabel.replace("{count}", String(table.seats))}
+                            {!table.isActive ? ` · ${copy.deactivate}` : table.occupied ? ` · ${copy.occupied}` : ""}
+                          </span>
+                        </span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => selectTable(table)}
+                        className="grid size-8 place-items-center rounded-lg hover:bg-white"
+                        aria-label={copy.editTable}
+                      >
+                        <Pencil className="size-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => toggleActive(table)}
+                        className="rounded-lg px-1.5 text-[10px] font-bold uppercase tracking-wide text-neutral-500 hover:bg-white hover:text-brand"
+                        aria-label={table.isActive ? copy.deactivate : copy.activate}
+                      >
+                        {table.isActive ? copy.deactivate : copy.activate}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => removeTable(table)}
+                        className="grid size-8 place-items-center rounded-lg text-red-600 hover:bg-red-50"
+                        aria-label={copy.deleteTable}
+                      >
+                        <Trash2 className="size-3.5" />
+                      </button>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+
+          {selection.some((item) => item.kind === "element") || selection.some((item) => item.kind === "table") ? (
+            <button
+              type="button"
+              onClick={() => deleteSelection({ confirm: true })}
+              className="mt-3 inline-flex h-10 w-full items-center justify-center gap-2 rounded-xl border border-line text-sm font-semibold text-red-600"
+            >
+              <Trash2 className="size-4" />
+              {copy.delete}
+            </button>
+          ) : null}
+        </aside>
+      </div>
+    </div>
+  );
+}
+
+function TransformHandles({
+  copy,
+  onResize,
+  onRotate,
+  onDuplicate,
+  onDelete,
+}: {
+  copy: TablesCopy;
+  onResize: (event: ReactPointerEvent, corner: ResizeCorner) => void;
+  onRotate: (event: ReactPointerEvent) => void;
+  onDuplicate: (() => void) | null;
+  onDelete: () => void;
+}) {
+  const corners: Array<{ corner: ResizeCorner; className: string; cursor: string }> = [
+    { corner: "nw", className: "-left-1.5 -top-1.5", cursor: "nwse-resize" },
+    { corner: "ne", className: "-right-1.5 -top-1.5", cursor: "nesw-resize" },
+    { corner: "sw", className: "-bottom-1.5 -left-1.5", cursor: "nesw-resize" },
+    { corner: "se", className: "-bottom-1.5 -right-1.5", cursor: "nwse-resize" },
+  ];
+
+  return (
+    <>
+      <div className="pointer-events-none absolute inset-0 rounded-md border border-dashed border-brand" />
+      <div className="absolute -top-12 left-1/2 z-10 flex -translate-x-1/2 items-center gap-1 rounded-full border border-line bg-white p-1 shadow-sm">
+        <span className="grid size-7 place-items-center rounded-full text-neutral-500" title={copy.move}>
+          <Move className="size-3.5" />
+        </span>
+        <button
+          type="button"
+          onPointerDown={onRotate}
+          className="grid size-7 place-items-center rounded-full hover:bg-neutral-100"
+          aria-label={copy.rotation}
+          title={copy.rotation}
+        >
+          <RotateCw className="size-3.5" />
+        </button>
+        {onDuplicate ? (
+          <button
+            type="button"
+            onClick={onDuplicate}
+            className="grid size-7 place-items-center rounded-full hover:bg-neutral-100"
+            aria-label={copy.duplicate}
+          >
+            <Copy className="size-3.5" />
+          </button>
+        ) : null}
+        <button
+          type="button"
+          onClick={onDelete}
+          className="grid size-7 place-items-center rounded-full text-red-600 hover:bg-red-50"
+          aria-label={copy.delete}
+        >
+          <Trash2 className="size-3.5" />
+        </button>
+      </div>
+      <button
+        type="button"
+        onPointerDown={onRotate}
+        className="absolute -top-6 left-1/2 z-10 size-3 -translate-x-1/2 rounded-full border-2 border-white bg-brand shadow"
+        aria-label={copy.rotation}
+        title={copy.rotation}
+        style={{ cursor: "grab" }}
+      />
+      {corners.map((item) => (
+        <button
+          key={item.corner}
+          type="button"
+          aria-label={copy.resize}
+          title={copy.resize}
+          onPointerDown={(event) => onResize(event, item.corner)}
+          className={`absolute z-10 size-3 rounded-full border-2 border-white bg-brand shadow ${item.className}`}
+          style={{ cursor: item.cursor }}
+        />
+      ))}
+    </>
+  );
+}
+
+function ToolButton({
+  label,
+  onClick,
+  disabled,
+  pressed,
+  children,
+}: {
+  label: string;
+  onClick: () => void;
+  disabled?: boolean;
+  pressed?: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      aria-pressed={pressed}
+      disabled={disabled}
+      onClick={onClick}
+      className={`grid size-8 place-items-center rounded-lg border ${
+        pressed ? "border-brand bg-brand/10 text-brand" : "border-line bg-white text-neutral-700"
+      } disabled:opacity-40`}
+    >
+      {children}
+    </button>
+  );
+}

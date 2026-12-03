@@ -475,12 +475,6 @@ export function ModernDarkMenu({
             {ordersCopy!.loginToOrder}
           </a>
         </div>
-      ) : showAddressBar ? (
-        <div className="fixed inset-x-0 bottom-0 z-30 border-t border-black/5 bg-[color-mix(in_srgb,var(--menu-secondary)_28%,white)] px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] text-center text-sm font-medium text-[var(--menu-text)]">
-          <p dir="auto" className="mx-auto max-w-lg truncate">
-            {bottomNotice}
-          </p>
-        </div>
       ) : null}
 
       {showCustomerNav && ordersCopy ? (
