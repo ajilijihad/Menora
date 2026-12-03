@@ -69,6 +69,13 @@ type ResizeCorner = "nw" | "ne" | "sw" | "se";
 
 type DragState =
   | {
+      mode: "pan";
+      startX: number;
+      startY: number;
+      originPanX: number;
+      originPanY: number;
+    }
+  | {
       mode: "move";
       id: string;
       kind: "table" | "element";
@@ -135,6 +142,22 @@ function pointerOnCanvas(
   };
 }
 
+function clampPan(
+  x: number,
+  y: number,
+  scale: number,
+  viewport: { clientWidth: number; clientHeight: number },
+) {
+  const canvasW = floorCanvas.width * scale;
+  const canvasH = floorCanvas.height * scale;
+  const maxX = Math.max(0, (canvasW - viewport.clientWidth) / 2);
+  const maxY = Math.max(0, (canvasH - viewport.clientHeight) / 2);
+  return {
+    x: Math.min(maxX, Math.max(-maxX, x)),
+    y: Math.min(maxY, Math.max(-maxY, y)),
+  };
+}
+
 export function FloorPlanEditor({
   locale,
   businessId,
@@ -166,18 +189,28 @@ export function FloorPlanEditor({
   const [fullscreen, setFullscreen] = useState(false);
   const [hasClipboard, setHasClipboard] = useState(false);
   const [editingTextId, setEditingTextId] = useState<string | null>(null);
+  const [fitScale, setFitScale] = useState(1);
+  const [pan, setPan] = useState({ x: 0, y: 0 });
+  const [isPanning, setIsPanning] = useState(false);
   const dragRef = useRef<DragState | null>(null);
   const canvasRef = useRef<HTMLDivElement | null>(null);
+  const viewportRef = useRef<HTMLDivElement | null>(null);
   const shellRef = useRef<HTMLDivElement | null>(null);
   const textInputRef = useRef<HTMLInputElement | null>(null);
   const clipboardRef = useRef<ClipboardPayload | null>(null);
+  const panRef = useRef(pan);
+  const panMovedRef = useRef(false);
+  panRef.current = pan;
   const latestRef = useRef({
     tables,
     elements,
     selection,
     preview,
+    scale: 1,
   });
-  latestRef.current = { tables, elements, selection, preview };
+  const renderScale = fitScale * zoom;
+  const canPan = zoom > 1;
+  latestRef.current = { tables, elements, selection, preview, scale: renderScale };
 
   useEffect(() => {
     function syncFullscreen() {
@@ -186,6 +219,59 @@ export function FloorPlanEditor({
     document.addEventListener("fullscreenchange", syncFullscreen);
     return () => document.removeEventListener("fullscreenchange", syncFullscreen);
   }, []);
+
+  useEffect(() => {
+    const viewport = viewportRef.current;
+    if (!viewport) return;
+
+    const updateFit = () => {
+      const width = viewport.clientWidth;
+      const height = viewport.clientHeight;
+      if (width <= 0 || height <= 0) return;
+      const next = Math.min(width / floorCanvas.width, height / floorCanvas.height);
+      setFitScale(Number.isFinite(next) && next > 0 ? next : 1);
+    };
+
+    updateFit();
+    const observer = new ResizeObserver(updateFit);
+    observer.observe(viewport);
+    return () => observer.disconnect();
+  }, [fullscreen]);
+
+  useEffect(() => {
+    const viewport = viewportRef.current;
+    if (!viewport) return;
+
+    function onWheel(event: WheelEvent) {
+      if (!event.ctrlKey && !event.metaKey) return;
+      event.preventDefault();
+      const step = event.deltaY > 0 ? -0.1 : 0.1;
+      setZoom((value) => Math.min(1.6, Math.max(0.8, Number((value + step).toFixed(1)))));
+    }
+
+    viewport.addEventListener("wheel", onWheel, { passive: false });
+    return () => viewport.removeEventListener("wheel", onWheel);
+  }, [fullscreen]);
+
+  useEffect(() => {
+    const viewport = viewportRef.current;
+    if (!viewport) return;
+    if (zoom <= 1) {
+      setPan({ x: 0, y: 0 });
+      return;
+    }
+    setPan((current) => clampPan(current.x, current.y, fitScale * zoom, viewport));
+  }, [zoom, fitScale]);
+
+  useEffect(() => {
+    const viewport = viewportRef.current;
+    if (!viewport) return;
+    if (zoom <= 1) {
+      setPan({ x: 0, y: 0 });
+      return;
+    }
+    setPan((current) => clampPan(current.x, current.y, fitScale * zoom, viewport));
+  }, [zoom, fitScale]);
 
   async function toggleFullscreen() {
     const shell = shellRef.current;
@@ -211,6 +297,10 @@ export function FloorPlanEditor({
 
   function isSelected(id: string, kind: "table" | "element") {
     return selection.some((item) => item.id === id && item.kind === kind);
+  }
+
+  function isAdditiveClick(event: { shiftKey: boolean; ctrlKey: boolean; metaKey: boolean }) {
+    return event.shiftKey || event.ctrlKey || event.metaKey;
   }
 
   function clearSelection() {
@@ -790,6 +880,28 @@ export function FloorPlanEditor({
     }
   }, [selectedElement?.id, editingTextId]);
 
+  function onPointerDownPan(event: ReactPointerEvent) {
+    if (event.button !== 0 && event.button !== 1) return;
+    const target = event.target as HTMLElement | null;
+    if (target?.closest("[data-floor-item], input, textarea, button, [contenteditable='true']")) {
+      return;
+    }
+    if (!canPan && event.button !== 1) return;
+
+    event.preventDefault();
+    event.stopPropagation();
+    panMovedRef.current = false;
+    dragRef.current = {
+      mode: "pan",
+      startX: event.clientX,
+      startY: event.clientY,
+      originPanX: panRef.current.x,
+      originPanY: panRef.current.y,
+    };
+    setIsPanning(true);
+    (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
+  }
+
   function onPointerDownMove(
     event: ReactPointerEvent,
     id: string,
@@ -799,10 +911,26 @@ export function FloorPlanEditor({
   ) {
     if (preview) return;
     event.stopPropagation();
+    const additive = isAdditiveClick(event);
+
+    if (kind === "table") {
+      const table = tables.find((entry) => entry.id === id);
+      if (table) selectTable(table, additive);
+    } else {
+      const element = elements.find((entry) => entry.id === id);
+      if (element) selectElement(element, additive);
+    }
+
+    // Ctrl/Shift+click only toggles selection — don't start a move drag.
+    if (additive) {
+      event.preventDefault();
+      return;
+    }
+
     pushHistory();
     const canvas = canvasRef.current?.getBoundingClientRect();
     if (!canvas) return;
-    const point = pointerOnCanvas(event, canvas, zoom);
+    const point = pointerOnCanvas(event, canvas, latestRef.current.scale);
     dragRef.current = {
       mode: "move",
       id,
@@ -810,13 +938,6 @@ export function FloorPlanEditor({
       offsetX: point.x - posX,
       offsetY: point.y - posY,
     };
-    if (kind === "table") {
-      const table = tables.find((entry) => entry.id === id);
-      if (table) selectTable(table, event.shiftKey);
-    } else {
-      const element = elements.find((entry) => entry.id === id);
-      if (element) selectElement(element, event.shiftKey);
-    }
     (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
   }
 
@@ -833,7 +954,7 @@ export function FloorPlanEditor({
     pushHistory();
     const canvas = canvasRef.current?.getBoundingClientRect();
     if (!canvas) return;
-    const point = pointerOnCanvas(event, canvas, zoom);
+    const point = pointerOnCanvas(event, canvas, latestRef.current.scale);
     dragRef.current = {
       mode: "resize",
       id,
@@ -862,7 +983,7 @@ export function FloorPlanEditor({
     pushHistory();
     const canvas = canvasRef.current?.getBoundingClientRect();
     if (!canvas) return;
-    const point = pointerOnCanvas(event, canvas, zoom);
+    const point = pointerOnCanvas(event, canvas, latestRef.current.scale);
     const centerX = item.posX + item.width / 2;
     const centerY = item.posY + item.height / 2;
     dragRef.current = {
@@ -880,9 +1001,20 @@ export function FloorPlanEditor({
   function onPointerMoveCanvas(event: ReactPointerEvent) {
     const drag = dragRef.current;
     if (!drag) return;
+
+    if (drag.mode === "pan") {
+      const viewport = viewportRef.current;
+      if (!viewport) return;
+      const dx = event.clientX - drag.startX;
+      const dy = event.clientY - drag.startY;
+      if (Math.abs(dx) > 2 || Math.abs(dy) > 2) panMovedRef.current = true;
+      setPan(clampPan(drag.originPanX + dx, drag.originPanY + dy, latestRef.current.scale, viewport));
+      return;
+    }
+
     const canvas = canvasRef.current?.getBoundingClientRect();
     if (!canvas) return;
-    const point = pointerOnCanvas(event, canvas, zoom);
+    const point = pointerOnCanvas(event, canvas, latestRef.current.scale);
     const snap = (value: number) => (grid ? Math.round(value / 10) * 10 : value);
 
     if (drag.mode === "move") {
@@ -973,7 +1105,14 @@ export function FloorPlanEditor({
   }
 
   function onPointerUpCanvas() {
+    if (dragRef.current?.mode === "pan") setIsPanning(false);
     dragRef.current = null;
+  }
+
+  function changeZoom(next: number) {
+    const clamped = Math.min(1.6, Math.max(0.8, Number(next.toFixed(1))));
+    setZoom(clamped);
+    if (clamped <= 1) setPan({ x: 0, y: 0 });
   }
 
   function saveLayout() {
@@ -1075,13 +1214,11 @@ export function FloorPlanEditor({
   return (
     <div
       ref={shellRef}
-      className={`flex flex-col gap-3 overflow-hidden border border-line bg-[#f7f8fb] p-3 shadow-[var(--shadow-card)] ${
-        fullscreen
-          ? "h-dvh rounded-none"
-          : "h-[calc(100dvh-1.5rem)] rounded-[1.5rem]"
+      className={`flex h-full min-h-0 flex-col gap-2 overflow-hidden border border-line bg-[#f7f8fb] p-2 shadow-[var(--shadow-card)] sm:gap-3 sm:p-3 ${
+        fullscreen ? "rounded-none" : "rounded-[1.5rem]"
       }`}
     >
-      <header className="flex flex-wrap items-center gap-3 rounded-2xl border border-line bg-white px-3 py-2.5">
+      <header className="flex shrink-0 flex-wrap items-center gap-3 rounded-2xl border border-line bg-white px-3 py-2.5">
         <div className="inline-flex items-center gap-2">
           <h1 className="text-base font-bold tracking-tight">{copy.title}</h1>
         </div>
@@ -1114,7 +1251,7 @@ export function FloorPlanEditor({
 
       {(noticeText || saveMessage || formError || dirty) && (
         <p
-          className={`px-1 text-sm font-medium ${
+          className={`shrink-0 truncate px-1 text-sm font-medium ${
             formError || (saveMessage && saveMessage !== copy.saved)
               ? "text-red-600"
               : dirty && !saveMessage
@@ -1126,8 +1263,8 @@ export function FloorPlanEditor({
         </p>
       )}
 
-      <div className="grid min-h-0 flex-1 gap-3 lg:grid-cols-[260px_minmax(0,1fr)_240px]">
-        <aside className="flex min-h-0 flex-col gap-3 overflow-y-auto rounded-2xl border border-line bg-white p-3">
+      <div className="grid min-h-0 flex-1 gap-3 overflow-hidden max-lg:overflow-y-auto max-lg:[scrollbar-width:none] max-lg:[-ms-overflow-style:none] max-lg:[&::-webkit-scrollbar]:hidden lg:grid-cols-[240px_minmax(0,1fr)_220px]">
+        <aside className="flex min-h-0 flex-col gap-3 overflow-y-auto rounded-2xl border border-line bg-white p-3 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
           <div className="flex rounded-xl bg-neutral-100 p-1 text-sm font-semibold">
             <button
               type="button"
@@ -1334,16 +1471,16 @@ export function FloorPlanEditor({
           </div>
         </aside>
 
-        <section className="flex min-h-0 flex-col gap-2 rounded-2xl border border-line bg-white p-2">
-          <div className="flex flex-wrap items-center gap-1.5 px-1">
+        <section className="flex min-h-0 min-w-0 flex-col gap-2 overflow-hidden rounded-2xl border border-line bg-white p-2">
+          <div className="flex shrink-0 flex-wrap items-center gap-1.5 px-1">
             <ToolButton label={copy.undo} onClick={undo} disabled={history.length === 0}><Undo2 className="size-4" /></ToolButton>
             <ToolButton label={copy.redo} onClick={redo} disabled={future.length === 0}><Redo2 className="size-4" /></ToolButton>
             <span className="mx-1 h-5 w-px bg-line" />
             <ToolButton label={copy.grid} onClick={() => setGrid((value) => !value)} pressed={grid}><Grid3x3 className="size-4" /></ToolButton>
-            <ToolButton label={copy.zoomOut} onClick={() => setZoom((value) => Math.max(0.6, Number((value - 0.1).toFixed(1))))}><Minus className="size-4" /></ToolButton>
+            <ToolButton label={copy.zoomOut} onClick={() => changeZoom(zoom - 0.1)}><Minus className="size-4" /></ToolButton>
             <span className="min-w-12 text-center text-xs font-semibold tabular-nums">{Math.round(zoom * 100)}%</span>
-            <ToolButton label={copy.zoomIn} onClick={() => setZoom((value) => Math.min(1.6, Number((value + 0.1).toFixed(1))))}><Plus className="size-4" /></ToolButton>
-            <ToolButton label={copy.zoomReset} onClick={() => setZoom(1)}><MousePointer className="size-4" /></ToolButton>
+            <ToolButton label={copy.zoomIn} onClick={() => changeZoom(zoom + 0.1)}><Plus className="size-4" /></ToolButton>
+            <ToolButton label={copy.zoomReset} onClick={() => changeZoom(1)}><MousePointer className="size-4" /></ToolButton>
             <span className="mx-1 h-5 w-px bg-line" />
             <ToolButton label={copy.rotateLeft} onClick={() => rotateSelected(-15)} disabled={!selectedTransform}><RotateCcw className="size-4" /></ToolButton>
             <ToolButton label={copy.rotateRight} onClick={() => rotateSelected(15)} disabled={!selectedTransform}><RotateCw className="size-4" /></ToolButton>
@@ -1375,23 +1512,43 @@ export function FloorPlanEditor({
             </ToolButton>
           </div>
 
-          <div className="relative w-full h-full flex-1 overflow-auto rounded-xl border border-line bg-[#efe6d8]">
+          <div
+            ref={viewportRef}
+            className={`relative flex min-h-0 flex-1 items-center justify-center overflow-hidden rounded-xl border border-line bg-[#efe6d8] select-none ${
+              isPanning ? "cursor-grabbing" : canPan ? "cursor-grab" : ""
+            }`}
+            onPointerDown={onPointerDownPan}
+            onPointerMove={onPointerMoveCanvas}
+            onPointerUp={onPointerUpCanvas}
+            onPointerCancel={onPointerUpCanvas}
+          >
+            <div
+              className="relative shrink-0 will-change-transform"
+              style={{
+                width: floorCanvas.width * renderScale,
+                height: floorCanvas.height * renderScale,
+                transform: `translate(${pan.x}px, ${pan.y}px)`,
+              }}
+            >
             <div
               ref={canvasRef}
               className="relative origin-top-left"
               style={{
                 width: floorCanvas.width,
                 height: floorCanvas.height,
-                transform: `scale(${zoom})`,
+                transform: `scale(${renderScale})`,
                 backgroundImage: grid
                   ? "linear-gradient(to right, rgba(0,0,0,0.05) 1px, transparent 1px), linear-gradient(to bottom, rgba(0,0,0,0.05) 1px, transparent 1px)"
                   : undefined,
                 backgroundSize: grid ? "20px 20px" : undefined,
               }}
-              onPointerMove={onPointerMoveCanvas}
-              onPointerUp={onPointerUpCanvas}
-              onPointerLeave={onPointerUpCanvas}
-              onClick={() => clearSelection()}
+              onClick={() => {
+                if (panMovedRef.current) {
+                  panMovedRef.current = false;
+                  return;
+                }
+                clearSelection();
+              }}
             >
               {sortedElements.map((element) => {
                 const selected = isSelected(element.id, "element");
@@ -1401,7 +1558,8 @@ export function FloorPlanEditor({
                 return (
                   <div
                     key={element.id}
-                    className="absolute"
+                    data-floor-item=""
+                    className="absolute cursor-default"
                     style={{
                       left: element.posX,
                       top: element.posY,
@@ -1411,7 +1569,7 @@ export function FloorPlanEditor({
                     }}
                     onClick={(event) => {
                       event.stopPropagation();
-                      selectElement(element, event.shiftKey);
+                      event.preventDefault();
                     }}
                     onDoubleClick={(event) => {
                       if (element.elementType !== "text" || preview) return;
@@ -1476,11 +1634,12 @@ export function FloorPlanEditor({
                 return (
                   <div
                     key={table.id}
+                    data-floor-item=""
                     className="absolute z-[3]"
                     style={{ left: table.posX, top: table.posY, width: table.width, height: table.height }}
                     onClick={(event) => {
                       event.stopPropagation();
-                      selectTable(table, event.shiftKey);
+                      event.preventDefault();
                     }}
                   >
                     <div
@@ -1516,18 +1675,19 @@ export function FloorPlanEditor({
                 );
               })}
             </div>
+            </div>
           </div>
         </section>
 
-        <aside className="flex min-h-0 flex-col rounded-2xl border border-line bg-white p-3">
-          <h2 className="mb-3 text-sm font-bold">{copy.tablesList.replace("{count}", String(tables.length))}</h2>
+        <aside className="flex min-h-0 flex-col overflow-hidden rounded-2xl border border-line bg-white p-3">
+          <h2 className="mb-3 shrink-0 text-sm font-bold">{copy.tablesList.replace("{count}", String(tables.length))}</h2>
           {tables.length === 0 ? (
             <div className="rounded-xl border border-dashed border-line px-3 py-8 text-center">
               <p className="text-sm font-semibold">{copy.emptyTitle}</p>
               <p className="mt-1 text-xs text-muted">{copy.emptyBody}</p>
             </div>
           ) : (
-            <ul className="min-h-0 flex-1 space-y-1 overflow-y-auto">
+            <ul className="min-h-0 flex-1 space-y-1 overflow-y-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
               {tables.map((table) => {
                 const selected = isSelected(table.id, "table");
                 return (
@@ -1539,7 +1699,7 @@ export function FloorPlanEditor({
                     >
                       <button
                         type="button"
-                        onClick={(event) => selectTable(table, event.shiftKey)}
+                        onClick={(event) => selectTable(table, isAdditiveClick(event))}
                         className="flex min-w-0 flex-1 items-center gap-2 text-start"
                       >
                         <span className={`grid size-8 place-items-center overflow-hidden border ${table.shape === "round" ? "rounded-full" : "rounded-lg"} ${selected ? "border-brand bg-white" : "border-line bg-neutral-50"}`}>

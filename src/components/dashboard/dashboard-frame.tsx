@@ -27,7 +27,7 @@ function DashboardFrameInner({ menuLabel, sidebar, topbar, children }: Dashboard
   const { collapsed } = useSidebarCollapse();
 
   return (
-    <div data-dashboard="" className="min-h-dvh bg-background text-foreground">
+    <div data-dashboard="" className="h-dvh overflow-hidden bg-background text-foreground">
       {open ? (
         <button
           type="button"
@@ -37,7 +37,7 @@ function DashboardFrameInner({ menuLabel, sidebar, topbar, children }: Dashboard
         />
       ) : null}
       <div
-        className={`lg:grid lg:min-h-dvh ${
+        className={`h-full lg:grid ${
           collapsed
             ? "lg:grid-cols-[4.5rem_minmax(0,1fr)]"
             : "lg:grid-cols-[260px_minmax(0,1fr)]"
@@ -46,8 +46,8 @@ function DashboardFrameInner({ menuLabel, sidebar, topbar, children }: Dashboard
         <div
           className={
             open
-              ? "fixed inset-y-0 z-40 w-[260px] start-0 lg:static lg:block lg:w-auto"
-              : "hidden lg:sticky lg:top-0 lg:block lg:h-dvh lg:w-auto"
+              ? "fixed inset-y-0 z-40 w-[260px] start-0 lg:static lg:block lg:h-full lg:w-auto"
+              : "hidden lg:block lg:h-full lg:w-auto"
           }
           onClick={(event) => {
             const target = event.target as HTMLElement | null;
@@ -56,8 +56,8 @@ function DashboardFrameInner({ menuLabel, sidebar, topbar, children }: Dashboard
         >
           {sidebar}
         </div>
-        <div className="min-w-0">
-          <header className="sticky top-0 z-20 flex items-center gap-3 overflow-visible border-b border-line bg-background/90 px-4 py-3 backdrop-blur-md sm:px-6">
+        <div className="flex h-full min-h-0 min-w-0 flex-col overflow-hidden">
+          <header className="z-20 flex shrink-0 items-center gap-3 overflow-visible border-b border-line bg-background/90 px-4 py-3 backdrop-blur-md sm:px-6">
             <button
               type="button"
               aria-label={menuLabel}
@@ -68,7 +68,11 @@ function DashboardFrameInner({ menuLabel, sidebar, topbar, children }: Dashboard
             </button>
             <div className="min-w-0 flex-1">{topbar}</div>
           </header>
-          <div className="px-4 py-5 sm:px-6">{children}</div>
+          <div className="relative min-h-0 flex-1 overflow-hidden">
+            <div className="absolute inset-0 overflow-y-auto overscroll-contain px-4 py-5 sm:px-6 [scrollbar-width:thin]">
+              {children}
+            </div>
+          </div>
         </div>
       </div>
     </div>

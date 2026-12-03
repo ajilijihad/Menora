@@ -55,7 +55,7 @@ async function TablesContent({ params, searchParams }: PageProps) {
   ]);
 
   return (
-    <main className="flex min-h-0 flex-1 flex-col p-2 sm:p-3">
+    <main className="absolute inset-0 z-[1] flex flex-col overflow-hidden bg-background p-2 sm:p-3">
       <FloorPlanEditor
         locale={locale}
         businessId={business.id}
