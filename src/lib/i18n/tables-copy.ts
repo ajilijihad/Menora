@@ -54,6 +54,8 @@ export type TablesCopy = {
   copy: string;
   paste: string;
   selectAll: string;
+  group: string;
+  ungroup: string;
   delete: string;
   undo: string;
   redo: string;
@@ -133,6 +135,8 @@ export const tablesCopyEn: TablesCopy = {
   copy: "Copy",
   paste: "Paste",
   selectAll: "Select all",
+  group: "Group",
+  ungroup: "Ungroup",
   delete: "Delete",
   undo: "Undo",
   redo: "Redo",
@@ -223,6 +227,8 @@ export const tablesCopyAr: TablesCopy = {
   copy: "نسخ",
   paste: "لصق",
   selectAll: "تحديد الكل",
+  group: "تجميع",
+  ungroup: "فك التجميع",
   delete: "حذف",
   undo: "تراجع",
   redo: "إعادة",

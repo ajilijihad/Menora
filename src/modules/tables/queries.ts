@@ -17,6 +17,7 @@ export type RestaurantTableRecord = {
   isActive: boolean;
   notes: string | null;
   sortOrder: number;
+  groupId: string | null;
   occupied: boolean;
 };
 
@@ -31,6 +32,7 @@ export type FloorElementRecord = {
   height: number;
   rotationDeg: number;
   sortOrder: number;
+  groupId: string | null;
 };
 
 async function occupiedTableIds(businessId: string): Promise<Set<string>> {
@@ -56,7 +58,7 @@ export async function listRestaurantTables(
   let query = supabase
     .from("restaurant_tables")
     .select(
-      "id, business_id, label, seats, shape, pos_x, pos_y, width, height, rotation_deg, is_active, notes, sort_order",
+      "id, business_id, label, seats, shape, pos_x, pos_y, width, height, rotation_deg, is_active, notes, sort_order, group_id",
     )
     .eq("business_id", businessId)
     .order("sort_order", { ascending: true })
@@ -86,6 +88,7 @@ export async function listRestaurantTables(
     isActive: row.is_active,
     notes: row.notes,
     sortOrder: row.sort_order,
+    groupId: row.group_id ?? null,
     occupied: occupied.has(row.id),
   }));
 }
@@ -95,7 +98,7 @@ export async function listFloorElements(businessId: string): Promise<FloorElemen
   const { data, error } = await supabase
     .from("restaurant_floor_elements")
     .select(
-      "id, business_id, element_type, label, pos_x, pos_y, width, height, rotation_deg, sort_order",
+      "id, business_id, element_type, label, pos_x, pos_y, width, height, rotation_deg, sort_order, group_id",
     )
     .eq("business_id", businessId)
     .order("sort_order", { ascending: true });
@@ -115,5 +118,6 @@ export async function listFloorElements(businessId: string): Promise<FloorElemen
     height: row.height,
     rotationDeg: row.rotation_deg,
     sortOrder: row.sort_order,
+    groupId: row.group_id ?? null,
   }));
 }

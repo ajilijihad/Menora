@@ -68,6 +68,7 @@ export type RestaurantTableInput = {
 
 export type FloorPlanTableDraft = RestaurantTableInput & {
   id: string;
+  groupId?: string | null;
   isNew?: boolean;
 };
 
@@ -80,6 +81,7 @@ export type FloorPlanElementDraft = {
   width: number;
   height: number;
   rotationDeg: number;
+  groupId?: string | null;
   isNew?: boolean;
 };
 
@@ -249,9 +251,11 @@ export function parseFloorPlanSavePayload(raw: unknown):
       return { ok: false, message: "label_taken" };
     }
     seenLabels.add(key);
+    const groupIdRaw = typeof row.groupId === "string" ? row.groupId : null;
     tables.push({
       id,
       isNew: row.isNew === true,
+      groupId: groupIdRaw && isUuid(groupIdRaw) ? groupIdRaw : null,
       ...parsed.data,
     });
   }
@@ -278,6 +282,7 @@ export function parseFloorPlanSavePayload(raw: unknown):
       numberOr(row.height, defaults.height),
     );
     const labelRaw = text(row.label);
+    const groupIdRaw = typeof row.groupId === "string" ? row.groupId : null;
     elements.push({
       id,
       isNew: row.isNew === true,
@@ -288,6 +293,7 @@ export function parseFloorPlanSavePayload(raw: unknown):
       width: layout.width,
       height: layout.height,
       rotationDeg: ((Math.round(numberOr(row.rotationDeg, 0)) % 360) + 360) % 360,
+      groupId: groupIdRaw && isUuid(groupIdRaw) ? groupIdRaw : null,
     });
   }
 

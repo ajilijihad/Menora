@@ -104,6 +104,7 @@ export async function saveFloorPlanAction(payload: {
       is_active: table.isActive,
       notes: table.notes,
       sort_order: index,
+      group_id: table.groupId ?? null,
     };
 
     if (table.isNew) {
@@ -126,6 +127,7 @@ export async function saveFloorPlanAction(payload: {
           is_active: row.is_active,
           notes: row.notes,
           sort_order: row.sort_order,
+          group_id: row.group_id,
         })
         .eq("id", table.id)
         .eq("business_id", businessId);
@@ -147,6 +149,7 @@ export async function saveFloorPlanAction(payload: {
       height: element.height,
       rotation_deg: element.rotationDeg,
       sort_order: index,
+      group_id: element.groupId ?? null,
     };
 
     if (element.isNew) {
@@ -166,6 +169,7 @@ export async function saveFloorPlanAction(payload: {
           height: row.height,
           rotation_deg: row.rotation_deg,
           sort_order: row.sort_order,
+          group_id: row.group_id,
         })
         .eq("id", element.id)
         .eq("business_id", businessId);

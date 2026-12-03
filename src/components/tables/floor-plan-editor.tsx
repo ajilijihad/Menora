@@ -5,6 +5,7 @@ import {
   Copy,
   Eye,
   Grid3x3,
+  Group,
   Maximize2,
   Minimize2,
   Minus,
@@ -18,6 +19,7 @@ import {
   RotateCw,
   Save,
   Trash2,
+  Ungroup,
   Undo2,
 } from "lucide-react";
 import Link from "next/link";
@@ -67,6 +69,24 @@ type HistorySnapshot = {
 
 type ResizeCorner = "nw" | "ne" | "sw" | "se";
 
+type MoveStart = {
+  id: string;
+  kind: "table" | "element";
+  posX: number;
+  posY: number;
+};
+
+type ResizeStart = {
+  id: string;
+  kind: "table" | "element";
+  posX: number;
+  posY: number;
+  width: number;
+  height: number;
+};
+
+type Bounds = { posX: number; posY: number; width: number; height: number };
+
 type DragState =
   | {
       mode: "pan";
@@ -77,10 +97,9 @@ type DragState =
     }
   | {
       mode: "move";
-      id: string;
-      kind: "table" | "element";
-      offsetX: number;
-      offsetY: number;
+      originX: number;
+      originY: number;
+      starts: MoveStart[];
     }
   | {
       mode: "resize";
@@ -94,6 +113,14 @@ type DragState =
       originX: number;
       originY: number;
       lockRatio: boolean;
+    }
+  | {
+      mode: "resize-group";
+      corner: ResizeCorner;
+      originX: number;
+      originY: number;
+      bounds: Bounds;
+      starts: ResizeStart[];
     }
   | {
       mode: "rotate";
@@ -156,6 +183,34 @@ function clampPan(
     x: Math.min(maxX, Math.max(-maxX, x)),
     y: Math.min(maxY, Math.max(-maxY, y)),
   };
+}
+
+function computeSelectionBounds(
+  items: SelectionItem[],
+  tables: Array<{ id: string; posX: number; posY: number; width: number; height: number }>,
+  elements: Array<{ id: string; posX: number; posY: number; width: number; height: number }>,
+): Bounds | null {
+  let minX = Infinity;
+  let minY = Infinity;
+  let maxX = -Infinity;
+  let maxY = -Infinity;
+  let found = false;
+
+  for (const item of items) {
+    const target =
+      item.kind === "table"
+        ? tables.find((table) => table.id === item.id)
+        : elements.find((element) => element.id === item.id);
+    if (!target) continue;
+    found = true;
+    minX = Math.min(minX, target.posX);
+    minY = Math.min(minY, target.posY);
+    maxX = Math.max(maxX, target.posX + target.width);
+    maxY = Math.max(maxY, target.posY + target.height);
+  }
+
+  if (!found) return null;
+  return { posX: minX, posY: minY, width: Math.max(1, maxX - minX), height: Math.max(1, maxY - minY) };
 }
 
 export function FloorPlanEditor({
@@ -325,6 +380,19 @@ export function FloorPlanEditor({
     setSaveMessage(null);
   }
 
+  function selectionForGroup(groupId: string | null | undefined, fallback: SelectionItem): SelectionItem[] {
+    if (!groupId) return [fallback];
+    const { tables: currentTables, elements: currentElements } = latestRef.current;
+    return [
+      ...currentTables
+        .filter((table) => table.groupId === groupId)
+        .map((table) => ({ id: table.id, kind: "table" as const })),
+      ...currentElements
+        .filter((element) => element.groupId === groupId)
+        .map((element) => ({ id: element.id, kind: "element" as const })),
+    ];
+  }
+
   function selectTable(table: LocalTable, additive = false) {
     setSelection((current) => {
       if (additive) {
@@ -332,7 +400,7 @@ export function FloorPlanEditor({
         if (exists) return current.filter((item) => !(item.id === table.id && item.kind === "table"));
         return [...current, { id: table.id, kind: "table" }];
       }
-      return [{ id: table.id, kind: "table" }];
+      return selectionForGroup(table.groupId, { id: table.id, kind: "table" });
     });
     setLabel(table.label);
     setSeats(table.seats);
@@ -348,10 +416,71 @@ export function FloorPlanEditor({
         if (exists) return current.filter((item) => !(item.id === element.id && item.kind === "element"));
         return [...current, { id: element.id, kind: "element" }];
       }
-      return [{ id: element.id, kind: "element" }];
+      return selectionForGroup(element.groupId, { id: element.id, kind: "element" });
     });
     setPanel("edit");
     setFormError(null);
+  }
+
+  function selectionIsGrouped() {
+    const { tables: currentTables, elements: currentElements, selection: currentSelection } =
+      latestRef.current;
+    if (currentSelection.length < 2) return false;
+    const groupIds = currentSelection.map((item) => {
+      if (item.kind === "table") {
+        return currentTables.find((table) => table.id === item.id)?.groupId ?? null;
+      }
+      return currentElements.find((element) => element.id === item.id)?.groupId ?? null;
+    });
+    const first = groupIds[0];
+    return Boolean(first) && groupIds.every((id) => id === first);
+  }
+
+  function groupSelection() {
+    const { tables: currentTables, elements: currentElements, selection: currentSelection } =
+      latestRef.current;
+    if (currentSelection.length < 2) return;
+
+    if (selectionIsGrouped()) {
+      ungroupSelection();
+      return;
+    }
+
+    const groupId = newId();
+    const tableIds = new Set(
+      currentSelection.filter((item) => item.kind === "table").map((item) => item.id),
+    );
+    const elementIds = new Set(
+      currentSelection.filter((item) => item.kind === "element").map((item) => item.id),
+    );
+    commit(
+      currentTables.map((table) =>
+        tableIds.has(table.id) ? { ...table, groupId } : table,
+      ),
+      currentElements.map((element) =>
+        elementIds.has(element.id) ? { ...element, groupId } : element,
+      ),
+    );
+  }
+
+  function ungroupSelection() {
+    const { tables: currentTables, elements: currentElements, selection: currentSelection } =
+      latestRef.current;
+    if (currentSelection.length === 0) return;
+    const tableIds = new Set(
+      currentSelection.filter((item) => item.kind === "table").map((item) => item.id),
+    );
+    const elementIds = new Set(
+      currentSelection.filter((item) => item.kind === "element").map((item) => item.id),
+    );
+    commit(
+      currentTables.map((table) =>
+        tableIds.has(table.id) ? { ...table, groupId: null } : table,
+      ),
+      currentElements.map((element) =>
+        elementIds.has(element.id) ? { ...element, groupId: null } : element,
+      ),
+    );
   }
 
   function selectAllItems() {
@@ -388,6 +517,15 @@ export function FloorPlanEditor({
     if (!payload || (payload.tables.length === 0 && payload.elements.length === 0)) return;
     const { tables: currentTables, elements: currentElements } = latestRef.current;
     const offset = 24;
+    const groupMap = new Map<string, string>();
+    const remapGroup = (groupId: string | null | undefined) => {
+      if (!groupId) return null;
+      const existing = groupMap.get(groupId);
+      if (existing) return existing;
+      const next = newId();
+      groupMap.set(groupId, next);
+      return next;
+    };
     let workingLabels = currentTables.map((table) => table.label);
     const pastedTables: LocalTable[] = payload.tables.map((table) => {
       let next = `${table.label}-2`;
@@ -411,6 +549,7 @@ export function FloorPlanEditor({
         occupied: false,
         sortOrder: currentTables.length,
         isNew: true,
+        groupId: remapGroup(table.groupId),
       };
     });
     const pastedElements: LocalElement[] = payload.elements.map((element) => {
@@ -427,6 +566,7 @@ export function FloorPlanEditor({
         posY: layout.posY,
         sortOrder: currentElements.length,
         isNew: true,
+        groupId: remapGroup(element.groupId),
       };
     });
     commit([...currentTables, ...pastedTables], [...currentElements, ...pastedElements]);
@@ -512,6 +652,8 @@ export function FloorPlanEditor({
     copySelection,
     pasteClipboard,
     deleteSelection,
+    groupSelection,
+    ungroupSelection,
     undo,
     redo,
   });
@@ -520,6 +662,8 @@ export function FloorPlanEditor({
     copySelection,
     pasteClipboard,
     deleteSelection,
+    groupSelection,
+    ungroupSelection,
     undo,
     redo,
   };
@@ -567,6 +711,16 @@ export function FloorPlanEditor({
         event.preventDefault();
         api.copySelection();
         api.pasteClipboard();
+        return;
+      }
+      if (mod && key === "g" && event.shiftKey) {
+        event.preventDefault();
+        api.ungroupSelection();
+        return;
+      }
+      if (mod && key === "g") {
+        event.preventDefault();
+        api.groupSelection();
         return;
       }
       if (event.key === "Delete" || event.key === "Backspace") {
@@ -618,6 +772,7 @@ export function FloorPlanEditor({
       isActive: true,
       notes: null,
       sortOrder: tables.length,
+      groupId: null,
       occupied: false,
       isNew: true,
     };
@@ -704,6 +859,7 @@ export function FloorPlanEditor({
       height: layout.height,
       rotationDeg: 0,
       sortOrder: elements.length,
+      groupId: null,
       isNew: true,
     };
     commit(tables, [...elements, element]);
@@ -731,6 +887,7 @@ export function FloorPlanEditor({
       posX: layout.posX,
       posY: layout.posY,
       occupied: false,
+      groupId: null,
       isNew: true,
     };
     commit([...tables, copyTable], elements);
@@ -906,26 +1063,60 @@ export function FloorPlanEditor({
     event: ReactPointerEvent,
     id: string,
     kind: "table" | "element",
-    posX: number,
-    posY: number,
+    _posX: number,
+    _posY: number,
   ) {
     if (preview) return;
     event.stopPropagation();
     const additive = isAdditiveClick(event);
 
-    if (kind === "table") {
-      const table = tables.find((entry) => entry.id === id);
-      if (table) selectTable(table, additive);
-    } else {
-      const element = elements.find((entry) => entry.id === id);
-      if (element) selectElement(element, additive);
-    }
-
-    // Ctrl/Shift+click only toggles selection — don't start a move drag.
     if (additive) {
+      if (kind === "table") {
+        const table = tables.find((entry) => entry.id === id);
+        if (table) selectTable(table, true);
+      } else {
+        const element = elements.find((entry) => entry.id === id);
+        if (element) selectElement(element, true);
+      }
       event.preventDefault();
       return;
     }
+
+    const alreadySelected = isSelected(id, kind);
+    let moveSelection: SelectionItem[] = selection;
+
+    if (!alreadySelected) {
+      if (kind === "table") {
+        const table = tables.find((entry) => entry.id === id);
+        if (!table) return;
+        moveSelection = selectionForGroup(table.groupId, { id: table.id, kind: "table" });
+        selectTable(table, false);
+      } else {
+        const element = elements.find((entry) => entry.id === id);
+        if (!element) return;
+        moveSelection = selectionForGroup(element.groupId, { id: element.id, kind: "element" });
+        selectElement(element, false);
+      }
+    }
+
+    const starts: MoveStart[] = [];
+    for (const item of moveSelection) {
+      if (item.kind === "table") {
+        const table = tables.find((entry) => entry.id === item.id);
+        if (table) starts.push({ id: table.id, kind: "table", posX: table.posX, posY: table.posY });
+      } else {
+        const element = elements.find((entry) => entry.id === item.id);
+        if (element) {
+          starts.push({
+            id: element.id,
+            kind: "element",
+            posX: element.posX,
+            posY: element.posY,
+          });
+        }
+      }
+    }
+    if (starts.length === 0) return;
 
     pushHistory();
     const canvas = canvasRef.current?.getBoundingClientRect();
@@ -933,10 +1124,61 @@ export function FloorPlanEditor({
     const point = pointerOnCanvas(event, canvas, latestRef.current.scale);
     dragRef.current = {
       mode: "move",
-      id,
-      kind,
-      offsetX: point.x - posX,
-      offsetY: point.y - posY,
+      originX: point.x,
+      originY: point.y,
+      starts,
+    };
+    (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
+  }
+
+  function onPointerDownGroupResize(event: ReactPointerEvent, corner: ResizeCorner) {
+    if (preview || selection.length < 2) return;
+    event.stopPropagation();
+    event.preventDefault();
+    const bounds = computeSelectionBounds(selection, tables, elements);
+    if (!bounds) return;
+
+    const starts: ResizeStart[] = [];
+    for (const item of selection) {
+      if (item.kind === "table") {
+        const table = tables.find((entry) => entry.id === item.id);
+        if (table) {
+          starts.push({
+            id: table.id,
+            kind: "table",
+            posX: table.posX,
+            posY: table.posY,
+            width: table.width,
+            height: table.height,
+          });
+        }
+      } else {
+        const element = elements.find((entry) => entry.id === item.id);
+        if (element) {
+          starts.push({
+            id: element.id,
+            kind: "element",
+            posX: element.posX,
+            posY: element.posY,
+            width: element.width,
+            height: element.height,
+          });
+        }
+      }
+    }
+    if (starts.length === 0) return;
+
+    pushHistory();
+    const canvas = canvasRef.current?.getBoundingClientRect();
+    if (!canvas) return;
+    const point = pointerOnCanvas(event, canvas, latestRef.current.scale);
+    dragRef.current = {
+      mode: "resize-group",
+      corner,
+      originX: point.x,
+      originY: point.y,
+      bounds,
+      starts,
     };
     (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
   }
@@ -1018,22 +1260,113 @@ export function FloorPlanEditor({
     const snap = (value: number) => (grid ? Math.round(value / 10) * 10 : value);
 
     if (drag.mode === "move") {
-      const x = point.x - drag.offsetX;
-      const y = point.y - drag.offsetY;
-      if (drag.kind === "table") {
+      const dx = point.x - drag.originX;
+      const dy = point.y - drag.originY;
+      const tableStarts = new Map(
+        drag.starts.filter((item) => item.kind === "table").map((item) => [item.id, item]),
+      );
+      const elementStarts = new Map(
+        drag.starts.filter((item) => item.kind === "element").map((item) => [item.id, item]),
+      );
+
+      if (tableStarts.size > 0) {
         setTables((current) =>
           current.map((table) => {
-            if (table.id !== drag.id) return table;
-            const layout = clampLayout(snap(x), snap(y), table.width, table.height);
+            const start = tableStarts.get(table.id);
+            if (!start) return table;
+            const layout = clampLayout(
+              snap(start.posX + dx),
+              snap(start.posY + dy),
+              table.width,
+              table.height,
+            );
             return { ...table, posX: layout.posX, posY: layout.posY };
           }),
         );
-      } else {
+      }
+      if (elementStarts.size > 0) {
         setElements((current) =>
           current.map((element) => {
-            if (element.id !== drag.id) return element;
-            const layout = clampElementLayout(snap(x), snap(y), element.width, element.height);
+            const start = elementStarts.get(element.id);
+            if (!start) return element;
+            const layout = clampElementLayout(
+              snap(start.posX + dx),
+              snap(start.posY + dy),
+              element.width,
+              element.height,
+            );
             return { ...element, posX: layout.posX, posY: layout.posY };
+          }),
+        );
+      }
+      markDirty();
+      return;
+    }
+
+    if (drag.mode === "resize-group") {
+      const dx = point.x - drag.originX;
+      const dy = point.y - drag.originY;
+      let nextX = drag.bounds.posX;
+      let nextY = drag.bounds.posY;
+      let nextW = drag.bounds.width;
+      let nextH = drag.bounds.height;
+
+      if (drag.corner.includes("e")) nextW = drag.bounds.width + dx;
+      if (drag.corner.includes("s")) nextH = drag.bounds.height + dy;
+      if (drag.corner.includes("w")) {
+        nextW = drag.bounds.width - dx;
+        nextX = drag.bounds.posX + dx;
+      }
+      if (drag.corner.includes("n")) {
+        nextH = drag.bounds.height - dy;
+        nextY = drag.bounds.posY + dy;
+      }
+
+      nextW = Math.max(32, nextW);
+      nextH = Math.max(32, nextH);
+      if (drag.corner.includes("w")) nextX = drag.bounds.posX + drag.bounds.width - nextW;
+      if (drag.corner.includes("n")) nextY = drag.bounds.posY + drag.bounds.height - nextH;
+
+      const scaleX = nextW / drag.bounds.width;
+      const scaleY = nextH / drag.bounds.height;
+      const tableStarts = new Map(
+        drag.starts.filter((item) => item.kind === "table").map((item) => [item.id, item]),
+      );
+      const elementStarts = new Map(
+        drag.starts.filter((item) => item.kind === "element").map((item) => [item.id, item]),
+      );
+
+      if (tableStarts.size > 0) {
+        setTables((current) =>
+          current.map((table) => {
+            const start = tableStarts.get(table.id);
+            if (!start) return table;
+            const relX = (start.posX - drag.bounds.posX) / drag.bounds.width;
+            const relY = (start.posY - drag.bounds.posY) / drag.bounds.height;
+            const layout = clampLayout(
+              snap(nextX + relX * nextW),
+              snap(nextY + relY * nextH),
+              snap(start.width * scaleX),
+              snap(start.height * scaleY),
+            );
+            return { ...table, ...layout };
+          }),
+        );
+      }
+      if (elementStarts.size > 0) {
+        setElements((current) =>
+          current.map((element) => {
+            const start = elementStarts.get(element.id);
+            if (!start) return element;
+            const relX = (start.posX - drag.bounds.posX) / drag.bounds.width;
+            const relY = (start.posY - drag.bounds.posY) / drag.bounds.height;
+            const layout = clampElementLayout(
+              snap(nextX + relX * nextW),
+              snap(nextY + relY * nextH),
+              snap(start.width * scaleX),
+              snap(start.height * scaleY),
+            );
+            return { ...element, ...layout };
           }),
         );
       }
@@ -1134,6 +1467,7 @@ export function FloorPlanEditor({
           rotationDeg: table.rotationDeg,
           isActive: table.isActive,
           notes: table.notes,
+          groupId: table.groupId ?? null,
         })),
         elements: elements.map((element) => ({
           id: element.id,
@@ -1145,6 +1479,7 @@ export function FloorPlanEditor({
           width: element.width,
           height: element.height,
           rotationDeg: element.rotationDeg,
+          groupId: element.groupId ?? null,
         })),
         deletedTableIds,
         deletedElementIds,
@@ -1169,6 +1504,9 @@ export function FloorPlanEditor({
 
   const noticeText = notice && notice in copy.messages ? copy.messages[notice as keyof typeof copy.messages] : null;
   const selectedTransform = selectedTable ?? selectedElement;
+  const selectedBounds =
+    selection.length > 1 ? computeSelectionBounds(selection, tables, elements) : null;
+  const selectionGrouped = selectionIsGrouped();
 
   const shapeButtons: Array<{ value: TableShape; label: string }> = [
     { value: "round", label: copy.shapeRound },
@@ -1500,6 +1838,21 @@ export function FloorPlanEditor({
             >
               <RectangleHorizontal className="size-4" />
             </ToolButton>
+            <ToolButton
+              label={copy.group}
+              onClick={groupSelection}
+              disabled={selection.length < 2}
+              pressed={selectionGrouped}
+            >
+              <Group className="size-4" />
+            </ToolButton>
+            <ToolButton
+              label={copy.ungroup}
+              onClick={ungroupSelection}
+              disabled={!selectionGrouped}
+            >
+              <Ungroup className="size-4" />
+            </ToolButton>
             <span className="mx-1 h-5 w-px bg-line" />
             <ToolButton
               label={fullscreen ? copy.exitFullscreen : copy.fullscreen}
@@ -1674,6 +2027,25 @@ export function FloorPlanEditor({
                   </div>
                 );
               })}
+
+              {selectedBounds && !preview ? (
+                <div
+                  data-floor-item=""
+                  className="pointer-events-none absolute z-[4]"
+                  style={{
+                    left: selectedBounds.posX,
+                    top: selectedBounds.posY,
+                    width: selectedBounds.width,
+                    height: selectedBounds.height,
+                  }}
+                >
+                  <div className="pointer-events-none absolute inset-0 rounded-md border-2 border-dashed border-brand" />
+                  <GroupResizeHandles
+                    copy={copy}
+                    onResize={onPointerDownGroupResize}
+                  />
+                </div>
+              ) : null}
             </div>
             </div>
           </div>
@@ -1767,6 +2139,37 @@ export function FloorPlanEditor({
   );
 }
 
+const resizeCorners: Array<{ corner: ResizeCorner; className: string; cursor: string }> = [
+  { corner: "nw", className: "-left-1.5 -top-1.5", cursor: "nwse-resize" },
+  { corner: "ne", className: "-right-1.5 -top-1.5", cursor: "nesw-resize" },
+  { corner: "sw", className: "-bottom-1.5 -left-1.5", cursor: "nesw-resize" },
+  { corner: "se", className: "-bottom-1.5 -right-1.5", cursor: "nwse-resize" },
+];
+
+function GroupResizeHandles({
+  copy,
+  onResize,
+}: {
+  copy: TablesCopy;
+  onResize: (event: ReactPointerEvent, corner: ResizeCorner) => void;
+}) {
+  return (
+    <>
+      {resizeCorners.map((item) => (
+        <button
+          key={item.corner}
+          type="button"
+          aria-label={copy.resize}
+          title={copy.resize}
+          onPointerDown={(event) => onResize(event, item.corner)}
+          className={`pointer-events-auto absolute z-10 size-3.5 rounded-full border-2 border-white bg-brand shadow ${item.className}`}
+          style={{ cursor: item.cursor }}
+        />
+      ))}
+    </>
+  );
+}
+
 function TransformHandles({
   copy,
   onResize,
@@ -1780,13 +2183,6 @@ function TransformHandles({
   onDuplicate: (() => void) | null;
   onDelete: () => void;
 }) {
-  const corners: Array<{ corner: ResizeCorner; className: string; cursor: string }> = [
-    { corner: "nw", className: "-left-1.5 -top-1.5", cursor: "nwse-resize" },
-    { corner: "ne", className: "-right-1.5 -top-1.5", cursor: "nesw-resize" },
-    { corner: "sw", className: "-bottom-1.5 -left-1.5", cursor: "nesw-resize" },
-    { corner: "se", className: "-bottom-1.5 -right-1.5", cursor: "nwse-resize" },
-  ];
-
   return (
     <>
       <div className="pointer-events-none absolute inset-0 rounded-md border border-dashed border-brand" />
@@ -1830,7 +2226,7 @@ function TransformHandles({
         title={copy.rotation}
         style={{ cursor: "grab" }}
       />
-      {corners.map((item) => (
+      {resizeCorners.map((item) => (
         <button
           key={item.corner}
           type="button"
