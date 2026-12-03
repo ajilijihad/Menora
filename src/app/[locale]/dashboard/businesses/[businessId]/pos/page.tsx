@@ -1,0 +1,84 @@
+import type { Metadata } from "next";
+import { notFound, redirect } from "next/navigation";
+import { Suspense } from "react";
+
+import { PosApp } from "@/components/pos/pos-app";
+import { canEditMenu } from "@/lib/businesses/access";
+import { getDictionary } from "@/lib/i18n/dictionaries";
+import { isLocale } from "@/lib/i18n/locales";
+import { getMyBusiness } from "@/modules/businesses/queries";
+import { getPublishedMenu } from "@/modules/menus/public-query";
+import { listBusinessOrders } from "@/modules/orders/queries";
+import { LoadingState } from "@/components/states/loading-state";
+
+type PageProps = {
+  params: Promise<{ locale: string; businessId: string }>;
+};
+
+export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
+  const { locale } = await params;
+  if (!isLocale(locale)) return {};
+  return { title: getDictionary(locale).pos.brand, robots: { index: false, follow: false } };
+}
+
+export default function PosPage({ params }: PageProps) {
+  return (
+    <Suspense
+      fallback={
+        <div className="grid h-full place-items-center">
+          <LoadingState />
+        </div>
+      }
+    >
+      <PosContent params={params} />
+    </Suspense>
+  );
+}
+
+async function PosContent({ params }: PageProps) {
+  const { locale, businessId } = await params;
+  if (!isLocale(locale)) notFound();
+
+  const business = await getMyBusiness(businessId);
+  if (!business) notFound();
+  if (!canEditMenu(business.role)) {
+    redirect(`/${locale}/dashboard/businesses/${business.id}`);
+  }
+
+  const dict = getDictionary(locale);
+  const [menuResult, orders] = await Promise.all([
+    getPublishedMenu(business.slug),
+    listBusinessOrders(business.id, 120),
+  ]);
+
+  if (menuResult.status !== "ready") {
+    return (
+      <div className="grid h-full place-items-center p-6 text-center">
+        <div>
+          <p className="text-lg font-semibold">{dict.pos.loadFailed}</p>
+          <a
+            href={`/${locale}/dashboard/businesses/${business.id}/menu`}
+            className="mt-3 inline-flex text-sm font-semibold text-brand underline-offset-4 hover:underline"
+          >
+            {dict.pos.backDashboard}
+          </a>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <PosApp
+      locale={locale}
+      businessId={business.id}
+      businessName={business.name}
+      slug={business.slug}
+      currency={menuResult.menu.currency}
+      ordering={menuResult.menu.ordering}
+      categories={menuResult.menu.categories}
+      initialOrders={orders}
+      copy={dict.pos}
+      ordersCopy={dict.orders}
+    />
+  );
+}

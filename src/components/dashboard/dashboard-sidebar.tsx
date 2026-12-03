@@ -6,6 +6,7 @@ import {
   CreditCard,
   Globe,
   LayoutDashboard,
+  MonitorSmartphone,
   Palette,
   QrCode,
   Settings,
@@ -79,7 +80,14 @@ export function DashboardSidebar({ locale, copy, brand, pathname: serverPathname
       href: `${base}/orders`,
       label: copy.nav.orders,
       icon: ClipboardList,
-      active: Boolean(business) && pathname.startsWith(`${base}/orders`),
+      active: Boolean(business) && pathname.startsWith(`${base}/orders`) && !pathname.includes("/pos"),
+      show: Boolean(business),
+    },
+    {
+      href: `${base}/pos`,
+      label: copy.nav.pos,
+      icon: MonitorSmartphone,
+      active: Boolean(business) && pathname.startsWith(`${base}/pos`),
       show: Boolean(business),
     },
     {

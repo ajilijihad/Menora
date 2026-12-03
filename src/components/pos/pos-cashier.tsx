@@ -1,0 +1,503 @@
+"use client";
+
+import {
+  Bike,
+  CreditCard,
+  Minus,
+  Plus,
+  Search,
+  Store,
+  ShoppingBag,
+  UtensilsCrossed,
+  X,
+} from "lucide-react";
+import { useMemo, useState, useTransition, type ReactNode } from "react";
+
+import { formatMoney } from "@/lib/i18n/format";
+import type { OrdersCopy } from "@/lib/i18n/orders-copy";
+import type { PosCopy } from "@/lib/i18n/pos-copy";
+import type { Locale } from "@/lib/i18n/locales";
+import type { OrderFulfillment } from "@/lib/orders/schema";
+import type { PublicCategory, PublicProduct } from "@/lib/menus/public-menu";
+import { productName, productSecondary } from "@/components/public-menu/menu-details";
+import { placePosOrderAction } from "@/modules/orders/pos-actions";
+
+type CartLine = {
+  id: string;
+  productId: string;
+  variantId: string | null;
+  addonIds: string[];
+  name: string;
+  optionLabel: string | null;
+  imageUrl: string | null;
+  priceMinor: number;
+  quantity: number;
+};
+
+type Props = {
+  locale: Locale;
+  businessId: string;
+  slug: string;
+  currency: string;
+  categories: PublicCategory[];
+  ordering: {
+    deliveryEnabled: boolean;
+    dineInEnabled: boolean;
+    deliveryFeeCents: number;
+    freeDeliveryMinCents: number | null;
+  };
+  copy: PosCopy;
+  ordersCopy: OrdersCopy;
+  onOrderPlaced: () => void;
+};
+
+export function PosCashier({
+  locale,
+  businessId,
+  slug,
+  currency,
+  categories,
+  ordering,
+  copy,
+  ordersCopy,
+  onOrderPlaced,
+}: Props) {
+  const publishedCategories = categories.filter((category) => category.products.length > 0);
+  const [categoryId, setCategoryId] = useState(publishedCategories[0]?.id ?? "");
+  const [query, setQuery] = useState("");
+  const [lines, setLines] = useState<CartLine[]>([]);
+  const [fulfillment, setFulfillment] = useState<OrderFulfillment>(
+    ordering.dineInEnabled ? "dine_in" : ordering.deliveryEnabled ? "delivery" : "takeaway",
+  );
+  const [tableNumber, setTableNumber] = useState("1");
+  const [deliveryLine, setDeliveryLine] = useState("");
+  const [note, setNote] = useState("");
+  const [pendingProduct, setPendingProduct] = useState<PublicProduct | null>(null);
+  const [variantId, setVariantId] = useState<string | null>(null);
+  const [addonIds, setAddonIds] = useState<string[]>([]);
+  const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [pending, startTransition] = useTransition();
+
+  const activeCategory =
+    publishedCategories.find((category) => category.id === categoryId) ?? publishedCategories[0] ?? null;
+
+  const products = useMemo(() => {
+    const term = query.trim().toLowerCase();
+    const source = term
+      ? publishedCategories.flatMap((category) => category.products)
+      : activeCategory?.products ?? [];
+    if (!term) return source.filter((product) => !product.unavailable);
+    return source.filter((product) => {
+      if (product.unavailable) return false;
+      return (
+        product.name.toLowerCase().includes(term)
+        || (product.nameAr?.toLowerCase().includes(term) ?? false)
+      );
+    });
+  }, [activeCategory, publishedCategories, query]);
+
+  const subtotal = lines.reduce((sum, line) => sum + line.priceMinor * line.quantity, 0);
+  const total = subtotal;
+
+  function openProduct(product: PublicProduct) {
+    if (product.variants.length > 0 || product.addons.length > 0) {
+      setPendingProduct(product);
+      setVariantId(product.variants[0]?.id ?? null);
+      setAddonIds([]);
+      return;
+    }
+    addLine(product, null, []);
+  }
+
+  function addLine(product: PublicProduct, nextVariantId: string | null, nextAddonIds: string[]) {
+    const variant = product.variants.find((option) => option.id === nextVariantId) ?? null;
+    const addons = product.addons.filter((option) => nextAddonIds.includes(option.id));
+    const priceMinor =
+      (variant ? variant.priceMinor : product.priceMinor)
+      + addons.reduce((sum, option) => sum + option.priceMinor, 0);
+    const optionLabel = [variant, ...addons]
+      .filter(Boolean)
+      .map((option) => productName(locale, option!))
+      .join(", ") || null;
+    const lineId = [product.id, variant?.id ?? "base", ...addons.map((option) => option.id).sort()].join(":");
+    setLines((current) => {
+      const existing = current.find((line) => line.id === lineId);
+      if (existing) {
+        return current.map((line) =>
+          line.id === lineId ? { ...line, quantity: line.quantity + 1 } : line,
+        );
+      }
+      return [
+        ...current,
+        {
+          id: lineId,
+          productId: product.id,
+          variantId: variant?.id ?? null,
+          addonIds: addons.map((option) => option.id),
+          name: productName(locale, product),
+          optionLabel,
+          imageUrl: product.imageUrls[0] ?? null,
+          priceMinor,
+          quantity: 1,
+        },
+      ];
+    });
+    setPendingProduct(null);
+  }
+
+  function changeQty(id: string, delta: number) {
+    setLines((current) =>
+      current.flatMap((line) => {
+        if (line.id !== id) return [line];
+        const quantity = line.quantity + delta;
+        return quantity > 0 ? [{ ...line, quantity }] : [];
+      }),
+    );
+  }
+
+  return (
+    <div className="flex min-h-0 flex-1 flex-col gap-4 p-4 lg:flex-row lg:gap-5 lg:p-5">
+      <section className="flex min-h-0 min-w-0 flex-1 flex-col gap-4">
+        <div className="relative">
+          <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-neutral-400" />
+          <input
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder={copy.searchProducts}
+            className="h-11 w-full rounded-2xl border border-neutral-200 bg-white pe-3 ps-10 text-sm shadow-sm outline-none focus:border-brand"
+          />
+        </div>
+
+        {!query ? (
+          <div className="flex gap-2 overflow-x-auto pb-1">
+            {publishedCategories.map((category) => {
+              const selected = category.id === activeCategory?.id;
+              return (
+                <button
+                  key={category.id}
+                  type="button"
+                  onClick={() => setCategoryId(category.id)}
+                  className={`inline-flex min-w-[7.5rem] shrink-0 flex-col items-start gap-2 rounded-2xl border px-3 py-3 text-start transition ${
+                    selected
+                      ? "border-brand bg-brand text-white shadow-md"
+                      : "border-neutral-200 bg-white text-neutral-800 hover:border-neutral-300"
+                  }`}
+                >
+                  <span
+                    className={`grid size-9 place-items-center rounded-xl ${
+                      selected ? "bg-white/20 text-white" : "bg-brand/10 text-brand"
+                    }`}
+                  >
+                    <UtensilsCrossed className="size-4" aria-hidden="true" />
+                  </span>
+                  <span dir="auto" className="line-clamp-2 text-sm font-bold leading-tight">
+                    {locale === "ar" ? category.nameAr || category.name : category.name}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        ) : null}
+
+        <div className="min-h-0 flex-1 overflow-y-auto">
+          {products.length === 0 ? (
+            <p className="rounded-3xl border border-dashed border-neutral-200 bg-white px-4 py-10 text-center text-sm text-neutral-500">
+              {copy.noProducts}
+            </p>
+          ) : (
+            <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">
+              {products.map((product) => (
+                <li key={product.id}>
+                  <article className="overflow-hidden rounded-3xl border border-neutral-200 bg-white shadow-sm">
+                    <div className="aspect-[4/3] bg-neutral-100">
+                      {product.imageUrls[0] ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img src={product.imageUrls[0]} alt="" className="size-full object-cover" />
+                      ) : null}
+                    </div>
+                    <div className="space-y-2 p-3">
+                      <h3 dir="auto" className="line-clamp-2 min-h-10 text-sm font-bold leading-5">
+                        {productName(locale, product)}
+                      </h3>
+                      <div className="flex items-center justify-between gap-2">
+                        <p className="text-sm font-bold tabular-nums text-brand">
+                          {formatMoney(product.priceMinor, currency, locale) || product.priceLabel}
+                        </p>
+                        <button
+                          type="button"
+                          aria-label={copy.addToOrder}
+                          onClick={() => openProduct(product)}
+                          className="grid size-9 place-items-center rounded-full bg-brand text-white shadow-sm"
+                        >
+                          <Plus className="size-4" />
+                        </button>
+                      </div>
+                    </div>
+                  </article>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      </section>
+
+      <aside className="flex w-full shrink-0 flex-col rounded-[1.75rem] border border-neutral-200 bg-white shadow-[0_12px_40px_rgba(15,23,42,0.08)] lg:w-[24rem]">
+        <div className="flex items-center gap-2 border-b border-neutral-100 px-4 py-4">
+          <span className="grid size-9 place-items-center rounded-full bg-brand/10 text-brand">
+            <ShoppingBag className="size-4" />
+          </span>
+          <h2 className="text-lg font-extrabold">{copy.newOrder}</h2>
+        </div>
+
+        <div className="space-y-3 border-b border-neutral-100 px-4 py-3">
+          <div className="grid grid-cols-3 gap-2">
+            {ordering.dineInEnabled ? (
+              <FulfillmentChip
+                active={fulfillment === "dine_in"}
+                label={ordersCopy.fulfillmentDineIn}
+                icon={<Store className="size-3.5" />}
+                onClick={() => setFulfillment("dine_in")}
+              />
+            ) : null}
+            <FulfillmentChip
+              active={fulfillment === "takeaway"}
+              label={ordersCopy.fulfillmentTakeaway}
+              icon={<ShoppingBag className="size-3.5" />}
+              onClick={() => setFulfillment("takeaway")}
+            />
+            {ordering.deliveryEnabled ? (
+              <FulfillmentChip
+                active={fulfillment === "delivery"}
+                label={ordersCopy.fulfillmentDelivery}
+                icon={<Bike className="size-3.5" />}
+                onClick={() => setFulfillment("delivery")}
+              />
+            ) : null}
+          </div>
+
+          {fulfillment === "dine_in" ? (
+            <label className="grid gap-1.5 text-sm">
+              <span className="font-semibold text-neutral-700">{copy.tableLabel}</span>
+              <select
+                value={tableNumber}
+                onChange={(event) => setTableNumber(event.target.value)}
+                className="h-11 rounded-2xl border border-neutral-200 bg-neutral-50 px-3 text-sm"
+              >
+                {Array.from({ length: 20 }, (_, index) => String(index + 1)).map((value) => (
+                  <option key={value} value={value}>
+                    {copy.tableLabel} {value}
+                  </option>
+                ))}
+              </select>
+            </label>
+          ) : null}
+
+          {fulfillment === "delivery" ? (
+            <input
+              value={deliveryLine}
+              onChange={(event) => setDeliveryLine(event.target.value)}
+              placeholder={ordersCopy.addressLine}
+              className="h-11 w-full rounded-2xl border border-neutral-200 bg-neutral-50 px-3 text-sm"
+            />
+          ) : null}
+        </div>
+
+        <ul className="min-h-0 flex-1 space-y-3 overflow-y-auto px-4 py-3">
+          {lines.length === 0 ? (
+            <li className="rounded-2xl border border-dashed border-neutral-200 px-3 py-8 text-center text-sm text-neutral-500">
+              {copy.emptyCart}
+            </li>
+          ) : (
+            lines.map((line) => (
+              <li key={line.id} className="flex items-center gap-3">
+                <div className="size-12 shrink-0 overflow-hidden rounded-xl bg-neutral-100">
+                  {line.imageUrl ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={line.imageUrl} alt="" className="size-full object-cover" />
+                  ) : null}
+                </div>
+                <div className="min-w-0 flex-1">
+                  <p dir="auto" className="truncate text-sm font-bold">{line.name}</p>
+                  {line.optionLabel ? (
+                    <p className="truncate text-[11px] text-neutral-500">{line.optionLabel}</p>
+                  ) : null}
+                  <div className="mt-1.5 inline-flex items-center gap-1 rounded-full border border-neutral-200 px-1">
+                    <button type="button" aria-label={copy.removeItem} onClick={() => changeQty(line.id, -1)} className="grid size-7 place-items-center">
+                      <Minus className="size-3.5" />
+                    </button>
+                    <span className="min-w-5 text-center text-sm font-bold tabular-nums">{line.quantity}</span>
+                    <button type="button" onClick={() => changeQty(line.id, 1)} className="grid size-7 place-items-center">
+                      <Plus className="size-3.5" />
+                    </button>
+                  </div>
+                </div>
+                <p className="shrink-0 text-sm font-bold tabular-nums text-brand">
+                  {formatMoney(line.priceMinor * line.quantity, currency, locale)}
+                </p>
+              </li>
+            ))
+          )}
+        </ul>
+
+        <div className="space-y-3 border-t border-neutral-100 px-4 py-4">
+          <input
+            value={note}
+            onChange={(event) => setNote(event.target.value)}
+            placeholder={copy.notePlaceholder}
+            className="h-10 w-full rounded-xl border border-neutral-200 bg-neutral-50 px-3 text-sm"
+          />
+          <div className="flex justify-between text-sm text-neutral-600">
+            <span>{copy.subtotal}</span>
+            <span className="tabular-nums">{formatMoney(subtotal, currency, locale)}</span>
+          </div>
+          <div className="flex items-center justify-between rounded-2xl bg-brand/10 px-3 py-3">
+            <span className="font-bold">{copy.total}</span>
+            <span className="text-xl font-extrabold tabular-nums text-brand">
+              {formatMoney(total, currency, locale)}
+            </span>
+          </div>
+          {error ? <p className="text-sm font-medium text-red-600">{error}</p> : null}
+          {notice ? <p className="text-sm font-medium text-emerald-700">{notice}</p> : null}
+          <button
+            type="button"
+            disabled={pending || lines.length === 0}
+            onClick={() => {
+              setError(null);
+              setNotice(null);
+              startTransition(async () => {
+                const result = await placePosOrderAction({
+                  businessId,
+                  slug,
+                  fulfillment,
+                  tableNumber: fulfillment === "dine_in" ? tableNumber : null,
+                  deliveryLine: fulfillment === "delivery" ? deliveryLine : null,
+                  customerNote: note.trim() || null,
+                  lines: lines.map((line) => ({
+                    productId: line.productId,
+                    variantId: line.variantId,
+                    addonIds: line.addonIds,
+                    quantity: line.quantity,
+                    name: line.optionLabel ? `${line.name} (${line.optionLabel})` : line.name,
+                    unitPriceCents: line.priceMinor,
+                  })),
+                });
+                if (!result.ok) {
+                  setError(ordersCopy.messages[result.message]);
+                  return;
+                }
+                setLines([]);
+                setNote("");
+                setNotice(`${copy.orderPlaced} #${result.publicCode}`);
+                onOrderPlaced();
+              });
+            }}
+            className="flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-brand text-sm font-bold text-white shadow-md disabled:opacity-60"
+          >
+            <CreditCard className="size-4" aria-hidden="true" />
+            {pending ? copy.placing : `${copy.placeOrder} · ${formatMoney(total, currency, locale)}`}
+          </button>
+          <p className="text-center text-[11px] text-neutral-500">{copy.cash}</p>
+        </div>
+      </aside>
+
+      {pendingProduct ? (
+        <div className="fixed inset-0 z-[90] grid place-items-end bg-black/40 p-4 sm:place-items-center">
+          <div className="w-full max-w-md rounded-3xl bg-white p-4 shadow-2xl">
+            <div className="mb-3 flex items-start justify-between gap-3">
+              <div>
+                <p className="text-xs font-medium text-neutral-500">{copy.optionsTitle}</p>
+                <h3 dir="auto" className="text-lg font-bold">{productName(locale, pendingProduct)}</h3>
+                {productSecondary(locale, pendingProduct) ? (
+                  <p className="text-xs text-neutral-500">{productSecondary(locale, pendingProduct)}</p>
+                ) : null}
+              </div>
+              <button type="button" onClick={() => setPendingProduct(null)} className="grid size-9 place-items-center rounded-full border border-neutral-200">
+                <X className="size-4" />
+              </button>
+            </div>
+            {pendingProduct.variants.length > 0 ? (
+              <ul className="mb-3 space-y-2">
+                {pendingProduct.variants.map((option) => (
+                  <li key={option.id}>
+                    <button
+                      type="button"
+                      onClick={() => setVariantId(option.id)}
+                      className={`flex w-full items-center justify-between rounded-2xl border px-3 py-2.5 text-sm ${
+                        variantId === option.id ? "border-brand bg-brand/5" : "border-neutral-200"
+                      }`}
+                    >
+                      <span dir="auto">{productName(locale, option)}</span>
+                      <span className="tabular-nums text-brand">
+                        {formatMoney(option.priceMinor, currency, locale)}
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+            {pendingProduct.addons.length > 0 ? (
+              <ul className="mb-3 space-y-2">
+                {pendingProduct.addons.map((option) => {
+                  const checked = addonIds.includes(option.id);
+                  return (
+                    <li key={option.id}>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setAddonIds((current) =>
+                            checked ? current.filter((id) => id !== option.id) : [...current, option.id],
+                          )
+                        }
+                        className={`flex w-full items-center justify-between rounded-2xl border px-3 py-2.5 text-sm ${
+                          checked ? "border-brand bg-brand/5" : "border-neutral-200"
+                        }`}
+                      >
+                        <span dir="auto">{productName(locale, option)}</span>
+                        <span className="tabular-nums text-brand">
+                          +{formatMoney(option.priceMinor, currency, locale)}
+                        </span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            ) : null}
+            <button
+              type="button"
+              onClick={() => addLine(pendingProduct, variantId, addonIds)}
+              className="flex h-11 w-full items-center justify-center rounded-2xl bg-brand text-sm font-bold text-white"
+            >
+              {copy.addToOrder}
+            </button>
+          </div>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+function FulfillmentChip({
+  active,
+  label,
+  icon,
+  onClick,
+}: {
+  active: boolean;
+  label: string;
+  icon: ReactNode;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={`inline-flex items-center justify-center gap-1 rounded-xl border px-2 py-2 text-[11px] font-bold ${
+        active ? "border-brand bg-brand text-white" : "border-neutral-200 bg-white text-neutral-700"
+      }`}
+    >
+      {icon}
+      <span className="truncate">{label}</span>
+    </button>
+  );
+}

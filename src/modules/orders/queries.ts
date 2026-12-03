@@ -34,6 +34,7 @@ export type MenuOrderRecord = {
   fulfillment: OrderFulfillment;
   status: OrderStatus;
   paymentMethod: "cash";
+  orderSource: "online" | "pos";
   tableNumber: string | null;
   deliveryAddressSnapshot: Json | null;
   currency: string;
@@ -90,7 +91,7 @@ export async function listBusinessOrders(businessId: string, limit = 50): Promis
   const { data, error } = await supabase
     .from("menu_orders")
     .select(
-      "id, business_id, customer_user_id, public_code, fulfillment, status, payment_method, table_number, delivery_address_snapshot, currency, subtotal_cents, delivery_fee_cents, discount_cents, coupon_code, total_cents, customer_note, customer_name, customer_email, created_at",
+      "id, business_id, customer_user_id, public_code, fulfillment, status, payment_method, order_source, table_number, delivery_address_snapshot, currency, subtotal_cents, delivery_fee_cents, discount_cents, coupon_code, total_cents, customer_note, customer_name, customer_email, created_at",
     )
     .eq("business_id", businessId)
     .order("created_at", { ascending: false })
@@ -113,7 +114,7 @@ export async function getBusinessOrder(
   const { data, error } = await supabase
     .from("menu_orders")
     .select(
-      "id, business_id, customer_user_id, public_code, fulfillment, status, payment_method, table_number, delivery_address_snapshot, currency, subtotal_cents, delivery_fee_cents, discount_cents, coupon_code, total_cents, customer_note, customer_name, customer_email, created_at",
+      "id, business_id, customer_user_id, public_code, fulfillment, status, payment_method, order_source, table_number, delivery_address_snapshot, currency, subtotal_cents, delivery_fee_cents, discount_cents, coupon_code, total_cents, customer_note, customer_name, customer_email, created_at",
     )
     .eq("business_id", businessId)
     .eq("id", orderId)
@@ -140,7 +141,7 @@ export async function listCustomerOrders(limit = 40): Promise<MenuOrderRecord[]>
   const { data, error } = await supabase
     .from("menu_orders")
     .select(
-      "id, business_id, customer_user_id, public_code, fulfillment, status, payment_method, table_number, delivery_address_snapshot, currency, subtotal_cents, delivery_fee_cents, discount_cents, coupon_code, total_cents, customer_note, customer_name, customer_email, created_at, businesses(name, slug, logo_path)",
+      "id, business_id, customer_user_id, public_code, fulfillment, status, payment_method, order_source, table_number, delivery_address_snapshot, currency, subtotal_cents, delivery_fee_cents, discount_cents, coupon_code, total_cents, customer_note, customer_name, customer_email, created_at, businesses(name, slug, logo_path)",
     )
     .eq("customer_user_id", user.id)
     .order("created_at", { ascending: false })
@@ -226,6 +227,7 @@ function toOrderRecord(
     fulfillment: string;
     status: string;
     payment_method: string;
+    order_source?: string | null;
     table_number: string | null;
     delivery_address_snapshot: Json | null;
     currency: string;
@@ -246,14 +248,21 @@ function toOrderRecord(
   items: MenuOrderItemRecord[],
 ): MenuOrderRecord {
   const business = Array.isArray(order.businesses) ? order.businesses[0] : order.businesses;
+  const fulfillment: OrderFulfillment =
+    order.fulfillment === "delivery"
+      ? "delivery"
+      : order.fulfillment === "takeaway"
+        ? "takeaway"
+        : "dine_in";
   return {
     id: order.id,
     businessId: order.business_id,
     customerUserId: order.customer_user_id,
     publicCode: order.public_code,
-    fulfillment: order.fulfillment === "delivery" ? "delivery" : "dine_in",
+    fulfillment,
     status: order.status as OrderStatus,
     paymentMethod: "cash",
+    orderSource: order.order_source === "pos" ? "pos" : "online",
     tableNumber: order.table_number,
     deliveryAddressSnapshot: order.delivery_address_snapshot,
     currency: order.currency,

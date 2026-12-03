@@ -9,7 +9,8 @@ import { canEditMenu } from "@/lib/businesses/access";
 import { formatMoney } from "@/lib/i18n/format";
 import { getDictionary } from "@/lib/i18n/dictionaries";
 import { isLocale, type Locale } from "@/lib/i18n/locales";
-import { orderStatuses, type OrderMessageCode } from "@/lib/orders/schema";
+import { canTransitionOrderStatus, nextStatusForWorkflow } from "@/lib/orders/pos";
+import type { OrderMessageCode, OrderStatus } from "@/lib/orders/schema";
 import { updateOrderStatusAction } from "@/modules/orders/actions";
 import { getBusinessOrder } from "@/modules/orders/queries";
 import { getMyBusiness } from "@/modules/businesses/queries";
@@ -145,29 +146,59 @@ async function OrderDetailContent({ params, searchParams }: PageProps) {
         </dl>
       </section>
 
-      <form action={updateOrderStatusAction} className="flex flex-wrap items-end gap-3 rounded-3xl border border-line bg-surface p-5">
-        <input type="hidden" name="locale" value={locale} />
-        <input type="hidden" name="businessId" value={business.id} />
-        <input type="hidden" name="orderId" value={order.id} />
-        <label className="grid min-w-[12rem] flex-1 gap-1.5">
-          <span className="text-sm font-medium">{copy.updateStatus}</span>
-          <select
-            name="status"
-            defaultValue={order.status}
-            className="h-11 rounded-xl border border-line bg-background px-3 text-sm"
-          >
-            {orderStatuses.map((status) => (
-              <option key={status} value={status}>
-                {copy.status[status]}
-              </option>
-            ))}
-          </select>
-        </label>
-        <button type="submit" className="inline-flex h-11 items-center rounded-full bg-brand px-5 text-sm font-semibold text-white">
-          {copy.updateStatus}
-        </button>
-      </form>
+      <OrderStatusForm
+        locale={locale}
+        businessId={business.id}
+        orderId={order.id}
+        status={order.status}
+        copy={copy}
+      />
     </main>
+  );
+}
+
+function OrderStatusForm({
+  locale,
+  businessId,
+  orderId,
+  status,
+  copy,
+}: {
+  locale: Locale;
+  businessId: string;
+  orderId: string;
+  status: OrderStatus;
+  copy: ReturnType<typeof getDictionary>["orders"];
+}) {
+  const next = nextStatusForWorkflow(status);
+  const options: OrderStatus[] = [];
+  if (next) options.push(next);
+  if (canTransitionOrderStatus(status, "cancelled")) options.push("cancelled");
+  if (options.length === 0) return null;
+
+  return (
+    <form action={updateOrderStatusAction} className="flex flex-wrap items-end gap-3 rounded-3xl border border-line bg-surface p-5">
+      <input type="hidden" name="locale" value={locale} />
+      <input type="hidden" name="businessId" value={businessId} />
+      <input type="hidden" name="orderId" value={orderId} />
+      <label className="grid min-w-[12rem] flex-1 gap-1.5">
+        <span className="text-sm font-medium">{copy.updateStatus}</span>
+        <select
+          name="status"
+          defaultValue={options[0]}
+          className="h-11 rounded-xl border border-line bg-background px-3 text-sm"
+        >
+          {options.map((value) => (
+            <option key={value} value={value}>
+              {copy.status[value]}
+            </option>
+          ))}
+        </select>
+      </label>
+      <button type="submit" className="inline-flex h-11 items-center rounded-full bg-brand px-5 text-sm font-semibold text-white">
+        {copy.updateStatus}
+      </button>
+    </form>
   );
 }
 

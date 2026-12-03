@@ -9,6 +9,7 @@ import { isLocale } from "@/lib/i18n/locales";
 import { currencyExponent } from "@/lib/menus/money";
 import { refreshPublicMenu } from "@/lib/menus/refresh-public-menu";
 import { getPublishedMenu } from "@/modules/menus/public-query";
+import { canTransitionOrderStatus } from "@/lib/orders/pos";
 import {
   deliveryFeeForSubtotal,
   makeOrderPublicCode,
@@ -17,6 +18,7 @@ import {
   parseOrderStatus,
   parsePlaceOrderPayload,
   type OrderMessageCode,
+  type OrderStatus,
 } from "@/lib/orders/schema";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { getAuthenticatedUser, getOwnProfile } from "@/modules/auth";
@@ -107,11 +109,23 @@ export async function updateOrderStatusAction(formData: FormData): Promise<void>
   }
 
   const supabase = await createServerSupabaseClient();
+  const current = await supabase
+    .from("menu_orders")
+    .select("status")
+    .eq("id", orderId)
+    .eq("business_id", businessId)
+    .maybeSingle();
+  const fromStatus = current.data?.status as OrderStatus | undefined;
+  if (!fromStatus || !canTransitionOrderStatus(fromStatus, status)) {
+    redirect(ordersPath(locale, businessId, "status_conflict"));
+  }
+
   const { error } = await supabase
     .from("menu_orders")
     .update({ status })
     .eq("id", orderId)
-    .eq("business_id", businessId);
+    .eq("business_id", businessId)
+    .eq("status", fromStatus);
 
   if (error) {
     redirect(ordersPath(locale, businessId, "save_failed"));
@@ -218,6 +232,9 @@ export async function placeMenuOrderAction(payload: unknown): Promise<PlaceOrder
     return { ok: false, message: "fulfillment_invalid" };
   }
   if (parsed.data.fulfillment === "dine_in" && !ordering.dineInEnabled) {
+    return { ok: false, message: "fulfillment_invalid" };
+  }
+  if (parsed.data.fulfillment === "takeaway") {
     return { ok: false, message: "fulfillment_invalid" };
   }
 
@@ -339,6 +356,7 @@ export async function placeMenuOrderAction(payload: unknown): Promise<PlaceOrder
         coupon_code: couponCode,
         coupon_id: couponId,
         total_cents: totalCents,
+        order_source: "online",
         customer_note: parsed.data.customerNote,
         customer_name: profile?.full_name?.slice(0, 120) ?? null,
         customer_email: profile?.email?.slice(0, 320) ?? user.email?.slice(0, 320) ?? null,

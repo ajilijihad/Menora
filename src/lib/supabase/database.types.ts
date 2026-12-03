@@ -1057,9 +1057,10 @@ export type Database = {
           business_id: string;
           customer_user_id: string;
           public_code: string;
-          fulfillment: "delivery" | "dine_in";
+          fulfillment: "delivery" | "dine_in" | "takeaway";
           status: "pending" | "accepted" | "preparing" | "ready" | "completed" | "cancelled";
           payment_method: "cash";
+          order_source: "online" | "pos";
           table_number: string | null;
           delivery_address_snapshot: Json | null;
           currency: string;
@@ -1080,9 +1081,10 @@ export type Database = {
           business_id: string;
           customer_user_id: string;
           public_code: string;
-          fulfillment: "delivery" | "dine_in";
+          fulfillment: "delivery" | "dine_in" | "takeaway";
           status?: "pending" | "accepted" | "preparing" | "ready" | "completed" | "cancelled";
           payment_method?: "cash";
+          order_source?: "online" | "pos";
           table_number?: string | null;
           delivery_address_snapshot?: Json | null;
           currency: string;

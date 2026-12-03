@@ -18,6 +18,7 @@ export type OrdersCopy = {
   status: Record<OrderStatus, string>;
   fulfillmentDelivery: string;
   fulfillmentDineIn: string;
+  fulfillmentTakeaway: string;
   tableNumber: string;
   customer: string;
   items: string;
@@ -154,6 +155,7 @@ const messagesEn: Record<OrderMessageCode, string> = {
   auth_required: "Sign in to place an order.",
   coupon_invalid: "That coupon code is not valid.",
   coupon_taken: "That coupon code already exists.",
+  status_conflict: "That status change is not allowed.",
 };
 
 const messagesAr: Record<OrderMessageCode, string> = {
@@ -175,6 +177,7 @@ const messagesAr: Record<OrderMessageCode, string> = {
   auth_required: "سجّل الدخول لإتمام الطلب.",
   coupon_invalid: "رمز الكوبون غير صالح.",
   coupon_taken: "رمز الكوبون مستخدم مسبقاً.",
+  status_conflict: "تغيير الحالة غير مسموح.",
 };
 
 export const ordersCopyEn: OrdersCopy = {
@@ -194,7 +197,8 @@ export const ordersCopyEn: OrdersCopy = {
   saveSettings: "Save ordering settings",
   status: statusesEn,
   fulfillmentDelivery: "Delivery",
-  fulfillmentDineIn: "From restaurant",
+  fulfillmentDineIn: "Dine in",
+  fulfillmentTakeaway: "Take away",
   tableNumber: "Table number",
   customer: "Customer",
   items: "Items",
@@ -311,7 +315,8 @@ export const ordersCopyAr: OrdersCopy = {
   saveSettings: "حفظ إعدادات الطلب",
   status: statusesAr,
   fulfillmentDelivery: "توصيل",
-  fulfillmentDineIn: "من المطعم",
+  fulfillmentDineIn: "في المطعم",
+  fulfillmentTakeaway: "استلام",
   tableNumber: "رقم الطاولة",
   customer: "العميل",
   items: "العناصر",

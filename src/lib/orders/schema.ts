@@ -3,7 +3,7 @@ import { z } from "zod";
 import { parseBusinessId } from "@/lib/businesses/ids";
 import { minorUnits } from "@/lib/menus/money";
 
-export const orderFulfillments = ["delivery", "dine_in"] as const;
+export const orderFulfillments = ["delivery", "dine_in", "takeaway"] as const;
 export type OrderFulfillment = (typeof orderFulfillments)[number];
 
 export const orderStatuses = [
@@ -35,6 +35,7 @@ export const orderMessageCodes = [
   "auth_required",
   "coupon_invalid",
   "coupon_taken",
+  "status_conflict",
 ] as const;
 
 export type OrderMessageCode = (typeof orderMessageCodes)[number];
@@ -167,9 +168,12 @@ export function parsePlaceOrderPayload(raw: unknown):
     return { ok: false, message: "not_found" };
   }
 
-  const fulfillment = source.fulfillment === "delivery" || source.fulfillment === "dine_in"
-    ? source.fulfillment
-    : null;
+  const fulfillment =
+    source.fulfillment === "delivery"
+    || source.fulfillment === "dine_in"
+    || source.fulfillment === "takeaway"
+      ? source.fulfillment
+      : null;
   if (!fulfillment) {
     return { ok: false, message: "fulfillment_invalid" };
   }
@@ -179,8 +183,8 @@ export function parsePlaceOrderPayload(raw: unknown):
     ? parseBusinessId(source.addressId)
     : null;
   const customerNote = text(source.customerNote);
-  const couponRaw = text(source.couponCode).toUpperCase();
-  const couponCode = couponRaw.length > 0 ? couponRaw : null;
+  const couponCodeRaw = text(source.couponCode).toUpperCase();
+  const couponCode = couponCodeRaw.length > 0 ? couponCodeRaw : null;
   if (couponCode && !/^[A-Z0-9][A-Z0-9_-]{1,31}$/.test(couponCode)) {
     return { ok: false, message: "coupon_invalid" };
   }

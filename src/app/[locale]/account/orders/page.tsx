@@ -5,6 +5,7 @@ import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 
 import { CustomerAppShell } from "@/components/customer/customer-app-shell";
+import { CustomerOrdersLive } from "@/components/customer/customer-orders-live";
 import { LoadingState } from "@/components/states/loading-state";
 import { EnvConfigError } from "@/lib/env/error";
 import { getPublicEnv } from "@/lib/env/public";
@@ -46,6 +47,7 @@ async function CustomerOrdersContent({ params }: PageProps) {
 
   return (
     <CustomerAppShell locale={locale} copy={copy}>
+      <CustomerOrdersLive userId={user.id} />
       <h1 className="text-[1.75rem] font-bold tracking-tight">{copy.myOrders}</h1>
 
       {orders.length === 0 ? (

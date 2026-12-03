@@ -89,6 +89,7 @@ export type DashboardCopy = {
     design: string;
     qr: string;
     orders: string;
+    pos: string;
     coupons: string;
     analytics: string;
     domain: string;
@@ -188,6 +189,7 @@ export const dashboardCopyEn: DashboardCopy = {
     design: "Design and appearance",
     qr: "QR code",
     orders: "Orders",
+    pos: "POS",
     coupons: "Coupons",
     analytics: "Analytics",
     domain: "Custom domain",
@@ -287,6 +289,7 @@ export const dashboardCopyAr: DashboardCopy = {
     design: "التصميم والمظهر",
     qr: "رمز QR",
     orders: "الطلبات",
+    pos: "نقطة البيع",
     coupons: "الكوبونات",
     analytics: "الإحصائيات",
     domain: "النطاق الخاص",
