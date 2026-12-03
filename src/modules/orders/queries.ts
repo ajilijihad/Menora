@@ -1,9 +1,11 @@
 import "server-only";
 
-import { getAuthenticatedUser } from "@/modules/auth";
+import { getPublicEnv } from "@/lib/env/public";
+import { menuImageUrl } from "@/lib/menus/media";
 import type { OrderFulfillment, OrderStatus, OrderingSettingsInput } from "@/lib/orders/schema";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import type { Json } from "@/lib/supabase/database.types";
+import { getAuthenticatedUser } from "@/modules/auth";
 
 export type OrderingSettingsRecord = OrderingSettingsInput;
 
@@ -24,6 +26,7 @@ export type MenuOrderItemRecord = {
   quantity: number;
   optionsSnapshot: Json;
   sortOrder: number;
+  imageUrl: string | null;
 };
 
 export type MenuOrderRecord = {
@@ -106,6 +109,63 @@ export async function listBusinessOrders(businessId: string, limit = 50): Promis
   return orders.map((order) => toOrderRecord(order, itemsByOrder.get(order.id) ?? []));
 }
 
+export async function listBusinessOrdersPaginated(
+  businessId: string,
+  options: { page?: number; pageSize?: number } = {},
+): Promise<{
+  orders: MenuOrderRecord[];
+  total: number;
+  page: number;
+  pageSize: number;
+  totalPages: number;
+}> {
+  const pageSize = Math.min(50, Math.max(1, Math.round(options.pageSize ?? 10)));
+  const requestedPage = Math.max(1, Math.round(options.page ?? 1));
+  const supabase = await createServerSupabaseClient();
+
+  const countResult = await supabase
+    .from("menu_orders")
+    .select("id", { count: "exact", head: true })
+    .eq("business_id", businessId);
+
+  if (countResult.error) {
+    throw countResult.error;
+  }
+
+  const total = countResult.count ?? 0;
+  const totalPages = Math.max(1, Math.ceil(total / pageSize) || 1);
+  const page = Math.min(requestedPage, totalPages);
+  const from = (page - 1) * pageSize;
+  const to = from + pageSize - 1;
+
+  if (total === 0) {
+    return { orders: [], total: 0, page: 1, pageSize, totalPages: 1 };
+  }
+
+  const { data, error } = await supabase
+    .from("menu_orders")
+    .select(
+      "id, business_id, customer_user_id, public_code, fulfillment, status, payment_method, order_source, table_number, delivery_address_snapshot, currency, subtotal_cents, delivery_fee_cents, discount_cents, coupon_code, total_cents, customer_note, customer_name, customer_email, created_at",
+    )
+    .eq("business_id", businessId)
+    .order("created_at", { ascending: false })
+    .range(from, to);
+
+  if (error) {
+    throw error;
+  }
+
+  const orders = data ?? [];
+  const itemsByOrder = await loadItemsByOrder(orders.map((order) => order.id));
+  return {
+    orders: orders.map((order) => toOrderRecord(order, itemsByOrder.get(order.id) ?? [])),
+    total,
+    page,
+    pageSize,
+    totalPages,
+  };
+}
+
 export async function getBusinessOrder(
   businessId: string,
   orderId: string,
@@ -183,6 +243,37 @@ export async function listCustomerAddresses(): Promise<CustomerAddressRecord[]> 
   }));
 }
 
+async function loadProductImageUrls(productIds: string[]): Promise<Map<string, string>> {
+  const imageByProduct = new Map<string, string>();
+  if (productIds.length === 0) {
+    return imageByProduct;
+  }
+
+  const supabase = await createServerSupabaseClient();
+  const { data, error } = await supabase
+    .from("product_images")
+    .select("product_id, image_path, sort_order")
+    .in("product_id", productIds)
+    .order("sort_order", { ascending: true });
+
+  if (error) {
+    throw error;
+  }
+
+  const supabaseUrl = getPublicEnv().NEXT_PUBLIC_SUPABASE_URL;
+  for (const row of data ?? []) {
+    if (imageByProduct.has(row.product_id)) {
+      continue;
+    }
+    const url = menuImageUrl(supabaseUrl, row.image_path);
+    if (url) {
+      imageByProduct.set(row.product_id, url);
+    }
+  }
+
+  return imageByProduct;
+}
+
 async function loadItemsByOrder(orderIds: string[]): Promise<Map<string, MenuOrderItemRecord[]>> {
   const map = new Map<string, MenuOrderItemRecord[]>();
   if (orderIds.length === 0) {
@@ -200,7 +291,17 @@ async function loadItemsByOrder(orderIds: string[]): Promise<Map<string, MenuOrd
     throw error;
   }
 
-  for (const row of data ?? []) {
+  const rows = data ?? [];
+  const productIds = [
+    ...new Set(
+      rows
+        .map((row) => row.product_id)
+        .filter((id): id is string => typeof id === "string" && id.length > 0),
+    ),
+  ];
+  const imageByProduct = await loadProductImageUrls(productIds);
+
+  for (const row of rows) {
     const list = map.get(row.order_id) ?? [];
     list.push({
       id: row.id,
@@ -211,6 +312,7 @@ async function loadItemsByOrder(orderIds: string[]): Promise<Map<string, MenuOrd
       quantity: row.quantity,
       optionsSnapshot: row.options_snapshot,
       sortOrder: row.sort_order,
+      imageUrl: row.product_id ? imageByProduct.get(row.product_id) ?? null : null,
     });
     map.set(row.order_id, list);
   }

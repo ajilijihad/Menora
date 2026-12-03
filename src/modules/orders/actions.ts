@@ -27,10 +27,6 @@ import { businessCurrency } from "@/modules/menus/queries";
 import { readFormLists } from "@/lib/menus/schema";
 import type { Json } from "@/lib/supabase/database.types";
 
-function settingsPath(locale: string, businessId: string, notice: string) {
-  return `/${locale}/dashboard/businesses/${businessId}/orders/settings?notice=${notice}`;
-}
-
 function ordersPath(locale: string, businessId: string, notice?: string) {
   const base = `/${locale}/dashboard/businesses/${businessId}/orders`;
   return notice ? `${base}?notice=${notice}` : base;
@@ -45,14 +41,14 @@ export async function saveOrderingSettingsAction(formData: FormData): Promise<vo
 
   const business = await getMyBusiness(businessId);
   if (!business || !canEditBusiness(business.role)) {
-    redirect(settingsPath(locale, businessId, "forbidden"));
+    redirect(ordersPath(locale, businessId, "forbidden"));
   }
 
   const currency = await businessCurrency(businessId);
   const exponent = currencyExponent(currency) ?? 2;
   const parsed = parseOrderingSettingsForm(readFormLists(formData), exponent);
   if (!parsed.ok) {
-    redirect(settingsPath(locale, businessId, parsed.message));
+    redirect(ordersPath(locale, businessId, parsed.message));
   }
 
   const supabase = await createServerSupabaseClient();
@@ -78,20 +74,20 @@ export async function saveOrderingSettingsAction(formData: FormData): Promise<vo
     .select("business_id");
 
   if (updated.error) {
-    redirect(settingsPath(locale, businessId, "save_failed"));
+    redirect(ordersPath(locale, businessId, "save_failed"));
   }
 
   if (!updated.data?.length) {
     const inserted = await supabase.from("business_ordering_settings").insert(payload).select("business_id");
     if (inserted.error || !inserted.data?.length) {
-      redirect(settingsPath(locale, businessId, "save_failed"));
+      redirect(ordersPath(locale, businessId, "save_failed"));
     }
   }
 
   refreshPublicMenu(business.slug);
   revalidatePath(`/${locale}/dashboard/businesses/${businessId}/orders`);
   revalidatePath(`/${locale}/menu/${business.slug}`);
-  redirect(settingsPath(locale, businessId, "saved"));
+  redirect(ordersPath(locale, businessId, "saved"));
 }
 
 export async function updateOrderStatusAction(formData: FormData): Promise<void> {
@@ -132,6 +128,18 @@ export async function updateOrderStatusAction(formData: FormData): Promise<void>
   }
 
   revalidatePath(`/${locale}/dashboard/businesses/${businessId}/orders`);
+  revalidatePath(`/${locale}/dashboard/businesses/${businessId}/orders/${orderId}`);
+
+  const returnTo = String(formData.get("returnTo") ?? "");
+  const returnPage = Number(formData.get("returnPage") ?? "1");
+  if (returnTo === "list") {
+    const params = new URLSearchParams({ notice: "saved", order: orderId });
+    if (Number.isFinite(returnPage) && returnPage > 1) {
+      params.set("page", String(Math.floor(returnPage)));
+    }
+    redirect(`/${locale}/dashboard/businesses/${businessId}/orders?${params.toString()}`);
+  }
+
   redirect(`/${locale}/dashboard/businesses/${businessId}/orders/${orderId}?notice=saved`);
 }
 

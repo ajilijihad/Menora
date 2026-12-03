@@ -9,8 +9,11 @@ export type OrdersCopy = {
   emptyDescription: string;
   pendingEmpty: string;
   enableOrdering: string;
+  enableOrderingHint: string;
   enableDelivery: string;
+  enableDeliveryHint: string;
   enableDineIn: string;
+  enableDineInHint: string;
   deliveryFee: string;
   freeDeliveryMin: string;
   freeDeliveryHint: string;
@@ -32,6 +35,11 @@ export type OrdersCopy = {
   orderCode: string;
   placedAt: string;
   openOrder: string;
+  closeOrder: string;
+  previousPage: string;
+  nextPage: string;
+  pageOf: string;
+  showingOrders: string;
   backToOrders: string;
   gateTitle: string;
   gateBrowse: string;
@@ -184,19 +192,22 @@ const messagesAr: Record<OrderMessageCode, string> = {
 
 export const ordersCopyEn: OrdersCopy = {
   title: "Orders",
-  settingsTitle: "Ordering settings",
-  settingsDescription: "Turn on online ordering and set delivery fees.",
+  settingsTitle: "Ordering Settings",
+  settingsDescription: "Turn on online ordering and set delivery fees for your restaurant.",
   ordersNav: "Orders",
   emptyTitle: "No orders yet",
   emptyDescription: "When customers place orders from your menu, they appear here.",
   pendingEmpty: "No pending orders.",
-  enableOrdering: "Enable online ordering",
-  enableDelivery: "Allow delivery",
-  enableDineIn: "Allow order from restaurant",
-  deliveryFee: "Delivery fee",
-  freeDeliveryMin: "Free delivery from",
+  enableOrdering: "Enable Online Ordering",
+  enableOrderingHint: "Let customers place orders from your public menu.",
+  enableDelivery: "Allow Delivery",
+  enableDeliveryHint: "Offer delivery with optional fees and free threshold.",
+  enableDineIn: "Allow Order from Restaurant",
+  enableDineInHint: "Accept dine-in / table orders from the menu.",
+  deliveryFee: "Delivery Fee",
+  freeDeliveryMin: "Free Delivery From",
   freeDeliveryHint: "Optional. Leave empty to never waive the fee.",
-  saveSettings: "Save ordering settings",
+  saveSettings: "Save Ordering Settings",
   status: statusesEn,
   fulfillmentDelivery: "Delivery",
   fulfillmentDineIn: "Dine in",
@@ -214,6 +225,11 @@ export const ordersCopyEn: OrdersCopy = {
   orderCode: "Order",
   placedAt: "Placed",
   openOrder: "View",
+  closeOrder: "Close",
+  previousPage: "Previous",
+  nextPage: "Next",
+  pageOf: "Page {page} of {total}",
+  showingOrders: "Showing {from}–{to} of {total}",
   backToOrders: "Back to orders",
   gateTitle: "How do you want to use this menu?",
   gateBrowse: "Browse menu",
@@ -303,14 +319,17 @@ export const ordersCopyEn: OrdersCopy = {
 export const ordersCopyAr: OrdersCopy = {
   title: "الطلبات",
   settingsTitle: "إعدادات الطلب",
-  settingsDescription: "فعّل الطلب أونلاين وحدّد رسوم التوصيل.",
+  settingsDescription: "فعّل الطلب أونلاين وحدّد رسوم التوصيل لمطعمك.",
   ordersNav: "الطلبات",
   emptyTitle: "لا توجد طلبات بعد",
   emptyDescription: "عند طلب العملاء من قائمتك ستظهر الطلبات هنا.",
   pendingEmpty: "لا توجد طلبات قيد الانتظار.",
   enableOrdering: "تفعيل الطلب أونلاين",
+  enableOrderingHint: "اسمح للعملاء بطلب من قائمتك العامة.",
   enableDelivery: "السماح بالتوصيل",
+  enableDeliveryHint: "قدّم التوصيل مع رسوم وحد أدنى للتوصيل المجاني.",
   enableDineIn: "السماح بالطلب من المطعم",
+  enableDineInHint: "قبول طلبات الصالة / الطاولات من القائمة.",
   deliveryFee: "رسوم التوصيل",
   freeDeliveryMin: "توصيل مجاني من",
   freeDeliveryHint: "اختياري. اتركه فارغًا لعدم إلغاء الرسوم.",
@@ -332,6 +351,11 @@ export const ordersCopyAr: OrdersCopy = {
   orderCode: "طلب",
   placedAt: "وقت الطلب",
   openOrder: "عرض",
+  closeOrder: "إغلاق",
+  previousPage: "السابق",
+  nextPage: "التالي",
+  pageOf: "صفحة {page} من {total}",
+  showingOrders: "عرض {from}–{to} من {total}",
   backToOrders: "العودة للطلبات",
   gateTitle: "كيف تريد استخدام هذه القائمة؟",
   gateBrowse: "تصفح المنيو",

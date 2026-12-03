@@ -136,13 +136,8 @@ export async function placePosOrderAction(payload: unknown): Promise<PosActionRe
     return { ok: false, message: "ordering_disabled" };
   }
 
+  // Cashiers can place any fulfillment type regardless of public online toggles.
   const ordering = menuResult.menu.ordering;
-  if (parsed.data.fulfillment === "delivery" && !ordering.deliveryEnabled) {
-    return { ok: false, message: "fulfillment_invalid" };
-  }
-  if (parsed.data.fulfillment === "dine_in" && !ordering.dineInEnabled) {
-    return { ok: false, message: "fulfillment_invalid" };
-  }
 
   let resolvedTableNumber = parsed.data.tableNumber;
   if (parsed.data.fulfillment === "dine_in" && parsed.data.tableId) {
@@ -263,6 +258,7 @@ export async function placePosOrderAction(payload: unknown): Promise<PosActionRe
       publicCode = makeOrderPublicCode();
       continue;
     }
+    console.error("placePosOrderAction insert failed", inserted.error);
     return { ok: false, message: "save_failed" };
   }
 
@@ -284,6 +280,7 @@ export async function placePosOrderAction(payload: unknown): Promise<PosActionRe
   );
 
   if (itemsError) {
+    console.error("placePosOrderAction items insert failed", itemsError);
     await supabase.from("menu_orders").delete().eq("id", orderId);
     return { ok: false, message: "save_failed" };
   }
