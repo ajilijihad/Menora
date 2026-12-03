@@ -1066,6 +1066,7 @@ export type Database = {
           is_active: boolean;
           notes: string | null;
           sort_order: number;
+          group_id: string | null;
           created_at: string;
           updated_at: string;
         };
@@ -1083,6 +1084,7 @@ export type Database = {
           is_active?: boolean;
           notes?: string | null;
           sort_order?: number;
+          group_id?: string | null;
           created_at?: string;
           updated_at?: string;
         };
@@ -1098,6 +1100,7 @@ export type Database = {
           is_active?: boolean;
           notes?: string | null;
           sort_order?: number;
+          group_id?: string | null;
           updated_at?: string;
         };
         Relationships: [
@@ -1137,6 +1140,7 @@ export type Database = {
           height: number;
           rotation_deg: number;
           sort_order: number;
+          group_id: string | null;
           created_at: string;
           updated_at: string;
         };
@@ -1166,6 +1170,7 @@ export type Database = {
           height?: number;
           rotation_deg?: number;
           sort_order?: number;
+          group_id?: string | null;
           created_at?: string;
           updated_at?: string;
         };
@@ -1193,6 +1198,7 @@ export type Database = {
           height?: number;
           rotation_deg?: number;
           sort_order?: number;
+          group_id?: string | null;
           updated_at?: string;
         };
         Relationships: [
