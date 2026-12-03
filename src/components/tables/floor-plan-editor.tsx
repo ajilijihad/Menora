@@ -2,8 +2,10 @@
 
 import {
   Armchair,
+  ChevronDown,
   Copy,
   Eye,
+  EyeOff,
   Grid3x3,
   Group,
   Maximize2,
@@ -247,6 +249,7 @@ export function FloorPlanEditor({
   const [fitScale, setFitScale] = useState(1);
   const [pan, setPan] = useState({ x: 0, y: 0 });
   const [isPanning, setIsPanning] = useState(false);
+  const [tablesListOpen, setTablesListOpen] = useState(true);
   const dragRef = useRef<DragState | null>(null);
   const canvasRef = useRef<HTMLDivElement | null>(null);
   const viewportRef = useRef<HTMLDivElement | null>(null);
@@ -1601,8 +1604,14 @@ export function FloorPlanEditor({
         </p>
       )}
 
-      <div className="grid min-h-0 flex-1 gap-3 overflow-hidden max-lg:overflow-y-auto max-lg:[scrollbar-width:none] max-lg:[-ms-overflow-style:none] max-lg:[&::-webkit-scrollbar]:hidden lg:grid-cols-[240px_minmax(0,1fr)_220px]">
-        <aside className="flex min-h-0 flex-col gap-3 overflow-y-auto rounded-2xl border border-line bg-white p-3 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
+      <div
+        className={`scrollbar-brand grid min-h-0 flex-1 gap-3 overflow-hidden max-lg:overflow-y-auto ${
+          tablesListOpen
+            ? "lg:grid-cols-[240px_minmax(0,1fr)_220px]"
+            : "lg:grid-cols-[240px_minmax(0,1fr)_3rem]"
+        }`}
+      >
+        <aside className="scrollbar-brand flex min-h-0 flex-col gap-3 overflow-y-auto rounded-2xl border border-line bg-white p-3">
           <div className="flex rounded-xl bg-neutral-100 p-1 text-sm font-semibold">
             <button
               type="button"
@@ -2051,88 +2060,128 @@ export function FloorPlanEditor({
           </div>
         </section>
 
-        <aside className="flex min-h-0 flex-col overflow-hidden rounded-2xl border border-line bg-white p-3">
-          <h2 className="mb-3 shrink-0 text-sm font-bold">{copy.tablesList.replace("{count}", String(tables.length))}</h2>
-          {tables.length === 0 ? (
-            <div className="rounded-xl border border-dashed border-line px-3 py-8 text-center">
-              <p className="text-sm font-semibold">{copy.emptyTitle}</p>
-              <p className="mt-1 text-xs text-muted">{copy.emptyBody}</p>
-            </div>
-          ) : (
-            <ul className="min-h-0 flex-1 space-y-1 overflow-y-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
-              {tables.map((table) => {
-                const selected = isSelected(table.id, "table");
-                return (
-                  <li key={table.id}>
-                    <div
-                      className={`flex items-center gap-2 rounded-xl px-2 py-2 ${
-                        selected ? "bg-brand/10 text-brand" : "hover:bg-neutral-50"
-                      }`}
-                    >
-                      <button
-                        type="button"
-                        onClick={(event) => selectTable(table, isAdditiveClick(event))}
-                        className="flex min-w-0 flex-1 items-center gap-2 text-start"
-                      >
-                        <span className={`grid size-8 place-items-center overflow-hidden border ${table.shape === "round" ? "rounded-full" : "rounded-lg"} ${selected ? "border-brand bg-white" : "border-line bg-neutral-50"}`}>
-                          <TableVisual
-                            shape={table.shape}
-                            label={table.label}
-                            seatsLabel=""
-                            compact
-                            selected={selected}
-                            inactive={!table.isActive}
-                          />
-                        </span>
-                        <span className="min-w-0">
-                          <span className="block truncate text-sm font-bold">{table.label}</span>
-                          <span className="block text-[11px] opacity-70">
-                            {copy.seatsLabel.replace("{count}", String(table.seats))}
-                            {!table.isActive ? ` · ${copy.deactivate}` : table.occupied ? ` · ${copy.occupied}` : ""}
-                          </span>
-                        </span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => selectTable(table)}
-                        className="grid size-8 place-items-center rounded-lg hover:bg-white"
-                        aria-label={copy.editTable}
-                      >
-                        <Pencil className="size-3.5" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => toggleActive(table)}
-                        className="rounded-lg px-1.5 text-[10px] font-bold uppercase tracking-wide text-neutral-500 hover:bg-white hover:text-brand"
-                        aria-label={table.isActive ? copy.deactivate : copy.activate}
-                      >
-                        {table.isActive ? copy.deactivate : copy.activate}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => removeTable(table)}
-                        className="grid size-8 place-items-center rounded-lg text-red-600 hover:bg-red-50"
-                        aria-label={copy.deleteTable}
-                      >
-                        <Trash2 className="size-3.5" />
-                      </button>
-                    </div>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
+        <aside
+          className={`flex min-h-0 flex-col overflow-hidden rounded-2xl border border-line bg-white transition-[padding] ${
+            tablesListOpen ? "p-3" : "items-center p-1.5"
+          }`}
+        >
+          {tablesListOpen ? (
+            <>
+              <button
+                type="button"
+                onClick={() => setTablesListOpen(false)}
+                className="mb-2 flex shrink-0 items-center gap-2 rounded-xl px-1 py-1 text-start hover:bg-neutral-50"
+                aria-expanded
+              >
+                <ChevronDown className="size-4 shrink-0 text-neutral-500" />
+                <h2 className="min-w-0 flex-1 text-sm font-bold">
+                  {copy.tablesList.replace("{count}", String(tables.length))}
+                </h2>
+              </button>
 
-          {selection.some((item) => item.kind === "element") || selection.some((item) => item.kind === "table") ? (
+              {tables.length === 0 ? (
+                <div className="rounded-xl border border-dashed border-line px-3 py-8 text-center">
+                  <p className="text-sm font-semibold">{copy.emptyTitle}</p>
+                  <p className="mt-1 text-xs text-muted">{copy.emptyBody}</p>
+                </div>
+              ) : (
+                <ul className="scrollbar-brand min-h-0 flex-1 space-y-1 overflow-y-auto">
+                  {tables.map((table) => {
+                    const selected = isSelected(table.id, "table");
+                    return (
+                      <li key={table.id}>
+                        <div
+                          className={`flex items-center gap-1 rounded-xl px-2 py-2 ${
+                            selected ? "bg-brand/10 text-brand" : "hover:bg-neutral-50"
+                          }`}
+                        >
+                          <button
+                            type="button"
+                            onClick={(event) => selectTable(table, isAdditiveClick(event))}
+                            className="flex min-w-0 flex-1 items-center gap-2 text-start"
+                          >
+                            <span
+                              className={`grid size-8 place-items-center overflow-hidden border ${
+                                table.shape === "round" ? "rounded-full" : "rounded-lg"
+                              } ${selected ? "border-brand bg-white" : "border-line bg-neutral-50"}`}
+                            >
+                              <TableVisual
+                                shape={table.shape}
+                                label={table.label}
+                                seatsLabel=""
+                                compact
+                                selected={selected}
+                                inactive={!table.isActive}
+                              />
+                            </span>
+                            <span className="min-w-0">
+                              <span className="block truncate text-sm font-bold">{table.label}</span>
+                              <span className="block text-[11px] opacity-70">
+                                {copy.seatsLabel.replace("{count}", String(table.seats))}
+                                {table.occupied ? ` · ${copy.occupied}` : ""}
+                              </span>
+                            </span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => selectTable(table)}
+                            className="grid size-8 place-items-center rounded-lg hover:bg-white"
+                            aria-label={copy.editTable}
+                          >
+                            <Pencil className="size-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => toggleActive(table)}
+                            className={`grid size-8 place-items-center rounded-lg hover:bg-white ${
+                              table.isActive ? "text-neutral-600" : "text-neutral-400"
+                            }`}
+                            aria-label={table.isActive ? copy.deactivate : copy.activate}
+                            title={table.isActive ? copy.deactivate : copy.activate}
+                          >
+                            {table.isActive ? <Eye className="size-3.5" /> : <EyeOff className="size-3.5" />}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => removeTable(table)}
+                            className="grid size-8 place-items-center rounded-lg text-red-600 hover:bg-red-50"
+                            aria-label={copy.deleteTable}
+                          >
+                            <Trash2 className="size-3.5" />
+                          </button>
+                        </div>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+
+              {selection.some((item) => item.kind === "element") ||
+              selection.some((item) => item.kind === "table") ? (
+                <button
+                  type="button"
+                  onClick={() => deleteSelection({ confirm: true })}
+                  className="mt-3 inline-flex h-10 w-full items-center justify-center gap-2 rounded-xl border border-line text-sm font-semibold text-red-600"
+                >
+                  <Trash2 className="size-4" />
+                  {copy.delete}
+                </button>
+              ) : null}
+            </>
+          ) : (
             <button
               type="button"
-              onClick={() => deleteSelection({ confirm: true })}
-              className="mt-3 inline-flex h-10 w-full items-center justify-center gap-2 rounded-xl border border-line text-sm font-semibold text-red-600"
+              onClick={() => setTablesListOpen(true)}
+              className="flex w-full flex-col items-center gap-1.5 rounded-xl py-2 text-neutral-600 hover:bg-neutral-50 hover:text-brand"
+              aria-expanded={false}
+              aria-label={copy.tablesList.replace("{count}", String(tables.length))}
+              title={copy.tablesList.replace("{count}", String(tables.length))}
             >
-              <Trash2 className="size-4" />
-              {copy.delete}
+              <Armchair className="size-4" />
+              <span className="text-[11px] font-bold tabular-nums">{tables.length}</span>
+              <ChevronDown className="size-3.5 rotate-90 opacity-60" />
             </button>
-          ) : null}
+          )}
         </aside>
       </div>
     </div>

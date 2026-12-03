@@ -69,7 +69,7 @@ function DashboardFrameInner({ menuLabel, sidebar, topbar, children }: Dashboard
             <div className="min-w-0 flex-1">{topbar}</div>
           </header>
           <div className="relative min-h-0 flex-1 overflow-hidden">
-            <div className="absolute inset-0 overflow-y-auto overscroll-contain px-4 py-5 sm:px-6 [scrollbar-width:thin]">
+            <div className="scrollbar-brand absolute inset-0 overflow-y-auto overscroll-contain px-4 py-5 sm:px-6">
               {children}
             </div>
           </div>

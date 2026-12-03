@@ -87,3 +87,36 @@ body:has([data-marketing]:not([style*="display: none"])) > header,
 body:has([data-auth]:not([style*="display: none"])) > header {
   display: none !important;
 }
+
+.scrollbar-brand {
+  scrollbar-width: thin;
+  scrollbar-color: var(--brand) transparent;
+}
+
+.scrollbar-brand::-webkit-scrollbar {
+  width: 4px;
+  height: 4px;
+}
+
+.scrollbar-brand::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.scrollbar-brand::-webkit-scrollbar-thumb {
+  background-color: var(--brand);
+  border-radius: 999px;
+}
+
+.scrollbar-brand::-webkit-scrollbar-thumb:hover {
+  background-color: var(--brand-hover);
+}
+
+.scrollbar-brand::-webkit-scrollbar-button {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
+.scrollbar-brand::-webkit-scrollbar-corner {
+  background: transparent;
+}
