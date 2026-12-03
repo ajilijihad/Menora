@@ -105,7 +105,7 @@ export function OrdersList({
               <button
                 type="button"
                 onClick={() => openOrder(order.id)}
-                className="rounded-xl border border-line px-3 py-2 text-sm font-medium hover:bg-neutral-50"
+                className="rounded-xl border border-line px-3 py-2 text-sm font-medium hover:bg-surface-muted"
               >
                 {copy.openOrder}
               </button>
@@ -118,7 +118,7 @@ export function OrdersList({
         ref={dialogRef}
         aria-labelledby={titleId}
         onClose={closeOrder}
-        className="fixed left-1/2 top-1/2 z-50 m-0 max-h-[min(94dvh,48rem)] w-[min(calc(100%-1.5rem),40rem)] -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-[1.75rem] border-0 bg-white p-0 text-foreground shadow-[0_28px_80px_-24px_rgba(15,23,42,0.45)] open:flex open:flex-col backdrop:bg-slate-950/50"
+        className="fixed left-1/2 top-1/2 z-50 m-0 max-h-[min(94dvh,48rem)] w-[min(calc(100%-1.5rem),40rem)] -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-[1.75rem] border border-line bg-surface p-0 text-foreground shadow-[var(--shadow-card)] open:flex open:flex-col backdrop:bg-slate-950/55"
       >
         {activeOrder ? (
           <OrderDialogBody
@@ -169,7 +169,7 @@ function OrderDialogBody({
 
   return (
     <>
-      <header className="relative shrink-0 bg-[linear-gradient(180deg,color-mix(in_oklab,var(--brand)_16%,white)_0%,#ffffff_100%)] px-5 pb-4 pt-5 sm:px-6">
+      <header className="relative shrink-0 bg-[linear-gradient(180deg,color-mix(in_oklab,var(--brand)_16%,var(--surface))_0%,var(--surface)_100%)] px-5 pb-4 pt-5 sm:px-6">
         <div className="flex items-start justify-between gap-3">
           <div className="flex min-w-0 items-start gap-3">
             <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-brand text-white shadow-[0_8px_18px_-8px_color-mix(in_oklab,var(--brand)_80%,transparent)]">
@@ -197,7 +197,7 @@ function OrderDialogBody({
           <button
             type="button"
             onClick={onClose}
-            className="grid size-9 shrink-0 place-items-center rounded-full border border-line bg-white/80 text-neutral-600 backdrop-blur hover:bg-white"
+            className="grid size-9 shrink-0 place-items-center rounded-full border border-line bg-surface/80 text-muted backdrop-blur hover:bg-surface-muted hover:text-foreground"
             aria-label={copy.closeOrder}
           >
             <X className="size-4" />
@@ -205,8 +205,8 @@ function OrderDialogBody({
         </div>
       </header>
 
-      <div className="scrollbar-brand min-h-0 flex-1 space-y-4 overflow-y-auto px-5 py-4 sm:px-6">
-        <section className="grid gap-3 rounded-2xl border border-line bg-white p-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)] sm:grid-cols-3 sm:gap-0 sm:divide-x sm:divide-line rtl:sm:divide-x-reverse">
+      <div className="scrollbar-brand min-h-0 flex-1 space-y-4 overflow-y-auto bg-surface px-5 py-4 sm:px-6">
+        <section className="grid gap-3 rounded-2xl border border-line bg-surface-muted/40 p-4 sm:grid-cols-3 sm:gap-0 sm:divide-x sm:divide-line rtl:sm:divide-x-reverse">
           <InfoColumn
             icon={<UserRound className="size-4" />}
             label={copy.customer}
@@ -230,7 +230,7 @@ function OrderDialogBody({
             label={copy.tableNumber}
             value={
               order.tableNumber ? (
-                <span className="inline-flex rounded-lg bg-[color-mix(in_oklab,var(--brand)_14%,white)] px-2.5 py-1 text-sm font-bold text-brand">
+                <span className="inline-flex rounded-lg bg-[color-mix(in_oklab,var(--brand)_14%,var(--surface))] px-2.5 py-1 text-sm font-bold text-brand">
                   {order.tableNumber}
                 </span>
               ) : (
@@ -240,17 +240,17 @@ function OrderDialogBody({
           />
         </section>
 
-        <section className="overflow-hidden rounded-2xl border border-line bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+        <section className="overflow-hidden rounded-2xl border border-line bg-surface">
           <button
             type="button"
             onClick={() => setItemsOpen((open) => !open)}
             aria-expanded={itemsOpen}
-            className="flex w-full items-center justify-between gap-3 px-4 py-3.5 text-start transition hover:bg-neutral-50"
+            className="flex w-full items-center justify-between gap-3 px-4 py-3.5 text-start transition hover:bg-surface-muted"
           >
             <span className="inline-flex min-w-0 items-center gap-2 text-sm font-bold text-foreground">
               <ShoppingBasket className="size-4 shrink-0 text-brand" />
               {copy.items}
-              <span className="rounded-full bg-neutral-100 px-2.5 py-1 text-xs font-semibold text-muted">
+              <span className="rounded-full bg-surface-muted px-2.5 py-1 text-xs font-semibold text-muted">
                 {itemCountLabel}
               </span>
             </span>
@@ -273,7 +273,7 @@ function OrderDialogBody({
           ) : null}
         </section>
 
-        <section className="overflow-hidden rounded-2xl border border-[color-mix(in_oklab,var(--brand)_18%,transparent)] bg-[color-mix(in_oklab,var(--brand)_8%,white)]">
+        <section className="overflow-hidden rounded-2xl border border-[color-mix(in_oklab,var(--brand)_18%,transparent)] bg-[color-mix(in_oklab,var(--brand)_8%,var(--surface))]">
           <div className="space-y-2.5 px-4 py-3.5">
             <SummaryRow
               icon={<ReceiptText className="size-4" />}
@@ -293,7 +293,7 @@ function OrderDialogBody({
               value={formatMoney(order.deliveryFeeCents, currency, locale)}
             />
           </div>
-          <div className="flex items-center justify-between gap-3 bg-[color-mix(in_oklab,var(--brand)_14%,white)] px-4 py-3.5">
+          <div className="flex items-center justify-between gap-3 bg-[color-mix(in_oklab,var(--brand)_14%,var(--surface))] px-4 py-3.5">
             <span className="inline-flex items-center gap-2 text-sm font-bold text-foreground">
               <Wallet className="size-4 text-brand" />
               {copy.total}
@@ -305,7 +305,7 @@ function OrderDialogBody({
         </section>
       </div>
 
-      <footer className="flex shrink-0 justify-end border-t border-line bg-white px-5 py-4 sm:px-6">
+      <footer className="flex shrink-0 justify-end border-t border-line bg-surface px-5 py-4 sm:px-6">
         <button
           type="button"
           onClick={onClose}
@@ -354,8 +354,8 @@ function OrderItemRow({
   const options = parseItemOptions(item.optionsSnapshot);
 
   return (
-    <li className="flex items-center gap-3 rounded-2xl border border-line bg-white p-3 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
-      <span className="grid size-12 shrink-0 place-items-center overflow-hidden rounded-xl bg-[color-mix(in_oklab,var(--brand)_10%,white)] text-brand">
+    <li className="flex items-center gap-3 rounded-2xl border border-line bg-surface-muted/50 p-3">
+      <span className="grid size-12 shrink-0 place-items-center overflow-hidden rounded-xl bg-[color-mix(in_oklab,var(--brand)_10%,var(--surface))] text-brand">
         {item.imageUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={item.imageUrl} alt="" className="size-full object-cover" />
@@ -370,7 +370,7 @@ function OrderItemRow({
             {options.map((option) => (
               <span
                 key={option}
-                className="inline-flex rounded-full bg-neutral-100 px-2 py-0.5 text-[11px] font-medium text-neutral-600"
+                className="inline-flex rounded-full bg-surface-muted px-2 py-0.5 text-[11px] font-medium text-muted"
               >
                 {option}
               </span>
@@ -378,7 +378,7 @@ function OrderItemRow({
           </div>
         ) : null}
       </div>
-      <span className="grid h-8 min-w-10 shrink-0 place-items-center rounded-lg bg-neutral-100 px-2 text-xs font-bold tabular-nums text-neutral-700">
+      <span className="grid h-8 min-w-10 shrink-0 place-items-center rounded-lg bg-surface-muted px-2 text-xs font-bold tabular-nums text-foreground">
         × {item.quantity}
       </span>
       <span className="shrink-0 text-sm font-bold tabular-nums text-foreground">
@@ -399,7 +399,7 @@ function SummaryRow({
 }) {
   return (
     <div className="flex items-center justify-between gap-3 text-sm">
-      <span className="inline-flex items-center gap-2 font-medium text-neutral-700">
+      <span className="inline-flex items-center gap-2 font-medium text-muted">
         <span className="text-brand">{icon}</span>
         {label}
       </span>
@@ -411,12 +411,12 @@ function SummaryRow({
 function StatusBadge({ status, label }: { status: OrderStatus; label: string }) {
   const tone =
     status === "ready" || status === "completed"
-      ? "bg-emerald-100 text-emerald-700"
+      ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300"
       : status === "cancelled"
-        ? "bg-red-100 text-red-700"
+        ? "bg-red-100 text-red-700 dark:bg-red-950/50 dark:text-red-300"
         : status === "pending"
-          ? "bg-amber-100 text-amber-800"
-          : "bg-[color-mix(in_oklab,var(--brand)_14%,white)] text-brand";
+          ? "bg-amber-100 text-amber-800 dark:bg-amber-950/50 dark:text-amber-300"
+          : "bg-[color-mix(in_oklab,var(--brand)_14%,var(--surface))] text-brand";
 
   return (
     <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold ${tone}`}>

@@ -66,7 +66,7 @@ async function CouponsContent({ params, searchParams }: PageProps) {
   const exponent = currencyExponent(currency) ?? 2;
 
   return (
-    <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-6 px-4 py-6 sm:px-6">
+    <main className="mx-auto flex w-full  flex-1 flex-col gap-6 px-4 py-6 sm:px-6">
       <div className="flex items-start justify-between gap-3">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">{copy.couponsTitle}</h1>
@@ -86,7 +86,7 @@ async function CouponsContent({ params, searchParams }: PageProps) {
         <input type="hidden" name="locale" value={locale} />
         <input type="hidden" name="businessId" value={business.id} />
 
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid gap-4 sm:grid-cols-3">
           <label className="grid gap-1.5">
             <span className="text-sm font-medium">{copy.couponCode}</span>
             <input

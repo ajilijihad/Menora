@@ -168,12 +168,12 @@ export function PosCashier({
     <div className="flex min-h-0 flex-1 flex-col gap-4 p-4 lg:flex-row lg:gap-5 lg:p-5">
       <section className="flex min-h-0 min-w-0 flex-1 flex-col gap-4">
         <div className="relative">
-          <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-neutral-400" />
+          <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted" />
           <input
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             placeholder={copy.searchProducts}
-            className="h-11 w-full rounded-2xl border border-neutral-200 bg-white pe-3 ps-10 text-sm shadow-sm outline-none focus:border-brand"
+            className="h-11 w-full rounded-2xl border border-line bg-surface pe-3 ps-10 text-sm shadow-sm outline-none focus:border-brand"
           />
         </div>
 
@@ -189,12 +189,12 @@ export function PosCashier({
                   className={`inline-flex min-w-[7.5rem] shrink-0 flex-col items-start gap-2 rounded-2xl border px-3 py-3 text-start transition ${
                     selected
                       ? "border-brand bg-brand text-white shadow-md"
-                      : "border-neutral-200 bg-white text-neutral-800 hover:border-neutral-300"
+                      : "border-line bg-surface text-foreground hover:border-line"
                   }`}
                 >
                   <span
                     className={`grid size-9 place-items-center rounded-xl ${
-                      selected ? "bg-white/20 text-white" : "bg-brand/10 text-brand"
+                      selected ? "bg-surface/20 text-white" : "bg-brand/10 text-brand"
                     }`}
                   >
                     <UtensilsCrossed className="size-4" aria-hidden="true" />
@@ -210,15 +210,15 @@ export function PosCashier({
 
         <div className="min-h-0 flex-1 overflow-y-auto">
           {products.length === 0 ? (
-            <p className="rounded-3xl border border-dashed border-neutral-200 bg-white px-4 py-10 text-center text-sm text-neutral-500">
+            <p className="rounded-3xl border border-dashed border-line bg-surface px-4 py-10 text-center text-sm text-muted">
               {copy.noProducts}
             </p>
           ) : (
             <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">
               {products.map((product) => (
                 <li key={product.id}>
-                  <article className="overflow-hidden rounded-3xl border border-neutral-200 bg-white shadow-sm">
-                    <div className="aspect-[4/3] bg-neutral-100">
+                  <article className="overflow-hidden rounded-3xl border border-line bg-surface shadow-sm">
+                    <div className="aspect-[4/3] bg-surface-muted">
                       {product.imageUrls[0] ? (
                         // eslint-disable-next-line @next/next/no-img-element
                         <img src={product.imageUrls[0]} alt="" className="size-full object-cover" />
@@ -250,15 +250,15 @@ export function PosCashier({
         </div>
       </section>
 
-      <aside className="flex w-full shrink-0 flex-col rounded-[1.75rem] border border-neutral-200 bg-white shadow-[0_12px_40px_rgba(15,23,42,0.08)] lg:w-[24rem]">
-        <div className="flex items-center gap-2 border-b border-neutral-100 px-4 py-4">
+      <aside className="flex w-full shrink-0 flex-col rounded-[1.75rem] border border-line bg-surface shadow-[0_12px_40px_rgba(15,23,42,0.08)] lg:w-[24rem]">
+        <div className="flex items-center gap-2 border-b border-line px-4 py-4">
           <span className="grid size-9 place-items-center rounded-full bg-brand/10 text-brand">
             <ShoppingBag className="size-4" />
           </span>
           <h2 className="text-lg font-extrabold">{copy.newOrder}</h2>
         </div>
 
-        <div className="space-y-3 border-b border-neutral-100 px-4 py-3">
+        <div className="space-y-3 border-b border-line px-4 py-3">
           <div className="grid grid-cols-3 gap-2">
             {ordering.dineInEnabled ? (
               <FulfillmentChip
@@ -291,11 +291,11 @@ export function PosCashier({
               </p>
             ) : (
               <label className="grid gap-1.5 text-sm">
-                <span className="font-semibold text-neutral-700">{copy.tableLabel}</span>
+                <span className="font-semibold text-foreground">{copy.tableLabel}</span>
                 <select
                   value={resolvedTableId}
                   onChange={(event) => setTableId(event.target.value)}
-                  className="h-11 rounded-2xl border border-neutral-200 bg-neutral-50 px-3 text-sm"
+                  className="h-11 rounded-2xl border border-line bg-surface-muted px-3 text-sm"
                 >
                   <option value="" disabled>
                     {copy.tablePlaceholder}
@@ -318,20 +318,20 @@ export function PosCashier({
               value={deliveryLine}
               onChange={(event) => setDeliveryLine(event.target.value)}
               placeholder={ordersCopy.addressLine}
-              className="h-11 w-full rounded-2xl border border-neutral-200 bg-neutral-50 px-3 text-sm"
+              className="h-11 w-full rounded-2xl border border-line bg-surface-muted px-3 text-sm"
             />
           ) : null}
         </div>
 
         <ul className="min-h-0 flex-1 space-y-3 overflow-y-auto px-4 py-3">
           {lines.length === 0 ? (
-            <li className="rounded-2xl border border-dashed border-neutral-200 px-3 py-8 text-center text-sm text-neutral-500">
+            <li className="rounded-2xl border border-dashed border-line px-3 py-8 text-center text-sm text-muted">
               {copy.emptyCart}
             </li>
           ) : (
             lines.map((line) => (
               <li key={line.id} className="flex items-center gap-3">
-                <div className="size-12 shrink-0 overflow-hidden rounded-xl bg-neutral-100">
+                <div className="size-12 shrink-0 overflow-hidden rounded-xl bg-surface-muted">
                   {line.imageUrl ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img src={line.imageUrl} alt="" className="size-full object-cover" />
@@ -340,9 +340,9 @@ export function PosCashier({
                 <div className="min-w-0 flex-1">
                   <p dir="auto" className="truncate text-sm font-bold">{line.name}</p>
                   {line.optionLabel ? (
-                    <p className="truncate text-[11px] text-neutral-500">{line.optionLabel}</p>
+                    <p className="truncate text-[11px] text-muted">{line.optionLabel}</p>
                   ) : null}
-                  <div className="mt-1.5 inline-flex items-center gap-1 rounded-full border border-neutral-200 px-1">
+                  <div className="mt-1.5 inline-flex items-center gap-1 rounded-full border border-line px-1">
                     <button type="button" aria-label={copy.removeItem} onClick={() => changeQty(line.id, -1)} className="grid size-7 place-items-center">
                       <Minus className="size-3.5" />
                     </button>
@@ -360,14 +360,14 @@ export function PosCashier({
           )}
         </ul>
 
-        <div className="space-y-3 border-t border-neutral-100 px-4 py-4">
+        <div className="space-y-3 border-t border-line px-4 py-4">
           <input
             value={note}
             onChange={(event) => setNote(event.target.value)}
             placeholder={copy.notePlaceholder}
-            className="h-10 w-full rounded-xl border border-neutral-200 bg-neutral-50 px-3 text-sm"
+            className="h-10 w-full rounded-xl border border-line bg-surface-muted px-3 text-sm"
           />
-          <div className="flex justify-between text-sm text-neutral-600">
+          <div className="flex justify-between text-sm text-muted">
             <span>{copy.subtotal}</span>
             <span className="tabular-nums">{formatMoney(subtotal, currency, locale)}</span>
           </div>
@@ -426,22 +426,22 @@ export function PosCashier({
             <CreditCard className="size-4" aria-hidden="true" />
             {pending ? copy.placing : `${copy.placeOrder} · ${formatMoney(total, currency, locale)}`}
           </button>
-          <p className="text-center text-[11px] text-neutral-500">{copy.cash}</p>
+          <p className="text-center text-[11px] text-muted">{copy.cash}</p>
         </div>
       </aside>
 
       {pendingProduct ? (
         <div className="fixed inset-0 z-[90] grid place-items-end bg-black/40 p-4 sm:place-items-center">
-          <div className="w-full max-w-md rounded-3xl bg-white p-4 shadow-2xl">
+          <div className="w-full max-w-md rounded-3xl bg-surface p-4 shadow-2xl">
             <div className="mb-3 flex items-start justify-between gap-3">
               <div>
-                <p className="text-xs font-medium text-neutral-500">{copy.optionsTitle}</p>
+                <p className="text-xs font-medium text-muted">{copy.optionsTitle}</p>
                 <h3 dir="auto" className="text-lg font-bold">{productName(locale, pendingProduct)}</h3>
                 {productSecondary(locale, pendingProduct) ? (
-                  <p className="text-xs text-neutral-500">{productSecondary(locale, pendingProduct)}</p>
+                  <p className="text-xs text-muted">{productSecondary(locale, pendingProduct)}</p>
                 ) : null}
               </div>
-              <button type="button" onClick={() => setPendingProduct(null)} className="grid size-9 place-items-center rounded-full border border-neutral-200">
+              <button type="button" onClick={() => setPendingProduct(null)} className="grid size-9 place-items-center rounded-full border border-line">
                 <X className="size-4" />
               </button>
             </div>
@@ -453,7 +453,7 @@ export function PosCashier({
                       type="button"
                       onClick={() => setVariantId(option.id)}
                       className={`flex w-full items-center justify-between rounded-2xl border px-3 py-2.5 text-sm ${
-                        variantId === option.id ? "border-brand bg-brand/5" : "border-neutral-200"
+                        variantId === option.id ? "border-brand bg-brand/5" : "border-line"
                       }`}
                     >
                       <span dir="auto">{productName(locale, option)}</span>
@@ -479,7 +479,7 @@ export function PosCashier({
                           )
                         }
                         className={`flex w-full items-center justify-between rounded-2xl border px-3 py-2.5 text-sm ${
-                          checked ? "border-brand bg-brand/5" : "border-neutral-200"
+                          checked ? "border-brand bg-brand/5" : "border-line"
                         }`}
                       >
                         <span dir="auto">{productName(locale, option)}</span>
@@ -522,7 +522,7 @@ function FulfillmentChip({
       type="button"
       onClick={onClick}
       className={`inline-flex items-center justify-center gap-1 rounded-xl border px-2 py-2 text-[11px] font-bold ${
-        active ? "border-brand bg-brand text-white" : "border-neutral-200 bg-white text-neutral-700"
+        active ? "border-brand bg-brand text-white" : "border-line bg-surface text-foreground"
       }`}
     >
       {icon}

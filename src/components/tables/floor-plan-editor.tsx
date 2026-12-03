@@ -1555,16 +1555,16 @@ export function FloorPlanEditor({
   return (
     <div
       ref={shellRef}
-      className={`flex h-full min-h-0 flex-col gap-2 overflow-hidden border border-line bg-[#f7f8fb] p-2 shadow-[var(--shadow-card)] sm:gap-3 sm:p-3 ${
+      className={`flex h-full min-h-0 flex-col gap-2 overflow-hidden border border-line bg-background p-2 shadow-[var(--shadow-card)] sm:gap-3 sm:p-3 ${
         fullscreen ? "rounded-none" : "rounded-[1.5rem]"
       }`}
     >
-      <header className="flex shrink-0 flex-wrap items-center gap-3 rounded-2xl border border-line bg-white px-3 py-2.5">
+      <header className="flex shrink-0 flex-wrap items-center gap-3 rounded-2xl border border-line bg-surface px-3 py-2.5">
         <div className="inline-flex items-center gap-2">
           <h1 className="text-base font-bold tracking-tight">{copy.title}</h1>
         </div>
-        <div className="mx-auto flex rounded-full border border-line bg-neutral-50 p-1">
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-brand bg-white px-3 py-1.5 text-sm font-semibold text-brand">
+        <div className="mx-auto flex rounded-full border border-line bg-surface-muted p-1">
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-brand bg-surface px-3 py-1.5 text-sm font-semibold text-brand">
             <Armchair className="size-3.5" />
             {copy.tablesTab}
           </span>
@@ -1573,7 +1573,7 @@ export function FloorPlanEditor({
           <button
             type="button"
             onClick={() => setPreview((value) => !value)}
-            className="inline-flex h-10 items-center gap-1.5 rounded-full border border-line bg-white px-3 text-sm font-semibold"
+            className="inline-flex h-10 items-center gap-1.5 rounded-full border border-line bg-surface px-3 text-sm font-semibold"
           >
             <Eye className="size-4" />
             {copy.preview}
@@ -1611,8 +1611,8 @@ export function FloorPlanEditor({
             : "lg:grid-cols-[240px_minmax(0,1fr)_3rem]"
         }`}
       >
-        <aside className="scrollbar-brand flex min-h-0 flex-col gap-3 overflow-y-auto rounded-2xl border border-line bg-white p-3">
-          <div className="flex rounded-xl bg-neutral-100 p-1 text-sm font-semibold">
+        <aside className="scrollbar-brand flex min-h-0 flex-col gap-3 overflow-y-auto rounded-2xl border border-line bg-surface p-3">
+          <div className="flex rounded-xl bg-surface-muted p-1 text-sm font-semibold">
             <button
               type="button"
               onClick={() => {
@@ -1621,14 +1621,14 @@ export function FloorPlanEditor({
                 setLabel(nextLabel(tables));
                 setFormError(null);
               }}
-              className={`flex-1 rounded-lg px-2 py-2 ${panel === "add" ? "bg-white text-brand shadow-sm" : "text-neutral-600"}`}
+              className={`flex-1 rounded-lg px-2 py-2 ${panel === "add" ? "bg-surface text-brand shadow-sm" : "text-muted"}`}
             >
               {copy.addTableTab}
             </button>
             <button
               type="button"
               onClick={() => setPanel("edit")}
-              className={`flex-1 rounded-lg px-2 py-2 ${panel === "edit" ? "bg-white text-brand shadow-sm" : "text-neutral-600"}`}
+              className={`flex-1 rounded-lg px-2 py-2 ${panel === "edit" ? "bg-surface text-brand shadow-sm" : "text-muted"}`}
             >
               {copy.editDesignTab}
             </button>
@@ -1647,11 +1647,11 @@ export function FloorPlanEditor({
             <div className="grid gap-1.5 text-sm">
               <span className="font-semibold">{copy.seats}</span>
               <div className="inline-flex h-11 items-center justify-between rounded-xl border border-line px-2">
-                <button type="button" onClick={() => setSeats((value) => Math.max(1, value - 1))} className="grid size-8 place-items-center rounded-lg hover:bg-neutral-100">
+                <button type="button" onClick={() => setSeats((value) => Math.max(1, value - 1))} className="grid size-8 place-items-center rounded-lg hover:bg-surface-muted">
                   <Minus className="size-4" />
                 </button>
                 <span className="font-bold tabular-nums">{seats}</span>
-                <button type="button" onClick={() => setSeats((value) => Math.min(50, value + 1))} className="grid size-8 place-items-center rounded-lg hover:bg-neutral-100">
+                <button type="button" onClick={() => setSeats((value) => Math.min(50, value + 1))} className="grid size-8 place-items-center rounded-lg hover:bg-surface-muted">
                   <Plus className="size-4" />
                 </button>
               </div>
@@ -1666,10 +1666,10 @@ export function FloorPlanEditor({
                     type="button"
                     onClick={() => setShape(button.value)}
                     className={`flex flex-col items-stretch overflow-hidden rounded-xl border text-[11px] font-semibold ${
-                      shape === button.value ? "border-brand bg-brand/5 text-brand" : "border-line text-neutral-600"
+                      shape === button.value ? "border-brand bg-brand/5 text-brand" : "border-line text-muted"
                     }`}
                   >
-                    <span className="h-14 w-full bg-neutral-50 p-1">
+                    <span className="h-14 w-full bg-surface-muted p-1">
                       <TableVisual
                         shape={button.value}
                         label=""
@@ -1699,7 +1699,7 @@ export function FloorPlanEditor({
             <div className="space-y-3 border-t border-line pt-3">
               <p className="text-sm font-semibold">{copy.transform}</p>
               {selectedElement?.elementType === "text" ? (
-                <label className="grid gap-1.5 text-xs font-semibold text-neutral-600">
+                <label className="grid gap-1.5 text-xs font-semibold text-muted">
                   {copy.elementTextContent}
                   <input
                     ref={textInputRef}
@@ -1720,7 +1720,7 @@ export function FloorPlanEditor({
                 </label>
               ) : null}
               <div className="grid grid-cols-2 gap-2">
-                <label className="grid gap-1 text-xs font-semibold text-neutral-600">
+                <label className="grid gap-1 text-xs font-semibold text-muted">
                   {copy.width}
                   <input
                     type="number"
@@ -1733,7 +1733,7 @@ export function FloorPlanEditor({
                     className="h-10 w-full rounded-xl border border-line px-2 text-sm"
                   />
                 </label>
-                <label className="grid gap-1 text-xs font-semibold text-neutral-600">
+                <label className="grid gap-1 text-xs font-semibold text-muted">
                   {copy.height}
                   <input
                     type="number"
@@ -1744,17 +1744,17 @@ export function FloorPlanEditor({
                     onChange={(event) =>
                       updateSelectedSize(selectedTransform.width, Number(event.target.value) || selectedTransform.height)
                     }
-                    className="h-10 w-full rounded-xl border border-line px-2 text-sm disabled:bg-neutral-50"
+                    className="h-10 w-full rounded-xl border border-line px-2 text-sm disabled:bg-surface-muted"
                   />
                 </label>
               </div>
-              <div className="grid gap-1.5 text-xs font-semibold text-neutral-600">
+              <div className="grid gap-1.5 text-xs font-semibold text-muted">
                 <span>{copy.rotation}</span>
                 <div className="flex items-center gap-2">
                   <button
                     type="button"
                     onClick={() => rotateSelected(-15)}
-                    className="grid size-10 place-items-center rounded-xl border border-line hover:bg-neutral-50"
+                    className="grid size-10 place-items-center rounded-xl border border-line hover:bg-surface-muted"
                     aria-label={copy.rotateLeft}
                   >
                     <RotateCcw className="size-4" />
@@ -1770,7 +1770,7 @@ export function FloorPlanEditor({
                   <button
                     type="button"
                     onClick={() => rotateSelected(15)}
-                    className="grid size-10 place-items-center rounded-xl border border-line hover:bg-neutral-50"
+                    className="grid size-10 place-items-center rounded-xl border border-line hover:bg-surface-muted"
                     aria-label={copy.rotateRight}
                   >
                     <RotateCw className="size-4" />
@@ -1793,7 +1793,7 @@ export function FloorPlanEditor({
             <p className="text-sm font-semibold">{copy.layoutElements}</p>
             {floorElementGroups.map((group) => (
               <div key={group.id} className="space-y-1.5">
-                <p className="text-[11px] font-bold uppercase tracking-wide text-neutral-500">
+                <p className="text-[11px] font-bold uppercase tracking-wide text-muted">
                   {elementGroupLabel(group.id)}
                 </p>
                 <div className="grid grid-cols-2 gap-2">
@@ -1807,7 +1807,7 @@ export function FloorPlanEditor({
                       <span className="h-12 w-full">
                         <FloorElementVisual type={type} />
                       </span>
-                      <span className="px-2 py-1.5 text-[11px] font-semibold text-neutral-700">
+                      <span className="px-2 py-1.5 text-[11px] font-semibold text-foreground">
                         {elementLabel(type)}
                       </span>
                     </button>
@@ -1818,7 +1818,7 @@ export function FloorPlanEditor({
           </div>
         </aside>
 
-        <section className="flex min-h-0 min-w-0 flex-col gap-2 overflow-hidden rounded-2xl border border-line bg-white p-2">
+        <section className="flex min-h-0 min-w-0 flex-col gap-2 overflow-hidden rounded-2xl border border-line bg-surface p-2">
           <div className="flex shrink-0 flex-wrap items-center gap-1.5 px-1">
             <ToolButton label={copy.undo} onClick={undo} disabled={history.length === 0}><Undo2 className="size-4" /></ToolButton>
             <ToolButton label={copy.redo} onClick={redo} disabled={future.length === 0}><Redo2 className="size-4" /></ToolButton>
@@ -1876,7 +1876,7 @@ export function FloorPlanEditor({
 
           <div
             ref={viewportRef}
-            className={`relative flex min-h-0 flex-1 items-center justify-center overflow-hidden rounded-xl border border-line bg-[#efe6d8] select-none ${
+            className={`relative flex min-h-0 flex-1 items-center justify-center overflow-hidden rounded-xl border border-line bg-[#efe6d8] dark:bg-[#1a2838] select-none ${
               isPanning ? "cursor-grabbing" : canPan ? "cursor-grab" : ""
             }`}
             onPointerDown={onPointerDownPan}
@@ -1900,7 +1900,7 @@ export function FloorPlanEditor({
                 height: floorCanvas.height,
                 transform: `scale(${renderScale})`,
                 backgroundImage: grid
-                  ? "linear-gradient(to right, rgba(0,0,0,0.05) 1px, transparent 1px), linear-gradient(to bottom, rgba(0,0,0,0.05) 1px, transparent 1px)"
+                  ? "linear-gradient(to right, color-mix(in oklab, var(--foreground) 10%, transparent) 1px, transparent 1px), linear-gradient(to bottom, color-mix(in oklab, var(--foreground) 10%, transparent) 1px, transparent 1px)"
                   : undefined,
                 backgroundSize: grid ? "20px 20px" : undefined,
               }}
@@ -1956,7 +1956,7 @@ export function FloorPlanEditor({
                             event.currentTarget.blur();
                           }
                         }}
-                        className="size-full rounded-md border-2 border-brand bg-white px-2 text-center text-sm font-bold text-neutral-900 outline-none"
+                        className="size-full rounded-md border-2 border-brand bg-surface px-2 text-center text-sm font-bold text-foreground outline-none"
                         style={{ transform: `rotate(${element.rotationDeg}deg)` }}
                       />
                     ) : (
@@ -2061,7 +2061,7 @@ export function FloorPlanEditor({
         </section>
 
         <aside
-          className={`flex min-h-0 flex-col overflow-hidden rounded-2xl border border-line bg-white transition-[padding] ${
+          className={`flex min-h-0 flex-col overflow-hidden rounded-2xl border border-line bg-surface transition-[padding] ${
             tablesListOpen ? "p-3" : "items-center p-1.5"
           }`}
         >
@@ -2070,10 +2070,10 @@ export function FloorPlanEditor({
               <button
                 type="button"
                 onClick={() => setTablesListOpen(false)}
-                className="mb-2 flex shrink-0 items-center gap-2 rounded-xl px-1 py-1 text-start hover:bg-neutral-50"
+                className="mb-2 flex shrink-0 items-center gap-2 rounded-xl px-1 py-1 text-start hover:bg-surface-muted"
                 aria-expanded
               >
-                <ChevronDown className="size-4 shrink-0 text-neutral-500" />
+                <ChevronDown className="size-4 shrink-0 text-muted" />
                 <h2 className="min-w-0 flex-1 text-sm font-bold">
                   {copy.tablesList.replace("{count}", String(tables.length))}
                 </h2>
@@ -2092,7 +2092,7 @@ export function FloorPlanEditor({
                       <li key={table.id}>
                         <div
                           className={`flex items-center gap-1 rounded-xl px-2 py-2 ${
-                            selected ? "bg-brand/10 text-brand" : "hover:bg-neutral-50"
+                            selected ? "bg-brand/10 text-brand" : "hover:bg-surface-muted"
                           }`}
                         >
                           <button
@@ -2103,7 +2103,7 @@ export function FloorPlanEditor({
                             <span
                               className={`grid size-8 place-items-center overflow-hidden border ${
                                 table.shape === "round" ? "rounded-full" : "rounded-lg"
-                              } ${selected ? "border-brand bg-white" : "border-line bg-neutral-50"}`}
+                              } ${selected ? "border-brand bg-surface" : "border-line bg-surface-muted"}`}
                             >
                               <TableVisual
                                 shape={table.shape}
@@ -2125,7 +2125,7 @@ export function FloorPlanEditor({
                           <button
                             type="button"
                             onClick={() => selectTable(table)}
-                            className="grid size-8 place-items-center rounded-lg hover:bg-white"
+                            className="grid size-8 place-items-center rounded-lg hover:bg-surface"
                             aria-label={copy.editTable}
                           >
                             <Pencil className="size-3.5" />
@@ -2133,8 +2133,8 @@ export function FloorPlanEditor({
                           <button
                             type="button"
                             onClick={() => toggleActive(table)}
-                            className={`grid size-8 place-items-center rounded-lg hover:bg-white ${
-                              table.isActive ? "text-neutral-600" : "text-neutral-400"
+                            className={`grid size-8 place-items-center rounded-lg hover:bg-surface ${
+                              table.isActive ? "text-muted" : "text-muted"
                             }`}
                             aria-label={table.isActive ? copy.deactivate : copy.activate}
                             title={table.isActive ? copy.deactivate : copy.activate}
@@ -2172,7 +2172,7 @@ export function FloorPlanEditor({
             <button
               type="button"
               onClick={() => setTablesListOpen(true)}
-              className="flex w-full flex-col items-center gap-1.5 rounded-xl py-2 text-neutral-600 hover:bg-neutral-50 hover:text-brand"
+              className="flex w-full flex-col items-center gap-1.5 rounded-xl py-2 text-muted hover:bg-surface-muted hover:text-brand"
               aria-expanded={false}
               aria-label={copy.tablesList.replace("{count}", String(tables.length))}
               title={copy.tablesList.replace("{count}", String(tables.length))}
@@ -2235,14 +2235,14 @@ function TransformHandles({
   return (
     <>
       <div className="pointer-events-none absolute inset-0 rounded-md border border-dashed border-brand" />
-      <div className="absolute -top-12 left-1/2 z-10 flex -translate-x-1/2 items-center gap-1 rounded-full border border-line bg-white p-1 shadow-sm">
-        <span className="grid size-7 place-items-center rounded-full text-neutral-500" title={copy.move}>
+      <div className="absolute -top-12 left-1/2 z-10 flex -translate-x-1/2 items-center gap-1 rounded-full border border-line bg-surface p-1 shadow-sm">
+        <span className="grid size-7 place-items-center rounded-full text-muted" title={copy.move}>
           <Move className="size-3.5" />
         </span>
         <button
           type="button"
           onPointerDown={onRotate}
-          className="grid size-7 place-items-center rounded-full hover:bg-neutral-100"
+          className="grid size-7 place-items-center rounded-full hover:bg-surface-muted"
           aria-label={copy.rotation}
           title={copy.rotation}
         >
@@ -2252,7 +2252,7 @@ function TransformHandles({
           <button
             type="button"
             onClick={onDuplicate}
-            className="grid size-7 place-items-center rounded-full hover:bg-neutral-100"
+            className="grid size-7 place-items-center rounded-full hover:bg-surface-muted"
             aria-label={copy.duplicate}
           >
             <Copy className="size-3.5" />
@@ -2311,7 +2311,7 @@ function ToolButton({
       disabled={disabled}
       onClick={onClick}
       className={`grid size-8 place-items-center rounded-lg border ${
-        pressed ? "border-brand bg-brand/10 text-brand" : "border-line bg-white text-neutral-700"
+        pressed ? "border-brand bg-brand/10 text-brand" : "border-line bg-surface text-foreground"
       } disabled:opacity-40`}
     >
       {children}

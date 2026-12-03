@@ -127,20 +127,20 @@ export function PosOnline({
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-4 p-4 lg:flex-row lg:p-5">
       <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-4">
-        <div className="flex flex-col gap-3 rounded-3xl border border-neutral-200 bg-white p-3 shadow-sm lg:flex-row lg:items-center">
+        <div className="flex flex-col gap-3 rounded-3xl border border-line bg-surface p-3 shadow-sm lg:flex-row lg:items-center">
           <div className="relative min-w-0 flex-1">
-            <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-neutral-400" />
+            <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted" />
             <input
               value={query}
               onChange={(event) => setQuery(event.target.value)}
               placeholder={copy.searchOrders}
-              className="h-11 w-full rounded-2xl border border-neutral-200 bg-neutral-50 pe-3 ps-10 text-sm outline-none focus:border-brand"
+              className="h-11 w-full rounded-2xl border border-line bg-surface-muted pe-3 ps-10 text-sm outline-none focus:border-brand"
             />
           </div>
           <select
             value={typeFilter}
             onChange={(event) => setTypeFilter(event.target.value as typeof typeFilter)}
-            className="h-11 rounded-2xl border border-neutral-200 bg-white px-3 text-sm"
+            className="h-11 rounded-2xl border border-line bg-surface px-3 text-sm"
           >
             <option value="all">{copy.allTypes}</option>
             <option value="dine_in">{ordersCopy.fulfillmentDineIn}</option>
@@ -151,7 +151,7 @@ export function PosOnline({
             type="button"
             onClick={() => setTodayOnly((value) => !value)}
             className={`inline-flex h-11 items-center gap-2 rounded-2xl border px-3 text-sm font-semibold ${
-              todayOnly ? "border-brand bg-brand/10 text-brand" : "border-neutral-200 bg-white"
+              todayOnly ? "border-brand bg-brand/10 text-brand" : "border-line bg-surface"
             }`}
           >
             <CalendarDays className="size-4" />
@@ -159,25 +159,25 @@ export function PosOnline({
           </button>
           <div className="flex flex-wrap gap-2">
             <CountPill label={copy.total} value={counts.total} className="text-brand" />
-            <CountPill label={copy.received} value={counts.received} className="text-sky-600" />
-            <CountPill label={copy.preparing} value={counts.preparing} className="text-amber-700" />
-            <CountPill label={copy.ready} value={counts.ready} className="text-violet-600" />
-            <CountPill label={copy.completed} value={counts.completed} className="text-emerald-600" />
+            <CountPill label={copy.received} value={counts.received} className="text-sky-600 dark:text-sky-300" />
+            <CountPill label={copy.preparing} value={counts.preparing} className="text-amber-700 dark:text-amber-300" />
+            <CountPill label={copy.ready} value={counts.ready} className="text-violet-600 dark:text-violet-300" />
+            <CountPill label={copy.completed} value={counts.completed} className="text-emerald-600 dark:text-emerald-300" />
           </div>
         </div>
 
         <div className="grid min-h-0 flex-1 gap-3 overflow-x-auto pb-1 md:grid-cols-2 xl:grid-cols-4">
           {posBoardColumns.map((column) => (
-            <section key={column} className="flex min-h-[18rem] min-w-[16rem] flex-col rounded-3xl border border-neutral-200 bg-neutral-50/80">
+            <section key={column} className="flex min-h-[18rem] min-w-[16rem] flex-col rounded-3xl border border-line bg-surface-muted/80">
               <div className={`flex items-center justify-between rounded-t-3xl px-3 py-2.5 text-white ${columnTone[column]}`}>
                 <h3 className="text-sm font-bold">{columnLabel(column)}</h3>
-                <span className="rounded-full bg-white/20 px-2 py-0.5 text-xs font-bold tabular-nums">
+                <span className="rounded-full bg-surface/20 px-2 py-0.5 text-xs font-bold tabular-nums">
                   {grouped[column].length}
                 </span>
               </div>
               <ul className="min-h-0 flex-1 space-y-2 overflow-y-auto p-2">
                 {grouped[column].length === 0 ? (
-                  <li className="px-2 py-8 text-center text-xs text-neutral-400">{copy.emptyColumn}</li>
+                  <li className="px-2 py-8 text-center text-xs text-muted">{copy.emptyColumn}</li>
                 ) : (
                   grouped[column].map((order) => {
                     const isNew = isNewOnlineOrder(order.status, order.createdAt);
@@ -187,12 +187,12 @@ export function PosOnline({
                         <button
                           type="button"
                           onClick={() => setSelectedId(order.id)}
-                          className={`w-full rounded-2xl border bg-white p-3 text-start shadow-sm transition ${
+                          className={`w-full rounded-2xl border bg-surface p-3 text-start shadow-sm transition ${
                             selectedCard
                               ? "border-brand ring-1 ring-brand"
                               : isNew
                                 ? "border-brand/40"
-                                : "border-neutral-200 hover:border-neutral-300"
+                                : "border-line hover:border-brand/40"
                           }`}
                         >
                           <div className="flex items-start justify-between gap-2">
@@ -203,10 +203,10 @@ export function PosOnline({
                               </span>
                             ) : null}
                           </div>
-                          <p className="mt-1 text-[11px] text-neutral-500">
+                          <p className="mt-1 text-[11px] text-muted">
                             {relativeTimeLabel(order.createdAt, locale)}
                           </p>
-                          <p className="mt-1 text-xs font-medium text-neutral-700">
+                          <p className="mt-1 text-xs font-medium text-foreground">
                             {fulfillmentLabel(order.fulfillment)}
                             {order.tableNumber ? ` · ${copy.tableLabel} ${order.tableNumber}` : ""}
                           </p>
@@ -215,7 +215,7 @@ export function PosOnline({
                               {order.items.slice(0, 3).map((item) => (
                                 <span
                                   key={item.id}
-                                  className="grid size-7 place-items-center rounded-full border-2 border-white bg-neutral-100 text-[9px] font-bold text-neutral-500"
+                                  className="grid size-7 place-items-center rounded-full border-2 border-white bg-surface-muted text-[9px] font-bold text-muted"
                                   title={item.name}
                                 >
                                   {item.name.slice(0, 1)}
@@ -237,17 +237,17 @@ export function PosOnline({
         </div>
       </div>
 
-      <aside className="flex w-full shrink-0 flex-col rounded-[1.75rem] border border-neutral-200 bg-white shadow-[0_12px_40px_rgba(15,23,42,0.08)] lg:w-[24rem]">
+      <aside className="flex w-full shrink-0 flex-col rounded-[1.75rem] border border-line bg-surface shadow-[0_12px_40px_rgba(15,23,42,0.08)] lg:w-[24rem]">
         {!selected ? (
-          <div className="grid flex-1 place-items-center px-6 text-center text-sm text-neutral-500">
+          <div className="grid flex-1 place-items-center px-6 text-center text-sm text-muted">
             {copy.selectOrder}
           </div>
         ) : (
           <>
-            <div className="flex items-start justify-between gap-3 border-b border-neutral-100 px-4 py-4">
+            <div className="flex items-start justify-between gap-3 border-b border-line px-4 py-4">
               <div>
                 <h2 className="text-xl font-extrabold">#{selected.publicCode}</h2>
-                <p className="mt-1 text-xs text-neutral-500">
+                <p className="mt-1 text-xs text-muted">
                   {selected.customerName || copy.walkIn}
                 </p>
               </div>
@@ -256,17 +256,17 @@ export function PosOnline({
               </span>
             </div>
 
-            <div className="flex flex-wrap gap-2 border-b border-neutral-100 px-4 py-3 text-xs font-medium text-neutral-600">
-              <span className="inline-flex items-center gap-1 rounded-full bg-neutral-100 px-2.5 py-1">
+            <div className="flex flex-wrap gap-2 border-b border-line px-4 py-3 text-xs font-medium text-muted">
+              <span className="inline-flex items-center gap-1 rounded-full bg-surface-muted px-2.5 py-1">
                 {selected.fulfillment === "delivery" ? <Bike className="size-3.5" /> : selected.fulfillment === "takeaway" ? <Package className="size-3.5" /> : <Store className="size-3.5" />}
                 {fulfillmentLabel(selected.fulfillment)}
               </span>
               {selected.tableNumber ? (
-                <span className="rounded-full bg-neutral-100 px-2.5 py-1">
+                <span className="rounded-full bg-surface-muted px-2.5 py-1">
                   {copy.tableLabel} {selected.tableNumber}
                 </span>
               ) : null}
-              <span className="inline-flex items-center gap-1 rounded-full bg-neutral-100 px-2.5 py-1">
+              <span className="inline-flex items-center gap-1 rounded-full bg-surface-muted px-2.5 py-1">
                 <Clock3 className="size-3.5" />
                 {relativeTimeLabel(selected.createdAt, locale)}
               </span>
@@ -279,7 +279,7 @@ export function PosOnline({
                     <p dir="auto" className="truncate text-sm font-bold">
                       {item.name}
                     </p>
-                    <p className="text-xs text-neutral-500">×{item.quantity}</p>
+                    <p className="text-xs text-muted">×{item.quantity}</p>
                   </div>
                   <p className="shrink-0 text-sm font-bold tabular-nums text-brand">
                     {formatMoney(item.unitPriceCents * item.quantity, selected.currency || currency, locale)}
@@ -288,8 +288,8 @@ export function PosOnline({
               ))}
             </ul>
 
-            <div className="space-y-2 border-t border-neutral-100 px-4 py-3 text-sm">
-              <div className="flex justify-between text-neutral-600">
+            <div className="space-y-2 border-t border-line px-4 py-3 text-sm">
+              <div className="flex justify-between text-muted">
                 <span>{copy.subtotal}</span>
                 <span className="tabular-nums">{formatMoney(selected.subtotalCents, selected.currency || currency, locale)}</span>
               </div>
@@ -303,7 +303,7 @@ export function PosOnline({
                 </div>
               ) : null}
               {selected.deliveryFeeCents > 0 ? (
-                <div className="flex justify-between text-neutral-600">
+                <div className="flex justify-between text-muted">
                   <span>{ordersCopy.delivery}</span>
                   <span className="tabular-nums">{formatMoney(selected.deliveryFeeCents, selected.currency || currency, locale)}</span>
                 </div>
@@ -350,7 +350,7 @@ export function PosOnline({
               </div>
             ) : (
               <div className="px-4 pb-4">
-                <p className="rounded-2xl bg-emerald-50 px-3 py-3 text-center text-sm font-semibold text-emerald-700">
+                <p className="rounded-2xl bg-emerald-50 px-3 py-3 text-center text-sm font-semibold text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300">
                   {copy.completed}
                 </p>
               </div>
@@ -364,7 +364,7 @@ export function PosOnline({
 
 function CountPill({ label, value, className }: { label: string; value: number; className: string }) {
   return (
-    <span className={`rounded-xl bg-neutral-50 px-2.5 py-1.5 text-xs font-bold ${className}`}>
+    <span className={`rounded-xl bg-surface-muted px-2.5 py-1.5 text-xs font-bold ${className}`}>
       {label} {value}
     </span>
   );
@@ -389,12 +389,12 @@ function StatusTracker({ status, copy }: { status: OrderStatus; copy: PosCopy })
             <li key={step.key} className="flex flex-1 flex-col items-center gap-1">
               <span
                 className={`grid size-8 place-items-center rounded-full ${
-                  active ? "bg-brand text-white" : "bg-neutral-100 text-neutral-400"
+                  active ? "bg-brand text-white" : "bg-surface-muted text-muted"
                 }`}
               >
                 {step.icon}
               </span>
-              <span className={`text-[10px] font-semibold ${active ? "text-brand" : "text-neutral-400"}`}>
+              <span className={`text-[10px] font-semibold ${active ? "text-brand" : "text-muted"}`}>
                 {step.label}
               </span>
             </li>

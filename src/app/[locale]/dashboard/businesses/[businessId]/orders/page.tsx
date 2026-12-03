@@ -161,7 +161,7 @@ async function OrdersContent({ params, searchParams }: PageProps) {
                   {currentPage > 1 ? (
                     <Link
                       href={pageHref(currentPage - 1)}
-                      className="inline-flex h-10 items-center justify-center rounded-xl border border-line px-3 text-sm font-semibold hover:bg-neutral-50"
+                      className="inline-flex h-10 items-center justify-center rounded-xl border border-line px-3 text-sm font-semibold hover:bg-surface-muted"
                     >
                       {copy.previousPage}
                     </Link>

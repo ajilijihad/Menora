@@ -29,7 +29,7 @@ export function FloorElementVisual({ type, label, selected }: Props) {
       <img src={src} alt="" className="hidden" onError={() => setFailed(true)} onLoad={() => setFailed(false)} />
 
       {failed ? (
-        <div className="grid size-full place-items-center bg-neutral-100 px-1 text-center text-[9px] font-semibold text-neutral-500">
+        <div className="grid size-full place-items-center bg-surface-muted px-1 text-center text-[9px] font-semibold text-muted">
           {type}.png
         </div>
       ) : mode === "tile" ? (
@@ -54,7 +54,7 @@ export function FloorElementVisual({ type, label, selected }: Props) {
       )}
 
       {type === "text" ? (
-        <span className="pointer-events-none absolute inset-0 z-[1] grid place-items-center break-words px-2 text-center text-sm font-bold leading-tight text-neutral-900 drop-shadow-[0_1px_1px_rgba(255,255,255,0.9)]">
+        <span className="pointer-events-none absolute inset-0 z-[1] grid place-items-center break-words px-2 text-center text-sm font-bold leading-tight text-foreground drop-shadow-[0_1px_1px_rgba(255,255,255,0.9)] dark:drop-shadow-[0_1px_2px_rgba(0,0,0,0.85)]">
           {label?.trim() || "Text"}
         </span>
       ) : null}

@@ -1,5 +1,4 @@
 import {
-  Bike,
   Check,
   Coins,
   Info,
@@ -36,10 +35,10 @@ export function OrderingSettingsForm({
   currency,
 }: Props) {
   return (
-    <section className="overflow-hidden rounded-[1.25rem] border border-line bg-white p-5 shadow-[var(--shadow-card)] sm:p-6">
+    <section className="overflow-hidden rounded-[1.25rem] border border-line bg-surface p-5 shadow-[var(--shadow-card)] sm:p-6">
       <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
         <div className="flex min-w-0 items-start gap-3">
-          <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-[color-mix(in_oklab,var(--brand)_14%,white)] text-brand">
+          <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-[color-mix(in_oklab,var(--brand)_14%,var(--surface))] text-brand">
             <ShoppingBag className="size-5" strokeWidth={2.25} />
           </span>
           <div className="min-w-0">
@@ -48,7 +47,7 @@ export function OrderingSettingsForm({
             </h2>
             <p className="mt-1 max-w-xl text-sm text-muted">{copy.settingsDescription}</p>
           </div>
-        </div> 
+        </div>
       </div>
 
       <form action={saveOrderingSettingsAction} className="space-y-5">
@@ -126,7 +125,7 @@ function ToggleCard({
   icon: ReactNode;
 }) {
   return (
-    <label className="group relative flex cursor-pointer flex-col gap-4 rounded-2xl border border-line bg-white p-4 transition has-[:checked]:border-brand has-[:checked]:bg-[color-mix(in_oklab,var(--brand)_8%,white)] has-[:checked]:shadow-[0_0_0_1px_color-mix(in_oklab,var(--brand)_25%,transparent)]">
+    <label className="group relative flex cursor-pointer flex-col gap-4 rounded-2xl border border-line bg-surface p-4 transition has-[:checked]:border-brand has-[:checked]:bg-[color-mix(in_oklab,var(--brand)_8%,var(--surface))] has-[:checked]:shadow-[0_0_0_1px_color-mix(in_oklab,var(--brand)_25%,transparent)]">
       <input
         type="checkbox"
         name={name}
@@ -134,11 +133,11 @@ function ToggleCard({
         className="sr-only"
       />
       <div className="flex items-start justify-between gap-3">
-        <span className="grid size-10 place-items-center rounded-xl bg-neutral-100 text-neutral-600 transition group-has-[:checked]:bg-[color-mix(in_oklab,var(--brand)_16%,white)] group-has-[:checked]:text-brand">
+        <span className="grid size-10 place-items-center rounded-xl bg-surface-muted text-muted transition group-has-[:checked]:bg-[color-mix(in_oklab,var(--brand)_16%,var(--surface))] group-has-[:checked]:text-brand">
           {icon}
         </span>
         <span
-          className="relative h-6 w-11 shrink-0 rounded-full bg-neutral-200 transition group-has-[:checked]:bg-brand after:absolute after:start-0.5 after:top-0.5 after:size-5 after:rounded-full after:bg-white after:shadow after:transition group-has-[:checked]:after:translate-x-5 rtl:group-has-[:checked]:after:-translate-x-5"
+          className="relative h-6 w-11 shrink-0 rounded-full bg-line transition group-has-[:checked]:bg-brand after:absolute after:start-0.5 after:top-0.5 after:size-5 after:rounded-full after:bg-white after:shadow after:transition group-has-[:checked]:after:translate-x-5 rtl:group-has-[:checked]:after:-translate-x-5"
           aria-hidden="true"
         />
       </div>
@@ -168,9 +167,9 @@ function FeeCard({
   showInfo?: boolean;
 }) {
   return (
-    <div className="rounded-2xl border border-line bg-white p-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+    <div className="rounded-2xl border border-line bg-surface p-4 shadow-[var(--shadow-card)]">
       <div className="mb-3 flex items-start gap-3">
-        <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-[color-mix(in_oklab,var(--brand)_14%,white)] text-brand">
+        <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-[color-mix(in_oklab,var(--brand)_14%,var(--surface))] text-brand">
           {icon}
         </span>
         <div className="min-w-0">
@@ -190,7 +189,7 @@ function FeeCard({
           name={name}
           defaultValue={defaultValue}
           inputMode="decimal"
-          className="h-12 w-full rounded-xl border border-line bg-neutral-50/80 px-3 pe-14 text-sm font-semibold tabular-nums text-foreground outline-none ring-brand/20 transition focus:border-brand focus:bg-white focus:ring-2"
+          className="h-12 w-full rounded-xl border border-line bg-surface-muted/80 px-3 pe-14 text-sm font-semibold tabular-nums text-foreground outline-none ring-brand/20 transition focus:border-brand focus:bg-surface focus:ring-2"
         />
         <span className="pointer-events-none absolute end-3 top-1/2 -translate-y-1/2 text-xs font-semibold uppercase tracking-wide text-muted">
           {currency}

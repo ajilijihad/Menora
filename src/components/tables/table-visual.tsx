@@ -31,15 +31,15 @@ export function TableVisual({
     <div
       className={`relative size-full overflow-hidden ${
         shape === "round" ? "rounded-full" : "rounded-2xl"
-      } ${selected ? "ring-2 ring-brand ring-offset-1" : ""} ${inactive ? "opacity-50" : ""}`}
+      } ${selected ? "ring-2 ring-brand ring-offset-1 ring-offset-transparent" : ""} ${inactive ? "opacity-50" : ""}`}
     >
       {failed ? (
         <div
-          className={`grid size-full place-items-center border-2 bg-white ${
+          className={`grid size-full place-items-center border-2 bg-surface ${
             shape === "round" ? "rounded-full" : "rounded-2xl"
-          } ${selected ? "border-brand border-dashed" : "border-neutral-300"}`}
+          } ${selected ? "border-brand border-dashed" : "border-line"}`}
         >
-          <span className="px-1 text-center text-[9px] font-semibold text-neutral-500">
+          <span className="px-1 text-center text-[9px] font-semibold text-muted">
             table_{shape}.png
           </span>
         </div>
@@ -59,7 +59,7 @@ export function TableVisual({
           <span className="text-sm font-extrabold drop-shadow">{label}</span>
           <span className="text-[10px] font-medium drop-shadow">{seatsLabel}</span>
           {occupiedLabel ? (
-            <span className="rounded-full bg-amber-100 px-1.5 py-0.5 text-[9px] font-bold text-amber-800">
+            <span className="rounded-full bg-amber-100 px-1.5 py-0.5 text-[9px] font-bold text-amber-800 dark:bg-amber-950/70 dark:text-amber-200">
               {occupiedLabel}
             </span>
           ) : null}
