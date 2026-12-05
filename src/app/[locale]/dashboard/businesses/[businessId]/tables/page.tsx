@@ -9,7 +9,7 @@ import { getDictionary } from "@/lib/i18n/dictionaries";
 import { isLocale } from "@/lib/i18n/locales";
 import type { TableMessageCode } from "@/lib/tables/schema";
 import { getMyBusiness } from "@/modules/businesses/queries";
-import { listFloorElements, listRestaurantTables } from "@/modules/tables/queries";
+import { listFloorAreas, listFloorElements, listRestaurantTables } from "@/modules/tables/queries";
 
 type PageProps = {
   params: Promise<{ locale: string; businessId: string }>;
@@ -49,7 +49,8 @@ async function TablesContent({ params, searchParams }: PageProps) {
   const noticeCode =
     notice && notice in dict.tables.messages ? (notice as TableMessageCode) : null;
 
-  const [tables, elements] = await Promise.all([
+  const [areas, tables, elements] = await Promise.all([
+    listFloorAreas(business.id),
     listRestaurantTables(business.id),
     listFloorElements(business.id),
   ]);
@@ -57,9 +58,14 @@ async function TablesContent({ params, searchParams }: PageProps) {
   return (
     <main className="absolute inset-0 z-[1] flex flex-col overflow-hidden bg-background p-2 sm:p-3">
       <FloorPlanEditor
+        key={[
+          areas.map((area) => area.id).join(","),
+          tables.map((table) => `${table.id}:${table.occupied}:${table.reservedNow}:${table.hasReservations}`).join("|"),
+        ].join("::")}
         locale={locale}
         businessId={business.id}
         copy={dict.tables}
+        initialAreas={areas}
         initialTables={tables}
         initialElements={elements}
         notice={noticeCode}

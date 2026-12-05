@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  Armchair,
   BarChart3,
   ChevronLeft,
   ClipboardList,
@@ -99,6 +100,13 @@ export function DashboardSidebar({ locale, copy, brand, pathname: serverPathname
       label: copy.nav.tables,
       icon: SquareStack,
       active: Boolean(business) && pathname.startsWith(`${base}/tables`),
+      show: Boolean(business),
+    },
+    {
+      href: `${base}/reservations`,
+      label: copy.nav.reservations,
+      icon: Armchair,
+      active: Boolean(business) && pathname.startsWith(`${base}/reservations`),
       show: Boolean(business),
     },
     {

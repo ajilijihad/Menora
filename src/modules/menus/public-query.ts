@@ -177,6 +177,7 @@ function toPublicOrdering(row: {
   delivery_enabled?: boolean;
   dine_in_enabled?: boolean;
   reservation_enabled?: boolean;
+  reservation_max_duration_minutes?: number;
   delivery_fee_cents?: number;
   free_delivery_min_cents?: number | null;
 } | null): PublicOrdering {
@@ -184,11 +185,16 @@ function toPublicOrdering(row: {
     return disabledPublicOrdering;
   }
 
+  const maxDuration = row.reservation_max_duration_minutes;
   return {
     enabled: row.ordering_enabled === true,
     deliveryEnabled: row.delivery_enabled !== false,
     dineInEnabled: row.dine_in_enabled !== false,
     reservationEnabled: row.reservation_enabled === true,
+    reservationMaxDurationMinutes:
+      typeof maxDuration === "number" && Number.isInteger(maxDuration) && maxDuration >= 30 && maxDuration <= 480
+        ? maxDuration
+        : 180,
     deliveryFeeCents:
       typeof row.delivery_fee_cents === "number" && Number.isSafeInteger(row.delivery_fee_cents) && row.delivery_fee_cents >= 0
         ? row.delivery_fee_cents

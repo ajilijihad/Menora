@@ -78,6 +78,15 @@ export function PosCashier({
 }: Props) {
   const publishedCategories = categories.filter((category) => category.products.length > 0);
   const activeTables = useMemo(() => tables.filter((table) => table.isActive), [tables]);
+  const tableAreas = useMemo(() => {
+    const map = new Map<string, { id: string; name: string }>();
+    for (const table of activeTables) {
+      if (!map.has(table.areaId)) {
+        map.set(table.areaId, { id: table.areaId, name: table.areaName || "Main" });
+      }
+    }
+    return [...map.values()];
+  }, [activeTables]);
   const [categoryId, setCategoryId] = useState(ALL_CATEGORY_ID);
   const [query, setQuery] = useState("");
   const [visibleCount, setVisibleCount] = useState(PRODUCT_PAGE_SIZE);
@@ -376,14 +385,29 @@ export function PosCashier({
                   <option value="" disabled>
                     {copy.tablePlaceholder}
                   </option>
-                  {activeTables.map((table) => (
-                    <option key={table.id} value={table.id}>
-                      {table.label}
-                      {" · "}
-                      {copy.seatsShort.replace("{count}", String(table.seats))}
-                      {table.occupied ? ` · ${copy.occupied}` : ""}
-                    </option>
-                  ))}
+                  {tableAreas.length > 1
+                    ? tableAreas.map((area) => (
+                        <optgroup key={area.id} label={area.name}>
+                          {activeTables
+                            .filter((table) => table.areaId === area.id)
+                            .map((table) => (
+                              <option key={table.id} value={table.id}>
+                                {table.label}
+                                {" · "}
+                                {copy.seatsShort.replace("{count}", String(table.seats))}
+                                {table.occupied ? ` · ${copy.occupied}` : ""}
+                              </option>
+                            ))}
+                        </optgroup>
+                      ))
+                    : activeTables.map((table) => (
+                        <option key={table.id} value={table.id}>
+                          {table.label}
+                          {" · "}
+                          {copy.seatsShort.replace("{count}", String(table.seats))}
+                          {table.occupied ? ` · ${copy.occupied}` : ""}
+                        </option>
+                      ))}
                 </select>
               </label>
             )

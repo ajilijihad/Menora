@@ -24,6 +24,7 @@ import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { getAuthenticatedUser, getOwnProfile } from "@/modules/auth";
 import { getMyBusiness } from "@/modules/businesses/queries";
 import { businessCurrency } from "@/modules/menus/queries";
+import { getOrderingSettings } from "@/modules/orders/queries";
 import { readFormLists } from "@/lib/menus/schema";
 import type { Json } from "@/lib/supabase/database.types";
 
@@ -51,13 +52,15 @@ export async function saveOrderingSettingsAction(formData: FormData): Promise<vo
     redirect(ordersPath(locale, businessId, parsed.message));
   }
 
+  const current = await getOrderingSettings(businessId);
   const supabase = await createServerSupabaseClient();
   const payload = {
     business_id: businessId,
     ordering_enabled: parsed.data.orderingEnabled,
     delivery_enabled: parsed.data.deliveryEnabled,
     dine_in_enabled: parsed.data.dineInEnabled,
-    reservation_enabled: parsed.data.reservationEnabled,
+    reservation_enabled: current.reservationEnabled,
+    reservation_max_duration_minutes: current.reservationMaxDurationMinutes,
     delivery_fee_cents: parsed.data.deliveryFeeCents,
     free_delivery_min_cents: parsed.data.freeDeliveryMinCents,
   };
@@ -68,7 +71,6 @@ export async function saveOrderingSettingsAction(formData: FormData): Promise<vo
       ordering_enabled: payload.ordering_enabled,
       delivery_enabled: payload.delivery_enabled,
       dine_in_enabled: payload.dine_in_enabled,
-      reservation_enabled: payload.reservation_enabled,
       delivery_fee_cents: payload.delivery_fee_cents,
       free_delivery_min_cents: payload.free_delivery_min_cents,
     })

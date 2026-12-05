@@ -2,6 +2,7 @@
 
 import {
   Armchair,
+  CalendarOff,
   ChevronDown,
   Copy,
   Eye,
@@ -43,24 +44,32 @@ import {
   defaultSizeForShape,
   floorCanvas,
   floorElementGroups,
+  normalizeAreaName,
   normalizeTableLabel,
   validateTableDraft,
   type FloorElementType,
   type TableShape,
 } from "@/lib/tables/schema";
 import { saveFloorPlanAction } from "@/modules/tables/actions";
-import type { FloorElementRecord, RestaurantTableRecord } from "@/modules/tables/queries";
+import type {
+  FloorAreaRecord,
+  FloorElementRecord,
+  RestaurantTableRecord,
+} from "@/modules/tables/queries";
 
 import { FloorElementVisual } from "./floor-element-visual";
 import { TableVisual } from "./table-visual";
 
+type LocalArea = FloorAreaRecord & { isNew?: boolean };
 type LocalTable = RestaurantTableRecord & { isNew?: boolean };
 type LocalElement = FloorElementRecord & { isNew?: boolean };
 
 type SelectionItem = { id: string; kind: "table" | "element" };
 
 type ClipboardPayload = {
-  tables: Array<Omit<LocalTable, "id" | "occupied" | "isNew" | "sortOrder">>;
+  tables: Array<
+    Omit<LocalTable, "id" | "occupied" | "reservedNow" | "hasReservations" | "isNew" | "sortOrder">
+  >;
   elements: Array<Omit<LocalElement, "id" | "isNew" | "sortOrder">>;
 };
 
@@ -138,6 +147,7 @@ type Props = {
   locale: Locale;
   businessId: string;
   copy: TablesCopy;
+  initialAreas: FloorAreaRecord[];
   initialTables: RestaurantTableRecord[];
   initialElements: FloorElementRecord[];
   notice?: string | null;
@@ -147,13 +157,24 @@ function newId() {
   return crypto.randomUUID();
 }
 
-function nextLabel(tables: LocalTable[]) {
-  const used = new Set(tables.map((table) => table.label.toLowerCase()));
+function nextLabel(tables: LocalTable[], areaId?: string) {
+  const scoped = areaId ? tables.filter((table) => table.areaId === areaId) : tables;
+  const used = new Set(scoped.map((table) => table.label.toLowerCase()));
   for (let index = 1; index < 200; index += 1) {
     const label = `T${index}`;
     if (!used.has(label.toLowerCase())) return label;
   }
   return `T${Date.now().toString().slice(-4)}`;
+}
+
+function nextAreaName(areas: LocalArea[], fallback: string) {
+  const used = new Set(areas.map((area) => area.name.toLowerCase()));
+  if (!used.has(fallback.toLowerCase())) return fallback;
+  for (let index = 2; index < 50; index += 1) {
+    const name = `${fallback} ${index}`;
+    if (!used.has(name.toLowerCase())) return name;
+  }
+  return `${fallback} ${Date.now().toString().slice(-3)}`;
 }
 
 function normalizeRotation(value: number) {
@@ -219,23 +240,65 @@ export function FloorPlanEditor({
   locale,
   businessId,
   copy,
+  initialAreas,
   initialTables,
   initialElements,
   notice,
 }: Props) {
+  const [areas, setAreas] = useState<LocalArea[]>(() =>
+    initialAreas.length > 0
+      ? initialAreas.map((area) => ({ ...area }))
+      : [
+          {
+            id: newId(),
+            businessId,
+            name: copy.defaultAreaName,
+            sortOrder: 0,
+            isNew: true,
+          },
+        ],
+  );
+  const [activeAreaId, setActiveAreaId] = useState(
+    () => areas[0]?.id ?? initialAreas[0]?.id ?? "",
+  );
   const [tables, setTables] = useState<LocalTable[]>(() => initialTables.map((table) => ({ ...table })));
+
+  useEffect(() => {
+    const fresh = new Map(initialTables.map((table) => [table.id, table]));
+    setTables((current) =>
+      current.map((table) => {
+        const next = fresh.get(table.id);
+        if (!next) return table;
+        return {
+          ...table,
+          occupied: next.occupied,
+          reservedNow: next.reservedNow,
+          hasReservations: next.hasReservations,
+          reservationEnabled: next.reservationEnabled,
+          isActive: next.isActive,
+          areaId: next.areaId,
+          areaName: next.areaName,
+        };
+      }),
+    );
+  }, [initialTables]);
   const [elements, setElements] = useState<LocalElement[]>(() =>
     initialElements.map((element) => ({ ...element })),
   );
   const [deletedTableIds, setDeletedTableIds] = useState<string[]>([]);
   const [deletedElementIds, setDeletedElementIds] = useState<string[]>([]);
+  const [deletedAreaIds, setDeletedAreaIds] = useState<string[]>([]);
+  const [renamingAreaId, setRenamingAreaId] = useState<string | null>(null);
+  const [areaNameDraft, setAreaNameDraft] = useState("");
   const [selection, setSelection] = useState<SelectionItem[]>([]);
   const [dirty, setDirty] = useState(false);
   const [zoom, setZoom] = useState(1);
   const [grid, setGrid] = useState(true);
   const [panel, setPanel] = useState<"add" | "edit">("add");
   const [preview, setPreview] = useState(false);
-  const [label, setLabel] = useState(() => nextLabel(initialTables));
+  const [label, setLabel] = useState(() =>
+    nextLabel(initialTables, initialAreas[0]?.id ?? areas[0]?.id),
+  );
   const [seats, setSeats] = useState(4);
   const [shape, setShape] = useState<TableShape>("round");
   const [formError, setFormError] = useState<string | null>(null);
@@ -265,10 +328,20 @@ export function FloorPlanEditor({
     selection,
     preview,
     scale: 1,
+    activeAreaId,
+    areas,
   });
   const renderScale = fitScale * zoom;
   const canPan = zoom > 1;
-  latestRef.current = { tables, elements, selection, preview, scale: renderScale };
+  latestRef.current = {
+    tables,
+    elements,
+    selection,
+    preview,
+    scale: renderScale,
+    activeAreaId,
+    areas,
+  };
 
   useEffect(() => {
     function syncFullscreen() {
@@ -344,6 +417,10 @@ export function FloorPlanEditor({
       // Browser may block fullscreen without a gesture or permission.
     }
   }
+
+  const areaTables = tables.filter((table) => table.areaId === activeAreaId);
+  const areaElements = elements.filter((element) => element.areaId === activeAreaId);
+  const activeArea = areas.find((area) => area.id === activeAreaId) ?? areas[0] ?? null;
 
   const primary = selection.length === 1 ? selection[0]! : null;
   const selectedTable =
@@ -487,9 +564,14 @@ export function FloorPlanEditor({
   }
 
   function selectAllItems() {
+    const areaId = latestRef.current.activeAreaId;
     setSelection([
-      ...latestRef.current.tables.map((table) => ({ id: table.id, kind: "table" as const })),
-      ...latestRef.current.elements.map((element) => ({ id: element.id, kind: "element" as const })),
+      ...latestRef.current.tables
+        .filter((table) => table.areaId === areaId)
+        .map((table) => ({ id: table.id, kind: "table" as const })),
+      ...latestRef.current.elements
+        .filter((element) => element.areaId === areaId)
+        .map((element) => ({ id: element.id, kind: "element" as const })),
     ]);
   }
 
@@ -506,7 +588,17 @@ export function FloorPlanEditor({
     const nextClipboard = {
       tables: currentTables
         .filter((table) => selectedTableIds.has(table.id))
-        .map(({ id: _id, occupied: _occupied, isNew: _isNew, sortOrder: _sortOrder, ...rest }) => rest),
+        .map(
+          ({
+            id: _id,
+            occupied: _occupied,
+            reservedNow: _reservedNow,
+            hasReservations: _hasReservations,
+            isNew: _isNew,
+            sortOrder: _sortOrder,
+            ...rest
+          }) => rest,
+        ),
       elements: currentElements
         .filter((element) => selectedElementIds.has(element.id))
         .map(({ id: _id, isNew: _isNew, sortOrder: _sortOrder, ...rest }) => rest),
@@ -518,7 +610,14 @@ export function FloorPlanEditor({
   function pasteClipboard() {
     const payload = clipboardRef.current;
     if (!payload || (payload.tables.length === 0 && payload.elements.length === 0)) return;
-    const { tables: currentTables, elements: currentElements } = latestRef.current;
+    const {
+      tables: currentTables,
+      elements: currentElements,
+      activeAreaId: pasteAreaId,
+      areas: currentAreas,
+    } = latestRef.current;
+    const pasteAreaName =
+      currentAreas.find((area) => area.id === pasteAreaId)?.name ?? copy.defaultAreaName;
     const offset = 24;
     const groupMap = new Map<string, string>();
     const remapGroup = (groupId: string | null | undefined) => {
@@ -529,7 +628,9 @@ export function FloorPlanEditor({
       groupMap.set(groupId, next);
       return next;
     };
-    let workingLabels = currentTables.map((table) => table.label);
+    let workingLabels = currentTables
+      .filter((table) => table.areaId === pasteAreaId)
+      .map((table) => table.label);
     const pastedTables: LocalTable[] = payload.tables.map((table) => {
       let next = `${table.label}-2`;
       const used = new Set(workingLabels.map((label) => label.toLowerCase()));
@@ -539,17 +640,21 @@ export function FloorPlanEditor({
         attempt += 1;
       }
       if (next.length > 20) {
-        next = nextLabel(workingLabels.map((label) => ({ label })) as LocalTable[]);
+        next = nextLabel(workingLabels.map((label) => ({ label })) as LocalTable[], pasteAreaId);
       }
       workingLabels = [...workingLabels, next];
       const layout = clampLayout(table.posX + offset, table.posY + offset, table.width, table.height);
       return {
         ...table,
         id: newId(),
+        areaId: pasteAreaId,
+        areaName: pasteAreaName,
         label: normalizeTableLabel(next),
         posX: layout.posX,
         posY: layout.posY,
         occupied: false,
+        reservedNow: false,
+        hasReservations: false,
         sortOrder: currentTables.length,
         isNew: true,
         groupId: remapGroup(table.groupId),
@@ -565,6 +670,7 @@ export function FloorPlanEditor({
       return {
         ...element,
         id: newId(),
+        areaId: pasteAreaId,
         posX: layout.posX,
         posY: layout.posY,
         sortOrder: currentElements.length,
@@ -591,7 +697,11 @@ export function FloorPlanEditor({
       currentSelection.filter((item) => item.kind === "element").map((item) => item.id),
     );
     const tablesToRemove = currentTables.filter((table) => tableIds.has(table.id));
-    if (tablesToRemove.some((table) => table.occupied)) {
+    if (
+      tablesToRemove.some(
+        (table) => table.occupied || table.reservedNow || table.hasReservations,
+      )
+    ) {
       setFormError(copy.messages.table_in_use);
       return;
     }
@@ -617,7 +727,7 @@ export function FloorPlanEditor({
     commit(nextTables, nextElements);
     clearSelection();
     setPanel("add");
-    setLabel(nextLabel(nextTables));
+    setLabel(nextLabel(nextTables, latestRef.current.activeAreaId));
   }
 
   function undo() {
@@ -741,20 +851,121 @@ export function FloorPlanEditor({
     setFuture([]);
   }
 
+  function switchArea(areaId: string) {
+    if (areaId === activeAreaId) return;
+    setActiveAreaId(areaId);
+    clearSelection();
+    setRenamingAreaId(null);
+    setLabel(nextLabel(tables, areaId));
+    setFormError(null);
+  }
+
+  function addArea() {
+    const name = nextAreaName(areas, copy.defaultAreaName);
+    const area: LocalArea = {
+      id: newId(),
+      businessId,
+      name,
+      sortOrder: areas.length,
+      isNew: true,
+    };
+    setAreas((current) => [...current, area]);
+    setActiveAreaId(area.id);
+    clearSelection();
+    setLabel(nextLabel(tables, area.id));
+    setDirty(true);
+    setSaveMessage(null);
+    setRenamingAreaId(area.id);
+    setAreaNameDraft(name);
+  }
+
+  function beginRenameArea(area: LocalArea) {
+    setRenamingAreaId(area.id);
+    setAreaNameDraft(area.name);
+  }
+
+  function commitRenameArea() {
+    if (!renamingAreaId) return;
+    const name = normalizeAreaName(areaNameDraft);
+    if (name.length < 1) {
+      setFormError(copy.messages.area_name_invalid);
+      return;
+    }
+    if (
+      areas.some(
+        (area) => area.id !== renamingAreaId && area.name.toLowerCase() === name.toLowerCase(),
+      )
+    ) {
+      setFormError(copy.messages.area_name_taken);
+      return;
+    }
+    setAreas((current) =>
+      current.map((area) => (area.id === renamingAreaId ? { ...area, name } : area)),
+    );
+    setTables((current) =>
+      current.map((table) =>
+        table.areaId === renamingAreaId ? { ...table, areaName: name } : table,
+      ),
+    );
+    setRenamingAreaId(null);
+    setAreaNameDraft("");
+    setDirty(true);
+    setSaveMessage(null);
+    setFormError(null);
+  }
+
+  function deleteActiveArea() {
+    if (!activeArea) return;
+    if (areas.length <= 1) {
+      setFormError(copy.messages.last_area);
+      return;
+    }
+    const hasContent =
+      tables.some((table) => table.areaId === activeArea.id)
+      || elements.some((element) => element.areaId === activeArea.id);
+    if (hasContent) {
+      setFormError(copy.messages.area_in_use);
+      return;
+    }
+    if (!window.confirm(copy.confirmDeleteArea)) return;
+    const remaining = areas.filter((area) => area.id !== activeArea.id);
+    setAreas(remaining);
+    if (!activeArea.isNew) {
+      setDeletedAreaIds((current) => [...current, activeArea.id]);
+    }
+    const nextId = remaining[0]?.id ?? "";
+    setActiveAreaId(nextId);
+    clearSelection();
+    setLabel(nextLabel(tables, nextId));
+    setDirty(true);
+    setSaveMessage(null);
+    setFormError(null);
+  }
+
   function addTable() {
+    if (!activeAreaId) {
+      setFormError(copy.messages.layout_invalid);
+      return;
+    }
     const parsed = validateTableDraft({
       label,
       seats,
       shape,
-      posX: 80 + (tables.length % 5) * 36,
-      posY: 80 + Math.floor(tables.length / 5) * 36,
+      posX: 80 + (areaTables.length % 5) * 36,
+      posY: 80 + Math.floor(areaTables.length / 5) * 36,
       isActive: true,
     });
     if (!parsed.ok) {
       setFormError(copy.messages[parsed.message]);
       return;
     }
-    if (tables.some((table) => table.label.toLowerCase() === parsed.data.label.toLowerCase())) {
+    if (
+      tables.some(
+        (table) =>
+          table.areaId === activeAreaId
+          && table.label.toLowerCase() === parsed.data.label.toLowerCase(),
+      )
+    ) {
       setFormError(copy.messages.label_taken);
       return;
     }
@@ -764,6 +975,8 @@ export function FloorPlanEditor({
     const table: LocalTable = {
       id: newId(),
       businessId,
+      areaId: activeAreaId,
+      areaName: activeArea?.name ?? copy.defaultAreaName,
       label: parsed.data.label,
       seats: parsed.data.seats,
       shape: parsed.data.shape,
@@ -773,15 +986,18 @@ export function FloorPlanEditor({
       height: layout.height,
       rotationDeg: 0,
       isActive: true,
+      reservationEnabled: true,
       notes: null,
       sortOrder: tables.length,
       groupId: null,
       occupied: false,
+      reservedNow: false,
+      hasReservations: false,
       isNew: true,
     };
     commit([...tables, table], elements);
     selectTable(table);
-    setLabel(nextLabel([...tables, table]));
+    setLabel(nextLabel([...tables, table], activeAreaId));
     setSeats(4);
     setShape("round");
     setPanel("add");
@@ -799,6 +1015,7 @@ export function FloorPlanEditor({
       height: selectedTable.height,
       rotationDeg: selectedTable.rotationDeg,
       isActive: selectedTable.isActive,
+      reservationEnabled: selectedTable.reservationEnabled,
       notes: selectedTable.notes,
     });
     if (!parsed.ok) {
@@ -809,6 +1026,7 @@ export function FloorPlanEditor({
       tables.some(
         (table) =>
           table.id !== selectedTable.id
+          && table.areaId === selectedTable.areaId
           && table.label.toLowerCase() === parsed.data.label.toLowerCase(),
       )
     ) {
@@ -844,6 +1062,10 @@ export function FloorPlanEditor({
   }
 
   function addElement(type: FloorElementType) {
+    if (!activeAreaId) {
+      setFormError(copy.messages.layout_invalid);
+      return;
+    }
     const size = defaultElementSize(type);
     const layout = clampElementLayout(
       60 + Math.random() * 180,
@@ -854,6 +1076,7 @@ export function FloorPlanEditor({
     const element: LocalElement = {
       id: newId(),
       businessId,
+      areaId: activeAreaId,
       elementType: type,
       label: type === "text" ? "Text" : null,
       posX: layout.posX,
@@ -875,13 +1098,17 @@ export function FloorPlanEditor({
 
   function duplicateTable(table: LocalTable) {
     let next = `${table.label}-2`;
-    const used = new Set(tables.map((item) => item.label.toLowerCase()));
+    const used = new Set(
+      tables
+        .filter((item) => item.areaId === table.areaId)
+        .map((item) => item.label.toLowerCase()),
+    );
     let attempt = 2;
     while (used.has(next.toLowerCase()) && attempt < 99) {
       next = `${table.label}-${attempt}`;
       attempt += 1;
     }
-    if (next.length > 20) next = nextLabel(tables);
+    if (next.length > 20) next = nextLabel(tables, table.areaId);
     const layout = clampLayout(table.posX + 24, table.posY + 24, table.width, table.height);
     const copyTable: LocalTable = {
       ...table,
@@ -890,6 +1117,8 @@ export function FloorPlanEditor({
       posX: layout.posX,
       posY: layout.posY,
       occupied: false,
+      reservedNow: false,
+      hasReservations: false,
       groupId: null,
       isNew: true,
     };
@@ -919,6 +1148,17 @@ export function FloorPlanEditor({
     commit(
       tables.map((item) =>
         item.id === table.id ? { ...item, isActive: !item.isActive } : item,
+      ),
+      elements,
+    );
+  }
+
+  function toggleReservationEnabled(table: LocalTable) {
+    commit(
+      tables.map((item) =>
+        item.id === table.id
+          ? { ...item, reservationEnabled: !item.reservationEnabled }
+          : item,
       ),
       elements,
     );
@@ -1457,9 +1697,16 @@ export function FloorPlanEditor({
     startTransition(async () => {
       const result = await saveFloorPlanAction({
         businessId,
+        areas: areas.map((area, index) => ({
+          id: area.id,
+          name: area.name,
+          sortOrder: index,
+          isNew: Boolean(area.isNew),
+        })),
         tables: tables.map((table) => ({
           id: table.id,
           isNew: Boolean(table.isNew),
+          areaId: table.areaId,
           label: table.label,
           seats: table.seats,
           shape: table.shape,
@@ -1469,12 +1716,14 @@ export function FloorPlanEditor({
           height: table.height,
           rotationDeg: table.rotationDeg,
           isActive: table.isActive,
+          reservationEnabled: table.reservationEnabled,
           notes: table.notes,
           groupId: table.groupId ?? null,
         })),
         elements: elements.map((element) => ({
           id: element.id,
           isNew: Boolean(element.isNew),
+          areaId: element.areaId,
           elementType: element.elementType,
           label: element.label,
           posX: element.posX,
@@ -1486,6 +1735,7 @@ export function FloorPlanEditor({
         })),
         deletedTableIds,
         deletedElementIds,
+        deletedAreaIds,
       });
 
       if (!result.ok) {
@@ -1493,22 +1743,34 @@ export function FloorPlanEditor({
         return;
       }
 
+      setAreas(result.areas.map((area) => ({ ...area })));
       setTables(result.tables.map((table) => ({ ...table })));
       setElements(result.elements.map((element) => ({ ...element })));
       setDeletedTableIds([]);
       setDeletedElementIds([]);
+      setDeletedAreaIds([]);
+      if (!result.areas.some((area) => area.id === activeAreaId) && result.areas[0]) {
+        setActiveAreaId(result.areas[0].id);
+      }
       setHistory([]);
       setFuture([]);
       setDirty(false);
       setSaveMessage(copy.saved);
-      setLabel(nextLabel(result.tables));
+      setLabel(
+        nextLabel(
+          result.tables,
+          result.areas.some((area) => area.id === activeAreaId)
+            ? activeAreaId
+            : result.areas[0]?.id,
+        ),
+      );
     });
   }
 
   const noticeText = notice && notice in copy.messages ? copy.messages[notice as keyof typeof copy.messages] : null;
   const selectedTransform = selectedTable ?? selectedElement;
   const selectedBounds =
-    selection.length > 1 ? computeSelectionBounds(selection, tables, elements) : null;
+    selection.length > 1 ? computeSelectionBounds(selection, areaTables, areaElements) : null;
   const selectionGrouped = selectionIsGrouped();
 
   const shapeButtons: Array<{ value: TableShape; label: string }> = [
@@ -1545,7 +1807,7 @@ export function FloorPlanEditor({
     return copy.elementGroupDecor;
   };
 
-  const sortedElements = [...elements].sort((a, b) => {
+  const sortedElements = [...areaElements].sort((a, b) => {
     const aFloor = a.elementType.startsWith("floor_") || a.elementType === "area" ? 0 : 1;
     const bFloor = b.elementType.startsWith("floor_") || b.elementType === "area" ? 0 : 1;
     if (aFloor !== bFloor) return aFloor - bFloor;
@@ -1559,34 +1821,117 @@ export function FloorPlanEditor({
         fullscreen ? "rounded-none" : "rounded-[1.5rem]"
       }`}
     >
-      <header className="flex shrink-0 flex-wrap items-center gap-3 rounded-2xl border border-line bg-surface px-3 py-2.5">
-        <div className="inline-flex items-center gap-2">
-          <h1 className="text-base font-bold tracking-tight">{copy.title}</h1>
+      <header className="flex shrink-0 flex-col gap-2 rounded-2xl border border-line bg-surface px-3 py-2.5">
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="inline-flex items-center gap-2">
+            <h1 className="text-base font-bold tracking-tight">{copy.title}</h1>
+          </div>
+          <div className="mx-auto flex rounded-full border border-line bg-surface-muted p-1">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-brand bg-surface px-3 py-1.5 text-sm font-semibold text-brand">
+              <Armchair className="size-3.5" />
+              {copy.tablesTab}
+            </span>
+          </div>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setPreview((value) => !value)}
+              className="inline-flex h-10 items-center gap-1.5 rounded-full border border-line bg-surface px-3 text-sm font-semibold"
+            >
+              <Eye className="size-4" />
+              {copy.preview}
+            </button>
+            <button
+              type="button"
+              disabled={pending || !dirty}
+              onClick={saveLayout}
+              className="inline-flex h-10 items-center gap-1.5 rounded-full bg-brand px-4 text-sm font-semibold text-white disabled:opacity-50"
+            >
+              <Save className="size-4" />
+              {pending ? copy.saving : copy.saveLayout}
+            </button>
+          </div>
         </div>
-        <div className="mx-auto flex rounded-full border border-line bg-surface-muted p-1">
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-brand bg-surface px-3 py-1.5 text-sm font-semibold text-brand">
-            <Armchair className="size-3.5" />
-            {copy.tablesTab}
+
+        <div className="flex flex-wrap items-center gap-2 border-t border-line pt-2">
+          <span className="text-xs font-semibold uppercase tracking-wide text-muted">
+            {copy.areasLabel}
           </span>
-        </div>
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() => setPreview((value) => !value)}
-            className="inline-flex h-10 items-center gap-1.5 rounded-full border border-line bg-surface px-3 text-sm font-semibold"
-          >
-            <Eye className="size-4" />
-            {copy.preview}
-          </button>
-          <button
-            type="button"
-            disabled={pending || !dirty}
-            onClick={saveLayout}
-            className="inline-flex h-10 items-center gap-1.5 rounded-full bg-brand px-4 text-sm font-semibold text-white disabled:opacity-50"
-          >
-            <Save className="size-4" />
-            {pending ? copy.saving : copy.saveLayout}
-          </button>
+          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5">
+            {areas.map((area) => {
+              const active = area.id === activeAreaId;
+              if (renamingAreaId === area.id) {
+                return (
+                  <form
+                    key={area.id}
+                    className="inline-flex items-center gap-1"
+                    onSubmit={(event) => {
+                      event.preventDefault();
+                      commitRenameArea();
+                    }}
+                  >
+                    <input
+                      autoFocus
+                      value={areaNameDraft}
+                      onChange={(event) => setAreaNameDraft(event.target.value)}
+                      onBlur={() => commitRenameArea()}
+                      placeholder={copy.areaNamePlaceholder}
+                      className="h-8 w-36 rounded-full border border-brand bg-surface px-3 text-sm font-semibold outline-none"
+                      aria-label={copy.renameArea}
+                    />
+                  </form>
+                );
+              }
+              return (
+                <button
+                  key={area.id}
+                  type="button"
+                  onClick={() => switchArea(area.id)}
+                  onDoubleClick={() => beginRenameArea(area)}
+                  className={`inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-sm font-semibold ${
+                    active
+                      ? "border-brand bg-brand/10 text-brand"
+                      : "border-line bg-surface text-muted hover:bg-surface-muted"
+                  }`}
+                >
+                  {area.name}
+                </button>
+              );
+            })}
+            <button
+              type="button"
+              onClick={addArea}
+              className="inline-flex h-8 items-center gap-1 rounded-full border border-dashed border-line px-2.5 text-sm font-semibold text-muted hover:border-brand hover:text-brand"
+              aria-label={copy.addArea}
+              title={copy.addArea}
+            >
+              <Plus className="size-3.5" />
+              {copy.addArea}
+            </button>
+          </div>
+          {activeArea ? (
+            <div className="flex items-center gap-1">
+              <button
+                type="button"
+                onClick={() => beginRenameArea(activeArea)}
+                className="inline-flex size-8 items-center justify-center rounded-full border border-line text-muted hover:bg-surface-muted"
+                aria-label={copy.renameArea}
+                title={copy.renameArea}
+              >
+                <Pencil className="size-3.5" />
+              </button>
+              <button
+                type="button"
+                onClick={deleteActiveArea}
+                disabled={areas.length <= 1}
+                className="inline-flex size-8 items-center justify-center rounded-full border border-line text-muted hover:bg-red-50 hover:text-red-600 disabled:opacity-40"
+                aria-label={copy.deleteArea}
+                title={copy.deleteArea}
+              >
+                <Trash2 className="size-3.5" />
+              </button>
+            </div>
+          ) : null}
         </div>
       </header>
 
@@ -1618,7 +1963,7 @@ export function FloorPlanEditor({
               onClick={() => {
                 setPanel("add");
                 clearSelection();
-                setLabel(nextLabel(tables));
+                setLabel(nextLabel(tables, activeAreaId));
                 setFormError(null);
               }}
               className={`flex-1 rounded-lg px-2 py-2 ${panel === "add" ? "bg-surface text-brand shadow-sm" : "text-muted"}`}
@@ -1991,7 +2336,7 @@ export function FloorPlanEditor({
                 );
               })}
 
-              {tables.map((table) => {
+              {areaTables.map((table) => {
                 const selected = isSelected(table.id, "table");
                 return (
                   <div
@@ -2017,7 +2362,13 @@ export function FloorPlanEditor({
                         shape={table.shape}
                         label={table.label}
                         seatsLabel={copy.seatsLabel.replace("{count}", String(table.seats))}
-                        occupiedLabel={table.occupied ? copy.occupied : null}
+                        occupiedLabel={
+                          table.occupied
+                            ? copy.occupied
+                            : table.reservedNow
+                              ? copy.reserved
+                              : null
+                        }
                         selected={selected}
                         inactive={!table.isActive}
                       />
@@ -2075,18 +2426,18 @@ export function FloorPlanEditor({
               >
                 <ChevronDown className="size-4 shrink-0 text-muted" />
                 <h2 className="min-w-0 flex-1 text-sm font-bold">
-                  {copy.tablesList.replace("{count}", String(tables.length))}
+                  {copy.tablesList.replace("{count}", String(areaTables.length))}
                 </h2>
               </button>
 
-              {tables.length === 0 ? (
+              {areaTables.length === 0 ? (
                 <div className="rounded-xl border border-dashed border-line px-3 py-8 text-center">
                   <p className="text-sm font-semibold">{copy.emptyTitle}</p>
                   <p className="mt-1 text-xs text-muted">{copy.emptyBody}</p>
                 </div>
               ) : (
                 <ul className="scrollbar-brand min-h-0 flex-1 space-y-1 overflow-y-auto">
-                  {tables.map((table) => {
+                  {areaTables.map((table) => {
                     const selected = isSelected(table.id, "table");
                     return (
                       <li key={table.id}>
@@ -2118,7 +2469,12 @@ export function FloorPlanEditor({
                               <span className="block truncate text-sm font-bold">{table.label}</span>
                               <span className="block text-[11px] opacity-70">
                                 {copy.seatsLabel.replace("{count}", String(table.seats))}
-                                {table.occupied ? ` · ${copy.occupied}` : ""}
+                                {table.occupied
+                                  ? ` · ${copy.occupied}`
+                                  : table.reservedNow
+                                    ? ` · ${copy.reserved}`
+                                    : ""}
+                                {!table.reservationEnabled ? ` · ${copy.reservationOff}` : ""}
                               </span>
                             </span>
                           </button>
@@ -2129,6 +2485,29 @@ export function FloorPlanEditor({
                             aria-label={copy.editTable}
                           >
                             <Pencil className="size-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => toggleReservationEnabled(table)}
+                            className={`grid size-8 place-items-center rounded-lg hover:bg-surface ${
+                              table.reservationEnabled ? "text-brand" : "text-muted"
+                            }`}
+                            aria-label={
+                              table.reservationEnabled
+                                ? copy.disableTableReservation
+                                : copy.enableTableReservation
+                            }
+                            title={
+                              table.reservationEnabled
+                                ? copy.disableTableReservation
+                                : copy.enableTableReservation
+                            }
+                          >
+                            {table.reservationEnabled ? (
+                              <Armchair className="size-3.5" />
+                            ) : (
+                              <CalendarOff className="size-3.5" />
+                            )}
                           </button>
                           <button
                             type="button"
@@ -2144,8 +2523,14 @@ export function FloorPlanEditor({
                           <button
                             type="button"
                             onClick={() => removeTable(table)}
-                            className="grid size-8 place-items-center rounded-lg text-red-600 hover:bg-red-50"
+                            disabled={table.occupied || table.reservedNow || table.hasReservations}
+                            className="grid size-8 place-items-center rounded-lg text-red-600 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-40"
                             aria-label={copy.deleteTable}
+                            title={
+                              table.occupied || table.reservedNow || table.hasReservations
+                                ? copy.messages.table_in_use
+                                : copy.deleteTable
+                            }
                           >
                             <Trash2 className="size-3.5" />
                           </button>

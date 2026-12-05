@@ -925,6 +925,7 @@ export type Database = {
           delivery_enabled: boolean;
           dine_in_enabled: boolean;
           reservation_enabled: boolean;
+          reservation_max_duration_minutes: number;
           delivery_fee_cents: number;
           free_delivery_min_cents: number | null;
           created_at: string;
@@ -936,6 +937,7 @@ export type Database = {
           delivery_enabled?: boolean;
           dine_in_enabled?: boolean;
           reservation_enabled?: boolean;
+          reservation_max_duration_minutes?: number;
           delivery_fee_cents?: number;
           free_delivery_min_cents?: number | null;
           created_at?: string;
@@ -946,6 +948,7 @@ export type Database = {
           delivery_enabled?: boolean;
           dine_in_enabled?: boolean;
           reservation_enabled?: boolean;
+          reservation_max_duration_minutes?: number;
           delivery_fee_cents?: number;
           free_delivery_min_cents?: number | null;
           updated_at?: string;
@@ -1054,10 +1057,43 @@ export type Database = {
           },
         ];
       };
+      restaurant_floor_areas: {
+        Row: {
+          id: string;
+          business_id: string;
+          name: string;
+          sort_order: number;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          business_id: string;
+          name: string;
+          sort_order?: number;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          name?: string;
+          sort_order?: number;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "restaurant_floor_areas_business_id_fkey";
+            columns: ["business_id"];
+            isOneToOne: false;
+            referencedRelation: "businesses";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       restaurant_tables: {
         Row: {
           id: string;
           business_id: string;
+          area_id: string;
           label: string;
           seats: number;
           shape: "round" | "square" | "rectangle";
@@ -1067,6 +1103,7 @@ export type Database = {
           height: number;
           rotation_deg: number;
           is_active: boolean;
+          reservation_enabled: boolean;
           notes: string | null;
           sort_order: number;
           group_id: string | null;
@@ -1076,6 +1113,7 @@ export type Database = {
         Insert: {
           id?: string;
           business_id: string;
+          area_id: string;
           label: string;
           seats?: number;
           shape?: "round" | "square" | "rectangle";
@@ -1085,6 +1123,7 @@ export type Database = {
           height?: number;
           rotation_deg?: number;
           is_active?: boolean;
+          reservation_enabled?: boolean;
           notes?: string | null;
           sort_order?: number;
           group_id?: string | null;
@@ -1092,6 +1131,7 @@ export type Database = {
           updated_at?: string;
         };
         Update: {
+          area_id?: string;
           label?: string;
           seats?: number;
           shape?: "round" | "square" | "rectangle";
@@ -1101,6 +1141,7 @@ export type Database = {
           height?: number;
           rotation_deg?: number;
           is_active?: boolean;
+          reservation_enabled?: boolean;
           notes?: string | null;
           sort_order?: number;
           group_id?: string | null;
@@ -1114,12 +1155,20 @@ export type Database = {
             referencedRelation: "businesses";
             referencedColumns: ["id"];
           },
+          {
+            foreignKeyName: "restaurant_tables_area_id_fkey";
+            columns: ["area_id"];
+            isOneToOne: false;
+            referencedRelation: "restaurant_floor_areas";
+            referencedColumns: ["id"];
+          },
         ];
       };
       restaurant_floor_elements: {
         Row: {
           id: string;
           business_id: string;
+          area_id: string;
           element_type:
             | "area"
             | "wall"
@@ -1150,6 +1199,7 @@ export type Database = {
         Insert: {
           id?: string;
           business_id: string;
+          area_id: string;
           element_type:
             | "area"
             | "wall"
@@ -1178,6 +1228,7 @@ export type Database = {
           updated_at?: string;
         };
         Update: {
+          area_id?: string;
           element_type?:
             | "area"
             | "wall"
@@ -1210,6 +1261,13 @@ export type Database = {
             columns: ["business_id"];
             isOneToOne: false;
             referencedRelation: "businesses";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "restaurant_floor_elements_area_id_fkey";
+            columns: ["area_id"];
+            isOneToOne: false;
+            referencedRelation: "restaurant_floor_areas";
             referencedColumns: ["id"];
           },
         ];
@@ -1288,6 +1346,77 @@ export type Database = {
           },
           {
             foreignKeyName: "menu_orders_table_id_fkey";
+            columns: ["table_id"];
+            isOneToOne: false;
+            referencedRelation: "restaurant_tables";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      menu_reservations: {
+        Row: {
+          id: string;
+          business_id: string;
+          customer_user_id: string;
+          public_code: string;
+          guest_name: string;
+          guest_phone: string;
+          party_size: number;
+          reserved_at: string;
+          status: "pending" | "confirmed" | "cancelled" | "completed";
+          customer_note: string | null;
+          table_id: string | null;
+          table_label: string | null;
+          duration_minutes: number;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          business_id: string;
+          customer_user_id: string;
+          public_code: string;
+          guest_name: string;
+          guest_phone: string;
+          party_size: number;
+          reserved_at: string;
+          status?: "pending" | "confirmed" | "cancelled" | "completed";
+          customer_note?: string | null;
+          table_id?: string | null;
+          table_label?: string | null;
+          duration_minutes?: number;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          guest_name?: string;
+          guest_phone?: string;
+          party_size?: number;
+          reserved_at?: string;
+          status?: "pending" | "confirmed" | "cancelled" | "completed";
+          customer_note?: string | null;
+          table_id?: string | null;
+          table_label?: string | null;
+          duration_minutes?: number;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "menu_reservations_business_id_fkey";
+            columns: ["business_id"];
+            isOneToOne: false;
+            referencedRelation: "businesses";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "menu_reservations_customer_user_id_fkey";
+            columns: ["customer_user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "menu_reservations_table_id_fkey";
             columns: ["table_id"];
             isOneToOne: false;
             referencedRelation: "restaurant_tables";
@@ -1641,8 +1770,73 @@ export type Database = {
           delivery_enabled: boolean;
           dine_in_enabled: boolean;
           reservation_enabled: boolean;
+          reservation_max_duration_minutes: number;
           delivery_fee_cents: number;
           free_delivery_min_cents: number | null;
+        }[];
+      };
+      published_reservation_tables: {
+        Args: { target_business_id: string };
+        Returns: {
+          id: string;
+          label: string;
+          seats: number;
+          shape: string;
+          pos_x: number;
+          pos_y: number;
+          width: number;
+          height: number;
+          rotation_deg: number;
+          reservation_enabled: boolean;
+          area_id: string;
+          area_name: string;
+          area_sort_order: number;
+        }[];
+      };
+      published_reservation_floor_elements: {
+        Args: { target_business_id: string };
+        Returns: {
+          id: string;
+          element_type: string;
+          label: string | null;
+          pos_x: number;
+          pos_y: number;
+          width: number;
+          height: number;
+          rotation_deg: number;
+          sort_order: number;
+          area_id: string;
+        }[];
+      };
+      published_reservation_areas: {
+        Args: { target_business_id: string };
+        Returns: {
+          id: string;
+          name: string;
+          sort_order: number;
+        }[];
+      };
+      reserved_table_ids_at: {
+        Args: {
+          target_business_id: string;
+          target_reserved_at: string;
+          target_duration_minutes?: number;
+        };
+        Returns: {
+          table_id: string;
+        }[];
+      };
+      reservation_table_ready: {
+        Args: {
+          target_table_id: string;
+          target_business_id: string;
+          target_party_size: number;
+          target_reserved_at: string;
+          target_duration_minutes?: number;
+        };
+        Returns: {
+          ok: boolean;
+          table_label: string | null;
         }[];
       };
     };

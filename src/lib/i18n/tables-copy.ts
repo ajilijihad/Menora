@@ -23,6 +23,9 @@ export type TablesCopy = {
   deleteTable: string;
   deactivate: string;
   activate: string;
+  enableTableReservation: string;
+  disableTableReservation: string;
+  reservationOff: string;
   tablesList: string;
   seatsLabel: string;
   emptyTitle: string;
@@ -74,10 +77,18 @@ export type TablesCopy = {
   transform: string;
   available: string;
   occupied: string;
+  reserved: string;
   selectTable: string;
   noActiveTables: string;
   confirmDelete: string;
   confirmDeleteSelected: string;
+  areasLabel: string;
+  addArea: string;
+  renameArea: string;
+  deleteArea: string;
+  areaNamePlaceholder: string;
+  defaultAreaName: string;
+  confirmDeleteArea: string;
   messages: Record<TableMessageCode, string>;
 };
 
@@ -104,6 +115,9 @@ export const tablesCopyEn: TablesCopy = {
   deleteTable: "Delete",
   deactivate: "Deactivate",
   activate: "Activate",
+  enableTableReservation: "Enable booking",
+  disableTableReservation: "Disable booking",
+  reservationOff: "Not bookable",
   tablesList: "Tables ({count})",
   seatsLabel: "{count} Seats",
   emptyTitle: "No tables yet",
@@ -155,21 +169,33 @@ export const tablesCopyEn: TablesCopy = {
   transform: "Size & rotation",
   available: "Available",
   occupied: "Occupied",
+  reserved: "Reserved",
   selectTable: "Select table",
   noActiveTables: "No active tables configured. Add tables in Tables Layout first.",
   confirmDelete: "Delete this table? Orders keep their historical table label.",
   confirmDeleteSelected: "Delete the selected items?",
+  areasLabel: "Areas",
+  addArea: "Add area",
+  renameArea: "Rename area",
+  deleteArea: "Delete area",
+  areaNamePlaceholder: "e.g. Outdoor, Floor 2",
+  defaultAreaName: "Main",
+  confirmDeleteArea: "Delete this empty area?",
   messages: {
     saved: "Saved.",
     save_failed: "Could not save. Try again.",
     not_found: "Not found.",
     forbidden: "You do not have access.",
     label_invalid: "Enter a valid table number (letters/numbers, max 20).",
-    label_taken: "That table number already exists.",
+    label_taken: "That table number already exists in this area.",
     seats_invalid: "Seats must be between 1 and 50.",
     shape_invalid: "Choose a valid table shape.",
     layout_invalid: "Layout data is invalid.",
-    table_in_use: "This table has active orders. Deactivate it instead of deleting.",
+    table_in_use: "This table has active orders or reservations. Deactivate or cancel them instead of deleting.",
+    area_name_invalid: "Enter a valid area name (1–40 characters).",
+    area_name_taken: "That area name already exists.",
+    area_in_use: "Clear or move tables and décor out of this area before deleting it.",
+    last_area: "Keep at least one area.",
   },
 };
 
@@ -196,6 +222,9 @@ export const tablesCopyAr: TablesCopy = {
   deleteTable: "حذف",
   deactivate: "إيقاف",
   activate: "تفعيل",
+  enableTableReservation: "تفعيل الحجز",
+  disableTableReservation: "إيقاف الحجز",
+  reservationOff: "غير قابلة للحجز",
   tablesList: "الطاولات ({count})",
   seatsLabel: "{count} مقاعد",
   emptyTitle: "لا توجد طاولات بعد",
@@ -247,20 +276,32 @@ export const tablesCopyAr: TablesCopy = {
   transform: "الحجم والدوران",
   available: "متاحة",
   occupied: "مشغولة",
+  reserved: "محجوزة",
   selectTable: "اختر الطاولة",
   noActiveTables: "لا توجد طاولات مفعّلة. أضف طاولات من تخطيط الطاولات أولاً.",
   confirmDelete: "حذف هذه الطاولة؟ تحتفظ الطلبات القديمة برقم الطاولة.",
   confirmDeleteSelected: "حذف العناصر المحددة؟",
+  areasLabel: "المناطق",
+  addArea: "إضافة منطقة",
+  renameArea: "إعادة تسمية المنطقة",
+  deleteArea: "حذف المنطقة",
+  areaNamePlaceholder: "مثال: خارجي، الدور الثاني",
+  defaultAreaName: "الرئيسي",
+  confirmDeleteArea: "حذف هذه المنطقة الفارغة؟",
   messages: {
     saved: "تم الحفظ.",
     save_failed: "تعذر الحفظ. حاول مرة أخرى.",
     not_found: "غير موجود.",
     forbidden: "ليس لديك صلاحية.",
     label_invalid: "أدخل رقم طاولة صالح (حروف/أرقام، حتى 20).",
-    label_taken: "رقم الطاولة مستخدم مسبقاً.",
+    label_taken: "رقم الطاولة مستخدم مسبقاً في هذه المنطقة.",
     seats_invalid: "المقاعد يجب أن تكون بين 1 و 50.",
     shape_invalid: "اختر شكلاً صالحاً للطاولة.",
     layout_invalid: "بيانات التخطيط غير صالحة.",
-    table_in_use: "هذه الطاولة لديها طلبات نشطة. أوقفها بدل الحذف.",
+    table_in_use: "هذه الطاولة لديها طلبات أو حجوزات نشطة. أوقفها أو ألغِ الحجوزات بدل الحذف.",
+    area_name_invalid: "أدخل اسم منطقة صالح (1–40 حرفاً).",
+    area_name_taken: "اسم المنطقة مستخدم مسبقاً.",
+    area_in_use: "أفرغ المنطقة من الطاولات والعناصر قبل حذفها.",
+    last_area: "يجب الإبقاء على منطقة واحدة على الأقل.",
   },
 };

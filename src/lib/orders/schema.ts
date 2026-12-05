@@ -46,9 +46,17 @@ export type OrderingSettingsInput = {
   deliveryEnabled: boolean;
   dineInEnabled: boolean;
   reservationEnabled: boolean;
+  reservationMaxDurationMinutes: number;
   deliveryFeeCents: number;
   freeDeliveryMinCents: number | null;
 };
+
+export type ReservationSettingsInput = {
+  reservationEnabled: boolean;
+  reservationMaxDurationMinutes: number;
+};
+
+export const reservationMaxDurationOptions = [60, 90, 120, 150, 180, 240, 300, 360, 480] as const;
 
 export type CustomerAddressInput = {
   label: string;
@@ -93,7 +101,6 @@ export function parseOrderingSettingsForm(
   const orderingEnabled = checked(source, "orderingEnabled");
   const deliveryEnabled = checked(source, "deliveryEnabled");
   const dineInEnabled = checked(source, "dineInEnabled");
-  const reservationEnabled = checked(source, "reservationEnabled");
 
   if (orderingEnabled && !deliveryEnabled && !dineInEnabled) {
     return { ok: false, message: "fulfillment_invalid" };
@@ -105,9 +112,34 @@ export function parseOrderingSettingsForm(
       orderingEnabled,
       deliveryEnabled,
       dineInEnabled,
-      reservationEnabled,
+      reservationEnabled: false,
+      reservationMaxDurationMinutes: 180,
       deliveryFeeCents,
       freeDeliveryMinCents,
+    },
+  };
+}
+
+export function parseReservationSettingsForm(
+  source: Record<string, unknown>,
+): { ok: true; data: ReservationSettingsInput } | { ok: false; message: OrderMessageCode } {
+  const reservationEnabled = checked(source, "reservationEnabled");
+  const maxDurationRaw = Number(text(source.reservationMaxDurationMinutes) || "180");
+  const reservationMaxDurationMinutes = Number.isInteger(maxDurationRaw) ? maxDurationRaw : NaN;
+
+  if (
+    !Number.isInteger(reservationMaxDurationMinutes)
+    || reservationMaxDurationMinutes < 30
+    || reservationMaxDurationMinutes > 480
+  ) {
+    return { ok: false, message: "fee_invalid" };
+  }
+
+  return {
+    ok: true,
+    data: {
+      reservationEnabled,
+      reservationMaxDurationMinutes,
     },
   };
 }

@@ -12,9 +12,13 @@ import { isLocale, LOCALE_COOKIE, menuLanguageChoice } from "@/lib/i18n/locales"
 import { isPublicSlug } from "@/lib/businesses/slug";
 import { menuJsonLd } from "@/lib/menus/structured-data";
 import { absoluteMenuUrl, publishedMenuMetadata } from "@/lib/seo/public-metadata";
-import { getAuthenticatedUser } from "@/modules/auth";
+import { getAuthenticatedUser, getOwnProfile } from "@/modules/auth";
 import { listCustomerAddresses } from "@/modules/orders/queries";
 import { getPublishedMenu, resolvePublishedSlug } from "@/modules/menus/public-query";
+import {
+  listPublishedReservationFloorElements,
+  listPublishedReservationTables,
+} from "@/modules/reservations/queries";
 
 type MenuPageProps = {
   params: Promise<{ locale: string; slug: string }>;
@@ -106,7 +110,19 @@ export default async function PublicMenuPage({ params }: MenuPageProps) {
   const jsonLd = menuJsonLd(result.menu, locale, absoluteMenuUrl(result.menu.slug, app.url, app.nodeEnv));
   const dict = getDictionary(locale);
   const user = await getAuthenticatedUser();
-  const addresses = user ? await listCustomerAddresses() : [];
+  const floorPromise: Promise<[
+    Awaited<ReturnType<typeof listPublishedReservationTables>>,
+    Awaited<ReturnType<typeof listPublishedReservationFloorElements>>,
+  ]> = result.menu.ordering.reservationEnabled
+    ? Promise.all([
+        listPublishedReservationTables(result.menu.businessId),
+        listPublishedReservationFloorElements(result.menu.businessId),
+      ])
+    : Promise.resolve([[], []]);
+  const [addresses, profile, floor] = user
+    ? await Promise.all([listCustomerAddresses(), getOwnProfile(), floorPromise])
+    : [[], null, await floorPromise];
+  const [reservationTables, reservationFloorElements] = floor;
 
   return (
     <div data-public-menu className="flex flex-1 flex-col">
@@ -118,7 +134,11 @@ export default async function PublicMenuPage({ params }: MenuPageProps) {
         locale={locale}
         copy={copy}
         ordersCopy={dict.orders}
+        reservationsCopy={dict.reservations}
+        reservationTables={reservationTables}
+        reservationFloorElements={reservationFloorElements}
         customerSignedIn={Boolean(user)}
+        customerName={profile?.full_name ?? null}
         addresses={addresses}
       />
     </div>

@@ -5,7 +5,6 @@ import { useState } from "react";
 
 import type { OrdersCopy } from "@/lib/i18n/orders-copy";
 import type { PublicMenu } from "@/lib/menus/public-menu";
-import { phoneHref } from "@/lib/menus/public-menu";
 
 import { ProductPhoto, heroSource, themeStyle } from "./theme-parts";
 
@@ -29,8 +28,6 @@ export function MenuOrderingGate({
   onReserve,
 }: Props) {
   const gateImage = menu.logoUrl ?? heroSource(menu);
-  const canCall = Boolean(phoneHref(menu.phone));
-  const reserveReady = reservationEnabled && canCall;
   const [notice, setNotice] = useState<string | null>(null);
 
   function showUnavailable() {
@@ -126,21 +123,17 @@ export function MenuOrderingGate({
 
           <button
             type="button"
-            aria-disabled={!reserveReady}
+            aria-disabled={!reservationEnabled}
             onClick={() => {
               if (!reservationEnabled) {
                 showUnavailable();
-                return;
-              }
-              if (!canCall) {
-                setNotice(copy.gateReserveNoPhone);
                 return;
               }
               setNotice(null);
               onReserve();
             }}
             className={`flex items-start gap-3 rounded-2xl border border-black/10 px-4 py-3.5 text-start shadow-sm transition ${
-              reserveReady ? "bg-white/80" : "cursor-not-allowed bg-black/[0.04] opacity-70"
+              reservationEnabled ? "bg-white/80" : "cursor-not-allowed bg-black/[0.04] opacity-70"
             }`}
           >
             <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-black/5 text-[var(--menu-text)]">
@@ -149,11 +142,7 @@ export function MenuOrderingGate({
             <span className="min-w-0">
               <span className="block font-semibold">{copy.gateReserve}</span>
               <span className="mt-1 block text-sm text-[var(--menu-text)]/65">
-                {!reservationEnabled
-                  ? copy.gateServiceUnavailable
-                  : !canCall
-                    ? copy.gateReserveNoPhone
-                    : copy.gateReserveHint}
+                {reservationEnabled ? copy.gateReserveHint : copy.gateServiceUnavailable}
               </span>
             </span>
           </button>

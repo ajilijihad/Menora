@@ -68,6 +68,7 @@ export type PublicOrdering = {
   deliveryEnabled: boolean;
   dineInEnabled: boolean;
   reservationEnabled: boolean;
+  reservationMaxDurationMinutes: number;
   deliveryFeeCents: number;
   freeDeliveryMinCents: number | null;
 };
@@ -104,6 +105,7 @@ export const disabledPublicOrdering: PublicOrdering = {
   deliveryEnabled: false,
   dineInEnabled: false,
   reservationEnabled: false,
+  reservationMaxDurationMinutes: 180,
   deliveryFeeCents: 0,
   freeDeliveryMinCents: null,
 };

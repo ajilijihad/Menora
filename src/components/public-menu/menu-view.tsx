@@ -4,10 +4,16 @@ import dynamic from "next/dynamic";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useMemo, useState } from "react";
 
+import { MenuReservationForm } from "@/components/reservations/menu-reservation-form";
 import type { OrdersCopy } from "@/lib/i18n/orders-copy";
 import type { PublicMenuCopy } from "@/lib/i18n/public-menu-copy";
+import type { ReservationsCopy } from "@/lib/i18n/reservations-copy";
 import type { Locale } from "@/lib/i18n/locales";
-import { filterPublicMenu, phoneHref, type PublicMenu } from "@/lib/menus/public-menu";
+import { filterPublicMenu, type PublicMenu } from "@/lib/menus/public-menu";
+import type {
+  PublicReservationFloorElement,
+  PublicReservationTable,
+} from "@/lib/reservations/schema";
 import type { CustomerAddressRecord } from "@/modules/orders/queries";
 
 import { MenuOrderingGate } from "./menu-ordering-gate";
@@ -17,11 +23,15 @@ type MenuViewProps = {
   locale: Locale;
   copy: PublicMenuCopy;
   ordersCopy?: OrdersCopy;
+  reservationsCopy?: ReservationsCopy;
+  reservationTables?: PublicReservationTable[];
+  reservationFloorElements?: PublicReservationFloorElement[];
   customerSignedIn?: boolean;
+  customerName?: string | null;
   addresses?: CustomerAddressRecord[];
 };
 
-type MenuMode = "browse" | "order";
+type MenuMode = "browse" | "order" | "reserve";
 type GateIntent = "order" | "reserve";
 
 const themeLoading = (
@@ -62,7 +72,11 @@ function MenuViewInner({
   locale,
   copy,
   ordersCopy,
+  reservationsCopy,
+  reservationTables = [],
+  reservationFloorElements = [],
   customerSignedIn = false,
+  customerName = null,
   addresses = [],
 }: MenuViewProps) {
   const orderingEnabled = menu.ordering.enabled;
@@ -89,16 +103,13 @@ function MenuViewInner({
 
   function startReserve() {
     if (!reservationEnabled) return;
-    const href = phoneHref(menu.phone);
-    if (!href) return;
     if (!customerSignedIn) {
       window.location.href = customerLoginHref("reserve");
       return;
     }
-    window.location.href = href;
+    setMode("reserve");
   }
 
-  // After customer login, continue the intended gate action automatically.
   useEffect(() => {
     const intent = searchParams.get("intent");
     if (!customerSignedIn || (intent !== "order" && intent !== "reserve")) {
@@ -108,19 +119,14 @@ function MenuViewInner({
     if (intent === "order") {
       if (!orderingEnabled) return;
       setMode("order");
-    } else {
-      if (!reservationEnabled) return;
-      const href = phoneHref(menu.phone);
-      if (href) {
-        window.location.href = href;
-        return;
-      }
+    } else if (reservationEnabled) {
+      setMode("reserve");
     }
 
     const url = new URL(window.location.href);
     url.searchParams.delete("intent");
     window.history.replaceState(null, "", url.pathname + url.search);
-  }, [customerSignedIn, menu.phone, orderingEnabled, reservationEnabled, searchParams]);
+  }, [customerSignedIn, orderingEnabled, reservationEnabled, searchParams]);
 
   if (mode === null && ordersCopy) {
     return (
@@ -132,6 +138,20 @@ function MenuViewInner({
         onBrowse={() => setMode("browse")}
         onOrder={startOrder}
         onReserve={startReserve}
+      />
+    );
+  }
+
+  if (mode === "reserve" && reservationsCopy) {
+    return (
+      <MenuReservationForm
+        menu={menu}
+        locale={locale}
+        copy={reservationsCopy}
+        tables={reservationTables}
+        floorElements={reservationFloorElements}
+        defaultName={customerName}
+        onBack={() => setMode(null)}
       />
     );
   }
@@ -165,7 +185,7 @@ function MenuViewInner({
     ordersCopy,
     customerSignedIn,
     addresses,
-    menuMode: (mode ?? "browse") as MenuMode,
+    menuMode: (mode === "order" ? "order" : "browse") as "browse" | "order",
     onRequestOrder: startOrder,
   };
 

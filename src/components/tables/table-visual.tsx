@@ -13,6 +13,7 @@ type Props = {
   selected?: boolean;
   inactive?: boolean;
   compact?: boolean;
+  emphasis?: boolean;
 };
 
 export function TableVisual({
@@ -23,6 +24,7 @@ export function TableVisual({
   selected,
   inactive,
   compact,
+  emphasis,
 }: Props) {
   const [failed, setFailed] = useState(false);
   const src = tableShapeImageSrc(shape);
@@ -31,7 +33,9 @@ export function TableVisual({
     <div
       className={`relative size-full overflow-hidden ${
         shape === "round" ? "rounded-full" : "rounded-2xl"
-      } ${selected ? "ring-2 ring-brand ring-offset-1 ring-offset-transparent" : ""} ${inactive ? "opacity-50" : ""}`}
+      } ${selected && !emphasis ? "ring-2 ring-brand ring-offset-1 ring-offset-transparent" : ""} ${
+        inactive ? "opacity-45 grayscale-[0.35]" : ""
+      } ${selected && emphasis ? "brightness-110 drop-shadow-[0_0_18px_rgba(255,255,255,0.75)]" : ""}`}
     >
       {failed ? (
         <div
@@ -55,11 +59,35 @@ export function TableVisual({
       )}
 
       {!compact ? (
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 flex flex-col items-center gap-0.5 bg-gradient-to-t from-black/55 via-black/25 to-transparent px-1 pb-1.5 pt-4 text-center text-white">
-          <span className="text-sm font-extrabold drop-shadow">{label}</span>
-          <span className="text-[10px] font-medium drop-shadow">{seatsLabel}</span>
+        <div
+          className={`pointer-events-none absolute inset-x-0 bottom-0 flex flex-col items-center px-1 text-center text-white ${
+            emphasis
+              ? "gap-1 bg-gradient-to-t from-black/75 via-black/35 to-transparent pb-2 pt-6"
+              : "gap-0.5 bg-gradient-to-t from-black/55 via-black/25 to-transparent pb-1.5 pt-4"
+          }`}
+        >
+          <span
+            className={`font-extrabold leading-none drop-shadow ${
+              emphasis ? "rounded-md bg-black/55 px-2 py-1 text-[clamp(11px,2.4vw,16px)]" : "text-sm"
+            }`}
+          >
+            {label}
+          </span>
+          <span
+            className={`font-medium drop-shadow ${
+              emphasis ? "text-[clamp(10px,2vw,13px)]" : "text-[10px]"
+            }`}
+          >
+            {seatsLabel}
+          </span>
           {occupiedLabel ? (
-            <span className="rounded-full bg-amber-100 px-1.5 py-0.5 text-[9px] font-bold text-amber-800 dark:bg-amber-950/70 dark:text-amber-200">
+            <span
+              className={`rounded-full font-bold ${
+                emphasis
+                  ? "bg-amber-200 px-2 py-0.5 text-[clamp(9px,1.8vw,12px)] text-amber-950"
+                  : "bg-amber-100 px-1.5 py-0.5 text-[9px] text-amber-800 dark:bg-amber-950/70 dark:text-amber-200"
+              }`}
+            >
               {occupiedLabel}
             </span>
           ) : null}

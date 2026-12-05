@@ -16,6 +16,8 @@ export type OrdersCopy = {
   enableDineInHint: string;
   enableReservation: string;
   enableReservationHint: string;
+  reservationMaxDuration: string;
+  reservationMaxDurationHint: string;
   deliveryFee: string;
   freeDeliveryMin: string;
   freeDeliveryHint: string;
@@ -211,7 +213,9 @@ export const ordersCopyEn: OrdersCopy = {
   enableDineIn: "Allow Order from Restaurant",
   enableDineInHint: "Accept dine-in / table orders from the menu.",
   enableReservation: "Allow Table Reservation",
-  enableReservationHint: "Let customers reserve a table from the public menu gate.",
+  enableReservationHint: "Let customers book a table from the public menu.",
+  reservationMaxDuration: "Max reservation duration",
+  reservationMaxDurationHint: "Longest stay a customer can select when booking.",
   deliveryFee: "Delivery Fee",
   freeDeliveryMin: "Free Delivery From",
   freeDeliveryHint: "Optional. Leave empty to never waive the fee.",
@@ -245,7 +249,7 @@ export const ordersCopyEn: OrdersCopy = {
   gateOrder: "Order online",
   gateOrderHint: "Sign in as a customer to place a cash order.",
   gateReserve: "Reserve a table",
-  gateReserveHint: "Sign in as a customer, then call to book a table.",
+  gateReserveHint: "Sign in as a customer and book a table online.",
   gateReserveNoPhone: "This restaurant has not added a phone number yet.",
   gateServiceUnavailable: "This service is currently unavailable.",
   checkout: "Checkout",
@@ -343,7 +347,9 @@ export const ordersCopyAr: OrdersCopy = {
   enableDineIn: "السماح بالطلب من المطعم",
   enableDineInHint: "قبول طلبات الصالة / الطاولات من القائمة.",
   enableReservation: "السماح بحجز طاولة",
-  enableReservationHint: "إتاحة حجز الطاولة من بوابة المنيو العام.",
+  enableReservationHint: "إتاحة حجز الطاولة من المنيو العام.",
+  reservationMaxDuration: "أقصى مدة للحجز",
+  reservationMaxDurationHint: "أطول مدة يمكن للزبون اختيارها عند الحجز.",
   deliveryFee: "رسوم التوصيل",
   freeDeliveryMin: "توصيل مجاني من",
   freeDeliveryHint: "اختياري. اتركه فارغًا لعدم إلغاء الرسوم.",
@@ -377,7 +383,7 @@ export const ordersCopyAr: OrdersCopy = {
   gateOrder: "طلب أونلاين",
   gateOrderHint: "سجّل دخول الحريف ثم أرسل طلبًا كاش.",
   gateReserve: "حجز طاولة",
-  gateReserveHint: "سجّل دخول الحريف ثم اتصل لحجز طاولة.",
+  gateReserveHint: "سجّل دخول الحريف واحجز طاولة أونلاين.",
   gateReserveNoPhone: "هذا المطعم لم يضف رقم هاتف بعد.",
   gateServiceUnavailable: "هذه الخدمة غير متاحة حالياً.",
   checkout: "إتمام الطلب",

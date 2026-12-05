@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import {
+  CalendarDays,
   ChevronRight,
   Globe2,
   LogOut,
@@ -59,6 +60,12 @@ async function AccountContent({ params }: PageProps) {
       label: copy.myOrders,
       icon: ReceiptText,
       trailing: null as string | null,
+    },
+    {
+      href: `/${locale}/account/reservations`,
+      label: dict.reservations.myReservations,
+      icon: CalendarDays,
+      trailing: null,
     },
     {
       href: `/${locale}/account/addresses`,

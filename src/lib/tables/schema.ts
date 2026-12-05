@@ -50,6 +50,10 @@ export const tableMessageCodes = [
   "shape_invalid",
   "layout_invalid",
   "table_in_use",
+  "area_name_invalid",
+  "area_name_taken",
+  "area_in_use",
+  "last_area",
 ] as const;
 export type TableMessageCode = (typeof tableMessageCodes)[number];
 
@@ -63,17 +67,20 @@ export type RestaurantTableInput = {
   height: number;
   rotationDeg: number;
   isActive: boolean;
+  reservationEnabled: boolean;
   notes: string | null;
 };
 
 export type FloorPlanTableDraft = RestaurantTableInput & {
   id: string;
+  areaId: string;
   groupId?: string | null;
   isNew?: boolean;
 };
 
 export type FloorPlanElementDraft = {
   id: string;
+  areaId: string;
   elementType: FloorElementType;
   label: string | null;
   posX: number;
@@ -82,6 +89,13 @@ export type FloorPlanElementDraft = {
   height: number;
   rotationDeg: number;
   groupId?: string | null;
+  isNew?: boolean;
+};
+
+export type FloorPlanAreaDraft = {
+  id: string;
+  name: string;
+  sortOrder: number;
   isNew?: boolean;
 };
 
@@ -199,6 +213,7 @@ export function validateTableDraft(
       height: layout.height,
       rotationDeg,
       isActive: source.isActive !== "false" && source.isActive !== false,
+      reservationEnabled: source.reservationEnabled !== "false" && source.reservationEnabled !== false,
       notes: notesRaw.length > 0 ? notesRaw.slice(0, 300) : null,
     },
   };
@@ -211,14 +226,20 @@ function isUuid(value: string): boolean {
   return /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
 }
 
+export function normalizeAreaName(value: unknown): string {
+  return text(value).replace(/\s+/g, " ").slice(0, 40);
+}
+
 export function parseFloorPlanSavePayload(raw: unknown):
   | {
       ok: true;
       data: {
+        areas: FloorPlanAreaDraft[];
         tables: FloorPlanTableDraft[];
         elements: FloorPlanElementDraft[];
         deletedTableIds: string[];
         deletedElementIds: string[];
+        deletedAreaIds: string[];
       };
     }
   | { ok: false; message: TableMessageCode } {
@@ -226,8 +247,43 @@ export function parseFloorPlanSavePayload(raw: unknown):
     return { ok: false, message: "layout_invalid" };
   }
   const source = raw as Record<string, unknown>;
-  if (!Array.isArray(source.tables) || !Array.isArray(source.elements)) {
+  if (!Array.isArray(source.tables) || !Array.isArray(source.elements) || !Array.isArray(source.areas)) {
     return { ok: false, message: "layout_invalid" };
+  }
+
+  const areas: FloorPlanAreaDraft[] = [];
+  const seenAreaNames = new Set<string>();
+  const areaIds = new Set<string>();
+
+  for (const [index, entry] of source.areas.entries()) {
+    if (!entry || typeof entry !== "object") {
+      return { ok: false, message: "layout_invalid" };
+    }
+    const row = entry as Record<string, unknown>;
+    const id = typeof row.id === "string" ? row.id : "";
+    if (!isUuid(id)) {
+      return { ok: false, message: "layout_invalid" };
+    }
+    const name = normalizeAreaName(row.name);
+    if (name.length < 1) {
+      return { ok: false, message: "area_name_invalid" };
+    }
+    const nameKey = name.toLowerCase();
+    if (seenAreaNames.has(nameKey)) {
+      return { ok: false, message: "area_name_taken" };
+    }
+    seenAreaNames.add(nameKey);
+    areaIds.add(id);
+    areas.push({
+      id,
+      name,
+      sortOrder: Math.max(0, Math.round(numberOr(row.sortOrder, index))),
+      isNew: row.isNew === true,
+    });
+  }
+
+  if (areas.length === 0) {
+    return { ok: false, message: "last_area" };
   }
 
   const tables: FloorPlanTableDraft[] = [];
@@ -239,14 +295,15 @@ export function parseFloorPlanSavePayload(raw: unknown):
     }
     const row = entry as Record<string, unknown>;
     const id = typeof row.id === "string" ? row.id : "";
-    if (!isUuid(id)) {
+    const areaId = typeof row.areaId === "string" ? row.areaId : "";
+    if (!isUuid(id) || !isUuid(areaId) || !areaIds.has(areaId)) {
       return { ok: false, message: "layout_invalid" };
     }
     const parsed = validateTableDraft(row);
     if (!parsed.ok) {
       return parsed;
     }
-    const key = parsed.data.label.toLowerCase();
+    const key = `${areaId}:${parsed.data.label.toLowerCase()}`;
     if (seenLabels.has(key)) {
       return { ok: false, message: "label_taken" };
     }
@@ -254,6 +311,7 @@ export function parseFloorPlanSavePayload(raw: unknown):
     const groupIdRaw = typeof row.groupId === "string" ? row.groupId : null;
     tables.push({
       id,
+      areaId,
       isNew: row.isNew === true,
       groupId: groupIdRaw && isUuid(groupIdRaw) ? groupIdRaw : null,
       ...parsed.data,
@@ -267,7 +325,8 @@ export function parseFloorPlanSavePayload(raw: unknown):
     }
     const row = entry as Record<string, unknown>;
     const id = typeof row.id === "string" ? row.id : "";
-    if (!isUuid(id)) {
+    const areaId = typeof row.areaId === "string" ? row.areaId : "";
+    if (!isUuid(id) || !isUuid(areaId) || !areaIds.has(areaId)) {
       return { ok: false, message: "layout_invalid" };
     }
     const elementType = parseFloorElementType(row.elementType);
@@ -285,6 +344,7 @@ export function parseFloorPlanSavePayload(raw: unknown):
     const groupIdRaw = typeof row.groupId === "string" ? row.groupId : null;
     elements.push({
       id,
+      areaId,
       isNew: row.isNew === true,
       elementType,
       label: labelRaw.length > 0 ? labelRaw.slice(0, 40) : null,
@@ -303,9 +363,24 @@ export function parseFloorPlanSavePayload(raw: unknown):
   const deletedElementIds = Array.isArray(source.deletedElementIds)
     ? source.deletedElementIds.filter((id): id is string => typeof id === "string" && isUuid(id))
     : [];
+  const deletedAreaIds = Array.isArray(source.deletedAreaIds)
+    ? source.deletedAreaIds.filter((id): id is string => typeof id === "string" && isUuid(id))
+    : [];
+
+  for (const areaId of deletedAreaIds) {
+    if (areaIds.has(areaId)) {
+      return { ok: false, message: "layout_invalid" };
+    }
+    if (
+      tables.some((table) => table.areaId === areaId)
+      || elements.some((element) => element.areaId === areaId)
+    ) {
+      return { ok: false, message: "area_in_use" };
+    }
+  }
 
   return {
     ok: true,
-    data: { tables, elements, deletedTableIds, deletedElementIds },
+    data: { areas, tables, elements, deletedTableIds, deletedElementIds, deletedAreaIds },
   };
 }
