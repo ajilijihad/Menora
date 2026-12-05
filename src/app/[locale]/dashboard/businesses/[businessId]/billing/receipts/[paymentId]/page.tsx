@@ -26,7 +26,7 @@ export async function generateMetadata({ params }: ReceiptPageProps): Promise<Me
 
 export default function ReceiptPage({ params }: ReceiptPageProps) {
   return (
-    <Suspense fallback={<main className="flex flex-1 flex-col justify-center"><LoadingState /></main>}>
+    <Suspense fallback={<main className="flex flex-1 flex-col justify-center"><LoadingState fullscreen /></main>}>
       <ReceiptContent params={params} />
     </Suspense>
   );
@@ -76,7 +76,7 @@ async function ReceiptContent({ params }: ReceiptPageProps) {
     <main className="flex flex-1 flex-col gap-6 px-6 py-10">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <p className="text-sm text-zinc-500">Menor</p>
+          <p className="text-sm text-zinc-500">Menora</p>
           <h1 className="mt-2 text-3xl font-semibold tracking-tight">{copy.receipt}</h1>
           <p className="mt-3 max-w-xl text-zinc-600 dark:text-zinc-400">{copy.receiptNotice}</p>
         </div>

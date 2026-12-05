@@ -11,7 +11,14 @@ import {
   UtensilsCrossed,
   X,
 } from "lucide-react";
-import { useMemo, useState, useTransition, type ReactNode } from "react";
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useTransition,
+  type ReactNode,
+} from "react";
 
 import { formatMoney } from "@/lib/i18n/format";
 import type { OrdersCopy } from "@/lib/i18n/orders-copy";
@@ -19,6 +26,7 @@ import type { PosCopy } from "@/lib/i18n/pos-copy";
 import type { Locale } from "@/lib/i18n/locales";
 import type { OrderFulfillment } from "@/lib/orders/schema";
 import type { PublicCategory, PublicProduct } from "@/lib/menus/public-menu";
+import { CategoryGlyph } from "@/components/menu/category-glyph";
 import { productName, productSecondary } from "@/components/public-menu/menu-details";
 import { placePosOrderAction } from "@/modules/orders/pos-actions";
 import type { RestaurantTableRecord } from "@/modules/tables/queries";
@@ -34,6 +42,9 @@ type CartLine = {
   priceMinor: number;
   quantity: number;
 };
+
+const PRODUCT_PAGE_SIZE = 24;
+const ALL_CATEGORY_ID = "all";
 
 type Props = {
   locale: Locale;
@@ -67,8 +78,9 @@ export function PosCashier({
 }: Props) {
   const publishedCategories = categories.filter((category) => category.products.length > 0);
   const activeTables = useMemo(() => tables.filter((table) => table.isActive), [tables]);
-  const [categoryId, setCategoryId] = useState(publishedCategories[0]?.id ?? "");
+  const [categoryId, setCategoryId] = useState(ALL_CATEGORY_ID);
   const [query, setQuery] = useState("");
+  const [visibleCount, setVisibleCount] = useState(PRODUCT_PAGE_SIZE);
   const [lines, setLines] = useState<CartLine[]>([]);
   const [fulfillment, setFulfillment] = useState<OrderFulfillment>(
     ordering.dineInEnabled ? "dine_in" : ordering.deliveryEnabled ? "delivery" : "takeaway",
@@ -82,19 +94,23 @@ export function PosCashier({
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
+  const loadMoreRef = useRef<HTMLDivElement | null>(null);
 
   const resolvedTableId = activeTables.some((table) => table.id === tableId)
     ? tableId
     : (activeTables[0]?.id ?? "");
 
   const activeCategory =
-    publishedCategories.find((category) => category.id === categoryId) ?? publishedCategories[0] ?? null;
+    categoryId === ALL_CATEGORY_ID
+      ? null
+      : publishedCategories.find((category) => category.id === categoryId) ?? null;
 
   const products = useMemo(() => {
     const term = query.trim().toLowerCase();
-    const source = term
-      ? publishedCategories.flatMap((category) => category.products)
-      : activeCategory?.products ?? [];
+    const source =
+      term || !activeCategory
+        ? publishedCategories.flatMap((category) => category.products)
+        : activeCategory.products;
     if (!term) return source.filter((product) => !product.unavailable);
     return source.filter((product) => {
       if (product.unavailable) return false;
@@ -104,6 +120,29 @@ export function PosCashier({
       );
     });
   }, [activeCategory, publishedCategories, query]);
+
+  const visibleProducts = products.slice(0, visibleCount);
+  const hasMoreProducts = visibleCount < products.length;
+
+  useEffect(() => {
+    setVisibleCount(PRODUCT_PAGE_SIZE);
+  }, [categoryId, query]);
+
+  useEffect(() => {
+    const node = loadMoreRef.current;
+    if (!node || !hasMoreProducts) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setVisibleCount((count) => Math.min(count + PRODUCT_PAGE_SIZE, products.length));
+        }
+      },
+      { root: node.parentElement, rootMargin: "160px" },
+    );
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [hasMoreProducts, products.length, visibleProducts.length]);
 
   const subtotal = lines.reduce((sum, line) => sum + line.priceMinor * line.quantity, 0);
   const total = subtotal;
@@ -179,27 +218,60 @@ export function PosCashier({
 
         {!query ? (
           <div className="flex gap-2 overflow-x-auto pb-1">
+            <button
+              type="button"
+              onClick={() => setCategoryId(ALL_CATEGORY_ID)}
+              className={`inline-flex min-w-[7.5rem] shrink-0 items-start gap-2 
+                rounded-2xl border px-3 py-3 text-start transition ${
+                categoryId === ALL_CATEGORY_ID
+                  ? "border-brand bg-brand text-white shadow-md"
+                  : "border-line bg-surface text-foreground hover:border-line"
+              }`}
+            >
+              <span
+                className={`grid size-9 place-items-center rounded-xl ${
+                  categoryId === ALL_CATEGORY_ID ? "bg-surface/20 text-white" : "bg-brand/10 text-brand"
+                }`}
+              >
+                <UtensilsCrossed className="size-4" aria-hidden="true" />
+              </span>
+              <span className="line-clamp-2 text-sm mt-2 font-bold leading-tight">{copy.allTypes}</span>
+            </button>
             {publishedCategories.map((category) => {
-              const selected = category.id === activeCategory?.id;
+              const selected = category.id === categoryId;
               return (
                 <button
                   key={category.id}
                   type="button"
                   onClick={() => setCategoryId(category.id)}
-                  className={`inline-flex min-w-[7.5rem] shrink-0 flex-col items-start gap-2 rounded-2xl border px-3 py-3 text-start transition ${
+                  className={`inline-flex min-w-[7.5rem] shrink-0  items-start gap-2 
+                    rounded-2xl border px-3 py-3 text-start transition ${
                     selected
                       ? "border-brand bg-brand text-white shadow-md"
                       : "border-line bg-surface text-foreground hover:border-line"
                   }`}
                 >
                   <span
-                    className={`grid size-9 place-items-center rounded-xl ${
-                      selected ? "bg-surface/20 text-white" : "bg-brand/10 text-brand"
+                    className={`grid size-9 place-items-center overflow-hidden rounded-xl ${
+                      selected
+                        ? category.imageUrl
+                          ? "bg-white/15"
+                          : "bg-surface/20 text-white"
+                        : "bg-brand/10 text-brand"
                     }`}
                   >
-                    <UtensilsCrossed className="size-4" aria-hidden="true" />
+                    {category.icon || category.imageUrl ? (
+                      <CategoryGlyph
+                        icon={category.icon}
+                        imageUrl={category.imageUrl}
+                        className="size-4"
+                        imageClassName="size-full object-cover"
+                      />
+                    ) : (
+                      <UtensilsCrossed className="size-4" aria-hidden="true" />
+                    )}
                   </span>
-                  <span dir="auto" className="line-clamp-2 text-sm font-bold leading-tight">
+                  <span dir="auto" className="line-clamp-2 mt-2 text-sm font-bold leading-tight">
                     {locale === "ar" ? category.nameAr || category.name : category.name}
                   </span>
                 </button>
@@ -208,44 +280,48 @@ export function PosCashier({
           </div>
         ) : null}
 
-        <div className="min-h-0 flex-1 overflow-y-auto">
+        <div className="scrollbar-brand min-h-0 flex-1 overflow-y-auto">
           {products.length === 0 ? (
-            <p className="rounded-3xl border border-dashed border-line bg-surface px-4 py-10 text-center text-sm text-muted">
+            <p className="rounded-3xl border border-dashed border-line bg-surface
+             px-4 py-10 text-center text-sm text-muted">
               {copy.noProducts}
             </p>
           ) : (
-            <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">
-              {products.map((product) => (
-                <li key={product.id}>
-                  <article className="overflow-hidden rounded-3xl border border-line bg-surface shadow-sm">
-                    <div className="aspect-[4/3] bg-surface-muted">
-                      {product.imageUrls[0] ? (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img src={product.imageUrls[0]} alt="" className="size-full object-cover" />
-                      ) : null}
-                    </div>
-                    <div className="space-y-2 p-3">
-                      <h3 dir="auto" className="line-clamp-2 min-h-10 text-sm font-bold leading-5">
-                        {productName(locale, product)}
-                      </h3>
-                      <div className="flex items-center justify-between gap-2">
-                        <p className="text-sm font-bold tabular-nums text-brand">
-                          {formatMoney(product.priceMinor, currency, locale) || product.priceLabel}
-                        </p>
-                        <button
-                          type="button"
-                          aria-label={copy.addToOrder}
-                          onClick={() => openProduct(product)}
-                          className="grid size-9 place-items-center rounded-full bg-brand text-white shadow-sm"
-                        >
-                          <Plus className="size-4" />
-                        </button>
+            <>
+              <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">
+                {visibleProducts.map((product) => (
+                  <li key={product.id}>
+                    <article className="overflow-hidden rounded-3xl border border-line bg-surface shadow-sm">
+                      <div className="aspect-[4/3] bg-surface-muted">
+                        {product.imageUrls[0] ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img src={product.imageUrls[0]} alt="" className="size-full object-cover" />
+                        ) : null}
                       </div>
-                    </div>
-                  </article>
-                </li>
-              ))}
-            </ul>
+                      <div className="space-y-2 p-3">
+                        <h3 dir="auto" className="line-clamp-2 min-h-10 text-sm font-bold leading-5">
+                          {productName(locale, product)}
+                        </h3>
+                        <div className="flex items-center justify-between gap-2">
+                          <p className="text-sm font-bold tabular-nums text-brand">
+                            {formatMoney(product.priceMinor, currency, locale) || product.priceLabel}
+                          </p>
+                          <button
+                            type="button"
+                            aria-label={copy.addToOrder}
+                            onClick={() => openProduct(product)}
+                            className="grid size-9 place-items-center rounded-full bg-brand text-white shadow-sm"
+                          >
+                            <Plus className="size-4" />
+                          </button>
+                        </div>
+                      </div>
+                    </article>
+                  </li>
+                ))}
+              </ul>
+              {hasMoreProducts ? <div ref={loadMoreRef} className="h-8 w-full" aria-hidden="true" /> : null}
+            </>
           )}
         </div>
       </section>
@@ -437,9 +513,7 @@ export function PosCashier({
               <div>
                 <p className="text-xs font-medium text-muted">{copy.optionsTitle}</p>
                 <h3 dir="auto" className="text-lg font-bold">{productName(locale, pendingProduct)}</h3>
-                {productSecondary(locale, pendingProduct) ? (
-                  <p className="text-xs text-muted">{productSecondary(locale, pendingProduct)}</p>
-                ) : null}
+                 
               </div>
               <button type="button" onClick={() => setPendingProduct(null)} className="grid size-9 place-items-center rounded-full border border-line">
                 <X className="size-4" />

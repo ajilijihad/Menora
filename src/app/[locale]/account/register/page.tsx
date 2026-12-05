@@ -27,7 +27,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
 export default function CustomerRegisterPage({ params, searchParams }: PageProps) {
   return (
-    <Suspense fallback={<LoadingState />}>
+    <Suspense fallback={<LoadingState fullscreen />}>
       <CustomerRegisterContent params={params} searchParams={searchParams} />
     </Suspense>
   );

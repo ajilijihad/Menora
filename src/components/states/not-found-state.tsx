@@ -11,7 +11,7 @@ type NotFoundStateProps = {
 
 export function NotFoundState({
   title = "Page not found",
-  description = "This address does not match a page in Menor.",
+  description = "This address does not match a page in Menora.",
   homeHref = "/",
   actionLabel = "Back to home",
 }: NotFoundStateProps) {

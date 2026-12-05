@@ -16,7 +16,7 @@ const AppearanceEditor = dynamic(
   {
     loading: () => (
       <div className="flex flex-1 flex-col justify-center">
-        <LoadingState />
+        <LoadingState fullscreen />
       </div>
     ),
   },
@@ -40,7 +40,7 @@ export default function AppearancePage({ params }: AppearancePageProps) {
     <Suspense
       fallback={
         <main className="flex flex-1 flex-col justify-center">
-          <LoadingState />
+          <LoadingState fullscreen />
         </main>
       }
     >

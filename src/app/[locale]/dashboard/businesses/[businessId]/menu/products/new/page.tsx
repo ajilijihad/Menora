@@ -24,7 +24,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
 export default function NewProductPage({ params }: PageProps) {
   return (
-    <Suspense fallback={<main className="flex flex-1 justify-center"><LoadingState /></main>}>
+    <Suspense fallback={<main className="flex flex-1 justify-center"><LoadingState fullscreen /></main>}>
       <NewProductContent params={params} />
     </Suspense>
   );

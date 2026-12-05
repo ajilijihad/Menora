@@ -22,7 +22,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
 export default function NewCategoryPage({ params }: PageProps) {
   return (
-    <Suspense fallback={<main className="flex flex-1 justify-center"><LoadingState /></main>}>
+    <Suspense fallback={<main className="flex flex-1 justify-center"><LoadingState fullscreen /></main>}>
       <NewCategoryContent params={params} />
     </Suspense>
   );

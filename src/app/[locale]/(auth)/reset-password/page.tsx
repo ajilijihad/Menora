@@ -41,7 +41,7 @@ export default async function ResetPasswordPage({ params }: ResetPasswordPagePro
     <Suspense
       fallback={
         <main data-auth="" className="flex min-h-dvh flex-1 flex-col justify-center bg-[#F3F7FC]">
-          <LoadingState label={dict.states.loading} />
+          <LoadingState fullscreen label={dict.states.loading} />
         </main>
       }
     >

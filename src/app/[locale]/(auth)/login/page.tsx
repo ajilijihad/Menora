@@ -42,7 +42,7 @@ export default async function LoginPage({ params, searchParams }: LoginPageProps
     <Suspense
       fallback={
         <main data-auth="" className="flex min-h-dvh flex-1 flex-col justify-center">
-          <LoadingState label={dict.states.loading} />
+          <LoadingState fullscreen label={dict.states.loading} />
         </main>
       }
     >

@@ -12,12 +12,12 @@ test("device categories come from the user agent without storing it", () => {
 });
 
 test("referrers keep only a source category", () => {
-  assert.equal(referrerSource(null, "menor.example"), "direct");
-  assert.equal(referrerSource("https://menor.example/menu/harbor", "menor.example"), "direct");
-  assert.equal(referrerSource("https://www.google.com/search?q=harbor+secret", "menor.example"), "search");
-  assert.equal(referrerSource("https://l.instagram.com/reel", "menor.example"), "social");
-  assert.equal(referrerSource("https://news.example/story?email=person@example.com", "menor.example"), "other");
-  assert.equal(referrerSource("not a url", "menor.example"), "direct");
+  assert.equal(referrerSource(null, "menora.example"), "direct");
+  assert.equal(referrerSource("https://menora.example/menu/harbor", "menora.example"), "direct");
+  assert.equal(referrerSource("https://www.google.com/search?q=harbor+secret", "menora.example"), "search");
+  assert.equal(referrerSource("https://l.instagram.com/reel", "menora.example"), "social");
+  assert.equal(referrerSource("https://news.example/story?email=person@example.com", "menora.example"), "other");
+  assert.equal(referrerSource("not a url", "menora.example"), "direct");
 });
 
 test("visitor hashes do not contain the address", () => {

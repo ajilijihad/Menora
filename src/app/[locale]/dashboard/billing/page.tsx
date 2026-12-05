@@ -37,7 +37,7 @@ export default function BillingPage({ params, searchParams }: BillingPageProps) 
     <Suspense
       fallback={
         <main className="flex flex-1 flex-col justify-center">
-          <LoadingState />
+          <LoadingState fullscreen />
         </main>
       }
     >

@@ -43,7 +43,7 @@ export type PosCopy = {
 };
 
 export const posCopyEn: PosCopy = {
-  brand: "Menor POS",
+  brand: "",
   cashier: "Cashier",
   onlineOrders: "Online Orders",
   newOrder: "New Order",

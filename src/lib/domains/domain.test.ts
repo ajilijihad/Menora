@@ -18,9 +18,9 @@ test("hostnames reject addresses, local names, and the deployment host", () => {
 test("local development registers a stand-in platform host", () => {
   assert.equal(registrablePlatformHost("localhost"), developmentPlatformHost);
   assert.equal(registrablePlatformHost("127.0.0.1"), developmentPlatformHost);
-  assert.equal(registrablePlatformHost("menor.example"), "menor.example");
+  assert.equal(registrablePlatformHost("menora.example"), "menor.example");
 });
 
 test("verification records use a dedicated name", () => {
-  assert.equal(verificationName("menu.example.com"), "_menor-verify.menu.example.com");
+  assert.equal(verificationName("menu.example.com"), "_menora-verify.menu.example.com");
 });

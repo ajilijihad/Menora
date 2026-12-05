@@ -3,6 +3,7 @@ import { Geist, Geist_Mono, IBM_Plex_Sans_Arabic, Noto_Sans_Arabic } from "next/
 import { notFound } from "next/navigation";
 import { Suspense, type ReactNode } from "react";
 
+import { RouteLoader } from "@/components/navigation/route-loader";
 import { HeaderFallback, SiteHeader } from "@/components/site-header";
 import { ThemeSync } from "@/components/theme/theme-toggle";
 import { getDictionary } from "@/lib/i18n/dictionaries";
@@ -103,6 +104,7 @@ export default async function LocaleLayout({
     >
       <body data-locale={locale} className="flex min-h-full flex-col">
         <ThemeSync />
+        <RouteLoader />
         <Suspense fallback={<HeaderFallback locale={locale} />}>
           <SiteHeader locale={locale} />
         </Suspense>

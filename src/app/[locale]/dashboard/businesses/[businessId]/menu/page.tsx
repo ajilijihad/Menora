@@ -54,7 +54,7 @@ export async function generateMetadata({ params }: MenuPageProps): Promise<Metad
 
 export default function MenuPage({ params, searchParams }: MenuPageProps) {
   return (
-    <Suspense fallback={<main className="flex flex-1 flex-col justify-center"><LoadingState /></main>}>
+    <Suspense fallback={<main className="flex flex-1 flex-col justify-center"><LoadingState fullscreen /></main>}>
       <MenuContent params={params} searchParams={searchParams} />
     </Suspense>
   );

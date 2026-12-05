@@ -1,4 +1,4 @@
-# Menor
+# Menora
 
 Menora is a multi-tenant platform for digital menus. This repository is the Next.js application: authentication, businesses, menus, billing, email, administration, and public pages are separated into modules. Account, menu, and payment behavior is added in later phases.
 

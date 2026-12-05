@@ -29,7 +29,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
 export default function EditProductPage({ params, searchParams }: PageProps) {
   return (
-    <Suspense fallback={<main className="flex flex-1 justify-center"><LoadingState /></main>}>
+    <Suspense fallback={<main className="flex flex-1 justify-center"><LoadingState fullscreen /></main>}>
       <EditProductContent params={params} searchParams={searchParams} />
     </Suspense>
   );

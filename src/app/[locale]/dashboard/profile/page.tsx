@@ -28,7 +28,7 @@ export default function ProfilePage({ params }: ProfilePageProps) {
     <Suspense
       fallback={
         <main className="flex flex-1 flex-col justify-center">
-          <LoadingState />
+          <LoadingState fullscreen />
         </main>
       }
     >
