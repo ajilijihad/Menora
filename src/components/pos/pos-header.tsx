@@ -1,6 +1,6 @@
 "use client";
 
-import { Box, ShoppingCart, Volume2, VolumeX } from "lucide-react";
+import { Box, Search, ShoppingCart, Volume2, VolumeX } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
@@ -17,6 +17,8 @@ export function PosHeader({
   tab,
   onlineBadge,
   onTabChange,
+  productQuery,
+  onProductQueryChange,
 }: {
   locale: Locale;
   businessId: string;
@@ -24,6 +26,8 @@ export function PosHeader({
   tab: PosTab;
   onlineBadge: number;
   onTabChange: (tab: PosTab) => void;
+  productQuery: string;
+  onProductQueryChange: (value: string) => void;
 }) {
   const [now, setNow] = useState(() => new Date());
   const [soundEnabled, setSoundEnabled] = useSoundPreference("pos", true);
@@ -42,32 +46,32 @@ export function PosHeader({
     <header className="flex h-16 shrink-0 items-center gap-3 border-b border-line/80 bg-surface px-4 shadow-sm sm:px-6">
       <Link
         href={`/${locale}/dashboard/businesses/${businessId}`}
-        className="inline-flex items-center gap-2 rounded-xl pe-2"
+        className="inline-flex shrink-0 items-center gap-2 rounded-xl pe-2"
       >
         <span className="grid size-9 place-items-center rounded-xl bg-brand text-sm font-bold text-white">M</span>
         <span className="hidden text-base font-bold tracking-tight sm:inline">{copy.brand}</span>
       </Link>
 
-      <div className="mx-auto flex rounded-full border border-line bg-surface-muted p-1 shadow-inner">
+      <div className="flex shrink-0 rounded-full border border-line bg-surface-muted p-1 shadow-inner">
         <button
           type="button"
           onClick={() => onTabChange("cashier")}
-          className={`inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold transition ${
+          className={`inline-flex items-center gap-2 rounded-full px-3 py-2 text-sm font-semibold transition sm:px-4 ${
             tab === "cashier" ? "bg-brand text-white shadow-sm" : "text-foreground hover:bg-surface"
           }`}
         >
           <ShoppingCart className="size-4" aria-hidden="true" />
-          {copy.cashier}
+          <span className="hidden sm:inline">{copy.cashier}</span>
         </button>
         <button
           type="button"
           onClick={() => onTabChange("online")}
-          className={`relative inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold transition ${
+          className={`relative inline-flex items-center gap-2 rounded-full px-3 py-2 text-sm font-semibold transition sm:px-4 ${
             tab === "online" ? "bg-brand text-white shadow-sm" : "text-foreground hover:bg-surface"
           }`}
         >
           <Box className="size-4" aria-hidden="true" />
-          {copy.onlineOrders}
+          <span className="hidden sm:inline">{copy.onlineOrders}</span>
           {onlineBadge > 0 ? (
             <span
               className={`ms-0.5 grid min-w-5 place-items-center rounded-full px-1 text-[11px] font-bold leading-5 ${
@@ -80,7 +84,21 @@ export function PosHeader({
         </button>
       </div>
 
-      <div className="flex items-center gap-2 sm:gap-3">
+      {tab === "cashier" ? (
+        <div className="relative min-w-0 flex-1">
+          <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted" />
+          <input
+            value={productQuery}
+            onChange={(event) => onProductQueryChange(event.target.value)}
+            placeholder={copy.searchProducts}
+            className="h-10 w-full rounded-2xl border border-line bg-surface-muted pe-3 ps-10 text-sm outline-none focus:border-brand focus:bg-surface"
+          />
+        </div>
+      ) : (
+        <div className="min-w-0 flex-1" />
+      )}
+
+      <div className="flex shrink-0 items-center gap-2 sm:gap-3">
         <button
           type="button"
           onClick={() => setSoundEnabled(!soundEnabled)}

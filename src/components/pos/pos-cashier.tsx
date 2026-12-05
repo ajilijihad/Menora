@@ -5,7 +5,6 @@ import {
   CreditCard,
   Minus,
   Plus,
-  Search,
   Store,
   ShoppingBag,
   UtensilsCrossed,
@@ -62,6 +61,7 @@ type Props = {
   copy: PosCopy;
   ordersCopy: OrdersCopy;
   tables: RestaurantTableRecord[];
+  productQuery: string;
   onOrderPlaced: () => void;
 };
 
@@ -75,6 +75,7 @@ export function PosCashier({
   copy,
   ordersCopy,
   tables,
+  productQuery,
   onOrderPlaced,
 }: Props) {
   const publishedCategories = categories.filter((category) => category.products.length > 0);
@@ -89,7 +90,6 @@ export function PosCashier({
     return [...map.values()];
   }, [activeTables]);
   const [categoryId, setCategoryId] = useState(ALL_CATEGORY_ID);
-  const [query, setQuery] = useState("");
   const [visibleCount, setVisibleCount] = useState(PRODUCT_PAGE_SIZE);
   const [lines, setLines] = useState<CartLine[]>([]);
   const [fulfillment, setFulfillment] = useState<OrderFulfillment>(
@@ -116,7 +116,7 @@ export function PosCashier({
       : publishedCategories.find((category) => category.id === categoryId) ?? null;
 
   const products = useMemo(() => {
-    const term = query.trim().toLowerCase();
+    const term = productQuery.trim().toLowerCase();
     const source =
       term || !activeCategory
         ? publishedCategories.flatMap((category) => category.products)
@@ -129,14 +129,14 @@ export function PosCashier({
         || (product.nameAr?.toLowerCase().includes(term) ?? false)
       );
     });
-  }, [activeCategory, publishedCategories, query]);
+  }, [activeCategory, publishedCategories, productQuery]);
 
   const visibleProducts = products.slice(0, visibleCount);
   const hasMoreProducts = visibleCount < products.length;
 
   useEffect(() => {
     setVisibleCount(PRODUCT_PAGE_SIZE);
-  }, [categoryId, query]);
+  }, [categoryId, productQuery]);
 
   useEffect(() => {
     const node = loadMoreRef.current;
@@ -218,17 +218,7 @@ export function PosCashier({
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-4 p-4 lg:flex-row lg:gap-5 lg:p-5">
       <section className="flex min-h-0 min-w-0 flex-1 flex-col gap-4">
-        <div className="relative">
-          <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted" />
-          <input
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            placeholder={copy.searchProducts}
-            className="h-11 w-full rounded-2xl border border-line bg-surface pe-3 ps-10 text-sm shadow-sm outline-none focus:border-brand"
-          />
-        </div>
-
-        {!query ? (
+        {!productQuery.trim() ? (
           <div className="flex gap-2 overflow-x-auto pb-1">
             <button
               type="button"
@@ -301,13 +291,30 @@ export function PosCashier({
           ) : (
             <>
               <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">
-                {visibleProducts.map((product) => (
+                {visibleProducts.map((product) => {
+                  const hasSizes = product.variants.length > 0;
+                  const hasAddons = product.addons.length > 0;
+                  return (
                   <li key={product.id}>
                     <article className="overflow-hidden rounded-3xl border border-line bg-surface shadow-sm">
-                      <div className="aspect-[4/3] bg-surface-muted">
+                      <div className="relative aspect-[4/3] bg-surface-muted">
                         {product.imageUrls[0] ? (
                           // eslint-disable-next-line @next/next/no-img-element
                           <img src={product.imageUrls[0]} alt="" className="size-full object-cover" />
+                        ) : null}
+                        {hasSizes || hasAddons ? (
+                          <div className="absolute inset-x-0 bottom-0 flex flex-wrap gap-1 bg-gradient-to-t from-black/55 to-transparent p-2 pt-6">
+                            {hasSizes ? (
+                              <span className="rounded-full bg-white/95 px-2 py-0.5 text-[10px] font-bold text-foreground shadow-sm">
+                                {copy.tagSizes}
+                              </span>
+                            ) : null}
+                            {hasAddons ? (
+                              <span className="rounded-full bg-brand px-2 py-0.5 text-[10px] font-bold text-white shadow-sm">
+                                {copy.tagAddons}
+                              </span>
+                            ) : null}
+                          </div>
                         ) : null}
                       </div>
                       <div className="space-y-2 p-3">
@@ -330,7 +337,8 @@ export function PosCashier({
                       </div>
                     </article>
                   </li>
-                ))}
+                  );
+                })}
               </ul>
               {hasMoreProducts ? <div ref={loadMoreRef} className="h-8 w-full" aria-hidden="true" /> : null}
             </>

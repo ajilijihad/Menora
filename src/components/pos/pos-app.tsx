@@ -52,6 +52,7 @@ export function PosApp({
   calendar,
 }: Props) {
   const [tab, setTab] = useState<PosTab>("cashier");
+  const [productQuery, setProductQuery] = useState("");
   const [orders, setOrders] = useState(initialOrders);
 
   const refreshOrders = useCallback(async () => {
@@ -123,6 +124,8 @@ export function PosApp({
         tab={tab}
         onlineBadge={onlineBadge}
         onTabChange={setTab}
+        productQuery={productQuery}
+        onProductQueryChange={setProductQuery}
       />
       {tab === "cashier" ? (
         <PosCashier
@@ -135,6 +138,7 @@ export function PosApp({
           tables={tables}
           copy={copy}
           ordersCopy={ordersCopy}
+          productQuery={productQuery}
           onOrderPlaced={() => {
             void refreshOrders();
             setTab("online");

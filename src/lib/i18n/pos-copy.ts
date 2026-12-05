@@ -42,6 +42,8 @@ export type PosCopy = {
   walkIn: string;
   noProducts: string;
   optionsTitle: string;
+  tagSizes: string;
+  tagAddons: string;
   addToOrder: string;
   removeItem: string;
   language: string;
@@ -95,6 +97,8 @@ export const posCopyEn: PosCopy = {
   walkIn: "Walk-in",
   noProducts: "No published products in this category.",
   optionsTitle: "Customize item",
+  tagSizes: "Sizes",
+  tagAddons: "Add-ons",
   addToOrder: "Add to order",
   removeItem: "Remove",
   language: "Language",
@@ -148,6 +152,8 @@ export const posCopyAr: PosCopy = {
   walkIn: "حضور",
   noProducts: "لا توجد منتجات منشورة في هذا التصنيف.",
   optionsTitle: "تخصيص الصنف",
+  tagSizes: "أحجام",
+  tagAddons: "إضافات",
   addToOrder: "إضافة للطلب",
   removeItem: "حذف",
   language: "اللغة",
