@@ -30,13 +30,15 @@ describe("ordering schema", () => {
 
   it("requires table or address by fulfillment and builds a short public code", () => {
     const businessId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+    const tableId = "cccccccc-cccc-4ccc-8ccc-cccccccccccc";
     const productId = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
     assert.equal(
       parsePlaceOrderPayload({
         businessId,
         slug: "harbor-grill",
         fulfillment: "dine_in",
-        tableNumber: "",
+        tableId: "",
+        stayDurationMinutes: 60,
         lines: [{ productId, variantId: null, addonIds: [], quantity: 1, name: "Steak", unitPriceCents: 1000 }],
       }).ok,
       false,
@@ -45,10 +47,15 @@ describe("ordering schema", () => {
       businessId,
       slug: "harbor-grill",
       fulfillment: "dine_in",
-      tableNumber: "12",
+      tableId,
+      stayDurationMinutes: 60,
       lines: [{ productId, variantId: null, addonIds: [], quantity: 1, name: "Steak", unitPriceCents: 1000 }],
     });
     assert.equal(dineIn.ok, true);
+    if (dineIn.ok) {
+      assert.equal(dineIn.data.tableId, tableId);
+      assert.equal(dineIn.data.stayDurationMinutes, 60);
+    }
     assert.equal(makeOrderPublicCode(() => 0).length, 6);
   });
 });

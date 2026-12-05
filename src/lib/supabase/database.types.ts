@@ -1347,6 +1347,7 @@ export type Database = {
           order_source: "online" | "pos";
           table_id: string | null;
           table_number: string | null;
+          stay_duration_minutes: number | null;
           delivery_address_snapshot: Json | null;
           currency: string;
           subtotal_cents: number;
@@ -1372,6 +1373,7 @@ export type Database = {
           order_source?: "online" | "pos";
           table_id?: string | null;
           table_number?: string | null;
+          stay_duration_minutes?: number | null;
           delivery_address_snapshot?: Json | null;
           currency: string;
           subtotal_cents: number;
@@ -1390,6 +1392,7 @@ export type Database = {
           status?: "pending" | "accepted" | "preparing" | "ready" | "completed" | "cancelled";
           table_id?: string | null;
           table_number?: string | null;
+          stay_duration_minutes?: number | null;
           updated_at?: string;
         };
         Relationships: [
@@ -1854,6 +1857,18 @@ export type Database = {
           area_id: string;
           area_name: string;
           area_sort_order: number;
+        }[];
+      };
+      published_ordering_tables: {
+        Args: { target_business_id: string };
+        Returns: {
+          id: string;
+          label: string;
+          seats: number;
+          area_id: string;
+          area_name: string;
+          area_sort_order: number;
+          occupied: boolean;
         }[];
       };
       published_reservation_floor_elements: {

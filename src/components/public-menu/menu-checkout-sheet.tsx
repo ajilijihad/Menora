@@ -1,10 +1,11 @@
 "use client";
 
-import { useMemo, useState, useTransition, type ReactNode } from "react";
+import { useEffect, useMemo, useState, useTransition, type ReactNode } from "react";
 import {
   Banknote,
   Check,
   ClipboardList,
+  Clock3,
   MapPin,
   Pencil,
   ShoppingBag,
@@ -19,8 +20,13 @@ import type { OrdersCopy } from "@/lib/i18n/orders-copy";
 import type { Locale } from "@/lib/i18n/locales";
 import { deliveryFeeForSubtotal, type OrderFulfillment } from "@/lib/orders/schema";
 import type { PublicMenu } from "@/lib/menus/public-menu";
-import { placeMenuOrderAction } from "@/modules/orders/actions";
-import type { CustomerAddressRecord } from "@/modules/orders/queries";
+import { reservationDurationOptions } from "@/lib/reservations/schema";
+import {
+  listOrderingTablesAction,
+  placeMenuOrderAction,
+} from "@/modules/orders/actions";
+import type { CustomerAddressRecord, PublicOrderingTable } from "@/modules/orders/queries";
+import { getReservedTableIdsAction } from "@/modules/reservations/actions";
 
 export type CheckoutLine = {
   productId: string;
@@ -57,12 +63,92 @@ export function MenuCheckoutSheet({
   const ordering = menu.ordering;
   const defaultFulfillment: OrderFulfillment =
     ordering.dineInEnabled ? "dine_in" : "delivery";
+  const durationChoices = useMemo(
+    () => reservationDurationOptions(ordering.reservationMaxDurationMinutes),
+    [ordering.reservationMaxDurationMinutes],
+  );
+  const defaultDuration = durationChoices.includes(60)
+    ? 60
+    : durationChoices[Math.min(1, durationChoices.length - 1)] ?? 30;
   const [fulfillment, setFulfillment] = useState<OrderFulfillment>(defaultFulfillment);
-  const [tableNumber, setTableNumber] = useState("");
+  const [tableId, setTableId] = useState("");
+  const [stayDurationMinutes, setStayDurationMinutes] = useState(defaultDuration);
+  const [tables, setTables] = useState<PublicOrderingTable[]>([]);
+  const [tablesLoading, setTablesLoading] = useState(false);
+  const [reservedIds, setReservedIds] = useState<string[]>([]);
   const [addressId, setAddressId] = useState(addresses.find((a) => a.isDefault)?.id ?? addresses[0]?.id ?? "");
   const [note, setNote] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
+
+  useEffect(() => {
+    if (fulfillment !== "dine_in") return;
+    let cancelled = false;
+    setTablesLoading(true);
+    void (async () => {
+      const next = await listOrderingTablesAction(menu.businessId);
+      if (cancelled) return;
+      setTables(next);
+      setTablesLoading(false);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [fulfillment, menu.businessId]);
+
+  useEffect(() => {
+    if (fulfillment !== "dine_in") {
+      setReservedIds([]);
+      return;
+    }
+    let cancelled = false;
+    void (async () => {
+      const next = await getReservedTableIdsAction({
+        businessId: menu.businessId,
+        reservedAt: new Date().toISOString(),
+        durationMinutes: stayDurationMinutes,
+      });
+      if (!cancelled) setReservedIds(next);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [fulfillment, menu.businessId, stayDurationMinutes]);
+
+  const reservedSet = useMemo(() => new Set(reservedIds), [reservedIds]);
+
+  const tableAreas = useMemo(() => {
+    const map = new Map<string, { id: string; name: string; sortOrder: number }>();
+    for (const table of tables) {
+      if (map.has(table.areaId)) continue;
+      map.set(table.areaId, {
+        id: table.areaId,
+        name: table.areaName,
+        sortOrder: table.areaSortOrder,
+      });
+    }
+    return [...map.values()].sort((a, b) => {
+      if (a.sortOrder !== b.sortOrder) return a.sortOrder - b.sortOrder;
+      return a.name.localeCompare(b.name);
+    });
+  }, [tables]);
+
+  const availableTables = useMemo(
+    () =>
+      tables.map((table) => ({
+        ...table,
+        blocked: table.occupied || reservedSet.has(table.id),
+      })),
+    [reservedSet, tables],
+  );
+
+  useEffect(() => {
+    if (!tableId) return;
+    const selected = availableTables.find((table) => table.id === tableId);
+    if (!selected || selected.blocked) {
+      setTableId("");
+    }
+  }, [availableTables, tableId]);
 
   const subtotal = useMemo(
     () => lines.reduce((sum, line) => sum + line.priceMinor * line.quantity, 0),
@@ -75,6 +161,21 @@ export function MenuCheckoutSheet({
   const discount = Math.min(Math.max(0, discountCents), subtotal);
   const total = subtotal + deliveryFee - discount;
   const bothFulfillments = ordering.dineInEnabled && ordering.deliveryEnabled;
+  const dineInReady =
+    fulfillment !== "dine_in"
+    || (Boolean(tableId) && availableTables.some((table) => table.id === tableId && !table.blocked));
+
+  function formatDurationLabel(minutes: number) {
+    const hours = Math.floor(minutes / 60);
+    const mins = minutes % 60;
+    if (hours > 0 && mins > 0) {
+      return copy.durationOption.replace("{hours}", String(hours)).replace("{minutes}", String(mins));
+    }
+    if (hours > 0) {
+      return copy.durationOption.replace("{hours}", String(hours)).replace("{minutes}", "0");
+    }
+    return copy.durationShort.replace("{minutes}", String(minutes));
+  }
 
   return (
     <div className="fixed inset-0 z-[60]">
@@ -132,22 +233,80 @@ export function MenuCheckoutSheet({
           </SectionIcon>
 
           {fulfillment === "dine_in" ? (
-            <SectionIcon
-              icon={<UtensilsCrossed className="size-4" aria-hidden="true" />}
-              title={copy.tableNumber}
-              className="mt-5"
-            >
-              <label className="flex h-12 items-center gap-2 rounded-2xl border border-neutral-200 bg-white px-3 shadow-sm">
-                <span className="text-sm font-bold text-[var(--menu-primary)]">#</span>
-                <input
-                  value={tableNumber}
-                  onChange={(event) => setTableNumber(event.target.value)}
-                  placeholder={copy.tableNumberPlaceholder}
-                  className="h-full min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-neutral-400"
-                  required
-                />
-              </label>
-            </SectionIcon>
+            <>
+              <SectionIcon
+                icon={<Clock3 className="size-4" aria-hidden="true" />}
+                title={copy.stayDuration}
+                className="mt-5"
+              >
+                <p className="mb-2 text-xs text-neutral-500">{copy.stayDurationHint}</p>
+                <label className="block">
+                  <select
+                    value={stayDurationMinutes}
+                    onChange={(event) => setStayDurationMinutes(Number(event.target.value))}
+                    className="h-12 w-full rounded-2xl border border-neutral-200 bg-white px-3 text-sm shadow-sm outline-none focus:border-[var(--menu-primary)]"
+                  >
+                    {durationChoices.map((minutes) => (
+                      <option key={minutes} value={minutes}>
+                        {formatDurationLabel(minutes)}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              </SectionIcon>
+
+              <SectionIcon
+                icon={<UtensilsCrossed className="size-4" aria-hidden="true" />}
+                title={copy.selectTable}
+                className="mt-5"
+              >
+                {tablesLoading ? (
+                  <p className="rounded-2xl border border-dashed border-neutral-200 px-3 py-3 text-sm text-neutral-500">
+                    …
+                  </p>
+                ) : availableTables.length === 0 ? (
+                  <p className="rounded-2xl border border-dashed border-amber-200 bg-amber-50 px-3 py-3 text-sm text-amber-900">
+                    {copy.noActiveTables}
+                  </p>
+                ) : (
+                  <label className="block">
+                    <select
+                      value={tableId}
+                      onChange={(event) => setTableId(event.target.value)}
+                      className="h-12 w-full rounded-2xl border border-neutral-200 bg-white px-3 text-sm shadow-sm outline-none focus:border-[var(--menu-primary)]"
+                      required
+                    >
+                      <option value="" disabled>
+                        {copy.selectTablePlaceholder}
+                      </option>
+                      {tableAreas.length > 1
+                        ? tableAreas.map((area) => (
+                            <optgroup key={area.id} label={area.name}>
+                              {availableTables
+                                .filter((table) => table.areaId === area.id)
+                                .map((table) => (
+                                  <option key={table.id} value={table.id} disabled={table.blocked}>
+                                    {table.label}
+                                    {" · "}
+                                    {copy.tableSeats.replace("{count}", String(table.seats))}
+                                    {table.blocked ? ` · ${copy.tableOccupied}` : ""}
+                                  </option>
+                                ))}
+                            </optgroup>
+                          ))
+                        : availableTables.map((table) => (
+                            <option key={table.id} value={table.id} disabled={table.blocked}>
+                              {table.label}
+                              {" · "}
+                              {copy.tableSeats.replace("{count}", String(table.seats))}
+                              {table.blocked ? ` · ${copy.tableOccupied}` : ""}
+                            </option>
+                          ))}
+                    </select>
+                  </label>
+                )}
+              </SectionIcon>
+            </>
           ) : (
             <SectionIcon
               icon={<MapPin className="size-4" aria-hidden="true" />}
@@ -280,16 +439,22 @@ export function MenuCheckoutSheet({
         <div className="shrink-0 border-t border-neutral-100 bg-white px-4 pb-[max(0.85rem,env(safe-area-inset-bottom))] pt-3">
           <button
             type="button"
-            disabled={pending || lines.length === 0}
+            disabled={pending || lines.length === 0 || !dineInReady}
             className="flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-[var(--menu-primary)] px-4 text-sm font-bold text-[var(--menu-on-primary)] shadow-md disabled:opacity-60"
             onClick={() => {
               setError(null);
+              const selectedTable =
+                fulfillment === "dine_in"
+                  ? availableTables.find((table) => table.id === tableId) ?? null
+                  : null;
               startTransition(async () => {
                 const result = await placeMenuOrderAction({
                   businessId: menu.businessId,
                   slug: menu.slug,
                   fulfillment,
-                  tableNumber: fulfillment === "dine_in" ? tableNumber : null,
+                  tableId: selectedTable?.id ?? null,
+                  tableNumber: selectedTable?.label ?? null,
+                  stayDurationMinutes: fulfillment === "dine_in" ? stayDurationMinutes : null,
                   addressId: fulfillment === "delivery" ? addressId : null,
                   customerNote: note.trim() || null,
                   couponCode,
@@ -304,6 +469,11 @@ export function MenuCheckoutSheet({
                 });
                 if (!result.ok) {
                   setError(copy.messages[result.message]);
+                  if (result.message === "table_occupied" || result.message === "table_inactive") {
+                    const next = await listOrderingTablesAction(menu.businessId);
+                    setTables(next);
+                    setTableId("");
+                  }
                   return;
                 }
                 onPlaced(result.publicCode);

@@ -1,0 +1,1 @@
+drop policy if exists business_notifications_insert_system on public.business_notifications;

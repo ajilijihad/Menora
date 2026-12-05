@@ -27,6 +27,8 @@ export const orderMessageCodes = [
   "fulfillment_invalid",
   "table_required",
   "table_inactive",
+  "table_occupied",
+  "duration_invalid",
   "address_required",
   "address_invalid",
   "cart_empty",
@@ -185,7 +187,9 @@ export function parsePlaceOrderPayload(raw: unknown):
         businessId: string;
         slug: string;
         fulfillment: OrderFulfillment;
+        tableId: string | null;
         tableNumber: string | null;
+        stayDurationMinutes: number | null;
         addressId: string | null;
         customerNote: string | null;
         couponCode: string | null;
@@ -214,7 +218,20 @@ export function parsePlaceOrderPayload(raw: unknown):
     return { ok: false, message: "fulfillment_invalid" };
   }
 
+  const tableId =
+    typeof source.tableId === "string" && source.tableId
+      ? parseBusinessId(source.tableId)
+      : null;
   const tableNumber = text(source.tableNumber);
+  const stayDurationRaw =
+    typeof source.stayDurationMinutes === "number"
+      ? source.stayDurationMinutes
+      : typeof source.stayDurationMinutes === "string"
+        ? Number(source.stayDurationMinutes)
+        : NaN;
+  const stayDurationMinutes = Number.isFinite(stayDurationRaw)
+    ? Math.round(stayDurationRaw)
+    : null;
   const addressId = typeof source.addressId === "string" && source.addressId
     ? parseBusinessId(source.addressId)
     : null;
@@ -226,8 +243,16 @@ export function parsePlaceOrderPayload(raw: unknown):
   }
 
   if (fulfillment === "dine_in") {
-    if (tableNumber.length < 1 || tableNumber.length > 20) {
+    if (!tableId) {
       return { ok: false, message: "table_required" };
+    }
+    if (
+      stayDurationMinutes === null
+      || stayDurationMinutes < 30
+      || stayDurationMinutes > 480
+      || stayDurationMinutes % 30 !== 0
+    ) {
+      return { ok: false, message: "duration_invalid" };
     }
   }
   if (fulfillment === "delivery" && !addressId) {
@@ -263,7 +288,9 @@ export function parsePlaceOrderPayload(raw: unknown):
       businessId,
       slug,
       fulfillment,
-      tableNumber: fulfillment === "dine_in" ? tableNumber : null,
+      tableId: fulfillment === "dine_in" ? tableId : null,
+      tableNumber: fulfillment === "dine_in" ? (tableNumber.length > 0 ? tableNumber.slice(0, 20) : null) : null,
+      stayDurationMinutes: fulfillment === "dine_in" ? stayDurationMinutes : null,
       addressId: fulfillment === "delivery" ? addressId : null,
       customerNote: customerNote.length > 0 ? customerNote : null,
       couponCode,

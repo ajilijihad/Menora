@@ -62,6 +62,15 @@ export type OrdersCopy = {
   fulfillmentDineInHint: string;
   fulfillmentDeliveryHint: string;
   tableNumberPlaceholder: string;
+  selectTable: string;
+  selectTablePlaceholder: string;
+  noActiveTables: string;
+  tableOccupied: string;
+  tableSeats: string;
+  stayDuration: string;
+  stayDurationHint: string;
+  durationOption: string;
+  durationShort: string;
   noteOptional: string;
   notePlaceholder: string;
   orderSummary: string;
@@ -163,6 +172,8 @@ const messagesEn: Record<OrderMessageCode, string> = {
   fulfillment_invalid: "Choose a valid order type.",
   table_required: "Select a table.",
   table_inactive: "That table is no longer available. Choose another.",
+  table_occupied: "That table is occupied. Choose another.",
+  duration_invalid: "Choose a valid stay duration.",
   address_required: "Choose a delivery address.",
   address_invalid: "Check the address details.",
   cart_empty: "Your cart is empty.",
@@ -186,6 +197,8 @@ const messagesAr: Record<OrderMessageCode, string> = {
   fulfillment_invalid: "اختر نوع طلب صحيح.",
   table_required: "اختر طاولة.",
   table_inactive: "هذه الطاولة لم تعد متاحة. اختر طاولة أخرى.",
+  table_occupied: "هذه الطاولة مشغولة. اختر طاولة أخرى.",
+  duration_invalid: "اختر مدة جلوس صحيحة.",
   address_required: "اختر عنوان التوصيل.",
   address_invalid: "راجع بيانات العنوان.",
   cart_empty: "سلتك فارغة.",
@@ -260,6 +273,15 @@ export const ordersCopyEn: OrdersCopy = {
   fulfillmentDineInHint: "Dine in at the restaurant",
   fulfillmentDeliveryHint: "Deliver to your address",
   tableNumberPlaceholder: "Enter table number",
+  selectTable: "Table",
+  selectTablePlaceholder: "Select a table",
+  noActiveTables: "No active tables available right now.",
+  tableOccupied: "Occupied",
+  tableSeats: "{count} seats",
+  stayDuration: "Stay duration",
+  stayDurationHint: "How long will you stay? Limited by the restaurant maximum.",
+  durationOption: "{hours}h {minutes}m",
+  durationShort: "{minutes} min",
   noteOptional: "Note (optional)",
   notePlaceholder: "Add a note (e.g. no onion, extra sauce…)",
   orderSummary: "Order summary",
@@ -394,6 +416,15 @@ export const ordersCopyAr: OrdersCopy = {
   fulfillmentDineInHint: "تناول الطعام في المطعم",
   fulfillmentDeliveryHint: "توصيل إلى عنوانك",
   tableNumberPlaceholder: "أدخل رقم الطاولة",
+  selectTable: "الطاولة",
+  selectTablePlaceholder: "اختر طاولة",
+  noActiveTables: "لا توجد طاولات نشطة حالياً.",
+  tableOccupied: "مشغولة",
+  tableSeats: "{count} مقاعد",
+  stayDuration: "مدة الجلوس",
+  stayDurationHint: "كم ستجلس؟ ضمن الحد الأقصى الذي يحدده المطعم.",
+  durationOption: "{hours}س {minutes}د",
+  durationShort: "{minutes} دقيقة",
   noteOptional: "ملاحظة (اختياري)",
   notePlaceholder: "أضف ملاحظة (مثلاً بدون بصل، صلصة إضافية…)",
   orderSummary: "ملخص الطلب",

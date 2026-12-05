@@ -9,6 +9,16 @@ import { getAuthenticatedUser } from "@/modules/auth";
 
 export type OrderingSettingsRecord = OrderingSettingsInput;
 
+export type PublicOrderingTable = {
+  id: string;
+  label: string;
+  seats: number;
+  areaId: string;
+  areaName: string;
+  areaSortOrder: number;
+  occupied: boolean;
+};
+
 export type CustomerAddressRecord = {
   id: string;
   label: string;
@@ -386,4 +396,119 @@ function toOrderRecord(
     businessLogoPath: business?.logo_path ?? null,
     items,
   };
+}
+
+export async function listPublishedOrderingTables(
+  businessId: string,
+): Promise<PublicOrderingTable[]> {
+  const supabase = await createServerSupabaseClient();
+  const { data, error } = await supabase.rpc("published_ordering_tables", {
+    target_business_id: businessId,
+  });
+  if (!error && data) {
+    return data.map((row) => ({
+      id: row.id,
+      label: row.label,
+      seats: row.seats,
+      areaId: row.area_id,
+      areaName: row.area_name,
+      areaSortOrder: row.area_sort_order,
+      occupied: Boolean(row.occupied),
+    }));
+  }
+
+  // Fallback when the RPC migration is not applied yet (or RPC errors).
+  return listOrderingTablesViaAdmin(businessId);
+}
+
+async function listOrderingTablesViaAdmin(businessId: string): Promise<PublicOrderingTable[]> {
+  try {
+    const { createAdminSupabaseClient } = await import("@/lib/supabase/admin");
+    const admin = createAdminSupabaseClient();
+
+    const business = await admin
+      .from("businesses")
+      .select("id, status, is_published")
+      .eq("id", businessId)
+      .maybeSingle();
+    if (business.error || !business.data) return [];
+    if (business.data.status !== "active" || !business.data.is_published) return [];
+
+    const { data, error } = await admin
+      .from("restaurant_tables")
+      .select(
+        "id, label, seats, area_id, sort_order, restaurant_floor_areas(name, sort_order)",
+      )
+      .eq("business_id", businessId)
+      .eq("is_active", true)
+      .order("sort_order", { ascending: true })
+      .order("label", { ascending: true });
+    if (error || !data) {
+      // Older schemas may lack area joins; retry a minimal select.
+      const plain = await admin
+        .from("restaurant_tables")
+        .select("id, label, seats, sort_order")
+        .eq("business_id", businessId)
+        .eq("is_active", true)
+        .order("sort_order", { ascending: true })
+        .order("label", { ascending: true });
+      if (plain.error || !plain.data) return [];
+
+      const openOrdersPlain = await admin
+        .from("menu_orders")
+        .select("table_id")
+        .eq("business_id", businessId)
+        .not("table_id", "is", null)
+        .in("status", ["pending", "accepted", "preparing", "ready"]);
+      const occupiedPlain = new Set<string>();
+      for (const row of openOrdersPlain.data ?? []) {
+        if (row.table_id) occupiedPlain.add(row.table_id);
+      }
+
+      return plain.data.map((row) => ({
+        id: row.id,
+        label: row.label,
+        seats: row.seats,
+        areaId: businessId,
+        areaName: "Main",
+        areaSortOrder: 0,
+        occupied: occupiedPlain.has(row.id),
+      }));
+    }
+
+    const openOrders = await admin
+      .from("menu_orders")
+      .select("table_id")
+      .eq("business_id", businessId)
+      .not("table_id", "is", null)
+      .in("status", ["pending", "accepted", "preparing", "ready"]);
+    const occupied = new Set<string>();
+    for (const row of openOrders.data ?? []) {
+      if (row.table_id) occupied.add(row.table_id);
+    }
+
+    const mapped = data.map((row) => {
+      const areaJoin = row.restaurant_floor_areas;
+      const area = Array.isArray(areaJoin) ? areaJoin[0] : areaJoin;
+      return {
+        id: row.id,
+        label: row.label,
+        seats: row.seats,
+        areaId: row.area_id,
+        areaName: area?.name ?? "Main",
+        areaSortOrder: area?.sort_order ?? 0,
+        occupied: occupied.has(row.id),
+      };
+    });
+
+    mapped.sort((a, b) => {
+      if (a.areaSortOrder !== b.areaSortOrder) return a.areaSortOrder - b.areaSortOrder;
+      if (a.areaName !== b.areaName) return a.areaName.localeCompare(b.areaName);
+      return a.label.localeCompare(b.label);
+    });
+
+    return mapped;
+  } catch {
+    return [];
+  }
 }

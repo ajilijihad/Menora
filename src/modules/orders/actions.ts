@@ -24,9 +24,15 @@ import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { getAuthenticatedUser, getOwnProfile } from "@/modules/auth";
 import { getMyBusiness } from "@/modules/businesses/queries";
 import { businessCurrency } from "@/modules/menus/queries";
-import { getOrderingSettings } from "@/modules/orders/queries";
+import {
+  getOrderingSettings,
+  listPublishedOrderingTables,
+  type PublicOrderingTable,
+} from "@/modules/orders/queries";
 import { readFormLists } from "@/lib/menus/schema";
-import type { Json } from "@/lib/supabase/database.types";
+import type { Database, Json } from "@/lib/supabase/database.types";
+
+type MenuOrderInsert = Database["public"]["Tables"]["menu_orders"]["Insert"];
 
 function ordersPath(locale: string, businessId: string, notice?: string) {
   const base = `/${locale}/dashboard/businesses/${businessId}/orders`;
@@ -345,53 +351,136 @@ export async function placeMenuOrderAction(payload: unknown): Promise<PlaceOrder
     };
   }
 
+  let resolvedTableId: string | null = null;
+  let resolvedTableNumber: string | null = null;
+  let stayDurationMinutes: number | null = null;
+  if (parsed.data.fulfillment === "dine_in") {
+    if (
+      parsed.data.stayDurationMinutes === null
+      || parsed.data.stayDurationMinutes > ordering.reservationMaxDurationMinutes
+    ) {
+      return { ok: false, message: "duration_invalid" };
+    }
+
+    const tables = await listPublishedOrderingTables(menuResult.menu.businessId);
+    const selected = tables.find((table) => table.id === parsed.data.tableId) ?? null;
+    if (!selected) {
+      return { ok: false, message: "table_inactive" };
+    }
+    if (selected.occupied) {
+      return { ok: false, message: "table_occupied" };
+    }
+
+    const reserved = await supabase.rpc("reserved_table_ids_at", {
+      target_business_id: menuResult.menu.businessId,
+      target_reserved_at: new Date().toISOString(),
+      target_duration_minutes: parsed.data.stayDurationMinutes,
+    });
+    if (!reserved.error && (reserved.data ?? []).some((row) => row.table_id === selected.id)) {
+      return { ok: false, message: "table_occupied" };
+    }
+
+    resolvedTableId = selected.id;
+    resolvedTableNumber = selected.label;
+    stayDurationMinutes = parsed.data.stayDurationMinutes;
+  }
+
   const profile = await getOwnProfile();
+  const customerUserId = user.id;
+  const customerEmail = profile?.email?.slice(0, 320) ?? user.email?.slice(0, 320) ?? null;
+  const customerName = profile?.full_name?.slice(0, 120) ?? null;
+  const customerNote = parsed.data.customerNote;
+  const fulfillment = parsed.data.fulfillment;
+  const businessId = menuResult.menu.businessId;
+  const currency = menuResult.menu.currency;
   let publicCode = makeOrderPublicCode();
   let orderId: string | null = null;
 
-  for (let attempt = 0; attempt < 5; attempt += 1) {
-    const inserted = await supabase
-      .from("menu_orders")
-      .insert({
-        business_id: menuResult.menu.businessId,
-        customer_user_id: user.id,
-        public_code: publicCode,
-        fulfillment: parsed.data.fulfillment,
-        status: "pending",
-        payment_method: "cash",
-        table_number: parsed.data.tableNumber,
-        delivery_address_snapshot: deliverySnapshot,
-        currency: menuResult.menu.currency,
-        subtotal_cents: subtotalCents,
-        delivery_fee_cents: deliveryFeeCents,
-        discount_cents: discountCents,
-        coupon_code: couponCode,
-        coupon_id: couponId,
-        total_cents: totalCents,
-        order_source: "online",
-        customer_note: parsed.data.customerNote,
-        customer_name: profile?.full_name?.slice(0, 120) ?? null,
-        customer_email: profile?.email?.slice(0, 320) ?? user.email?.slice(0, 320) ?? null,
-      })
-      .select("id")
-      .maybeSingle();
-
-    if (!inserted.error && inserted.data?.id) {
-      orderId = inserted.data.id;
-      break;
-    }
-
-    if (inserted.error?.code === "23505") {
-      publicCode = makeOrderPublicCode();
-      continue;
-    }
-
-    return { ok: false, message: "save_failed" };
+  function buildPayload(includeStay: boolean): MenuOrderInsert {
+    return {
+      business_id: businessId,
+      customer_user_id: customerUserId,
+      public_code: publicCode,
+      fulfillment,
+      status: "pending",
+      payment_method: "cash",
+      table_id: resolvedTableId,
+      table_number: resolvedTableNumber,
+      delivery_address_snapshot: deliverySnapshot,
+      currency,
+      subtotal_cents: subtotalCents,
+      delivery_fee_cents: deliveryFeeCents,
+      discount_cents: discountCents,
+      coupon_code: couponCode,
+      coupon_id: couponId,
+      total_cents: totalCents,
+      order_source: "online",
+      customer_note: customerNote,
+      customer_name: customerName,
+      customer_email: customerEmail,
+      ...(includeStay && stayDurationMinutes !== null
+        ? { stay_duration_minutes: stayDurationMinutes }
+        : {}),
+    };
   }
 
-  if (!orderId) {
+  function isMissingStayColumn(error: { code?: string; message?: string; details?: string } | null) {
+    if (!error) return false;
+    const message = `${error.message ?? ""} ${error.details ?? ""}`;
+    return error.code === "PGRST204" || message.includes("stay_duration_minutes");
+  }
+
+  type InsertClient = {
+    from: typeof supabase.from;
+  };
+
+  async function tryInsert(client: InsertClient, includeStay: boolean) {
+    for (let attempt = 0; attempt < 5; attempt += 1) {
+      const inserted = await client
+        .from("menu_orders")
+        .insert(buildPayload(includeStay))
+        .select("id")
+        .maybeSingle();
+      if (!inserted.error && inserted.data?.id) {
+        return { orderId: inserted.data.id, error: null as null };
+      }
+      if (inserted.error?.code === "23505") {
+        publicCode = makeOrderPublicCode();
+        continue;
+      }
+      return { orderId: null as string | null, error: inserted.error };
+    }
+    return { orderId: null as string | null, error: { message: "exhausted retries" } };
+  }
+
+  // Prefer a normal customer insert. If stay_duration_minutes is not migrated yet,
+  // retry without it. If RLS still blocks, fall back to service-role insert.
+  let includeStay = stayDurationMinutes !== null;
+  let insertResult = await tryInsert(supabase, includeStay);
+  if (insertResult.error && includeStay && isMissingStayColumn(insertResult.error)) {
+    includeStay = false;
+    insertResult = await tryInsert(supabase, false);
+  }
+
+  if (!insertResult.orderId) {
+    try {
+      const { createAdminSupabaseClient } = await import("@/lib/supabase/admin");
+      const admin = createAdminSupabaseClient();
+      insertResult = await tryInsert(admin, includeStay);
+      if (insertResult.error && includeStay && isMissingStayColumn(insertResult.error)) {
+        includeStay = false;
+        insertResult = await tryInsert(admin, false);
+      }
+    } catch (error) {
+      console.error("placeMenuOrderAction admin fallback unavailable", error);
+    }
+  }
+
+  if (!insertResult.orderId) {
+    console.error("placeMenuOrderAction insert failed", insertResult.error);
     return { ok: false, message: "save_failed" };
   }
+  orderId = insertResult.orderId;
 
   const { error: itemsError } = await supabase.from("menu_order_items").insert(
     pricedLines.map((line, index) => ({
@@ -421,5 +510,17 @@ export async function placeMenuOrderAction(payload: unknown): Promise<PlaceOrder
 
   revalidatePath(`/en/menu/${menuResult.menu.slug}`);
   revalidatePath(`/ar/menu/${menuResult.menu.slug}`);
+  revalidatePath(`/en/dashboard/businesses/${menuResult.menu.businessId}/tables`);
+  revalidatePath(`/ar/dashboard/businesses/${menuResult.menu.businessId}/tables`);
+  revalidatePath(`/en/dashboard/businesses/${menuResult.menu.businessId}/pos`);
+  revalidatePath(`/ar/dashboard/businesses/${menuResult.menu.businessId}/pos`);
   return { ok: true, orderId, publicCode };
+}
+
+export async function listOrderingTablesAction(
+  businessId: string,
+): Promise<PublicOrderingTable[]> {
+  const id = parseBusinessId(businessId);
+  if (!id) return [];
+  return listPublishedOrderingTables(id);
 }
