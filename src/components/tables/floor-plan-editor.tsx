@@ -2221,6 +2221,7 @@ export function FloorPlanEditor({
 
           <div
             ref={viewportRef}
+            dir="ltr"
             className={`relative flex min-h-0 flex-1 items-center justify-center overflow-hidden rounded-xl border border-line bg-[#efe6d8] dark:bg-[#1a2838] select-none ${
               isPanning ? "cursor-grabbing" : canPan ? "cursor-grab" : ""
             }`}
@@ -2239,7 +2240,7 @@ export function FloorPlanEditor({
             >
             <div
               ref={canvasRef}
-              className="relative origin-top-left"
+              className="absolute left-0 top-0 origin-top-left"
               style={{
                 width: floorCanvas.width,
                 height: floorCanvas.height,

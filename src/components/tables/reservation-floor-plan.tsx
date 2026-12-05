@@ -197,6 +197,7 @@ export function ReservationFloorPlan({
 
       <div
         ref={viewportRef}
+        dir="ltr"
         className={`relative h-[min(72dvh,620px)] w-full overflow-hidden touch-none ${
           zoom > 1 ? (dragging ? "cursor-grabbing" : "cursor-grab") : "cursor-default"
         }`}
