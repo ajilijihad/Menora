@@ -37,7 +37,24 @@ type MenuInfoDialogProps = {
   titleId: string;
 };
 
-export function MenuInfoDialog({ menu, locale, copy, dialogRef, titleId }: MenuInfoDialogProps) {
+type MenuInfoPanelProps = {
+  menu: PublicMenu;
+  locale: Locale;
+  copy: PublicMenuCopy;
+  titleId: string;
+  onClose?: () => void;
+  className?: string;
+};
+
+/** Shared restaurant info card (hours / visit / socials) used by the dialog and closed gate. */
+export function MenuInfoPanel({
+  menu,
+  locale,
+  copy,
+  titleId,
+  onClose,
+  className = "",
+}: MenuInfoPanelProps) {
   const primary = "var(--menu-primary, #b91c1c)";
   const subtitle = copy.businessTypes[menu.businessType] ?? menu.description;
   const showHours = hasOpenHours(menu.hours);
@@ -47,6 +64,202 @@ export function MenuInfoDialog({ menu, locale, copy, dialogRef, titleId }: MenuI
   const phone = phoneHref(menu.phone);
   const socials = orderedSocials().filter((network) => Boolean(menu.socialLinks[network]));
   const showVisit = Boolean(mapHref || (menu.phone && phone));
+
+  return (
+    <div className={`flex max-h-[min(92dvh,44rem)] min-h-0 w-full flex-col overflow-hidden ${className}`}>
+      <header
+        className="relative shrink-0 overflow-hidden px-4 pb-8 pt-3.5 sm:px-5 sm:pb-9 sm:pt-4"
+        style={{
+          background: `linear-gradient(135deg, color-mix(in srgb, ${primary} 92%, #000) 0%, ${primary} 48%, color-mix(in srgb, ${primary} 78%, #fff) 100%)`,
+        }}
+      >
+        <HeaderDecoration />
+        <div className="relative z-[1] flex items-start gap-3">
+          <div className="grid size-14 shrink-0 place-items-center overflow-hidden rounded-2xl bg-white shadow-md shadow-black/15 sm:size-16">
+            {menu.logoUrl ? (
+              <MenuImage
+                src={menu.logoUrl}
+                alt=""
+                width={64}
+                height={64}
+                className="size-full object-cover"
+              />
+            ) : (
+              <span className="px-1 text-center text-[0.65rem] font-bold leading-tight text-zinc-700">
+                {menu.name.slice(0, 18)}
+              </span>
+            )}
+          </div>
+          <div className={`min-w-0 flex-1 pt-0.5 ${onClose ? "pe-10" : ""}`}>
+            <h2 id={titleId} className="truncate text-lg font-bold tracking-tight text-white sm:text-xl">
+              {menu.name}
+            </h2>
+            {subtitle ? (
+              <p className="mt-0.5 line-clamp-2 text-sm font-medium text-white/85">{subtitle}</p>
+            ) : null}
+          </div>
+          {onClose ? (
+            <button
+              type="button"
+              aria-label={copy.closeInfo}
+              className="absolute end-3 top-3 grid size-9 place-items-center rounded-full bg-white/20 text-white backdrop-blur-sm transition hover:bg-white/30 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+              onClick={onClose}
+            >
+              <X className="size-4" aria-hidden="true" />
+            </button>
+          ) : null}
+        </div>
+      </header>
+
+      <div className="scrollbar-menu relative z-[1] -mt-4 min-h-0 flex-1 overflow-y-auto overscroll-contain rounded-t-[1.5rem] bg-white px-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-5 sm:px-5">
+        {showHours ? (
+          <section className="pb-5">
+            <SectionHeading
+              icon={<Clock3 className="size-4" aria-hidden="true" />}
+              title={copy.hoursHeading}
+              alt={copy.hoursHeadingAlt}
+              primary={primary}
+              trailing={
+                openNow === null ? null : (
+                  <span
+                    className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[0.7rem] font-semibold ${
+                      openNow ? "bg-emerald-50 text-emerald-700" : "bg-zinc-100 text-zinc-600"
+                    }`}
+                  >
+                    <span
+                      className={`size-1.5 rounded-full ${openNow ? "bg-emerald-500" : "bg-zinc-400"}`}
+                      aria-hidden="true"
+                    />
+                    {openNow ? copy.openNow : copy.closedNow}
+                  </span>
+                )
+              }
+            />
+            <ul className="mt-3 space-y-1">
+              {orderedDays().map((day) => {
+                const hours = menu.hours[day];
+                const isToday = day === today;
+                return (
+                  <li
+                    key={day}
+                    className="flex items-center gap-2.5 rounded-xl px-2.5 py-2 text-sm"
+                    style={
+                      isToday
+                        ? { background: `color-mix(in srgb, ${primary} 8%, white)` }
+                        : undefined
+                    }
+                  >
+                    <span
+                      className="grid size-7 shrink-0 place-items-center rounded-lg"
+                      style={{ background: `color-mix(in srgb, ${primary} 12%, white)`, color: primary }}
+                      aria-hidden="true"
+                    >
+                      <CalendarDays className="size-3.5" />
+                    </span>
+                    <span className={`min-w-0 flex-1 font-medium ${isToday ? "text-zinc-900" : "text-zinc-700"}`}>
+                      {copy.days[day]}
+                    </span>
+                    <span
+                      className={`inline-flex items-center gap-1.5 tabular-nums ${
+                        hours.closed ? "font-semibold" : "text-zinc-600"
+                      }`}
+                      style={hours.closed ? { color: primary } : undefined}
+                    >
+                      <Clock3 className="size-3.5 shrink-0 opacity-70" style={{ color: primary }} aria-hidden="true" />
+                      {hours.closed
+                        ? copy.closed
+                        : `${formatClock(hours.opens, locale)} – ${formatClock(hours.closes, locale)}`}
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        ) : null}
+
+        {showVisit ? (
+          <section className={`pb-5 ${showHours ? "border-t border-zinc-100 pt-5" : ""}`}>
+            <SectionHeading
+              icon={<MapPin className="size-4" aria-hidden="true" />}
+              title={copy.visitHeading}
+              alt={copy.visitHeadingAlt}
+              primary={primary}
+            />
+            <div
+              className={`mt-3 grid gap-2.5 ${mapHref && menu.phone && phone ? "grid-cols-2" : "grid-cols-1"}`}
+            >
+              {mapHref ? (
+                <a
+                  href={mapHref}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex min-w-0 items-center gap-2 rounded-2xl border border-zinc-100 bg-zinc-50/80 px-3 py-3 text-sm font-medium text-zinc-800 shadow-sm transition hover:bg-zinc-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--menu-primary)]"
+                >
+                  <MapPin className="size-4 shrink-0" style={{ color: primary }} aria-hidden="true" />
+                  <span className="min-w-0 flex-1 truncate">{menu.address?.trim() || copy.map}</span>
+                  <ChevronRight className="size-4 shrink-0 text-zinc-400 rtl:rotate-180" aria-hidden="true" />
+                </a>
+              ) : null}
+              {menu.phone && phone ? (
+                <div className="flex min-w-0 items-center gap-1.5 rounded-2xl border border-zinc-100 bg-zinc-50/80 px-2.5 py-2.5 shadow-sm">
+                  <a
+                    href={phone}
+                    className="flex min-w-0 flex-1 items-center gap-2 rounded-xl px-1 py-0.5 text-sm font-medium text-zinc-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--menu-primary)]"
+                  >
+                    <Phone className="size-4 shrink-0" style={{ color: primary }} aria-hidden="true" />
+                    <span className="min-w-0 truncate tabular-nums dir-ltr" dir="ltr">
+                      {menu.phone}
+                    </span>
+                  </a>
+                  <CopyPhoneButton phone={menu.phone} copyLabel={copy.copyPhone} copiedLabel={copy.phoneCopied} />
+                </div>
+              ) : null}
+            </div>
+          </section>
+        ) : null}
+
+        {socials.length > 0 ? (
+          <section
+            className={`${showHours || showVisit ? "border-t border-zinc-100 pt-5" : ""} pb-1`}
+          >
+            <SectionHeading
+              icon={<Share2 className="size-4" aria-hidden="true" />}
+              title={copy.followHeading}
+              alt={copy.followHeadingAlt}
+              primary={primary}
+            />
+            <ul
+              className="mt-3 grid gap-2"
+              style={{ gridTemplateColumns: `repeat(${Math.min(socials.length, 5)}, minmax(0, 1fr))` }}
+            >
+              {socials.map((network) => {
+                const href = menu.socialLinks[network];
+                if (!href) return null;
+                return (
+                  <li key={network}>
+                    <a
+                      href={href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="flex flex-col items-center gap-1.5 rounded-2xl border border-zinc-100 bg-white px-1.5 py-2.5 shadow-[0_4px_14px_-6px_rgba(0,0,0,0.18)] transition hover:border-zinc-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--menu-primary)]"
+                    >
+                      <SocialGlyph network={network} />
+                      <span className="w-full truncate text-center text-[0.62rem] font-medium text-zinc-600">
+                        {copy.socials[network]}
+                      </span>
+                    </a>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
+export function MenuInfoDialog({ menu, locale, copy, dialogRef, titleId }: MenuInfoDialogProps) {
   const dir = locale === "ar" ? "rtl" : "ltr";
 
   return (
@@ -54,191 +267,15 @@ export function MenuInfoDialog({ menu, locale, copy, dialogRef, titleId }: MenuI
       ref={dialogRef}
       aria-labelledby={titleId}
       dir={dir}
-      className="fixed left-1/2 top-1/2 z-50 m-0 max-h-[min(92dvh,44rem)] w-[min(calc(100%-1.5rem),26rem)] -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-[1.75rem] border-0 bg-white p-0 text-zinc-900 shadow-[0_24px_64px_-16px_rgba(0,0,0,0.45)] open:flex open:flex-col backdrop:bg-black/50 backdrop:backdrop-blur-[2px]"
+      className="scrollbar-menu fixed left-1/2 top-1/2 z-50 m-0 max-h-[min(92dvh,44rem)] w-[min(calc(100%-1.5rem),26rem)] -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-[1.75rem] border-0 bg-white p-0 text-zinc-900 shadow-[0_24px_64px_-16px_rgba(0,0,0,0.45)] open:flex open:flex-col backdrop:bg-black/50 backdrop:backdrop-blur-[2px]"
     >
-      <div className="flex max-h-[min(92dvh,44rem)] min-h-0 w-full flex-col overflow-hidden">
-        <header
-          className="relative shrink-0 overflow-hidden px-4 pb-8 pt-3.5 sm:px-5 sm:pb-9 sm:pt-4"
-          style={{
-            background: `linear-gradient(135deg, color-mix(in srgb, ${primary} 92%, #000) 0%, ${primary} 48%, color-mix(in srgb, ${primary} 78%, #fff) 100%)`,
-          }}
-        >
-          <HeaderDecoration />
-          <div className="relative z-[1] flex items-start gap-3">
-            <div className="grid size-14 shrink-0 place-items-center overflow-hidden rounded-2xl bg-white shadow-md shadow-black/15 sm:size-16">
-              {menu.logoUrl ? (
-                <MenuImage
-                  src={menu.logoUrl}
-                  alt=""
-                  width={64}
-                  height={64}
-                  className="size-full object-cover"
-                />
-              ) : (
-                <span className="px-1 text-center text-[0.65rem] font-bold leading-tight text-zinc-700">
-                  {menu.name.slice(0, 18)}
-                </span>
-              )}
-            </div>
-            <div className="min-w-0 flex-1 pe-10 pt-0.5">
-              <h2 id={titleId} className="truncate text-lg font-bold tracking-tight text-white sm:text-xl">
-                {menu.name}
-              </h2>
-              {subtitle ? (
-                <p className="mt-0.5 line-clamp-2 text-sm font-medium text-white/85">{subtitle}</p>
-              ) : null}
-            </div>
-            <button
-              type="button"
-              aria-label={copy.closeInfo}
-              className="absolute end-3 top-3 grid size-9 place-items-center rounded-full bg-white/20 text-white backdrop-blur-sm transition hover:bg-white/30 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
-              onClick={() => dialogRef.current?.close()}
-            >
-              <X className="size-4" aria-hidden="true" />
-            </button>
-          </div>
-        </header>
-
-        <div className="relative z-[1] -mt-4 min-h-0 flex-1 overflow-y-auto overscroll-contain rounded-t-[1.5rem] bg-white px-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-5 sm:px-5">
-          {showHours ? (
-            <section className="pb-5">
-              <SectionHeading
-                icon={<Clock3 className="size-4" aria-hidden="true" />}
-                title={copy.hoursHeading}
-                alt={copy.hoursHeadingAlt}
-                primary={primary}
-                trailing={
-                  openNow === null ? null : (
-                    <span
-                      className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[0.7rem] font-semibold ${
-                        openNow ? "bg-emerald-50 text-emerald-700" : "bg-zinc-100 text-zinc-600"
-                      }`}
-                    >
-                      <span
-                        className={`size-1.5 rounded-full ${openNow ? "bg-emerald-500" : "bg-zinc-400"}`}
-                        aria-hidden="true"
-                      />
-                      {openNow ? copy.openNow : copy.closedNow}
-                    </span>
-                  )
-                }
-              />
-              <ul className="mt-3 space-y-1">
-                {orderedDays().map((day) => {
-                  const hours = menu.hours[day];
-                  const isToday = day === today;
-                  return (
-                    <li
-                      key={day}
-                      className="flex items-center gap-2.5 rounded-xl px-2.5 py-2 text-sm"
-                      style={
-                        isToday
-                          ? { background: `color-mix(in srgb, ${primary} 8%, white)` }
-                          : undefined
-                      }
-                    >
-                      <span
-                        className="grid size-7 shrink-0 place-items-center rounded-lg"
-                        style={{ background: `color-mix(in srgb, ${primary} 12%, white)`, color: primary }}
-                        aria-hidden="true"
-                      >
-                        <CalendarDays className="size-3.5" />
-                      </span>
-                      <span className={`min-w-0 flex-1 font-medium ${isToday ? "text-zinc-900" : "text-zinc-700"}`}>
-                        {copy.days[day]}
-                      </span>
-                      <span className="inline-flex items-center gap-1.5 tabular-nums text-zinc-600">
-                        <Clock3 className="size-3.5 shrink-0 opacity-70" style={{ color: primary }} aria-hidden="true" />
-                        {hours.closed
-                          ? copy.closed
-                          : `${formatClock(hours.opens, locale)} – ${formatClock(hours.closes, locale)}`}
-                      </span>
-                    </li>
-                  );
-                })}
-              </ul>
-            </section>
-          ) : null}
-
-          {showVisit ? (
-            <section className={`pb-5 ${showHours ? "border-t border-zinc-100 pt-5" : ""}`}>
-              <SectionHeading
-                icon={<MapPin className="size-4" aria-hidden="true" />}
-                title={copy.visitHeading}
-                alt={copy.visitHeadingAlt}
-                primary={primary}
-              />
-              <div
-                className={`mt-3 grid gap-2.5 ${mapHref && menu.phone && phone ? "grid-cols-2" : "grid-cols-1"}`}
-              >
-                {mapHref ? (
-                  <a
-                    href={mapHref}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="flex min-w-0 items-center gap-2 rounded-2xl border border-zinc-100 bg-zinc-50/80 px-3 py-3 text-sm font-medium text-zinc-800 shadow-sm transition hover:bg-zinc-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--menu-primary)]"
-                  >
-                    <MapPin className="size-4 shrink-0" style={{ color: primary }} aria-hidden="true" />
-                    <span className="min-w-0 flex-1 truncate">{menu.address?.trim() || copy.map}</span>
-                    <ChevronRight className="size-4 shrink-0 text-zinc-400 rtl:rotate-180" aria-hidden="true" />
-                  </a>
-                ) : null}
-                {menu.phone && phone ? (
-                  <div className="flex min-w-0 items-center gap-1.5 rounded-2xl border border-zinc-100 bg-zinc-50/80 px-2.5 py-2.5 shadow-sm">
-                    <a
-                      href={phone}
-                      className="flex min-w-0 flex-1 items-center gap-2 rounded-xl px-1 py-0.5 text-sm font-medium text-zinc-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--menu-primary)]"
-                    >
-                      <Phone className="size-4 shrink-0" style={{ color: primary }} aria-hidden="true" />
-                      <span className="min-w-0 truncate tabular-nums dir-ltr" dir="ltr">
-                        {menu.phone}
-                      </span>
-                    </a>
-                    <CopyPhoneButton phone={menu.phone} copyLabel={copy.copyPhone} copiedLabel={copy.phoneCopied} />
-                  </div>
-                ) : null}
-              </div>
-            </section>
-          ) : null}
-
-          {socials.length > 0 ? (
-            <section
-              className={`${showHours || showVisit ? "border-t border-zinc-100 pt-5" : ""} pb-1`}
-            >
-              <SectionHeading
-                icon={<Share2 className="size-4" aria-hidden="true" />}
-                title={copy.followHeading}
-                alt={copy.followHeadingAlt}
-                primary={primary}
-              />
-              <ul
-                className="mt-3 grid gap-2"
-                style={{ gridTemplateColumns: `repeat(${Math.min(socials.length, 5)}, minmax(0, 1fr))` }}
-              >
-                {socials.map((network) => {
-                  const href = menu.socialLinks[network];
-                  if (!href) return null;
-                  return (
-                    <li key={network}>
-                      <a
-                        href={href}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="flex flex-col items-center gap-1.5 rounded-2xl border border-zinc-100 bg-white px-1.5 py-2.5 shadow-[0_4px_14px_-6px_rgba(0,0,0,0.18)] transition hover:border-zinc-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--menu-primary)]"
-                      >
-                        <SocialGlyph network={network} />
-                        <span className="w-full truncate text-center text-[0.62rem] font-medium text-zinc-600">
-                          {copy.socials[network]}
-                        </span>
-                      </a>
-                    </li>
-                  );
-                })}
-              </ul>
-            </section>
-          ) : null}
-        </div>
-      </div>
+      <MenuInfoPanel
+        menu={menu}
+        locale={locale}
+        copy={copy}
+        titleId={titleId}
+        onClose={() => dialogRef.current?.close()}
+      />
     </dialog>
   );
 }

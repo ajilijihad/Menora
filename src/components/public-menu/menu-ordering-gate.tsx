@@ -1,16 +1,21 @@
 "use client";
 
 import { Armchair, ShoppingBag, UtensilsCrossed } from "lucide-react";
-import { useState } from "react";
+import { useId, useState } from "react";
 
 import type { OrdersCopy } from "@/lib/i18n/orders-copy";
-import type { PublicMenu } from "@/lib/menus/public-menu";
+import type { PublicMenuCopy } from "@/lib/i18n/public-menu-copy";
+import type { Locale } from "@/lib/i18n/locales";
+import { hasOpenHours, isRestaurantOpenNow, type PublicMenu } from "@/lib/menus/public-menu";
 
+import { MenuInfoPanel } from "./menu-info-dialog";
 import { ProductPhoto, heroSource, themeStyle } from "./theme-parts";
 
 type Props = {
   menu: PublicMenu;
+  locale: Locale;
   copy: OrdersCopy;
+  menuCopy: PublicMenuCopy;
   orderingEnabled: boolean;
   reservationEnabled: boolean;
   onBrowse: () => void;
@@ -20,7 +25,9 @@ type Props = {
 
 export function MenuOrderingGate({
   menu,
+  locale,
   copy,
+  menuCopy,
   orderingEnabled,
   reservationEnabled,
   onBrowse,
@@ -29,9 +36,32 @@ export function MenuOrderingGate({
 }: Props) {
   const gateImage = menu.logoUrl ?? heroSource(menu);
   const [notice, setNotice] = useState<string | null>(null);
+  const closedTitleId = useId();
+  const showHours = hasOpenHours(menu.hours);
+  const openNow = showHours ? isRestaurantOpenNow(menu.hours, menu.timeZone) : null;
+  const restaurantClosed = openNow === false;
 
   function showUnavailable() {
     setNotice(copy.gateServiceUnavailable);
+  }
+
+  if (restaurantClosed) {
+    return (
+      <div
+        className="flex min-h-dvh items-center justify-center bg-[var(--menu-bg)] px-3 py-6 text-[var(--menu-text)] sm:px-4"
+        style={themeStyle(menu.appearance, "light")}
+        dir={locale === "ar" ? "rtl" : "ltr"}
+      >
+        <div className="w-full max-w-[26rem] overflow-hidden rounded-[1.75rem] bg-white text-zinc-900 shadow-[0_24px_64px_-16px_rgba(0,0,0,0.35)]">
+          <MenuInfoPanel
+            menu={menu}
+            locale={locale}
+            copy={menuCopy}
+            titleId={closedTitleId}
+          />
+        </div>
+      </div>
+    );
   }
 
   return (

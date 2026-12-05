@@ -132,7 +132,9 @@ function MenuViewInner({
     return (
       <MenuOrderingGate
         menu={menu}
+        locale={locale}
         copy={ordersCopy}
+        menuCopy={copy}
         orderingEnabled={orderingEnabled}
         reservationEnabled={reservationEnabled}
         onBrowse={() => setMode("browse")}
