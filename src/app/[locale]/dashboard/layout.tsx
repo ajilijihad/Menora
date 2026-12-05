@@ -108,6 +108,7 @@ async function DashboardTopbarSlot({ params }: { params: Promise<{ locale: strin
     <DashboardTopbar
       locale={locale}
       copy={dict.dashboard}
+      notificationsCopy={dict.notifications}
       profileLabel={dict.nav.profile}
       adminLabel={dict.nav.admin}
       logoutLabel={dict.nav.logout}

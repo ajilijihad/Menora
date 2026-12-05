@@ -6,14 +6,17 @@ import {
   CalendarDays,
   Check,
   ChefHat,
+  ClipboardList,
   Clock3,
   Package,
   Search,
   ShoppingBag,
   Store,
+  X,
 } from "lucide-react";
-import { useMemo, useState, useTransition, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, useTransition, type ReactNode } from "react";
 
+import { DateRangePicker, type CalendarLabels } from "@/components/ui/date-range-picker";
 import { formatMoney } from "@/lib/i18n/format";
 import type { OrdersCopy } from "@/lib/i18n/orders-copy";
 import type { PosCopy } from "@/lib/i18n/pos-copy";
@@ -37,8 +40,11 @@ type Props = {
   orders: MenuOrderRecord[];
   copy: PosCopy;
   ordersCopy: OrdersCopy;
+  calendar: CalendarLabels;
   onOrdersChange: (orders: MenuOrderRecord[]) => void;
 };
+
+type DayFilter = "all" | "today" | "yesterday" | "period";
 
 const columnTone: Record<PosBoardColumn, string> = {
   received: "bg-sky-500",
@@ -47,6 +53,32 @@ const columnTone: Record<PosBoardColumn, string> = {
   completed: "bg-emerald-500",
 };
 
+function localDayKey(date: Date): string {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
+function dayBounds(dayKey: string): { start: number; end: number } | null {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dayKey);
+  if (!match) return null;
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  return {
+    start: new Date(year, month - 1, day, 0, 0, 0, 0).getTime(),
+    end: new Date(year, month - 1, day, 23, 59, 59, 999).getTime(),
+  };
+}
+
+function defaultPeriodRange(): { from: string; to: string } {
+  const to = new Date();
+  const from = new Date();
+  from.setDate(from.getDate() - 6);
+  return { from: localDayKey(from), to: localDayKey(to) };
+}
+
 export function PosOnline({
   locale,
   businessId,
@@ -54,22 +86,60 @@ export function PosOnline({
   orders,
   copy,
   ordersCopy,
+  calendar,
   onOrdersChange,
 }: Props) {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [query, setQuery] = useState("");
   const [typeFilter, setTypeFilter] = useState<"all" | OrderFulfillment>("all");
-  const [todayOnly, setTodayOnly] = useState(true);
+  const [dayFilter, setDayFilter] = useState<DayFilter>("all");
+  const [periodFrom, setPeriodFrom] = useState(() => defaultPeriodRange().from);
+  const [periodTo, setPeriodTo] = useState(() => defaultPeriodRange().to);
+  const [summaryOpen, setSummaryOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
+  const summaryRef = useRef<HTMLDivElement>(null);
+  const todayKey = localDayKey(new Date());
+
+  useEffect(() => {
+    if (!summaryOpen) return;
+    function onPointerDown(event: PointerEvent) {
+      if (!summaryRef.current?.contains(event.target as Node)) {
+        setSummaryOpen(false);
+      }
+    }
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") setSummaryOpen(false);
+    }
+    document.addEventListener("pointerdown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [summaryOpen]);
 
   const filtered = useMemo(() => {
-    const startOfDay = new Date();
-    startOfDay.setHours(0, 0, 0, 0);
+    const now = new Date();
+    const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+    const yesterdayStart = todayStart - 24 * 60 * 60 * 1000;
+    const periodStart = dayBounds(periodFrom)?.start ?? null;
+    const periodEnd = dayBounds(periodTo)?.end ?? null;
     const term = query.trim().toLowerCase().replace(/^#/, "");
+
     return orders.filter((order) => {
       if (order.status === "cancelled") return false;
-      if (todayOnly && Date.parse(order.createdAt) < startOfDay.getTime()) return false;
+
+      const createdAt = Date.parse(order.createdAt);
+      if (dayFilter === "today") {
+        if (createdAt < todayStart) return false;
+      } else if (dayFilter === "yesterday") {
+        if (createdAt < yesterdayStart || createdAt >= todayStart) return false;
+      } else if (dayFilter === "period") {
+        if (periodStart !== null && createdAt < periodStart) return false;
+        if (periodEnd !== null && createdAt > periodEnd) return false;
+      }
+
       if (typeFilter !== "all" && order.fulfillment !== typeFilter) return false;
       if (!term) return true;
       return (
@@ -78,7 +148,16 @@ export function PosOnline({
         || (order.tableNumber?.toLowerCase().includes(term) ?? false)
       );
     });
-  }, [orders, query, todayOnly, typeFilter]);
+  }, [dayFilter, orders, periodFrom, periodTo, query, typeFilter]);
+
+  function selectDayFilter(next: DayFilter) {
+    if (next === "period" && (!periodFrom || !periodTo)) {
+      const range = defaultPeriodRange();
+      setPeriodFrom(range.from);
+      setPeriodTo(range.to);
+    }
+    setDayFilter(next);
+  }
 
   const grouped = useMemo(() => {
     const map: Record<PosBoardColumn, MenuOrderRecord[]> = {
@@ -147,22 +226,135 @@ export function PosOnline({
             <option value="takeaway">{ordersCopy.fulfillmentTakeaway}</option>
             <option value="delivery">{ordersCopy.fulfillmentDelivery}</option>
           </select>
-          <button
-            type="button"
-            onClick={() => setTodayOnly((value) => !value)}
-            className={`inline-flex h-11 items-center gap-2 rounded-2xl border px-3 text-sm font-semibold ${
-              todayOnly ? "border-brand bg-brand/10 text-brand" : "border-line bg-surface"
-            }`}
-          >
-            <CalendarDays className="size-4" />
-            {copy.today}
-          </button>
-          <div className="flex flex-wrap gap-2">
-            <CountPill label={copy.total} value={counts.total} className="text-brand" />
-            <CountPill label={copy.received} value={counts.received} className="text-sky-600 dark:text-sky-300" />
-            <CountPill label={copy.preparing} value={counts.preparing} className="text-amber-700 dark:text-amber-300" />
-            <CountPill label={copy.ready} value={counts.ready} className="text-violet-600 dark:text-violet-300" />
-            <CountPill label={copy.completed} value={counts.completed} className="text-emerald-600 dark:text-emerald-300" />
+          <div className="flex min-w-0 flex-wrap items-end gap-2">
+            <div className="flex flex-wrap items-center gap-1.5 rounded-2xl border border-line bg-surface-muted p-1">
+              {(
+                [
+                  { id: "all", label: copy.allDays },
+                  { id: "today", label: copy.today },
+                  { id: "yesterday", label: copy.yesterday },
+                  { id: "period", label: copy.period },
+                ] as const
+              ).map((option) => (
+                <button
+                  key={option.id}
+                  type="button"
+                  onClick={() => selectDayFilter(option.id)}
+                  className={`inline-flex h-9 items-center gap-1.5 rounded-xl px-3 text-sm font-semibold transition ${
+                    dayFilter === option.id
+                      ? "bg-brand text-white shadow-sm"
+                      : "text-foreground hover:bg-surface"
+                  }`}
+                >
+                  {option.id === "period" ? <CalendarDays className="size-3.5" aria-hidden="true" /> : null}
+                  {option.label}
+                </button>
+              ))}
+            </div>
+            {dayFilter === "period" ? (
+              <div className="min-w-0 flex-1">
+                <DateRangePicker
+                  key={`${periodFrom}:${periodTo}`}
+                  locale={locale}
+                  fromLabel={copy.periodFrom}
+                  toLabel={copy.periodTo}
+                  from={periodFrom}
+                  to={periodTo}
+                  today={todayKey}
+                  max={todayKey}
+                  applyLabel={copy.periodApply}
+                  labels={calendar}
+                  includeFormFields={false}
+                  onApply={({ from, to }) => {
+                    setPeriodFrom(from);
+                    setPeriodTo(to);
+                  }}
+                />
+              </div>
+            ) : null}
+          </div>
+          <div ref={summaryRef} className="relative shrink-0">
+            <button
+              type="button"
+              aria-label={copy.orderSummary}
+              aria-expanded={summaryOpen}
+              aria-haspopup="dialog"
+              onClick={() => setSummaryOpen((open) => !open)}
+              className={`relative inline-flex size-11 items-center justify-center rounded-2xl border transition ${
+                summaryOpen
+                  ? "border-brand bg-brand/10 text-brand"
+                  : "border-line bg-surface text-foreground hover:bg-surface-muted"
+              }`}
+            >
+              <ClipboardList className="size-5" aria-hidden="true" />
+              {counts.total > 0 ? (
+                <span className="absolute -end-1 -top-1 inline-flex min-w-5 items-center justify-center rounded-full bg-brand px-1 text-[10px] font-bold leading-5 text-white">
+                  {counts.total > 99 ? "99+" : counts.total}
+                </span>
+              ) : null}
+            </button>
+
+            {summaryOpen ? (
+              <div
+                role="dialog"
+                aria-label={copy.orderSummary}
+                className="absolute end-0 top-[calc(100%+0.5rem)] z-50 w-[min(calc(100vw-2rem),18rem)] overflow-hidden rounded-2xl border border-line bg-surface shadow-[var(--shadow-card)]"
+              >
+                <div className="flex items-center justify-between gap-2 border-b border-line px-3 py-2.5">
+                  <p className="text-sm font-semibold">{copy.orderSummary}</p>
+                  <button
+                    type="button"
+                    onClick={() => setSummaryOpen(false)}
+                    aria-label={calendar.clear}
+                    className="inline-flex size-8 items-center justify-center rounded-xl text-muted hover:bg-surface-muted hover:text-foreground"
+                  >
+                    <X className="size-4" aria-hidden="true" />
+                  </button>
+                </div>
+                <ul className="divide-y divide-line p-1.5">
+                  {(
+                    [
+                      { label: copy.total, value: counts.total, tone: "text-brand", dot: "bg-brand" },
+                      {
+                        label: copy.received,
+                        value: counts.received,
+                        tone: "text-sky-600 dark:text-sky-300",
+                        dot: "bg-sky-500",
+                      },
+                      {
+                        label: copy.preparing,
+                        value: counts.preparing,
+                        tone: "text-amber-700 dark:text-amber-300",
+                        dot: "bg-amber-600",
+                      },
+                      {
+                        label: copy.ready,
+                        value: counts.ready,
+                        tone: "text-violet-600 dark:text-violet-300",
+                        dot: "bg-violet-500",
+                      },
+                      {
+                        label: copy.completed,
+                        value: counts.completed,
+                        tone: "text-emerald-600 dark:text-emerald-300",
+                        dot: "bg-emerald-500",
+                      },
+                    ] as const
+                  ).map((row) => (
+                    <li
+                      key={row.label}
+                      className="flex items-center justify-between gap-3 rounded-xl px-2.5 py-2.5"
+                    >
+                      <span className="inline-flex items-center gap-2 text-sm font-medium text-foreground">
+                        <span className={`size-2.5 rounded-full ${row.dot}`} aria-hidden="true" />
+                        {row.label}
+                      </span>
+                      <span className={`text-sm font-bold tabular-nums ${row.tone}`}>{row.value}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
           </div>
         </div>
 
@@ -359,14 +551,6 @@ export function PosOnline({
         )}
       </aside>
     </div>
-  );
-}
-
-function CountPill({ label, value, className }: { label: string; value: number; className: string }) {
-  return (
-    <span className={`rounded-xl bg-surface-muted px-2.5 py-1.5 text-xs font-bold ${className}`}>
-      {label} {value}
-    </span>
   );
 }
 

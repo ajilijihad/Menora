@@ -13,6 +13,7 @@ import {
   SlidersHorizontal,
   Store,
   Trash2,
+  Volume2,
   type LucideIcon,
 } from "lucide-react";
 import Link from "next/link";
@@ -22,6 +23,9 @@ import { Select } from "@/components/ui/select";
 import { Checkbox } from "@/components/ui/checkbox";
 
 import { Notice } from "@/components/auth/notice";
+import { useSoundPreference } from "@/hooks/use-sound-preference";
+import { useSoundVolume } from "@/hooks/use-sound-volume";
+import { playNotificationSound } from "@/lib/sound/play";
 import { descriptionLimit, socialNetworks, timeZones, weekDays, type BusinessField, type BusinessFormValues, type BusinessMessageCode, type OpeningHours, type SocialNetwork, type WeekDay } from "@/lib/businesses/schema";
 import { idleBusinessState } from "@/lib/businesses/form-state";
 import type { BusinessCopy } from "@/lib/i18n/business-copy";
@@ -31,7 +35,7 @@ import { saveBusinessAction } from "@/modules/businesses/actions";
 const fieldClassName =
   "h-11 w-full rounded-xl border border-line bg-surface px-3 text-sm text-foreground outline-none transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:cursor-not-allowed disabled:bg-surface-muted disabled:text-muted";
 
-const sections = ["business-info", "opening-hours", "social-links", "media", "localization", "advanced"] as const;
+const sections = ["business-info", "opening-hours", "social-links", "media", "localization", "sound", "advanced"] as const;
 const createSections = ["business-info", "opening-hours", "social-links", "media", "localization"] as const;
 
 type SettingsEditorProps = {
@@ -142,7 +146,12 @@ export function SettingsEditor({
     { id: "social-links", label: copy.tabs.social, icon: Link2 },
     { id: "media", label: copy.tabs.media, icon: ImageIcon },
     { id: "localization", label: copy.tabs.localization, icon: Languages },
-    ...(creating ? [] : [{ id: "advanced" as const, label: copy.tabs.advanced, icon: SlidersHorizontal }]),
+    ...(creating
+      ? []
+      : [
+          { id: "sound" as const, label: copy.tabs.sound, icon: Volume2 },
+          { id: "advanced" as const, label: copy.tabs.advanced, icon: SlidersHorizontal },
+        ]),
   ];
 
   return (
@@ -174,7 +183,7 @@ export function SettingsEditor({
       ) : null}
       {state.status === "error" && state.message ? <Notice tone="error">{copy.messages[state.message]}</Notice> : null}
 
-      <div className="sticky top-[4.25rem] z-10 -mx-4 overflow-x-auto border-b border-line bg-background/95 px-4 py-2 backdrop-blur-md sm:-mx-6 sm:px-6">
+      <div className="sticky -top-5 z-10 -mx-4 overflow-x-auto border-b border-line bg-background/95 px-4 py-2 backdrop-blur-md sm:-mx-6 sm:px-6">
         <div className="flex min-w-max gap-2" role="tablist" aria-label={creating ? copy.createTitle : copy.settingsTitle}>
           {tabs.map((tab) => {
             const Icon = tab.icon;
@@ -321,17 +330,98 @@ export function SettingsEditor({
       </Section>
 
       {creating ? null : (
-        <Section id="advanced" icon={<SlidersHorizontal className="size-4" aria-hidden="true" />} title={copy.advancedTitle} hint={copy.advancedHint}>
-          {canDelete ? (
-            <Link href={deleteHref} className="inline-flex h-10 items-center rounded-xl border border-red-300 px-4 text-sm font-medium text-red-700 hover:bg-red-50 dark:border-red-900 dark:text-red-300 dark:hover:bg-red-950/40">
-              {copy.deleteLink}
-            </Link>
-          ) : (
-            <p className="text-sm text-muted">{copy.readOnly}</p>
-          )}
-        </Section>
+        <>
+          <SoundPreferencesSection copy={copy} />
+          <Section id="advanced" icon={<SlidersHorizontal className="size-4" aria-hidden="true" />} title={copy.advancedTitle} hint={copy.advancedHint}>
+            {canDelete ? (
+              <Link href={deleteHref} className="inline-flex h-10 items-center rounded-xl border border-red-300 px-4 text-sm font-medium text-red-700 hover:bg-red-50 dark:border-red-900 dark:text-red-300 dark:hover:bg-red-950/40">
+                {copy.deleteLink}
+              </Link>
+            ) : (
+              <p className="text-sm text-muted">{copy.readOnly}</p>
+            )}
+          </Section>
+        </>
       )}
     </form>
+  );
+}
+
+function SoundPreferencesSection({ copy }: { copy: BusinessCopy }) {
+  const [notificationsSound, setNotificationsSound] = useSoundPreference("notifications", true);
+  const [volume, setVolume] = useSoundVolume();
+  const previewTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (previewTimerRef.current !== null) {
+        window.clearTimeout(previewTimerRef.current);
+      }
+    };
+  }, []);
+
+  function onVolumeChange(next: number) {
+    setVolume(next);
+    if (previewTimerRef.current !== null) {
+      window.clearTimeout(previewTimerRef.current);
+    }
+    previewTimerRef.current = window.setTimeout(() => {
+      if (next > 0) {
+        playNotificationSound({ ignoreEnabled: true });
+      }
+    }, 140);
+  }
+
+  return (
+    <Section
+      id="sound"
+      icon={<Volume2 className="size-4" aria-hidden="true" />}
+      title={copy.soundTitle}
+      hint={copy.soundHint}
+    >
+      <div className="space-y-3">
+        <div className="rounded-xl border border-line bg-surface-muted/40 px-3 py-3">
+          <Checkbox
+            checked={notificationsSound}
+            onCheckedChange={(checked) => setNotificationsSound(checked)}
+            label={copy.soundNotifications}
+            description={copy.soundNotificationsHint}
+          />
+        </div>
+
+        <div className="rounded-xl border border-line bg-surface-muted/40 px-3 py-3">
+          <div className="mb-3 flex items-center justify-between gap-3">
+            <div>
+              <p className="text-sm font-semibold text-foreground">{copy.soundVolume}</p>
+              <p className="text-xs text-muted">{copy.soundVolumeHint}</p>
+            </div>
+            <span className="tabular-nums text-sm font-semibold text-foreground">{volume}%</span>
+          </div>
+          <div className="relative flex h-8 items-center">
+            <div className="pointer-events-none absolute inset-x-0 h-2.5 overflow-hidden rounded-full bg-line/70">
+              <div
+                className="h-full rounded-full bg-brand"
+                style={{ width: `${volume}%` }}
+                aria-hidden="true"
+              />
+            </div>
+            <input
+              type="range"
+              min={0}
+              max={100}
+              step={1}
+              value={volume}
+              onChange={(event) => onVolumeChange(Number(event.target.value))}
+              aria-label={copy.soundVolume}
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={volume}
+              className="relative z-10 h-8 w-full cursor-pointer appearance-none bg-transparent accent-[var(--brand)] [&::-moz-range-thumb]:size-4 [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:border-0 [&::-moz-range-thumb]:bg-brand [&::-moz-range-track]:h-2.5 [&::-moz-range-track]:rounded-full [&::-moz-range-track]:bg-transparent [&::-webkit-slider-runnable-track]:h-2.5 [&::-webkit-slider-runnable-track]:rounded-full [&::-webkit-slider-runnable-track]:bg-transparent [&::-webkit-slider-thumb]:relative [&::-webkit-slider-thumb]:mt-[-3px] [&::-webkit-slider-thumb]:size-4 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-brand [&::-webkit-slider-thumb]:shadow-sm"
+            />
+          </div>
+        </div>
+      </div>
+    </Section>
   );
 }
 

@@ -23,6 +23,7 @@ export type MenuReservationRecord = {
   customerNote: string | null;
   tableId: string | null;
   tableLabel: string | null;
+  areaName: string | null;
   businessName: string | null;
   businessSlug: string | null;
   createdAt: string;
@@ -44,6 +45,16 @@ type ReservationRow = {
   table_label: string | null;
   created_at: string;
   businesses?: { name: string; slug: string } | { name: string; slug: string }[] | null;
+  restaurant_tables?:
+    | {
+        label: string;
+        restaurant_floor_areas?: { name: string } | { name: string }[] | null;
+      }
+    | {
+        label: string;
+        restaurant_floor_areas?: { name: string } | { name: string }[] | null;
+      }[]
+    | null;
 };
 
 function one<T>(value: T | T[] | null | undefined): T | null {
@@ -53,6 +64,8 @@ function one<T>(value: T | T[] | null | undefined): T | null {
 
 function mapRow(row: ReservationRow): MenuReservationRecord {
   const business = one(row.businesses);
+  const table = one(row.restaurant_tables);
+  const area = one(table?.restaurant_floor_areas);
   return {
     id: row.id,
     businessId: row.business_id,
@@ -66,7 +79,8 @@ function mapRow(row: ReservationRow): MenuReservationRecord {
     status: row.status as ReservationStatus,
     customerNote: row.customer_note,
     tableId: row.table_id,
-    tableLabel: row.table_label,
+    tableLabel: row.table_label ?? table?.label ?? null,
+    areaName: area?.name ?? null,
     businessName: business?.name ?? null,
     businessSlug: business?.slug ?? null,
     createdAt: row.created_at,
@@ -74,7 +88,7 @@ function mapRow(row: ReservationRow): MenuReservationRecord {
 }
 
 const reservationSelect =
-  "id, business_id, customer_user_id, public_code, guest_name, guest_phone, party_size, reserved_at, duration_minutes, status, customer_note, table_id, table_label, created_at, businesses(name, slug)";
+  "id, business_id, customer_user_id, public_code, guest_name, guest_phone, party_size, reserved_at, duration_minutes, status, customer_note, table_id, table_label, created_at, businesses(name, slug), restaurant_tables(label, restaurant_floor_areas(name))";
 
 export async function listPublishedReservationAreas(
   businessId: string,

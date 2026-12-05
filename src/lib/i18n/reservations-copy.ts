@@ -20,6 +20,9 @@ export type ReservationsCopy = {
   cancel: string;
   code: string;
   openReservation: string;
+  detailsTitle: string;
+  createdAt: string;
+  noTable: string;
   close: string;
   searchLabel: string;
   searchPlaceholder: string;
@@ -108,6 +111,9 @@ export const reservationsCopyEn: ReservationsCopy = {
   cancel: "Cancel",
   code: "Code",
   openReservation: "View",
+  detailsTitle: "Reservation details",
+  createdAt: "Booked on",
+  noTable: "No table assigned",
   close: "Close",
   searchLabel: "Search by code",
   searchPlaceholder: "e.g. AB12CD",
@@ -193,6 +199,9 @@ export const reservationsCopyAr: ReservationsCopy = {
   cancel: "إلغاء",
   code: "الرمز",
   openReservation: "عرض",
+  detailsTitle: "تفاصيل الحجز",
+  createdAt: "تاريخ الطلب",
+  noTable: "لم تُحدد طاولة",
   close: "إغلاق",
   searchLabel: "بحث برمز الحجز",
   searchPlaceholder: "مثال AB12CD",

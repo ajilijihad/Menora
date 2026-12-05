@@ -290,6 +290,10 @@ export function FloorPlanEditor({
   const [deletedAreaIds, setDeletedAreaIds] = useState<string[]>([]);
   const [renamingAreaId, setRenamingAreaId] = useState<string | null>(null);
   const [areaNameDraft, setAreaNameDraft] = useState("");
+  const [areaDeleteOpen, setAreaDeleteOpen] = useState(false);
+  const [areaDeleteConfirm, setAreaDeleteConfirm] = useState("");
+  const [areaDeleteError, setAreaDeleteError] = useState<string | null>(null);
+  const areaDeleteDialogRef = useRef<HTMLDialogElement | null>(null);
   const [selection, setSelection] = useState<SelectionItem[]>([]);
   const [dirty, setDirty] = useState(false);
   const [zoom, setZoom] = useState(1);
@@ -350,6 +354,18 @@ export function FloorPlanEditor({
     document.addEventListener("fullscreenchange", syncFullscreen);
     return () => document.removeEventListener("fullscreenchange", syncFullscreen);
   }, []);
+
+  useEffect(() => {
+    const dialog = areaDeleteDialogRef.current;
+    if (!dialog) return;
+    if (areaDeleteOpen && !dialog.open) {
+      dialog.showModal();
+      return;
+    }
+    if (!areaDeleteOpen && dialog.open) {
+      dialog.close();
+    }
+  }, [areaDeleteOpen]);
 
   useEffect(() => {
     const viewport = viewportRef.current;
@@ -914,32 +930,152 @@ export function FloorPlanEditor({
     setFormError(null);
   }
 
-  function deleteActiveArea() {
+  function openDeleteAreaDialog() {
     if (!activeArea) return;
     if (areas.length <= 1) {
       setFormError(copy.messages.last_area);
       return;
     }
-    const hasContent =
-      tables.some((table) => table.areaId === activeArea.id)
-      || elements.some((element) => element.areaId === activeArea.id);
-    if (hasContent) {
-      setFormError(copy.messages.area_in_use);
+    setAreaDeleteConfirm("");
+    setAreaDeleteError(null);
+    setAreaDeleteOpen(true);
+    setFormError(null);
+  }
+
+  function closeDeleteAreaDialog() {
+    setAreaDeleteOpen(false);
+    setAreaDeleteConfirm("");
+    setAreaDeleteError(null);
+    const dialog = areaDeleteDialogRef.current;
+    if (dialog?.open) dialog.close();
+  }
+
+  function confirmDeleteArea() {
+    if (!activeArea) return;
+    if (areas.length <= 1) {
+      setAreaDeleteError(copy.messages.last_area);
       return;
     }
-    if (!window.confirm(copy.confirmDeleteArea)) return;
-    const remaining = areas.filter((area) => area.id !== activeArea.id);
-    setAreas(remaining);
-    if (!activeArea.isNew) {
-      setDeletedAreaIds((current) => [...current, activeArea.id]);
+    if (areaDeleteConfirm.trim() !== activeArea.name) {
+      setAreaDeleteError(copy.deleteAreaNameMismatch);
+      return;
     }
+
+    const areaId = activeArea.id;
+    const areaTablesToRemove = tables.filter((table) => table.areaId === areaId);
+    if (
+      areaTablesToRemove.some(
+        (table) => table.occupied || table.reservedNow || table.hasReservations,
+      )
+    ) {
+      setAreaDeleteError(copy.messages.area_in_use);
+      return;
+    }
+
+    const areaElementsToRemove = elements.filter((element) => element.areaId === areaId);
+    const nextTables = tables.filter((table) => table.areaId !== areaId);
+    const nextElements = elements.filter((element) => element.areaId !== areaId);
+    const remaining = areas.filter((area) => area.id !== areaId);
+    const nextDeletedTableIds = [
+      ...new Set([
+        ...deletedTableIds,
+        ...areaTablesToRemove.filter((table) => !table.isNew).map((table) => table.id),
+      ]),
+    ];
+    const nextDeletedElementIds = [
+      ...new Set([
+        ...deletedElementIds,
+        ...areaElementsToRemove.filter((element) => !element.isNew).map((element) => element.id),
+      ]),
+    ];
+    const nextDeletedAreaIds = activeArea.isNew
+      ? deletedAreaIds
+      : [...new Set([...deletedAreaIds, areaId])];
     const nextId = remaining[0]?.id ?? "";
+
+    setAreas(remaining);
+    setTables(nextTables);
+    setElements(nextElements);
+    setDeletedTableIds(nextDeletedTableIds);
+    setDeletedElementIds(nextDeletedElementIds);
+    setDeletedAreaIds(nextDeletedAreaIds);
     setActiveAreaId(nextId);
     clearSelection();
-    setLabel(nextLabel(tables, nextId));
-    setDirty(true);
-    setSaveMessage(null);
+    setLabel(nextLabel(nextTables, nextId));
+    setHistory([]);
+    setFuture([]);
     setFormError(null);
+    closeDeleteAreaDialog();
+
+    setSaveMessage(null);
+    startTransition(async () => {
+      const result = await saveFloorPlanAction({
+        businessId,
+        areas: remaining.map((area, index) => ({
+          id: area.id,
+          name: area.name,
+          sortOrder: index,
+          isNew: Boolean(area.isNew),
+        })),
+        tables: nextTables.map((table) => ({
+          id: table.id,
+          isNew: Boolean(table.isNew),
+          areaId: table.areaId,
+          label: table.label,
+          seats: table.seats,
+          shape: table.shape,
+          posX: table.posX,
+          posY: table.posY,
+          width: table.width,
+          height: table.height,
+          rotationDeg: table.rotationDeg,
+          isActive: table.isActive,
+          reservationEnabled: table.reservationEnabled,
+          notes: table.notes,
+          groupId: table.groupId ?? null,
+        })),
+        elements: nextElements.map((element) => ({
+          id: element.id,
+          isNew: Boolean(element.isNew),
+          areaId: element.areaId,
+          elementType: element.elementType,
+          label: element.label,
+          posX: element.posX,
+          posY: element.posY,
+          width: element.width,
+          height: element.height,
+          rotationDeg: element.rotationDeg,
+          groupId: element.groupId ?? null,
+        })),
+        deletedTableIds: nextDeletedTableIds,
+        deletedElementIds: nextDeletedElementIds,
+        deletedAreaIds: nextDeletedAreaIds,
+      });
+
+      if (!result.ok) {
+        setDirty(true);
+        setSaveMessage(copy.messages[result.message]);
+        return;
+      }
+
+      setAreas(result.areas.map((area) => ({ ...area })));
+      setTables(result.tables.map((table) => ({ ...table })));
+      setElements(result.elements.map((element) => ({ ...element })));
+      setDeletedTableIds([]);
+      setDeletedElementIds([]);
+      setDeletedAreaIds([]);
+      if (!result.areas.some((area) => area.id === nextId) && result.areas[0]) {
+        setActiveAreaId(result.areas[0].id);
+      }
+      setDirty(false);
+      setSaveMessage(copy.saved);
+      setLabel(
+        nextLabel(
+          result.tables,
+          result.areas.some((area) => area.id === nextId) ? nextId : result.areas[0]?.id,
+        ),
+      );
+    });
   }
 
   function addTable() {
@@ -1922,7 +2058,7 @@ export function FloorPlanEditor({
               </button>
               <button
                 type="button"
-                onClick={deleteActiveArea}
+                onClick={openDeleteAreaDialog}
                 disabled={areas.length <= 1}
                 className="inline-flex size-8 items-center justify-center rounded-full border border-line text-muted hover:bg-red-50 hover:text-red-600 disabled:opacity-40"
                 aria-label={copy.deleteArea}
@@ -2570,6 +2706,74 @@ export function FloorPlanEditor({
           )}
         </aside>
       </div>
+
+      <dialog
+        ref={areaDeleteDialogRef}
+        aria-labelledby="delete-area-title"
+        className="fixed inset-0 z-50 m-auto h-fit max-h-[min(94dvh,90%)] w-[min(calc(100%-2rem),28rem)] overflow-y-auto rounded-2xl border border-line bg-surface p-0 text-foreground shadow-[var(--shadow-card)] open:flex open:flex-col backdrop:bg-slate-950/45"
+        onClose={closeDeleteAreaDialog}
+        onCancel={(event) => {
+          event.preventDefault();
+          closeDeleteAreaDialog();
+        }}
+      >
+        <form
+          className="flex flex-col gap-4 p-5"
+          onSubmit={(event) => {
+            event.preventDefault();
+            confirmDeleteArea();
+          }}
+        >
+          <div className="space-y-1.5">
+            <h2 id="delete-area-title" className="text-lg font-semibold">
+              {copy.deleteAreaTitle}
+            </h2>
+            <p className="text-sm leading-6 text-muted">
+              {copy.deleteAreaDescription.replace("{name}", activeArea?.name ?? "")}
+            </p>
+          </div>
+
+          <label className="grid gap-1.5 text-sm">
+            <span className="font-semibold">
+              {copy.deleteAreaTypeHint.replace("{name}", activeArea?.name ?? "")}
+            </span>
+            <input
+              autoFocus
+              value={areaDeleteConfirm}
+              onChange={(event) => {
+                setAreaDeleteConfirm(event.target.value);
+                setAreaDeleteError(null);
+              }}
+              placeholder={copy.deleteAreaTypePlaceholder}
+              className="h-11 rounded-xl border border-line bg-background px-3"
+              aria-invalid={Boolean(areaDeleteError)}
+            />
+          </label>
+
+          {areaDeleteError ? (
+            <p role="alert" className="text-sm font-medium text-red-600">
+              {areaDeleteError}
+            </p>
+          ) : null}
+
+          <div className="flex flex-wrap gap-3">
+            <button
+              type="submit"
+              disabled={!activeArea || areaDeleteConfirm.trim() !== (activeArea?.name ?? "")}
+              className="inline-flex h-10 min-w-24 items-center justify-center rounded-full bg-red-700 px-4 text-sm font-medium text-white transition disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {copy.deleteAreaConfirm}
+            </button>
+            <button
+              type="button"
+              onClick={closeDeleteAreaDialog}
+              className="inline-flex h-10 items-center justify-center rounded-full border border-line px-4 text-sm font-medium text-foreground transition hover:bg-surface-muted"
+            >
+              {copy.cancel}
+            </button>
+          </div>
+        </form>
+      </dialog>
     </div>
   );
 }

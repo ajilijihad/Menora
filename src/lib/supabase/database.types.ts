@@ -1089,6 +1089,69 @@ export type Database = {
           },
         ];
       };
+      business_notifications: {
+        Row: {
+          id: string;
+          business_id: string;
+          kind: "new_customer" | "new_order" | "new_reservation";
+          entity_id: string | null;
+          metadata: Json;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          business_id: string;
+          kind: "new_customer" | "new_order" | "new_reservation";
+          entity_id?: string | null;
+          metadata?: Json;
+          created_at?: string;
+        };
+        Update: {
+          kind?: "new_customer" | "new_order" | "new_reservation";
+          entity_id?: string | null;
+          metadata?: Json;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "business_notifications_business_id_fkey";
+            columns: ["business_id"];
+            isOneToOne: false;
+            referencedRelation: "businesses";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      business_notification_reads: {
+        Row: {
+          notification_id: string;
+          user_id: string;
+          read_at: string;
+        };
+        Insert: {
+          notification_id: string;
+          user_id: string;
+          read_at?: string;
+        };
+        Update: {
+          read_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "business_notification_reads_notification_id_fkey";
+            columns: ["notification_id"];
+            isOneToOne: false;
+            referencedRelation: "business_notifications";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "business_notification_reads_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       restaurant_tables: {
         Row: {
           id: string;

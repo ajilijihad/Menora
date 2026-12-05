@@ -8,7 +8,14 @@ export type PosCopy = {
   searchProducts: string;
   searchOrders: string;
   allTypes: string;
+  allDays: string;
   today: string;
+  yesterday: string;
+  period: string;
+  periodFrom: string;
+  periodTo: string;
+  periodApply: string;
+  orderSummary: string;
   total: string;
   subtotal: string;
   discount: string;
@@ -38,6 +45,8 @@ export type PosCopy = {
   addToOrder: string;
   removeItem: string;
   language: string;
+  soundOn: string;
+  soundOff: string;
   backDashboard: string;
   loadFailed: string;
 };
@@ -52,7 +61,14 @@ export const posCopyEn: PosCopy = {
   searchProducts: "Search products",
   searchOrders: "Search order (e.g. #1247)",
   allTypes: "All Types",
+  allDays: "All",
   today: "Today",
+  yesterday: "Yesterday",
+  period: "Period",
+  periodFrom: "From",
+  periodTo: "To",
+  periodApply: "Apply",
+  orderSummary: "Order summary",
   total: "Total",
   subtotal: "Subtotal",
   discount: "Discount",
@@ -82,6 +98,8 @@ export const posCopyEn: PosCopy = {
   addToOrder: "Add to order",
   removeItem: "Remove",
   language: "Language",
+  soundOn: "Sound on",
+  soundOff: "Sound off",
   backDashboard: "Dashboard",
   loadFailed: "Could not load POS data.",
 };
@@ -96,7 +114,14 @@ export const posCopyAr: PosCopy = {
   searchProducts: "بحث في المنتجات",
   searchOrders: "ابحث عن طلب (مثلاً #1247)",
   allTypes: "كل الأنواع",
+  allDays: "الكل",
   today: "اليوم",
+  yesterday: "أمس",
+  period: "فترة",
+  periodFrom: "من",
+  periodTo: "إلى",
+  periodApply: "تطبيق",
+  orderSummary: "ملخص الطلبات",
   total: "الإجمالي",
   subtotal: "المجموع الفرعي",
   discount: "الخصم",
@@ -126,6 +151,8 @@ export const posCopyAr: PosCopy = {
   addToOrder: "إضافة للطلب",
   removeItem: "حذف",
   language: "اللغة",
+  soundOn: "الصوت مفعّل",
+  soundOff: "الصوت متوقف",
   backDashboard: "لوحة التحكم",
   loadFailed: "تعذر تحميل بيانات نقطة البيع.",
 };

@@ -1,9 +1,10 @@
 "use client";
 
-import { Box, ShoppingCart } from "lucide-react";
+import { Box, ShoppingCart, Volume2, VolumeX } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
+import { useSoundPreference } from "@/hooks/use-sound-preference";
 import type { PosCopy } from "@/lib/i18n/pos-copy";
 import type { Locale } from "@/lib/i18n/locales";
 
@@ -25,6 +26,7 @@ export function PosHeader({
   onTabChange: (tab: PosTab) => void;
 }) {
   const [now, setNow] = useState(() => new Date());
+  const [soundEnabled, setSoundEnabled] = useSoundPreference("pos", true);
 
   useEffect(() => {
     const timer = window.setInterval(() => setNow(new Date()), 30_000);
@@ -78,7 +80,21 @@ export function PosHeader({
         </button>
       </div>
 
-      <div className="flex items-center gap-3">
+      <div className="flex items-center gap-2 sm:gap-3">
+        <button
+          type="button"
+          onClick={() => setSoundEnabled(!soundEnabled)}
+          aria-pressed={soundEnabled}
+          aria-label={soundEnabled ? copy.soundOn : copy.soundOff}
+          title={soundEnabled ? copy.soundOn : copy.soundOff}
+          className={`inline-flex size-10 items-center justify-center rounded-full border transition ${
+            soundEnabled
+              ? "border-brand/30 bg-brand/10 text-brand"
+              : "border-line bg-surface text-muted"
+          }`}
+        >
+          {soundEnabled ? <Volume2 className="size-4" /> : <VolumeX className="size-4" />}
+        </button>
         <Link
           href={`/${locale === "ar" ? "en" : "ar"}/dashboard/businesses/${businessId}/pos`}
           className="hidden rounded-full border border-line px-3 py-1.5 text-xs font-semibold text-muted sm:inline"

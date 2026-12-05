@@ -94,6 +94,7 @@ export type DashboardCopy = {
     pos: string;
     tables: string;
     reservations: string;
+    customers: string;
     coupons: string;
     analytics: string;
     domain: string;
@@ -198,6 +199,7 @@ export const dashboardCopyEn: DashboardCopy = {
     pos: "POS",
     tables: "Tables",
     reservations: "Reservations",
+    customers: "Customers",
     coupons: "Coupons",
     analytics: "Analytics",
     domain: "Custom domain",
@@ -302,6 +304,7 @@ export const dashboardCopyAr: DashboardCopy = {
     pos: "نقطة البيع",
     tables: "الطاولات",
     reservations: "الحجوزات",
+    customers: "العملاء",
     coupons: "الكوبونات",
     analytics: "الإحصائيات",
     domain: "النطاق الخاص",

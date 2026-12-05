@@ -89,6 +89,13 @@ export type TablesCopy = {
   areaNamePlaceholder: string;
   defaultAreaName: string;
   confirmDeleteArea: string;
+  deleteAreaTitle: string;
+  deleteAreaDescription: string;
+  deleteAreaTypeHint: string;
+  deleteAreaTypePlaceholder: string;
+  deleteAreaNameMismatch: string;
+  deleteAreaConfirm: string;
+  cancel: string;
   messages: Record<TableMessageCode, string>;
 };
 
@@ -181,6 +188,14 @@ export const tablesCopyEn: TablesCopy = {
   areaNamePlaceholder: "e.g. Outdoor, Floor 2",
   defaultAreaName: "Main",
   confirmDeleteArea: "Delete this empty area?",
+  deleteAreaTitle: "Delete area",
+  deleteAreaDescription:
+    "This permanently removes “{name}” and every table and décor in it. Type the area name to confirm.",
+  deleteAreaTypeHint: "Type {name} to confirm",
+  deleteAreaTypePlaceholder: "Area name",
+  deleteAreaNameMismatch: "Area name does not match.",
+  deleteAreaConfirm: "Delete area",
+  cancel: "Cancel",
   messages: {
     saved: "Saved.",
     save_failed: "Could not save. Try again.",
@@ -194,7 +209,7 @@ export const tablesCopyEn: TablesCopy = {
     table_in_use: "This table has active orders or reservations. Deactivate or cancel them instead of deleting.",
     area_name_invalid: "Enter a valid area name (1–40 characters).",
     area_name_taken: "That area name already exists.",
-    area_in_use: "Clear or move tables and décor out of this area before deleting it.",
+    area_in_use: "This area still has tables with active orders or reservations.",
     last_area: "Keep at least one area.",
   },
 };
@@ -288,6 +303,14 @@ export const tablesCopyAr: TablesCopy = {
   areaNamePlaceholder: "مثال: خارجي، الدور الثاني",
   defaultAreaName: "الرئيسي",
   confirmDeleteArea: "حذف هذه المنطقة الفارغة؟",
+  deleteAreaTitle: "حذف المنطقة",
+  deleteAreaDescription:
+    "سيُحذف «{name}» نهائياً مع كل الطاولات والعناصر فيها. اكتب اسم المنطقة للتأكيد.",
+  deleteAreaTypeHint: "اكتب {name} للتأكيد",
+  deleteAreaTypePlaceholder: "اسم المنطقة",
+  deleteAreaNameMismatch: "اسم المنطقة غير مطابق.",
+  deleteAreaConfirm: "حذف المنطقة",
+  cancel: "إلغاء",
   messages: {
     saved: "تم الحفظ.",
     save_failed: "تعذر الحفظ. حاول مرة أخرى.",
@@ -301,7 +324,7 @@ export const tablesCopyAr: TablesCopy = {
     table_in_use: "هذه الطاولة لديها طلبات أو حجوزات نشطة. أوقفها أو ألغِ الحجوزات بدل الحذف.",
     area_name_invalid: "أدخل اسم منطقة صالح (1–40 حرفاً).",
     area_name_taken: "اسم المنطقة مستخدم مسبقاً.",
-    area_in_use: "أفرغ المنطقة من الطاولات والعناصر قبل حذفها.",
+    area_in_use: "هذه المنطقة فيها طاولات لديها طلبات أو حجوزات نشطة.",
     last_area: "يجب الإبقاء على منطقة واحدة على الأقل.",
   },
 };

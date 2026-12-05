@@ -74,6 +74,12 @@ export type BusinessCopy = {
   localizationHint: string;
   advancedTitle: string;
   advancedHint: string;
+  soundTitle: string;
+  soundHint: string;
+  soundNotifications: string;
+  soundNotificationsHint: string;
+  soundVolume: string;
+  soundVolumeHint: string;
   copied: string;
   copyUrl: string;
   slugRule: string;
@@ -83,6 +89,7 @@ export type BusinessCopy = {
     social: string;
     media: string;
     localization: string;
+    sound: string;
     advanced: string;
   };
   social: Record<SocialNetwork, string>;
@@ -189,6 +196,12 @@ export const businessCopyEn: BusinessCopy = {
   localizationHint: "Choose the default menu language and time zone.",
   advancedTitle: "Advanced",
   advancedHint: "Delete this business. This cannot be undone from the settings form.",
+  soundTitle: "Sounds",
+  soundHint: "Control alert sounds on this device.",
+  soundNotifications: "Notification sounds",
+  soundNotificationsHint: "Play a sound when a new order, reservation, or customer alert arrives.",
+  soundVolume: "Volume",
+  soundVolumeHint: "Applies to notification and cashier sounds on this device.",
   copied: "Copied",
   copyUrl: "Copy link",
   slugRule: "Use lowercase letters, numbers, and hyphens only.",
@@ -198,6 +211,7 @@ export const businessCopyEn: BusinessCopy = {
     social: "Social links",
     media: "Media",
     localization: "Localization",
+    sound: "Sounds",
     advanced: "Advanced",
   },
   social: {
@@ -346,6 +360,12 @@ export const businessCopyAr: BusinessCopy = {
   localizationHint: "اختر لغة القائمة الافتراضية والمنطقة الزمنية.",
   advancedTitle: "متقدم",
   advancedHint: "حذف هذا العمل. لا يمكن التراجع عن ذلك من نموذج الإعدادات.",
+  soundTitle: "الأصوات",
+  soundHint: "التحكم بأصوات التنبيهات على هذا الجهاز.",
+  soundNotifications: "أصوات الإشعارات",
+  soundNotificationsHint: "تشغيل صوت عند وصول تنبيه طلب أو حجز أو عميل جديد.",
+  soundVolume: "مستوى الصوت",
+  soundVolumeHint: "ينطبق على أصوات الإشعارات والكاشير على هذا الجهاز.",
   copied: "تم النسخ",
   copyUrl: "نسخ الرابط",
   slugRule: "استخدم أحرفًا إنجليزية صغيرة وأرقامًا وشرطات فقط.",
@@ -355,6 +375,7 @@ export const businessCopyAr: BusinessCopy = {
     social: "روابط التواصل",
     media: "الوسائط",
     localization: "اللغة والمنطقة",
+    sound: "الأصوات",
     advanced: "متقدم",
   },
   social: {

@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 
+import type { CalendarLabels } from "@/components/ui/date-range-picker";
 import type { OrdersCopy } from "@/lib/i18n/orders-copy";
 import type { PosCopy } from "@/lib/i18n/pos-copy";
 import type { Locale } from "@/lib/i18n/locales";
@@ -33,6 +34,7 @@ type Props = {
   initialOrders: MenuOrderRecord[];
   copy: PosCopy;
   ordersCopy: OrdersCopy;
+  calendar: CalendarLabels;
 };
 
 export function PosApp({
@@ -47,6 +49,7 @@ export function PosApp({
   initialOrders,
   copy,
   ordersCopy,
+  calendar,
 }: Props) {
   const [tab, setTab] = useState<PosTab>("cashier");
   const [orders, setOrders] = useState(initialOrders);
@@ -145,6 +148,7 @@ export function PosApp({
           orders={orders}
           copy={copy}
           ordersCopy={ordersCopy}
+          calendar={calendar}
           onOrdersChange={setOrders}
         />
       )}

@@ -26,6 +26,10 @@ type DateRangePickerProps = {
   required?: boolean;
   applyLabel: string;
   labels: CalendarLabels;
+  /** Called when the user confirms a valid range (client-side usage). */
+  onApply?: (range: { from: string; to: string }) => void;
+  /** When false, skip hidden form inputs (client-side controlled usage). */
+  includeFormFields?: boolean;
 };
 
 const fieldClassName =
@@ -43,6 +47,8 @@ export function DateRangePicker({
   required = false,
   applyLabel,
   labels,
+  onApply,
+  includeFormFields = true,
 }: DateRangePickerProps) {
   const dialogId = useId();
   const rootRef = useRef<HTMLDivElement>(null);
@@ -145,6 +151,7 @@ export function DateRangePicker({
     }
     setCommittedFrom(draftFrom);
     setCommittedTo(draftTo);
+    onApply?.({ from: draftFrom, to: draftTo });
     setOpen(false);
     fromButtonRef.current?.focus();
   }
@@ -193,8 +200,12 @@ export function DateRangePicker({
 
   return (
     <div ref={rootRef} className="relative">
-      <input type="hidden" name="from" value={committedFrom} required={required} />
-      <input type="hidden" name="to" value={committedTo} required={required} />
+      {includeFormFields ? (
+        <>
+          <input type="hidden" name="from" value={committedFrom} required={required} />
+          <input type="hidden" name="to" value={committedTo} required={required} />
+        </>
+      ) : null}
       <div className="flex flex-wrap items-end gap-2">
         <Field
           buttonRef={fromButtonRef}
@@ -312,8 +323,7 @@ function Field({
 }) {
   return (
     <label className="flex w-full min-w-40 flex-col gap-1 text-xs font-medium text-muted sm:w-44">
-      {label}
-      <button
+       <button
         ref={buttonRef}
         type="button"
         aria-haspopup="dialog"
@@ -321,7 +331,7 @@ function Field({
         aria-controls={controls}
         onClick={onClick}
         className={`${fieldClassName} ${highlighted ? "border-brand ring-2 ring-brand/15" : "border-line"}`}
-      >
+      >{label}
         <Calendar className="size-4 shrink-0 text-muted" aria-hidden="true" />
         <span className={value ? "text-foreground" : "text-muted"}>{value ? formatDay(value, localeTag) : "—"}</span>
       </button>

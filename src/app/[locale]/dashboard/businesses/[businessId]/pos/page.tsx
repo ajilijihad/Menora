@@ -82,6 +82,7 @@ async function PosContent({ params }: PageProps) {
       initialOrders={orders}
       copy={dict.pos}
       ordersCopy={dict.orders}
+      calendar={dict.calendar}
     />
   );
 }

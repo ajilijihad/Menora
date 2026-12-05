@@ -28,6 +28,7 @@ import type { OrderFulfillment } from "@/lib/orders/schema";
 import type { PublicCategory, PublicProduct } from "@/lib/menus/public-menu";
 import { CategoryGlyph } from "@/components/menu/category-glyph";
 import { productName, productSecondary } from "@/components/public-menu/menu-details";
+import { playPosAddSound } from "@/lib/sound/play";
 import { placePosOrderAction } from "@/modules/orders/pos-actions";
 import type { RestaurantTableRecord } from "@/modules/tables/queries";
 
@@ -199,6 +200,7 @@ export function PosCashier({
         },
       ];
     });
+    playPosAddSound();
     setPendingProduct(null);
   }
 
@@ -210,6 +212,7 @@ export function PosCashier({
         return quantity > 0 ? [{ ...line, quantity }] : [];
       }),
     );
+    playPosAddSound();
   }
 
   return (

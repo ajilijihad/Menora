@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useState, useTransition } from "react";
+import { useEffect, useId, useRef, useState, useTransition } from "react";
 
 import type { ReservationsCopy } from "@/lib/i18n/reservations-copy";
 import type { Locale } from "@/lib/i18n/locales";
@@ -18,7 +18,10 @@ type Props = {
 
 export function ReservationsList({ locale, businessId, copy, reservations }: Props) {
   const router = useRouter();
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const titleId = useId();
   const [items, setItems] = useState(reservations);
+  const [selected, setSelected] = useState<MenuReservationRecord | null>(null);
   const [pendingId, setPendingId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
@@ -26,6 +29,22 @@ export function ReservationsList({ locale, businessId, copy, reservations }: Pro
   useEffect(() => {
     setItems(reservations);
   }, [reservations]);
+
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+    if (selected && !dialog.open) {
+      dialog.showModal();
+      return;
+    }
+    if (!selected && dialog.open) {
+      dialog.close();
+    }
+  }, [selected]);
+
+  function closeDetails() {
+    setSelected(null);
+  }
 
   function updateStatus(id: string, status: ReservationStatus) {
     setError(null);
@@ -44,6 +63,7 @@ export function ReservationsList({ locale, businessId, copy, reservations }: Pro
       setItems((current) =>
         current.map((item) => (item.id === id ? { ...item, status } : item)),
       );
+      setSelected((current) => (current?.id === id ? { ...current, status } : current));
       router.refresh();
     });
   }
@@ -74,6 +94,7 @@ export function ReservationsList({ locale, businessId, copy, reservations }: Pro
                   <StatusBadge status={item.status} label={copy.status[item.status]} />
                 </p>
                 <p className="mt-1 text-sm text-muted">
+                  {item.areaName ? `${item.areaName} · ` : null}
                   {item.tableLabel ? `${copy.table} ${item.tableLabel} · ` : null}
                   {item.guestName} · {item.guestPhone} · {copy.partySize} {item.partySize}
                   {" · "}
@@ -89,6 +110,11 @@ export function ReservationsList({ locale, businessId, copy, reservations }: Pro
                 ) : null}
               </div>
               <div className="flex flex-wrap gap-2">
+                <ActionButton
+                  onClick={() => setSelected(item)}
+                  label={copy.openReservation}
+                  tone="muted"
+                />
                 {item.status === "pending" ? (
                   <ActionButton
                     disabled={pending && pendingId === item.id}
@@ -116,6 +142,100 @@ export function ReservationsList({ locale, businessId, copy, reservations }: Pro
           </li>
         ))}
       </ul>
+
+      <dialog
+        ref={dialogRef}
+        aria-labelledby={titleId}
+        className="fixed inset-0 z-50 m-auto h-fit max-h-[min(94dvh,90%)] w-[min(calc(100%-2rem),28rem)] overflow-y-auto rounded-2xl border border-line bg-surface p-0 text-foreground shadow-[var(--shadow-card)] open:flex open:flex-col backdrop:bg-slate-950/45"
+        onClose={closeDetails}
+        onCancel={(event) => {
+          event.preventDefault();
+          closeDetails();
+        }}
+      >
+        {selected ? (
+          <div className="flex flex-col gap-4 p-5">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <h2 id={titleId} className="text-lg font-semibold">
+                  {copy.detailsTitle}
+                </h2>
+                <p className="mt-1 text-sm text-muted">
+                  {copy.code} {selected.publicCode}
+                </p>
+              </div>
+              <StatusBadge status={selected.status} label={copy.status[selected.status]} />
+            </div>
+
+            <dl className="grid gap-3 rounded-2xl border border-line bg-surface-muted/40 p-4 text-sm">
+              <DetailRow label={copy.guest} value={selected.guestName} />
+              <DetailRow label={copy.phone} value={selected.guestPhone} />
+              <DetailRow label={copy.partySize} value={String(selected.partySize)} />
+              <DetailRow
+                label={copy.areaLabel}
+                value={selected.areaName ?? "—"}
+              />
+              <DetailRow
+                label={copy.table}
+                value={
+                  selected.tableLabel
+                    ? selected.tableLabel
+                    : copy.noTable
+                }
+              />
+              <DetailRow label={copy.dateLabel} value={formatDate(selected.reservedAt, locale)} />
+              <DetailRow label={copy.timeLabel} value={formatTime(selected.reservedAt, locale)} />
+              <DetailRow
+                label={copy.durationLabel}
+                value={formatDuration(selected.durationMinutes, copy)}
+              />
+              <DetailRow label={copy.when} value={formatWhen(selected.reservedAt, locale)} />
+              <DetailRow
+                label={copy.note}
+                value={selected.customerNote?.trim() ? selected.customerNote : "—"}
+              />
+              <DetailRow label={copy.createdAt} value={formatWhen(selected.createdAt, locale)} />
+            </dl>
+
+            <div className="flex flex-wrap gap-2">
+              {selected.status === "pending" ? (
+                <ActionButton
+                  disabled={pending && pendingId === selected.id}
+                  onClick={() => updateStatus(selected.id, "confirmed")}
+                  label={copy.confirm}
+                />
+              ) : null}
+              {selected.status === "confirmed" ? (
+                <ActionButton
+                  disabled={pending && pendingId === selected.id}
+                  onClick={() => updateStatus(selected.id, "completed")}
+                  label={copy.complete}
+                />
+              ) : null}
+              {selected.status === "pending" || selected.status === "confirmed" ? (
+                <ActionButton
+                  disabled={pending && pendingId === selected.id}
+                  onClick={() => updateStatus(selected.id, "cancelled")}
+                  label={copy.cancel}
+                  tone="muted"
+                />
+              ) : null}
+              <ActionButton onClick={closeDetails} label={copy.close} tone="muted" />
+            </div>
+          </div>
+        ) : null}
+      </dialog>
+    </div>
+  );
+}
+
+function DetailRow({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="grid gap-0.5 sm:grid-cols-[8.5rem_minmax(0,1fr)] sm:items-start sm:gap-3">
+      <dt className="text-muted">{label}</dt>
+      <dd className="font-medium text-foreground break-words" dir="auto">
+        {value}
+      </dd>
     </div>
   );
 }
@@ -167,6 +287,18 @@ function formatWhen(value: string, locale: Locale): string {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return value;
   return new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" }).format(date);
+}
+
+function formatDate(value: string, locale: Locale): string {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return value;
+  return new Intl.DateTimeFormat(locale, { dateStyle: "medium" }).format(date);
+}
+
+function formatTime(value: string, locale: Locale): string {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return value;
+  return new Intl.DateTimeFormat(locale, { timeStyle: "short" }).format(date);
 }
 
 function formatDuration(minutes: number, copy: ReservationsCopy): string {

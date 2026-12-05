@@ -1,22 +1,25 @@
 "use client";
 
-import { Bell, Search } from "lucide-react";
+import { Search } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 
 import { ThemeToggle } from "@/components/theme/theme-toggle";
 import { businessIdFromPath } from "@/lib/businesses/ids";
 import type { DashboardCopy } from "@/lib/i18n/dashboard-copy";
+import type { NotificationsCopy } from "@/lib/i18n/notifications-copy";
 import type { Locale } from "@/lib/i18n/locales";
 
 import { AccountMenu } from "./account-menu";
 import { BusinessSwitcher } from "./business-switcher";
 import type { SidebarBusiness } from "./dashboard-sidebar";
+import { NotificationsMenu } from "./notifications-menu";
 import { useSyncedPathname } from "./use-synced-pathname";
 
 type DashboardTopbarProps = {
   locale: Locale;
   copy: DashboardCopy;
+  notificationsCopy: NotificationsCopy;
   profileLabel: string;
   adminLabel: string;
   logoutLabel: string;
@@ -32,6 +35,7 @@ type DashboardTopbarProps = {
 export function DashboardTopbar({
   locale,
   copy,
+  notificationsCopy,
   profileLabel,
   adminLabel,
   logoutLabel,
@@ -79,15 +83,12 @@ export function DashboardTopbar({
       ) : (
         <p className="min-w-0 flex-1 truncate text-sm text-muted">{copy.searchNeedsBusiness}</p>
       )}
-      <button
-        type="button"
-        disabled
-        aria-label={copy.noNotifications}
-        title={copy.noNotifications}
-        className="inline-flex size-10 items-center justify-center rounded-full border border-line bg-surface text-muted"
-      >
-        <Bell className="size-4" />
-      </button>
+      <NotificationsMenu
+        locale={locale}
+        businessId={current?.id ?? null}
+        copy={notificationsCopy}
+        emptyLabel={copy.noNotifications}
+      />
       <Link href={languageHref} className="hidden rounded-full border border-line bg-surface px-3 py-2 text-xs font-medium text-muted sm:inline-flex">
         {languageLabel}
       </Link>

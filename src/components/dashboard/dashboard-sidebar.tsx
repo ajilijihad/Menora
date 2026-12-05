@@ -14,6 +14,7 @@ import {
   Settings,
   SquareStack,
   TicketPercent,
+  Users,
   UtensilsCrossed,
 } from "lucide-react";
 import Link from "next/link";
@@ -107,6 +108,13 @@ export function DashboardSidebar({ locale, copy, brand, pathname: serverPathname
       label: copy.nav.reservations,
       icon: Armchair,
       active: Boolean(business) && pathname.startsWith(`${base}/reservations`),
+      show: Boolean(business),
+    },
+    {
+      href: `${base}/customers`,
+      label: copy.nav.customers,
+      icon: Users,
+      active: Boolean(business) && pathname.startsWith(`${base}/customers`),
       show: Boolean(business),
     },
     {
