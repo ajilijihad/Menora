@@ -14,6 +14,8 @@ export type OrdersCopy = {
   enableDeliveryHint: string;
   enableDineIn: string;
   enableDineInHint: string;
+  enableReservation: string;
+  enableReservationHint: string;
   deliveryFee: string;
   freeDeliveryMin: string;
   freeDeliveryHint: string;
@@ -46,6 +48,10 @@ export type OrdersCopy = {
   gateBrowseHint: string;
   gateOrder: string;
   gateOrderHint: string;
+  gateReserve: string;
+  gateReserveHint: string;
+  gateReserveNoPhone: string;
+  gateServiceUnavailable: string;
   checkout: string;
   checkoutSubtitle: string;
   placeOrder: string;
@@ -204,6 +210,8 @@ export const ordersCopyEn: OrdersCopy = {
   enableDeliveryHint: "Offer delivery with optional fees and free threshold.",
   enableDineIn: "Allow Order from Restaurant",
   enableDineInHint: "Accept dine-in / table orders from the menu.",
+  enableReservation: "Allow Table Reservation",
+  enableReservationHint: "Let customers reserve a table from the public menu gate.",
   deliveryFee: "Delivery Fee",
   freeDeliveryMin: "Free Delivery From",
   freeDeliveryHint: "Optional. Leave empty to never waive the fee.",
@@ -232,10 +240,14 @@ export const ordersCopyEn: OrdersCopy = {
   showingOrders: "Showing {from}–{to} of {total}",
   backToOrders: "Back to orders",
   gateTitle: "How do you want to use this menu?",
-  gateBrowse: "Browse menu",
-  gateBrowseHint: "View dishes without ordering.",
-  gateOrder: "Order from menu",
-  gateOrderHint: "Sign in and place a cash order.",
+  gateBrowse: "Browse only",
+  gateBrowseHint: "View the menu without ordering.",
+  gateOrder: "Order online",
+  gateOrderHint: "Sign in as a customer to place a cash order.",
+  gateReserve: "Reserve a table",
+  gateReserveHint: "Sign in as a customer, then call to book a table.",
+  gateReserveNoPhone: "This restaurant has not added a phone number yet.",
+  gateServiceUnavailable: "This service is currently unavailable.",
   checkout: "Checkout",
   checkoutSubtitle: "Complete your order",
   placeOrder: "Place order",
@@ -330,6 +342,8 @@ export const ordersCopyAr: OrdersCopy = {
   enableDeliveryHint: "قدّم التوصيل مع رسوم وحد أدنى للتوصيل المجاني.",
   enableDineIn: "السماح بالطلب من المطعم",
   enableDineInHint: "قبول طلبات الصالة / الطاولات من القائمة.",
+  enableReservation: "السماح بحجز طاولة",
+  enableReservationHint: "إتاحة حجز الطاولة من بوابة المنيو العام.",
   deliveryFee: "رسوم التوصيل",
   freeDeliveryMin: "توصيل مجاني من",
   freeDeliveryHint: "اختياري. اتركه فارغًا لعدم إلغاء الرسوم.",
@@ -358,10 +372,14 @@ export const ordersCopyAr: OrdersCopy = {
   showingOrders: "عرض {from}–{to} من {total}",
   backToOrders: "العودة للطلبات",
   gateTitle: "كيف تريد استخدام هذه القائمة؟",
-  gateBrowse: "تصفح المنيو",
-  gateBrowseHint: "عرض الأطباق دون طلب.",
-  gateOrder: "طلب من المنيو",
-  gateOrderHint: "سجّل الدخول وأرسل طلبًا كاش.",
+  gateBrowse: "تصفح فقط",
+  gateBrowseHint: "عرض المنيو دون طلب.",
+  gateOrder: "طلب أونلاين",
+  gateOrderHint: "سجّل دخول الحريف ثم أرسل طلبًا كاش.",
+  gateReserve: "حجز طاولة",
+  gateReserveHint: "سجّل دخول الحريف ثم اتصل لحجز طاولة.",
+  gateReserveNoPhone: "هذا المطعم لم يضف رقم هاتف بعد.",
+  gateServiceUnavailable: "هذه الخدمة غير متاحة حالياً.",
   checkout: "إتمام الطلب",
   checkoutSubtitle: "أكمل طلبك",
   placeOrder: "تأكيد الطلب",

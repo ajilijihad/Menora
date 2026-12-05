@@ -1,4 +1,5 @@
 import {
+  Armchair,
   Check,
   Coins,
   Info,
@@ -54,7 +55,7 @@ export function OrderingSettingsForm({
         <input type="hidden" name="locale" value={locale} />
         <input type="hidden" name="businessId" value={businessId} />
 
-        <div className="grid gap-3 md:grid-cols-3">
+        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
           <ToggleCard
             name="orderingEnabled"
             defaultChecked={settings.orderingEnabled}
@@ -75,6 +76,13 @@ export function OrderingSettingsForm({
             title={copy.enableDineIn}
             hint={copy.enableDineInHint}
             icon={<Store className="size-5" />}
+          />
+          <ToggleCard
+            name="reservationEnabled"
+            defaultChecked={settings.reservationEnabled}
+            title={copy.enableReservation}
+            hint={copy.enableReservationHint}
+            icon={<Armchair className="size-5" />}
           />
         </div>
 

@@ -61,7 +61,7 @@ export async function getOrderingSettings(businessId: string): Promise<OrderingS
   const { data, error } = await supabase
     .from("business_ordering_settings")
     .select(
-      "ordering_enabled, delivery_enabled, dine_in_enabled, delivery_fee_cents, free_delivery_min_cents",
+      "ordering_enabled, delivery_enabled, dine_in_enabled, reservation_enabled, delivery_fee_cents, free_delivery_min_cents",
     )
     .eq("business_id", businessId)
     .maybeSingle();
@@ -75,6 +75,7 @@ export async function getOrderingSettings(businessId: string): Promise<OrderingS
       orderingEnabled: false,
       deliveryEnabled: true,
       dineInEnabled: true,
+      reservationEnabled: false,
       deliveryFeeCents: 0,
       freeDeliveryMinCents: null,
     };
@@ -84,6 +85,7 @@ export async function getOrderingSettings(businessId: string): Promise<OrderingS
     orderingEnabled: data.ordering_enabled,
     deliveryEnabled: data.delivery_enabled,
     dineInEnabled: data.dine_in_enabled,
+    reservationEnabled: data.reservation_enabled,
     deliveryFeeCents: data.delivery_fee_cents,
     freeDeliveryMinCents: data.free_delivery_min_cents,
   };

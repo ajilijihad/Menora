@@ -57,6 +57,7 @@ export async function saveOrderingSettingsAction(formData: FormData): Promise<vo
     ordering_enabled: parsed.data.orderingEnabled,
     delivery_enabled: parsed.data.deliveryEnabled,
     dine_in_enabled: parsed.data.dineInEnabled,
+    reservation_enabled: parsed.data.reservationEnabled,
     delivery_fee_cents: parsed.data.deliveryFeeCents,
     free_delivery_min_cents: parsed.data.freeDeliveryMinCents,
   };
@@ -67,6 +68,7 @@ export async function saveOrderingSettingsAction(formData: FormData): Promise<vo
       ordering_enabled: payload.ordering_enabled,
       delivery_enabled: payload.delivery_enabled,
       dine_in_enabled: payload.dine_in_enabled,
+      reservation_enabled: payload.reservation_enabled,
       delivery_fee_cents: payload.delivery_fee_cents,
       free_delivery_min_cents: payload.free_delivery_min_cents,
     })

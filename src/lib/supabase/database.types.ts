@@ -924,6 +924,7 @@ export type Database = {
           ordering_enabled: boolean;
           delivery_enabled: boolean;
           dine_in_enabled: boolean;
+          reservation_enabled: boolean;
           delivery_fee_cents: number;
           free_delivery_min_cents: number | null;
           created_at: string;
@@ -934,6 +935,7 @@ export type Database = {
           ordering_enabled?: boolean;
           delivery_enabled?: boolean;
           dine_in_enabled?: boolean;
+          reservation_enabled?: boolean;
           delivery_fee_cents?: number;
           free_delivery_min_cents?: number | null;
           created_at?: string;
@@ -943,6 +945,7 @@ export type Database = {
           ordering_enabled?: boolean;
           delivery_enabled?: boolean;
           dine_in_enabled?: boolean;
+          reservation_enabled?: boolean;
           delivery_fee_cents?: number;
           free_delivery_min_cents?: number | null;
           updated_at?: string;
@@ -1637,6 +1640,7 @@ export type Database = {
           ordering_enabled: boolean;
           delivery_enabled: boolean;
           dine_in_enabled: boolean;
+          reservation_enabled: boolean;
           delivery_fee_cents: number;
           free_delivery_min_cents: number | null;
         }[];

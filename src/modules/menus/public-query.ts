@@ -176,6 +176,7 @@ function toPublicOrdering(row: {
   ordering_enabled?: boolean;
   delivery_enabled?: boolean;
   dine_in_enabled?: boolean;
+  reservation_enabled?: boolean;
   delivery_fee_cents?: number;
   free_delivery_min_cents?: number | null;
 } | null): PublicOrdering {
@@ -187,6 +188,7 @@ function toPublicOrdering(row: {
     enabled: row.ordering_enabled === true,
     deliveryEnabled: row.delivery_enabled !== false,
     dineInEnabled: row.dine_in_enabled !== false,
+    reservationEnabled: row.reservation_enabled === true,
     deliveryFeeCents:
       typeof row.delivery_fee_cents === "number" && Number.isSafeInteger(row.delivery_fee_cents) && row.delivery_fee_cents >= 0
         ? row.delivery_fee_cents

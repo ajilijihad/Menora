@@ -45,6 +45,7 @@ export type OrderingSettingsInput = {
   orderingEnabled: boolean;
   deliveryEnabled: boolean;
   dineInEnabled: boolean;
+  reservationEnabled: boolean;
   deliveryFeeCents: number;
   freeDeliveryMinCents: number | null;
 };
@@ -92,6 +93,7 @@ export function parseOrderingSettingsForm(
   const orderingEnabled = checked(source, "orderingEnabled");
   const deliveryEnabled = checked(source, "deliveryEnabled");
   const dineInEnabled = checked(source, "dineInEnabled");
+  const reservationEnabled = checked(source, "reservationEnabled");
 
   if (orderingEnabled && !deliveryEnabled && !dineInEnabled) {
     return { ok: false, message: "fulfillment_invalid" };
@@ -103,6 +105,7 @@ export function parseOrderingSettingsForm(
       orderingEnabled,
       deliveryEnabled,
       dineInEnabled,
+      reservationEnabled,
       deliveryFeeCents,
       freeDeliveryMinCents,
     },

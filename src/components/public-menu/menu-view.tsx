@@ -1,12 +1,13 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useMemo, useState } from "react";
 
 import type { OrdersCopy } from "@/lib/i18n/orders-copy";
 import type { PublicMenuCopy } from "@/lib/i18n/public-menu-copy";
 import type { Locale } from "@/lib/i18n/locales";
-import { filterPublicMenu, type PublicMenu } from "@/lib/menus/public-menu";
+import { filterPublicMenu, phoneHref, type PublicMenu } from "@/lib/menus/public-menu";
 import type { CustomerAddressRecord } from "@/modules/orders/queries";
 
 import { MenuOrderingGate } from "./menu-ordering-gate";
@@ -21,6 +22,7 @@ type MenuViewProps = {
 };
 
 type MenuMode = "browse" | "order";
+type GateIntent = "order" | "reserve";
 
 const themeLoading = (
   <div className="min-h-dvh animate-pulse bg-[color-mix(in_oklab,currentColor_6%,transparent)]" aria-hidden="true" />
@@ -47,7 +49,15 @@ const TraditionalBeigeMenu = dynamic(
   { loading: () => themeLoading },
 );
 
-export function MenuView({
+export function MenuView(props: MenuViewProps) {
+  return (
+    <Suspense fallback={themeLoading}>
+      <MenuViewInner {...props} />
+    </Suspense>
+  );
+}
+
+function MenuViewInner({
   menu,
   locale,
   copy,
@@ -56,58 +66,72 @@ export function MenuView({
   addresses = [],
 }: MenuViewProps) {
   const orderingEnabled = menu.ordering.enabled;
-  const storageKey = `menora-menu-mode:${menu.slug}`;
-  const [mode, setMode] = useState<MenuMode | null>(
-    orderingEnabled ? (customerSignedIn ? "order" : null) : "browse",
-  );
+  const reservationEnabled = menu.ordering.reservationEnabled;
+  const searchParams = useSearchParams();
+  const [mode, setMode] = useState<MenuMode | null>(null);
   const [query, setQuery] = useState("");
   const visible = useMemo(() => filterPublicMenu(menu, query), [menu, query]);
   const other = locale === "ar" ? "en" : "ar";
 
-  useEffect(() => {
-    if (!orderingEnabled) {
-      setMode("browse");
-      return;
-    }
-    if (customerSignedIn) {
-      setMode("order");
-      try {
-        sessionStorage.setItem(storageKey, "order");
-      } catch {
-        /* ignore */
-      }
-      return;
-    }
-    try {
-      const stored = sessionStorage.getItem(storageKey);
-      if (stored === "browse" || stored === "order") {
-        setMode(stored);
-      }
-    } catch {
-      /* ignore */
-    }
-  }, [orderingEnabled, storageKey, customerSignedIn]);
-
-  function chooseMode(next: MenuMode) {
-    setMode(next);
-    try {
-      sessionStorage.setItem(storageKey, next);
-    } catch {
-      /* ignore */
-    }
-    if (next === "order" && !customerSignedIn) {
-      const nextPath = `/${locale}/menu/${menu.slug}`;
-      window.location.href = `/${locale}/account/login?next=${encodeURIComponent(nextPath)}`;
-    }
+  function customerLoginHref(intent: GateIntent) {
+    const nextPath = `/${locale}/menu/${menu.slug}?intent=${intent}`;
+    return `/${locale}/account/login?next=${encodeURIComponent(nextPath)}`;
   }
 
-  if (orderingEnabled && mode === null && ordersCopy && !customerSignedIn) {
+  function startOrder() {
+    if (!orderingEnabled) return;
+    if (!customerSignedIn) {
+      window.location.href = customerLoginHref("order");
+      return;
+    }
+    setMode("order");
+  }
+
+  function startReserve() {
+    if (!reservationEnabled) return;
+    const href = phoneHref(menu.phone);
+    if (!href) return;
+    if (!customerSignedIn) {
+      window.location.href = customerLoginHref("reserve");
+      return;
+    }
+    window.location.href = href;
+  }
+
+  // After customer login, continue the intended gate action automatically.
+  useEffect(() => {
+    const intent = searchParams.get("intent");
+    if (!customerSignedIn || (intent !== "order" && intent !== "reserve")) {
+      return;
+    }
+
+    if (intent === "order") {
+      if (!orderingEnabled) return;
+      setMode("order");
+    } else {
+      if (!reservationEnabled) return;
+      const href = phoneHref(menu.phone);
+      if (href) {
+        window.location.href = href;
+        return;
+      }
+    }
+
+    const url = new URL(window.location.href);
+    url.searchParams.delete("intent");
+    window.history.replaceState(null, "", url.pathname + url.search);
+  }, [customerSignedIn, menu.phone, orderingEnabled, reservationEnabled, searchParams]);
+
+  if (mode === null && ordersCopy) {
     return (
       <MenuOrderingGate
         menu={menu}
         copy={ordersCopy}
-        onBrowse={() => chooseMode("browse")}
-        onOrder={() => chooseMode("order")}
+        orderingEnabled={orderingEnabled}
+        reservationEnabled={reservationEnabled}
+        onBrowse={() => setMode("browse")}
+        onOrder={startOrder}
+        onReserve={startReserve}
       />
     );
   }
@@ -142,7 +166,7 @@ export function MenuView({
     customerSignedIn,
     addresses,
     menuMode: (mode ?? "browse") as MenuMode,
-    onRequestOrder: () => chooseMode("order"),
+    onRequestOrder: startOrder,
   };
 
   if (menu.theme === "clean-light") {
