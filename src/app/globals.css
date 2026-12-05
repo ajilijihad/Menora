@@ -88,6 +88,22 @@ body:has([data-auth]:not([style*="display: none"])) > header {
   display: none !important;
 }
 
+@keyframes loader-dot {
+  0%,
+  100% {
+    opacity: 0.28;
+    transform: translateY(0) scale(0.85);
+  }
+  35% {
+    opacity: 1;
+    transform: translateY(-4px) scale(1.25);
+  }
+  55% {
+    opacity: 0.7;
+    transform: translateY(0) scale(1);
+  }
+}
+
 .scrollbar-brand {
   scrollbar-width: thin;
   scrollbar-color: var(--brand) transparent;
