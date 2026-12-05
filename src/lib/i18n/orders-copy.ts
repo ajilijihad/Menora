@@ -84,6 +84,7 @@ export type OrdersCopy = {
   saveAddress: string;
   deleteAddress: string;
   myOrders: string;
+  orderDetails: string;
   myAddresses: string;
   accountTitle: string;
   noAddresses: string;
@@ -295,6 +296,7 @@ export const ordersCopyEn: OrdersCopy = {
   saveAddress: "Save address",
   deleteAddress: "Delete",
   myOrders: "My orders",
+  orderDetails: "Order details",
   myAddresses: "My addresses",
   accountTitle: "My account",
   noAddresses: "No saved addresses yet.",
@@ -438,6 +440,7 @@ export const ordersCopyAr: OrdersCopy = {
   saveAddress: "حفظ العنوان",
   deleteAddress: "حذف",
   myOrders: "طلباتي",
+  orderDetails: "تفاصيل الطلب",
   myAddresses: "عناويني",
   accountTitle: "حسابي",
   noAddresses: "لا توجد عناوين محفوظة بعد.",
