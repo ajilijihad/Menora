@@ -32,6 +32,7 @@ import {
   productSecondary,
 } from "./menu-details";
 import { MenuCheckoutSheet } from "./menu-checkout-sheet";
+import { MenuAdsBanner } from "./menu-ads-banner";
 import {
   BrandMark,
   CategoryMark,
@@ -348,6 +349,7 @@ export function ModernDarkMenu({
               {[typeLabel, menu.description].filter(Boolean).join(" · ")}
             </p>
           ) : null}
+          {menu.ads.length > 0 ? <MenuAdsBanner ads={menu.ads} label={copy.ads} /> : null}
         </section>
 
         <nav

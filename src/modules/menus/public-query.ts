@@ -96,8 +96,16 @@ async function loadPublishedMenu(slug: string): Promise<PublicMenuResult> {
     return { status: "missing" };
   }
 
-  const [themeResult, categoriesResult, productsResult, variantsResult, addonsResult, imagesResult, orderingResult] =
-    await Promise.all([
+  const [
+    themeResult,
+    categoriesResult,
+    productsResult,
+    variantsResult,
+    addonsResult,
+    imagesResult,
+    adsResult,
+    orderingResult,
+  ] = await Promise.all([
       supabase
         .from("business_theme_settings")
         .select(
@@ -132,12 +140,25 @@ async function loadPublishedMenu(slug: string): Promise<PublicMenuResult> {
         .eq("is_active", true)
         .order("sort_order"),
       supabase.from("product_images").select(imageColumns).eq("business_id", business.id).order("sort_order"),
+      supabase
+        .from("business_ads")
+        .select("id, image_path, link_url, sort_order")
+        .eq("business_id", business.id)
+        .eq("is_active", true)
+        .order("sort_order")
+        .order("created_at", { ascending: false }),
       supabase.rpc("published_ordering_settings", { target_business_id: business.id }),
     ]);
 
-  const failure = [themeResult, categoriesResult, productsResult, variantsResult, addonsResult, imagesResult].find(
-    (result) => result.error,
-  );
+  const failure = [
+    themeResult,
+    categoriesResult,
+    productsResult,
+    variantsResult,
+    addonsResult,
+    imagesResult,
+    adsResult,
+  ].find((result) => result.error);
   if (failure?.error) {
     throw failure.error;
   }
@@ -162,6 +183,7 @@ async function loadPublishedMenu(slug: string): Promise<PublicMenuResult> {
     variants: variantsResult.data ?? [],
     addons: addonsResult.data ?? [],
     images: imagesResult.data ?? [],
+    ads: adsResult.data ?? [],
     ordering: toPublicOrdering(orderingResult.data?.[0] ?? null),
   });
 

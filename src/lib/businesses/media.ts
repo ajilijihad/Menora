@@ -7,10 +7,10 @@ const extensions = {
 } as const;
 
 export type ImageMime = keyof typeof extensions;
-export type MediaKind = "logo" | "cover" | "poster";
+export type MediaKind = "logo" | "cover" | "poster" | "ad";
 
 const pathPattern =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/(logo|cover|poster)-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(jpg|png|webp)$/;
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/(logo|cover|poster|ad)-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(jpg|png|webp)$/;
 
 export function imageExtension(mime: string): "jpg" | "png" | "webp" | null {
   if (mime in extensions) {

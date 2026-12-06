@@ -73,6 +73,12 @@ export type PublicOrdering = {
   freeDeliveryMinCents: number | null;
 };
 
+export type PublicAd = {
+  id: string;
+  imageUrl: string;
+  linkUrl: string | null;
+};
+
 export type PublicMenu = {
   businessId: string;
   slug: string;
@@ -94,10 +100,11 @@ export type PublicMenu = {
   defaultLanguage: "en" | "ar";
   categories: PublicCategory[];
   featured: PublicProduct[];
+  ads: PublicAd[];
 };
 
 export function publicMenuTag(slug: string) {
-  return `public-menu-v6:${slug}`;
+  return `public-menu-v7:${slug}`;
 }
 
 export const disabledPublicOrdering: PublicOrdering = {
@@ -259,6 +266,13 @@ type ImageSource = {
   sort_order?: unknown;
 };
 
+type AdSource = {
+  id?: unknown;
+  image_path?: unknown;
+  link_url?: unknown;
+  sort_order?: unknown;
+};
+
 type SortableCategory = PublicCategory & { sortOrder: number };
 type SortableProduct = PublicProduct & { sortOrder: number };
 
@@ -273,6 +287,7 @@ export function assemblePublicMenu(input: {
   variants: OptionSource[];
   addons: OptionSource[];
   images: ImageSource[];
+  ads?: AdSource[];
   ordering?: PublicOrdering | null;
 }): PublicMenu | null {
   const slug = typeof input.business.slug === "string" ? input.business.slug : "";
@@ -339,7 +354,29 @@ export function assemblePublicMenu(input: {
     defaultLanguage: input.business.default_language === "ar" ? "ar" : "en",
     categories: withProducts.map(stripSort),
     featured: featured.map(stripProductSort),
+    ads: toPublicAds(input.ads ?? [], input.supabaseUrl, input.businessId),
   };
+}
+
+function toPublicAds(rows: AdSource[], supabaseUrl: string, businessId: string): PublicAd[] {
+  return rows
+    .map((row) => {
+      const id = textId(row.id);
+      const path = typeof row.image_path === "string" ? row.image_path : null;
+      if (!id || !path || !isSafeMediaPath(businessId, path, "ad")) {
+        return null;
+      }
+      const imageUrl = `${supabaseUrl.replace(/\/$/, "")}/storage/v1/object/public/business-media/${path}`;
+      const link =
+        typeof row.link_url === "string" && /^https:\/\//i.test(row.link_url.trim())
+          ? row.link_url.trim()
+          : null;
+      const sortOrder = typeof row.sort_order === "number" ? row.sort_order : 0;
+      return { id, imageUrl, linkUrl: link, sortOrder };
+    })
+    .filter((ad): ad is PublicAd & { sortOrder: number } => ad !== null)
+    .sort((left, right) => left.sortOrder - right.sortOrder)
+    .map(({ sortOrder: _sort, ...ad }) => ad);
 }
 
 function toCategory(source: CategorySource, supabaseUrl: string, businessId: string): SortableCategory | null {
@@ -556,7 +593,7 @@ function groupImages(rows: ImageSource[], supabaseUrl: string, businessId: strin
   return result;
 }
 
-function mediaUrl(supabaseUrl: string, path: unknown, kind: "logo" | "cover"): string | null {
+function mediaUrl(supabaseUrl: string, path: unknown, kind: "logo" | "cover" | "ad"): string | null {
   if (typeof path !== "string") {
     return null;
   }

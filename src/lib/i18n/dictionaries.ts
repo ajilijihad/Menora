@@ -11,6 +11,7 @@ import { insightsCopyAr, insightsCopyEn, type InsightsCopy } from "./insights-co
 import { ordersCopyAr, ordersCopyEn, type OrdersCopy } from "./orders-copy";
 import { posCopyAr, posCopyEn, type PosCopy } from "./pos-copy";
 import { qrCopyAr, qrCopyEn, type QrCopy } from "./qr-copy";
+import { adsCopyAr, adsCopyEn, type AdsCopy } from "./ads-copy";
 import {
   customersCopyAr,
   customersCopyEn,
@@ -143,6 +144,7 @@ export type Dictionary = {
   reservations: ReservationsCopy;
   notifications: NotificationsCopy;
   customers: CustomersCopy;
+  ads: AdsCopy;
   calendar: {
     clear: string;
     today: string;
@@ -293,6 +295,7 @@ const en = {
   reservations: reservationsCopyEn,
   notifications: notificationsCopyEn,
   customers: customersCopyEn,
+  ads: adsCopyEn,
   calendar: {
     clear: "Clear",
     today: "Today",
@@ -443,6 +446,7 @@ const ar = {
   reservations: reservationsCopyAr,
   notifications: notificationsCopyAr,
   customers: customersCopyAr,
+  ads: adsCopyAr,
   calendar: {
     clear: "مسح",
     today: "اليوم",

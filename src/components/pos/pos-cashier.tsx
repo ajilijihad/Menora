@@ -7,6 +7,7 @@ import {
   Plus,
   Store,
   ShoppingBag,
+  Trash2,
   UtensilsCrossed,
   X,
 } from "lucide-react";
@@ -296,7 +297,12 @@ export function PosCashier({
                   const hasAddons = product.addons.length > 0;
                   return (
                   <li key={product.id}>
-                    <article className="overflow-hidden rounded-3xl border border-line bg-surface shadow-sm">
+                    <button
+                      type="button"
+                      onClick={() => openProduct(product)}
+                      className="w-full overflow-hidden rounded-xl border border-line bg-surface 
+                      text-center shadow-sm transition hover:border-brand/40 hover:shadow-md active:scale-[0.98]"
+                    >
                       <div className="relative aspect-[4/3] bg-surface-muted">
                         {product.imageUrls[0] ? (
                           // eslint-disable-next-line @next/next/no-img-element
@@ -305,37 +311,27 @@ export function PosCashier({
                         {hasSizes || hasAddons ? (
                           <div className="absolute inset-x-0 bottom-0 flex flex-wrap gap-1 bg-gradient-to-t from-black/55 to-transparent p-2 pt-6">
                             {hasSizes ? (
-                              <span className="rounded-full bg-white/95 px-2 py-0.5 text-[10px] font-bold text-foreground shadow-sm">
+                              <span className="rounded-full bg-white/95 px-2 py-0.5 text-[10px]   text-foreground shadow-sm">
                                 {copy.tagSizes}
                               </span>
                             ) : null}
                             {hasAddons ? (
-                              <span className="rounded-full bg-brand px-2 py-0.5 text-[10px] font-bold text-white shadow-sm">
+                              <span className="rounded-full bg-brand px-2 py-0.5 text-[8px]  text-white shadow-sm">
                                 {copy.tagAddons}
                               </span>
                             ) : null}
                           </div>
                         ) : null}
                       </div>
-                      <div className="space-y-2 p-3">
-                        <h3 dir="auto" className="line-clamp-2 min-h-10 text-sm font-bold leading-5">
+                      <div className="space-y-1.5 p-3">
+                        <h3 dir="auto" className="line-clamp-2 min-h-10 text-[8px] font-bold  leading-5">
                           {productName(locale, product)}
                         </h3>
-                        <div className="flex items-center justify-between gap-2">
-                          <p className="text-sm font-bold tabular-nums text-brand">
-                            {formatMoney(product.priceMinor, currency, locale) || product.priceLabel}
-                          </p>
-                          <button
-                            type="button"
-                            aria-label={copy.addToOrder}
-                            onClick={() => openProduct(product)}
-                            className="grid size-9 place-items-center rounded-full bg-brand text-white shadow-sm"
-                          >
-                            <Plus className="size-4" />
-                          </button>
-                        </div>
+                        <p className="text-[8px] tabular-nums font-bold text-brand">
+                          {formatMoney(product.priceMinor, currency, locale) || product.priceLabel}
+                        </p>
                       </div>
-                    </article>
+                    </button>
                   </li>
                   );
                 })}
@@ -351,7 +347,22 @@ export function PosCashier({
           <span className="grid size-9 place-items-center rounded-full bg-brand/10 text-brand">
             <ShoppingBag className="size-4" />
           </span>
-          <h2 className="text-lg font-extrabold">{copy.newOrder}</h2>
+          <h2 className="min-w-0 flex-1 text-lg font-extrabold">{copy.newOrder}</h2>
+          <button
+            type="button"
+            aria-label={copy.clearCart}
+            title={copy.clearCart}
+            disabled={lines.length === 0}
+            onClick={() => {
+              setLines([]);
+              setNote("");
+              setError(null);
+              setNotice(null);
+            }}
+            className="grid size-9 place-items-center rounded-full border border-line text-muted transition hover:border-red-200 hover:bg-red-50 hover:text-red-600 disabled:pointer-events-none disabled:opacity-40"
+          >
+            <Trash2 className="size-4" aria-hidden="true" />
+          </button>
         </div>
 
         <div className="space-y-3 border-b border-line px-4 py-3">
@@ -555,51 +566,61 @@ export function PosCashier({
               </button>
             </div>
             {pendingProduct.variants.length > 0 ? (
-              <ul className="mb-3 space-y-2">
-                {pendingProduct.variants.map((option) => (
-                  <li key={option.id}>
-                    <button
-                      type="button"
-                      onClick={() => setVariantId(option.id)}
-                      className={`flex w-full items-center justify-between rounded-2xl border px-3 py-2.5 text-sm ${
-                        variantId === option.id ? "border-brand bg-brand/5" : "border-line"
-                      }`}
-                    >
-                      <span dir="auto">{productName(locale, option)}</span>
-                      <span className="tabular-nums text-brand">
-                        {formatMoney(option.priceMinor, currency, locale)}
-                      </span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            ) : null}
-            {pendingProduct.addons.length > 0 ? (
-              <ul className="mb-3 space-y-2">
-                {pendingProduct.addons.map((option) => {
-                  const checked = addonIds.includes(option.id);
-                  return (
+              <div className="mb-3">
+                <p className="mb-2 text-xs font-bold uppercase tracking-wide text-muted">
+                  {copy.optionsSizes}
+                </p>
+                <ul className="space-y-2">
+                  {pendingProduct.variants.map((option) => (
                     <li key={option.id}>
                       <button
                         type="button"
-                        onClick={() =>
-                          setAddonIds((current) =>
-                            checked ? current.filter((id) => id !== option.id) : [...current, option.id],
-                          )
-                        }
+                        onClick={() => setVariantId(option.id)}
                         className={`flex w-full items-center justify-between rounded-2xl border px-3 py-2.5 text-sm ${
-                          checked ? "border-brand bg-brand/5" : "border-line"
+                          variantId === option.id ? "border-brand bg-brand/5" : "border-line"
                         }`}
                       >
                         <span dir="auto">{productName(locale, option)}</span>
                         <span className="tabular-nums text-brand">
-                          +{formatMoney(option.priceMinor, currency, locale)}
+                          {formatMoney(option.priceMinor, currency, locale)}
                         </span>
                       </button>
                     </li>
-                  );
-                })}
-              </ul>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
+            {pendingProduct.addons.length > 0 ? (
+              <div className="mb-3">
+                <p className="mb-2 text-xs font-bold uppercase tracking-wide text-muted">
+                  {copy.optionsAddons}
+                </p>
+                <ul className="space-y-2">
+                  {pendingProduct.addons.map((option) => {
+                    const checked = addonIds.includes(option.id);
+                    return (
+                      <li key={option.id}>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setAddonIds((current) =>
+                              checked ? current.filter((id) => id !== option.id) : [...current, option.id],
+                            )
+                          }
+                          className={`flex w-full items-center justify-between rounded-2xl border px-3 py-2.5 text-sm ${
+                            checked ? "border-brand bg-brand/5" : "border-line"
+                          }`}
+                        >
+                          <span dir="auto">{productName(locale, option)}</span>
+                          <span className="tabular-nums text-brand">
+                            +{formatMoney(option.priceMinor, currency, locale)}
+                          </span>
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
             ) : null}
             <button
               type="button"

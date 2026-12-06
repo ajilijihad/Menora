@@ -1,4 +1,5 @@
 import { productName } from "./menu-details";
+import { MenuAdsBanner } from "./menu-ads-banner";
 import { BrandMark, CategoryMark, CategoryScroller, FeaturedDishes, MenuChromeTools, MenuDrawer, MenuProducts, MenuStatus, ProductPhoto, heroSource, themeStyle, type ThemeProps } from "./theme-parts";
 
 export function CleanLightMenu({ menu, locale, copy, query, search, language }: ThemeProps) {
@@ -25,6 +26,7 @@ export function CleanLightMenu({ menu, locale, copy, query, search, language }: 
             <div>
               <h1 dir="auto" className="font-semibold leading-tight" style={{ fontSize: "var(--menu-title)" }}>{menu.name}</h1>
               {menu.description ? <p dir="auto" className="mt-3 max-w-md text-sm leading-6 opacity-70">{menu.description}</p> : null}
+              {menu.ads.length > 0 ? <MenuAdsBanner ads={menu.ads} label={copy.ads} /> : null}
             </div>
             <ProductPhoto src={hero} alt="" className="aspect-[4/3] w-full rounded-[1.4rem]" />
           </div>

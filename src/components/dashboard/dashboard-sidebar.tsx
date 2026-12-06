@@ -8,6 +8,7 @@ import {
   CreditCard,
   Globe,
   LayoutDashboard,
+  Megaphone,
   MonitorSmartphone,
   Palette,
   QrCode,
@@ -116,6 +117,13 @@ export function DashboardSidebar({ locale, copy, brand, pathname: serverPathname
       icon: Users,
       active: Boolean(business) && pathname.startsWith(`${base}/customers`),
       show: Boolean(business),
+    },
+    {
+      href: `${base}/ads`,
+      label: copy.nav.ads,
+      icon: Megaphone,
+      active: Boolean(business) && pathname.startsWith(`${base}/ads`),
+      show: Boolean(business?.canManage),
     },
     {
       href: `${base}/coupons`,

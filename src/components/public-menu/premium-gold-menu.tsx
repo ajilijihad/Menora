@@ -1,4 +1,5 @@
 import { productName } from "./menu-details";
+import { MenuAdsBanner } from "./menu-ads-banner";
 import { BrandMark, CategoryMark, CategoryScroller, FeaturedDishes, MenuChromeTools, MenuDrawer, MenuProducts, MenuStatus, ProductPhoto, heroSource, themeStyle, type ThemeProps } from "./theme-parts";
 
 export function PremiumGoldMenu({ menu, locale, copy, query, search, language }: ThemeProps) {
@@ -29,6 +30,11 @@ export function PremiumGoldMenu({ menu, locale, copy, query, search, language }:
             {menu.description ? <p dir="auto" className="mx-auto mt-3 max-w-lg text-sm text-white/80">{menu.description}</p> : null}
           </div>
         </div>
+        {menu.ads.length > 0 ? (
+          <div className="mx-4 mt-4 sm:mx-6">
+            <MenuAdsBanner ads={menu.ads} label={copy.ads} />
+          </div>
+        ) : null}
       </header>
       <CategoryScroller
         categories={menu.categories}

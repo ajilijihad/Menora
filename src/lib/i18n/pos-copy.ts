@@ -29,6 +29,7 @@ export type PosCopy = {
   markCompleted: string;
   cancelOrder: string;
   emptyCart: string;
+  clearCart: string;
   emptyColumn: string;
   selectOrder: string;
   orderPlaced: string;
@@ -42,6 +43,8 @@ export type PosCopy = {
   walkIn: string;
   noProducts: string;
   optionsTitle: string;
+  optionsSizes: string;
+  optionsAddons: string;
   tagSizes: string;
   tagAddons: string;
   addToOrder: string;
@@ -84,6 +87,7 @@ export const posCopyEn: PosCopy = {
   markCompleted: "Mark Completed",
   cancelOrder: "Cancel order",
   emptyCart: "Add products to start a new order.",
+  clearCart: "Clear cart",
   emptyColumn: "No orders",
   selectOrder: "Select an order to view details.",
   orderPlaced: "Order placed",
@@ -97,6 +101,8 @@ export const posCopyEn: PosCopy = {
   walkIn: "Walk-in",
   noProducts: "No published products in this category.",
   optionsTitle: "Customize item",
+  optionsSizes: "Sizes & variants",
+  optionsAddons: "Add-ons",
   tagSizes: "Sizes",
   tagAddons: "Add-ons",
   addToOrder: "Add to order",
@@ -139,6 +145,7 @@ export const posCopyAr: PosCopy = {
   markCompleted: "إتمام الطلب",
   cancelOrder: "إلغاء الطلب",
   emptyCart: "أضف منتجات لبدء طلب جديد.",
+  clearCart: "تفريغ السلة",
   emptyColumn: "لا توجد طلبات",
   selectOrder: "اختر طلباً لعرض التفاصيل.",
   orderPlaced: "تم إنشاء الطلب",
@@ -152,6 +159,8 @@ export const posCopyAr: PosCopy = {
   walkIn: "حضور",
   noProducts: "لا توجد منتجات منشورة في هذا التصنيف.",
   optionsTitle: "تخصيص الصنف",
+  optionsSizes: "الأحجام والأنواع",
+  optionsAddons: "الإضافات",
   tagSizes: "أحجام",
   tagAddons: "إضافات",
   addToOrder: "إضافة للطلب",

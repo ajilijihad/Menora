@@ -5,6 +5,7 @@ export type PublicMenuCopy = {
   searchLabel: string;
   searchPlaceholder: string;
   categories: string;
+  ads: string;
   featured: string;
   soldOut: string;
   variants: string;
@@ -114,6 +115,7 @@ export const publicMenuCopyEn: PublicMenuCopy = {
   searchLabel: "Search this menu",
   searchPlaceholder: "Search dishes",
   categories: "Categories",
+  ads: "Promotions",
   featured: "Featured",
   soldOut: "Sold out",
   variants: "Sizes",
@@ -170,6 +172,7 @@ export const publicMenuCopyAr: PublicMenuCopy = {
   searchLabel: "البحث في هذه القائمة",
   searchPlaceholder: "ابحث عن طبق",
   categories: "التصنيفات",
+  ads: "العروض",
   featured: "المميز",
   soldOut: "نفد",
   variants: "الأحجام",
