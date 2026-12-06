@@ -154,10 +154,12 @@ export function LabelList({
   labels,
   copy,
   className,
+  itemClassName,
 }: {
   labels: PublicProduct["labels"];
   copy: PublicMenuCopy;
   className?: string;
+  itemClassName?: string;
 }) {
   if (labels.length === 0) {
     return null;
@@ -166,7 +168,9 @@ export function LabelList({
   return (
     <ul className={className}>
       {labels.map((label) => (
-        <li  key={label}>{copy.labels[label]}</li>
+        <li key={label} className={itemClassName}>
+          {copy.labels[label]}
+        </li>
       ))}
     </ul>
   );

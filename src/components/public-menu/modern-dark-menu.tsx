@@ -3,9 +3,8 @@
 import {
   ArrowRight,
   Check,
+  ChevronDown,
   ChevronLeft,
-  CirclePlus,
-  Heart,
   Minus,
   Plus,
   Search,
@@ -13,7 +12,6 @@ import {
   ShoppingBag,
   Tag,
   Ticket,
-  UtensilsCrossed,
   Wallet,
   X,
 } from "lucide-react";
@@ -30,7 +28,6 @@ import { formatMoney } from "@/lib/i18n/format";
 import type { OrdersCopy } from "@/lib/i18n/orders-copy";
 import type {
   PublicCategory,
-  PublicOption,
   PublicProduct,
 } from "@/lib/menus/public-menu";
 import { previewCouponAction } from "@/modules/orders/coupons";
@@ -249,7 +246,7 @@ export function ModernDarkMenu({
     return () => window.clearTimeout(timer);
   }, [shareNote]);
 
-  function startAdd(product: PublicProduct) {
+  function openDetails(product: PublicProduct) {
     if (product.unavailable) {
       return;
     }
@@ -257,16 +254,23 @@ export function ModernDarkMenu({
       onRequestOrder?.();
       return;
     }
-    if (product.variants.length > 0 || product.addons.length > 0) {
-      setPending({
-        product,
-        variantId: product.variants[0]?.id ?? null,
-        addonIds: [],
-        quantity: 1,
-      });
+    setPending({
+      product,
+      variantId: product.variants[0]?.id ?? null,
+      addonIds: [],
+      quantity: 1,
+    });
+  }
+
+  function quickAdd(product: PublicProduct) {
+    if (product.unavailable) {
       return;
     }
-    commitAdd(product, null, [], 1);
+    if (!canOrder) {
+      onRequestOrder?.();
+      return;
+    }
+    commitAdd(product, product.variants[0]?.id ?? null, [], 1);
   }
 
   function commitAdd(
@@ -429,14 +433,7 @@ export function ModernDarkMenu({
             />
           </div>
           <MenuDeliveryInfoBar menu={menu} locale={locale} copy={copy} />
-          {typeLabel || menu.description ? (
-            <p
-              dir="auto"
-              className="mt-2 text-sm leading-5 text-[var(--menu-text)]/65"
-            >
-              {[typeLabel, menu.description].filter(Boolean).join(" · ")}
-            </p>
-          ) : null}
+           
           {menu.ads.length > 0 ? (
             <MenuAdsBanner ads={menu.ads} label={copy.ads} />
           ) : null}
@@ -513,7 +510,8 @@ export function ModernDarkMenu({
                     ui={ui}
                     count={quantityByProduct.get(product.id)}
                     canOrder={canOrder}
-                    onAdd={() => startAdd(product)}
+                    onOpen={() => openDetails(product)}
+                    onQuickAdd={() => quickAdd(product)}
                   />
                 ))}
               </ul>
@@ -530,7 +528,8 @@ export function ModernDarkMenu({
               ui={ui}
               quantityByProduct={quantityByProduct}
               canOrder={canOrder}
-              onAdd={startAdd}
+              onOpen={openDetails}
+              onQuickAdd={quickAdd}
               headingIcon={
                 <Tag className="size-4 text-orange-600" aria-hidden="true" />
               }
@@ -547,7 +546,8 @@ export function ModernDarkMenu({
               ui={ui}
               quantityByProduct={quantityByProduct}
               canOrder={canOrder}
-              onAdd={startAdd}
+              onOpen={openDetails}
+              onQuickAdd={quickAdd}
             />
           ))}
         </main>
@@ -766,7 +766,8 @@ function CategorySection({
   ui,
   quantityByProduct,
   canOrder,
-  onAdd,
+  onOpen,
+  onQuickAdd,
   headingIcon,
 }: {
   category: PublicCategory;
@@ -776,7 +777,8 @@ function CategorySection({
   ui: { add: string; off: string };
   quantityByProduct: Map<string, number>;
   canOrder: boolean;
-  onAdd: (product: PublicProduct) => void;
+  onOpen: (product: PublicProduct) => void;
+  onQuickAdd: (product: PublicProduct) => void;
   headingIcon?: ReactNode;
 }) {
   return (
@@ -803,7 +805,8 @@ function CategorySection({
             ui={ui}
             count={quantityByProduct.get(product.id)}
             canOrder={canOrder}
-            onAdd={() => onAdd(product)}
+            onOpen={() => onOpen(product)}
+            onQuickAdd={() => onQuickAdd(product)}
           />
         ))}
       </ul>
@@ -819,7 +822,8 @@ function ProductRow({
   ui,
   count,
   canOrder,
-  onAdd,
+  onOpen,
+  onQuickAdd,
 }: {
   product: PublicProduct;
   menuCurrency: string;
@@ -828,7 +832,8 @@ function ProductRow({
   ui: { add: string; off: string };
   count?: number;
   canOrder: boolean;
-  onAdd: () => void;
+  onOpen: () => void;
+  onQuickAdd: () => void;
 }) {
   const description = productDescription(locale, product);
   const discount = product.discountPercent;
@@ -838,13 +843,23 @@ function ProductRow({
 
   return (
     <li data-analytics-product={product.id} className="py-3.5">
-      <button
-        type="button"
-        disabled={!clickable}
-        aria-label={`${ui.add} ${productName(locale, product)}`}
-        onClick={onAdd}
+      <div
+        role={clickable ? "button" : undefined}
+        tabIndex={clickable ? 0 : undefined}
+        aria-label={clickable ? productName(locale, product) : undefined}
+        onClick={clickable ? onOpen : undefined}
+        onKeyDown={
+          clickable
+            ? (event) => {
+                if (event.key === "Enter" || event.key === " ") {
+                  event.preventDefault();
+                  onOpen();
+                }
+              }
+            : undefined
+        }
         className={`flex w-full items-start gap-3 rounded-2xl text-start transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--menu-primary)] ${
-          clickable ? "active:scale-[0.99]" : "cursor-not-allowed opacity-70"
+          clickable ? "cursor-pointer active:scale-[0.99]" : "opacity-70"
         }`}
       >
         <div className="min-w-0 flex-1">
@@ -867,11 +882,6 @@ function ProductRow({
               {description}
             </p>
           ) : null}
-          <LabelList
-            labels={product.labels}
-            copy={copy}
-            className="mt-1 flex flex-wrap gap-1 text-[10px] tracking-wide text-[var(--menu-text)]/55"
-          />
           {product.unavailable ? (
             <p className="mt-1 text-xs font-medium">{copy.soldOut}</p>
           ) : null}
@@ -912,9 +922,14 @@ function ProductRow({
               className="absolute inset-0 size-full object-cover"
             />
             {!product.unavailable ? (
-              <span
-                aria-hidden="true"
-                className="absolute bottom-1.5 end-1.5 grid size-7 place-items-center rounded-full border border-black/10 bg-white text-[var(--menu-text)] shadow-[0_2px_8px_rgba(0,0,0,0.14)]"
+              <button
+                type="button"
+                aria-label={`${ui.add} ${productName(locale, product)}`}
+                onClick={(event) => {
+                  event.stopPropagation();
+                  onQuickAdd();
+                }}
+                className="absolute bottom-1.5 end-1.5 grid size-7 place-items-center rounded-full border border-black/10 bg-white text-[var(--menu-text)] shadow-[0_2px_8px_rgba(0,0,0,0.14)] transition active:scale-95"
               >
                 <Plus className="size-4" />
                 {canOrder && count ? (
@@ -922,7 +937,7 @@ function ProductRow({
                     {count}
                   </span>
                 ) : null}
-              </span>
+              </button>
             ) : null}
           </div>
           {customisable ? (
@@ -931,7 +946,7 @@ function ProductRow({
             </p>
           ) : null}
         </div>
-      </button>
+      </div>
     </li>
   );
 }
@@ -1195,7 +1210,6 @@ function OptionsSheet({
   copy,
   currency,
   confirmLabel,
-  title,
   chooseSizeHint,
   addMoreHint,
   decreaseLabel,
@@ -1219,262 +1233,214 @@ function OptionsSheet({
   onConfirm: () => void;
 }) {
   const { product } = pending;
+  const [descriptionOpen, setDescriptionOpen] = useState(false);
   const unitMinor = linePriceMinor(
     product,
     pending.variantId,
     pending.addonIds,
   );
-  const unitCompare = lineListMinor(
-    product,
-    pending.variantId,
-    pending.addonIds,
-  );
   const totalMinor = unitMinor * pending.quantity;
-  const totalCompare =
-    unitCompare === null ? null : unitCompare * pending.quantity;
   const description = productDescription(locale, product);
   const photo = product.imageUrls[0] ?? null;
-  const variantsHint = "Sizes / الحجم";
-  const addonsHint = "Add-ons / إضافات";
+  const hasVariants = product.variants.length > 0;
+  const name = productName(locale, product);
 
   return (
     <div className="fixed inset-0 z-50">
       <button
         type="button"
-        className="absolute inset-0 bg-black/50"
+        className="absolute inset-0 bg-black/45"
         aria-label={copy.closeMenu}
         onClick={onClose}
       />
-      <div className="absolute inset-x-0 bottom-0 mx-auto flex max-h-[92dvh] w-full max-w-lg flex-col overflow-hidden rounded-t-[1.75rem] bg-white shadow-2xl">
-        <div className="relative shrink-0 overflow-hidden bg-[var(--menu-primary)] px-4 pb-5 pt-3 text-[var(--menu-on-primary)]">
-          <div
-            className="mx-auto mb-3 h-1 w-10 rounded-full bg-white/35"
-            aria-hidden="true"
-          />
+      <div className="absolute inset-x-0 bottom-0 mx-auto flex max-h-[94dvh] w-full max-w-lg flex-col overflow-hidden rounded-t-[1.5rem] bg-white text-neutral-900 shadow-2xl">
+        <div className="relative shrink-0">
+          <div className="aspect-[5/4] w-full overflow-hidden bg-neutral-100">
+            <ProductPhoto
+              src={photo}
+              alt={name}
+              className="size-full object-cover"
+            />
+          </div>
           <button
             type="button"
             aria-label={copy.closeMenu}
             onClick={onClose}
-            className="absolute end-3 top-3 grid size-9 place-items-center rounded-full bg-black/20 text-white backdrop-blur-sm"
+            className="absolute start-3 top-3 grid size-9 place-items-center rounded-full bg-black/45 text-white backdrop-blur-sm"
           >
             <X className="size-4" />
           </button>
-          <div className="flex items-end gap-3 pe-10">
-            <div className="min-w-0 flex-1 pb-1">
-              <p className="inline-flex items-center gap-1.5 text-[11px] font-medium text-white/80">
-                <UtensilsCrossed
-                  className="size-3.5 shrink-0 opacity-90"
-                  aria-hidden="true"
-                />
-                <span>{title}</span>
-              </p>
-              <h2
-                dir="auto"
-                className="mt-1 text-[1.65rem] font-extrabold leading-none tracking-tight"
-              >
-                {productName(locale, product)}
-              </h2>
-              {description ? (
-                <p
-                  dir="auto"
-                  className="mt-2 line-clamp-2 text-[11px] leading-4 text-white/75"
-                >
-                  {description}
-                </p>
-              ) : null}
-            </div>
-            <div className="relative size-[7.25rem] shrink-0">
-              <div
-                className="absolute inset-0 rounded-full bg-black/15 blur-md"
-                aria-hidden="true"
-              />
-              <ProductPhoto
-                src={photo}
-                alt={productName(locale, product)}
-                className="relative size-full rounded-full object-cover shadow-lg ring-2 ring-white/25"
-              />
-            </div>
-          </div>
         </div>
 
-        <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-3 pt-4">
-          {product.variants.length > 0 ? (
-            <fieldset className="mb-5">
-              <legend className="mb-3 flex w-full items-center justify-between gap-2">
-                <span className="inline-flex items-center gap-2 text-sm font-bold text-neutral-900">
-                  <span className="grid size-7 place-items-center rounded-full bg-[color-mix(in_srgb,var(--menu-primary)_12%,white)] text-[var(--menu-primary)]">
-                    <UtensilsCrossed className="size-3.5" aria-hidden="true" />
-                  </span>
-                  {variantsHint}
-                </span>
-                <span className="text-[11px] font-medium text-[var(--menu-primary)]">
-                  {chooseSizeHint}
-                </span>
-              </legend>
-              <ul
-                className={`grid gap-2.5 ${
-                  product.variants.length === 1
-                    ? "grid-cols-1"
-                    : product.variants.length === 2
-                      ? "grid-cols-2"
-                      : "grid-cols-3"
+        <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-4 pt-4">
+          <h2 dir="auto" className="text-[1.35rem] font-extrabold leading-tight tracking-tight">
+            {name}
+          </h2>
+
+          {description ? (
+            <button
+              type="button"
+              onClick={() => setDescriptionOpen((open) => !open)}
+              className="mt-2 flex w-full items-start gap-2 text-start"
+            >
+              <p
+                dir="auto"
+                className={`min-w-0 flex-1 text-sm leading-5 text-neutral-500 ${
+                  descriptionOpen ? "" : "line-clamp-2"
                 }`}
               >
-                {product.variants.map((option) => {
-                  const selected = pending.variantId === option.id;
-                  return (
-                    <li key={option.id}>
-                      <button
-                        type="button"
-                        aria-pressed={selected}
-                        onClick={() =>
-                          onChange({ ...pending, variantId: option.id })
-                        }
-                        className={`relative flex h-full w-full flex-col items-center rounded-2xl border bg-white px-2 pb-3 pt-3 text-center shadow-sm transition ${
-                          selected
-                            ? "border-[var(--menu-primary)] ring-1 ring-[var(--menu-primary)]"
-                            : "border-neutral-200/90 hover:border-neutral-300"
-                        }`}
-                      >
-                        {selected ? (
-                          <span className="absolute end-1.5 top-1.5 grid size-5 place-items-center rounded-full bg-[var(--menu-primary)] text-white">
-                            <Check
-                              className="size-3"
-                              strokeWidth={3}
-                              aria-hidden="true"
-                            />
-                          </span>
-                        ) : null}
-                        <span className="mb-2 grid size-11 place-items-center overflow-hidden rounded-full bg-neutral-100">
-                          {photo ? (
-                            // eslint-disable-next-line @next/next/no-img-element
-                            <img
-                              src={photo}
-                              alt=""
-                              className="size-full object-cover"
-                            />
-                          ) : (
-                            <UtensilsCrossed
-                              className="size-5 text-neutral-400"
-                              aria-hidden="true"
-                            />
-                          )}
-                        </span>
-                        <span
-                          dir="auto"
-                          className="line-clamp-2 min-h-[2.25rem] text-[11px] font-semibold leading-tight text-neutral-900"
+                {description}
+              </p>
+              <ChevronDown
+                className={`mt-0.5 size-4 shrink-0 text-neutral-400 transition ${
+                  descriptionOpen ? "rotate-180" : ""
+                }`}
+                aria-hidden="true"
+              />
+            </button>
+          ) : null}
+
+          <LabelList
+            labels={product.labels}
+            copy={copy}
+            className="mt-3 flex flex-wrap gap-1.5"
+            itemClassName="inline-flex items-center rounded-full bg-neutral-100 px-2.5 py-1 text-[11px] font-medium text-neutral-600 ring-1 ring-neutral-200/80"
+          />
+
+          {product.freeDelivery ? (
+            <span className="mt-2 inline-flex items-center rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700 ring-1 ring-emerald-200/80">
+              {copy.productFreeDelivery}
+            </span>
+          ) : null}
+
+          <div className="mt-4 space-y-2.5">
+            {hasVariants ? (
+              <fieldset>
+                <legend className="sr-only">{chooseSizeHint}</legend>
+                <ul className="space-y-2.5">
+                  {product.variants.map((option) => {
+                    const selected = pending.variantId === option.id;
+                    return (
+                      <li key={option.id}>
+                        <button
+                          type="button"
+                          aria-pressed={selected}
+                          onClick={() =>
+                            onChange({ ...pending, variantId: option.id })
+                          }
+                          className={`flex w-full items-center gap-3 rounded-2xl border px-3.5 py-3.5 text-start transition ${
+                            selected
+                              ? "border-neutral-900 bg-white"
+                              : "border-neutral-200 bg-white"
+                          }`}
                         >
-                          {optionBilingual(locale, option)}
-                        </span>
-                        <span className="mt-1.5 flex flex-col items-center tabular-nums">
-                          <span className="text-sm font-bold text-[var(--menu-primary)]">
+                          <span
+                            dir="auto"
+                            className="min-w-0 flex-1 text-sm font-semibold text-neutral-900"
+                          >
+                            {productName(locale, option)}
+                          </span>
+                          <span className="shrink-0 text-sm font-semibold tabular-nums text-neutral-900">
                             {formatMoney(option.priceMinor, currency, locale) ||
                               option.priceLabel}
                           </span>
-                          {option.listMinor !== null &&
-                          option.listMinor > option.priceMinor ? (
-                            <span className="text-[10px] text-neutral-400 line-through">
-                              <span className="sr-only">{copy.was} </span>
-                              {formatMoney(option.listMinor, currency, locale)}
-                            </span>
-                          ) : null}
-                        </span>
-                      </button>
-                    </li>
-                  );
-                })}
-              </ul>
-            </fieldset>
-          ) : null}
+                          <span
+                            className={`grid size-5 shrink-0 place-items-center rounded-full border-2 ${
+                              selected
+                                ? "border-neutral-900"
+                                : "border-neutral-300"
+                            }`}
+                            aria-hidden="true"
+                          >
+                            {selected ? (
+                              <span className="size-2.5 rounded-full bg-neutral-900" />
+                            ) : null}
+                          </span>
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </fieldset>
+            ) : (
+              <div className="flex w-full items-center gap-3 rounded-2xl border border-neutral-900 px-3.5 py-3.5">
+                <span dir="auto" className="min-w-0 flex-1 text-sm font-semibold">
+                  {name}
+                </span>
+                <span className="shrink-0 text-sm font-semibold tabular-nums">
+                  {formatMoney(product.priceMinor, currency, locale) ||
+                    product.priceLabel}
+                </span>
+                <span
+                  className="grid size-5 shrink-0 place-items-center rounded-full border-2 border-neutral-900"
+                  aria-hidden="true"
+                >
+                  <span className="size-2.5 rounded-full bg-neutral-900" />
+                </span>
+              </div>
+            )}
 
-          {product.addons.length > 0 ? (
-            <fieldset className="mb-2">
-              <legend className="mb-3 flex w-full items-center justify-between gap-2">
-                <span className="inline-flex items-center gap-2 text-sm font-bold text-neutral-900">
-                  <span className="grid size-7 place-items-center rounded-full bg-[color-mix(in_srgb,var(--menu-primary)_12%,white)] text-[var(--menu-primary)]">
-                    <CirclePlus className="size-3.5" aria-hidden="true" />
-                  </span>
-                  {addonsHint}
-                </span>
-                <span className="text-[11px] font-medium text-[var(--menu-primary)]">
+            {product.addons.length > 0 ? (
+              <fieldset className="pt-1">
+                <legend className="mb-2 text-sm font-bold text-neutral-900">
                   {addMoreHint}
-                </span>
-              </legend>
-              <ul className="space-y-2">
-                {product.addons.map((option) => {
-                  const checked = pending.addonIds.includes(option.id);
-                  return (
-                    <li key={option.id}>
-                      <button
-                        type="button"
-                        aria-pressed={checked}
-                        onClick={() =>
-                          onChange({
-                            ...pending,
-                            addonIds: checked
-                              ? pending.addonIds.filter(
-                                  (id) => id !== option.id,
-                                )
-                              : [...pending.addonIds, option.id],
-                          })
-                        }
-                        className={`flex w-full items-center gap-3 rounded-2xl border px-3 py-2.5 text-start transition ${
-                          checked
-                            ? "border-[color-mix(in_srgb,var(--menu-primary)_35%,white)] bg-[color-mix(in_srgb,var(--menu-primary)_8%,white)]"
-                            : "border-neutral-200/90 bg-white hover:border-neutral-300"
-                        }`}
-                      >
-                        <span
-                          className={`grid size-5 shrink-0 place-items-center rounded-md border ${
+                </legend>
+                <ul className="space-y-2.5">
+                  {product.addons.map((option) => {
+                    const checked = pending.addonIds.includes(option.id);
+                    return (
+                      <li key={option.id}>
+                        <button
+                          type="button"
+                          aria-pressed={checked}
+                          onClick={() =>
+                            onChange({
+                              ...pending,
+                              addonIds: checked
+                                ? pending.addonIds.filter((id) => id !== option.id)
+                                : [...pending.addonIds, option.id],
+                            })
+                          }
+                          className={`flex w-full items-center gap-3 rounded-2xl border px-3.5 py-3.5 text-start transition ${
                             checked
-                              ? "border-[var(--menu-primary)] bg-[var(--menu-primary)] text-white"
-                              : "border-neutral-300 bg-white text-transparent"
+                              ? "border-neutral-900 bg-white"
+                              : "border-neutral-200 bg-white"
                           }`}
                         >
-                          <Check
-                            className="size-3"
-                            strokeWidth={3}
+                          <span
+                            dir="auto"
+                            className="min-w-0 flex-1 text-sm font-semibold text-neutral-900"
+                          >
+                            {productName(locale, option)}
+                          </span>
+                          <span className="shrink-0 text-sm font-semibold tabular-nums text-neutral-900">
+                            +
+                            {formatMoney(option.priceMinor, currency, locale) ||
+                              option.priceLabel}
+                          </span>
+                          <span
+                            className={`grid size-5 shrink-0 place-items-center rounded-md border ${
+                              checked
+                                ? "border-neutral-900 bg-neutral-900 text-white"
+                                : "border-neutral-300 bg-white text-transparent"
+                            }`}
                             aria-hidden="true"
-                          />
-                        </span>
-                        <span className="grid size-9 shrink-0 place-items-center overflow-hidden rounded-full bg-neutral-100">
-                          {photo ? (
-                            // eslint-disable-next-line @next/next/no-img-element
-                            <img
-                              src={photo}
-                              alt=""
-                              className="size-full object-cover opacity-80"
-                            />
-                          ) : (
-                            <CirclePlus
-                              className="size-4 text-neutral-400"
-                              aria-hidden="true"
-                            />
-                          )}
-                        </span>
-                        <span
-                          dir="auto"
-                          className="min-w-0 flex-1 text-sm font-semibold text-neutral-900"
-                        >
-                          {optionBilingual(locale, option)}
-                        </span>
-                        <span className="shrink-0 text-sm font-semibold tabular-nums text-[var(--menu-primary)]">
-                          +
-                          {formatMoney(option.priceMinor, currency, locale) ||
-                            option.priceLabel}
-                        </span>
-                      </button>
-                    </li>
-                  );
-                })}
-              </ul>
-            </fieldset>
-          ) : null}
+                          >
+                            <Check className="size-3" strokeWidth={3} />
+                          </span>
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </fieldset>
+            ) : null}
+          </div>
         </div>
 
         <div className="shrink-0 border-t border-neutral-100 bg-white px-4 pb-[max(0.85rem,env(safe-area-inset-bottom))] pt-3">
           <div className="flex items-center gap-2.5">
-            <div className="inline-flex h-12 shrink-0 items-center gap-1 rounded-full border border-neutral-200 bg-white px-1.5 shadow-sm">
+            <div className="inline-flex h-12 shrink-0 items-center gap-1 rounded-2xl bg-neutral-100 px-1.5">
               <button
                 type="button"
                 aria-label={decreaseLabel}
@@ -1485,7 +1451,7 @@ function OptionsSheet({
                     quantity: Math.max(1, pending.quantity - 1),
                   })
                 }
-                className="grid size-9 place-items-center rounded-full text-neutral-700 disabled:opacity-35"
+                className="grid size-9 place-items-center rounded-xl text-neutral-700 disabled:opacity-35"
               >
                 <Minus className="size-4" />
               </button>
@@ -1498,7 +1464,7 @@ function OptionsSheet({
                 onClick={() =>
                   onChange({ ...pending, quantity: pending.quantity + 1 })
                 }
-                className="grid size-9 place-items-center rounded-full text-neutral-700"
+                className="grid size-9 place-items-center rounded-xl text-neutral-700"
               >
                 <Plus className="size-4" />
               </button>
@@ -1506,20 +1472,11 @@ function OptionsSheet({
             <button
               type="button"
               onClick={onConfirm}
-              className="flex h-12 min-w-0 flex-1 items-center justify-center gap-2 rounded-2xl bg-[var(--menu-primary)] px-3 text-sm font-bold text-[var(--menu-on-primary)] shadow-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--menu-text)]"
+              className="flex h-12 min-w-0 flex-1 items-center justify-between gap-3 rounded-2xl bg-[var(--menu-secondary)] px-4 text-sm font-bold text-neutral-900 shadow-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--menu-text)]"
             >
-              <ShoppingBag
-                className="size-4 shrink-0 opacity-95"
-                aria-hidden="true"
-              />
               <span className="truncate">{confirmLabel}</span>
-              <span className="inline-flex shrink-0 items-center gap-1.5 tabular-nums">
-                <span>{formatMoney(totalMinor, currency, locale)}</span>
-                {totalCompare !== null ? (
-                  <span className="text-[11px] font-medium text-[var(--menu-on-primary)]/65 line-through">
-                    {formatMoney(totalCompare, currency, locale)}
-                  </span>
-                ) : null}
+              <span className="shrink-0 tabular-nums">
+                {formatMoney(totalMinor, currency, locale)}
               </span>
             </button>
           </div>
@@ -1527,12 +1484,6 @@ function OptionsSheet({
       </div>
     </div>
   );
-}
-
-function optionBilingual(locale: ThemeProps["locale"], option: PublicOption) {
-  const primary = productName(locale, option);
-  const secondary = productSecondary(locale, option);
-  return secondary ? `${primary} / ${secondary}` : primary;
 }
 
 function IconButton({
