@@ -5,6 +5,7 @@ import {
   Check,
   ChevronDown,
   ChevronLeft,
+  ClipboardList,
   Minus,
   Plus,
   Search,
@@ -58,6 +59,11 @@ import {
   promoCategory,
   PROMO_CATEGORY_ID,
 } from "@/lib/menus/promo-offers";
+import {
+  cartLineId,
+  clearReorderCart,
+  readReorderCart,
+} from "@/lib/orders/reorder-cart";
 
 type CartLine = {
   id: string;
@@ -112,9 +118,48 @@ export function ModernDarkMenu({
   const [pending, setPending] = useState<PendingAdd | null>(null);
   const [pickedCategory, setPickedCategory] = useState<string | null>(null);
   const [trackingActive, setTrackingActive] = useState(activeOrders.length > 0);
+  const [trackingCount, setTrackingCount] = useState(activeOrders.length);
+  const [trackingCollapsed, setTrackingCollapsed] = useState(false);
   useEffect(() => {
     setTrackingActive(activeOrders.length > 0);
+    setTrackingCount(activeOrders.length);
+    if (activeOrders.length === 0) {
+      setTrackingCollapsed(false);
+    }
   }, [activeOrders]);
+
+  useEffect(() => {
+    if (menuMode !== "order" || !customerSignedIn || !orderingEnabled) {
+      return;
+    }
+    const payload = readReorderCart(menu.businessId);
+    if (!payload) {
+      return;
+    }
+    clearReorderCart(menu.businessId);
+    const merged = new Map<string, CartLine>();
+    for (const line of payload.lines) {
+      const id = cartLineId(line.productId, line.variantId, line.addonIds);
+      const existing = merged.get(id);
+      if (existing) {
+        existing.quantity += line.quantity;
+        continue;
+      }
+      merged.set(id, {
+        id,
+        productId: line.productId,
+        variantId: line.variantId,
+        addonIds: line.addonIds,
+        name: line.name,
+        nameSecondary: line.nameSecondary,
+        imageUrl: line.imageUrl,
+        priceMinor: line.priceMinor,
+        quantity: line.quantity,
+      });
+    }
+    setLines([...merged.values()]);
+  }, [customerSignedIn, menu.businessId, menuMode, orderingEnabled]);
+
   const promoProducts = useMemo(() => discountedProducts(menu), [menu]);
   const promoSection = useMemo(
     () =>
@@ -237,7 +282,10 @@ export function ModernDarkMenu({
     !showBrowseBar &&
     !showLoginBar &&
     !(canOrder && count > 0);
-  const showTrackingBar = trackingActive && showCustomerNav && Boolean(customerUserId);
+  const showTrackingBar =
+    trackingActive && !trackingCollapsed && showCustomerNav && Boolean(customerUserId);
+  const showTrackingChip =
+    trackingActive && trackingCollapsed && showCustomerNav && Boolean(customerUserId);
   const cartRaised = canOrder && count > 0;
   const bottomPad = showCustomerNav
     ? cartRaised && showTrackingBar
@@ -414,6 +462,19 @@ export function ModernDarkMenu({
               {menu.name}
             </p>
             <div className="flex shrink-0 items-center gap-0.5">
+              {showTrackingChip && ordersCopy ? (
+                <button
+                  type="button"
+                  aria-label={ordersCopy.trackShowBar}
+                  onClick={() => setTrackingCollapsed(false)}
+                  className="relative grid size-9 place-items-center rounded-full text-[var(--menu-text)] transition hover:bg-black/5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--menu-primary)]"
+                >
+                  <ClipboardList className="size-4" aria-hidden="true" />
+                  <span className="absolute -end-0.5 -top-0.5 grid min-w-4 place-items-center rounded-full bg-[var(--menu-primary)] px-1 text-[10px] font-bold leading-4 text-[var(--menu-on-primary)] tabular-nums">
+                    {trackingCount}
+                  </span>
+                </button>
+              ) : null}
               <IconButton label={ui.share} onClick={shareMenu}>
                 <Share2 className="size-4" />
               </IconButton>
@@ -582,7 +643,15 @@ export function ModernDarkMenu({
           copy={ordersCopy}
           initial={activeOrders}
           bottomOffsetClassName={trackingBottomClass}
-          onActiveChange={setTrackingActive}
+          collapsed={trackingCollapsed}
+          onCollapse={() => setTrackingCollapsed(true)}
+          onActiveChange={(active) => {
+            setTrackingActive(active);
+            if (!active) {
+              setTrackingCollapsed(false);
+            }
+          }}
+          onCountChange={setTrackingCount}
         />
       ) : null}
 

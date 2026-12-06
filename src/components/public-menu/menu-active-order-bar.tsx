@@ -1,6 +1,6 @@
 "use client";
 
-import { Car, ChevronDown, ClipboardList, CookingPot, House } from "lucide-react";
+import { Car, ChevronDown, ClipboardList, CookingPot, House, X } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
@@ -17,7 +17,10 @@ type Props = {
   copy: OrdersCopy;
   initial: ActiveCustomerOrder[];
   bottomOffsetClassName: string;
+  collapsed?: boolean;
+  onCollapse?: () => void;
   onActiveChange?: (active: boolean) => void;
+  onCountChange?: (count: number) => void;
 };
 
 const activeStatuses: OrderStatus[] = ["pending", "accepted", "preparing", "ready"];
@@ -149,7 +152,10 @@ export function MenuActiveOrderBar({
   copy,
   initial,
   bottomOffsetClassName,
+  collapsed = false,
+  onCollapse,
   onActiveChange,
+  onCountChange,
 }: Props) {
   const [orders, setOrders] = useState<ActiveCustomerOrder[]>(initial);
   const [expanded, setExpanded] = useState(false);
@@ -160,7 +166,8 @@ export function MenuActiveOrderBar({
 
   useEffect(() => {
     onActiveChange?.(orders.length > 0);
-  }, [onActiveChange, orders.length]);
+    onCountChange?.(orders.length);
+  }, [onActiveChange, onCountChange, orders.length]);
 
   useEffect(() => {
     if (orders.length <= 1) {
@@ -223,7 +230,7 @@ export function MenuActiveOrderBar({
   }, [businessId, userId]);
 
   const latest = orders[0] ?? null;
-  if (!latest) {
+  if (!latest || collapsed) {
     return null;
   }
 
@@ -239,8 +246,19 @@ export function MenuActiveOrderBar({
           100% { transform: scaleX(0.12); }
         }
       `}</style>
-      <div className="pointer-events-auto mx-auto w-full max-w-lg overflow-hidden rounded-2xl border border-black/5 bg-white shadow-[0_10px_28px_rgba(0,0,0,0.12)]">
-        <div className="px-4 pb-2 pt-3.5">
+      <div className="pointer-events-auto relative mx-auto w-full max-w-lg overflow-hidden rounded-2xl border border-black/5 bg-white shadow-[0_10px_28px_rgba(0,0,0,0.12)]">
+        {onCollapse ? (
+          <button
+            type="button"
+            aria-label={copy.trackCloseBar}
+            onClick={onCollapse}
+            className="absolute end-2 top-2 z-10 grid size-8 place-items-center rounded-full text-zinc-500 transition hover:bg-zinc-100 hover:text-zinc-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-900"
+          >
+            <X className="size-4" strokeWidth={2.25} aria-hidden="true" />
+          </button>
+        ) : null}
+
+        <div className={`px-4 pb-2 pt-3.5 ${onCollapse ? "pe-11" : ""}`}>
           <OrderTrackerCard order={latest} copy={copy} locale={locale} />
         </div>
 

@@ -129,6 +129,7 @@ function MenuViewInner({
 
     const url = new URL(window.location.href);
     url.searchParams.delete("intent");
+    url.searchParams.delete("reorder");
     window.history.replaceState(null, "", url.pathname + url.search);
   }, [customerSignedIn, orderingEnabled, reservationEnabled, searchParams]);
 
