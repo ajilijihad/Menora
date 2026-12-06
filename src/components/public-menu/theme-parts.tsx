@@ -16,7 +16,7 @@ import { MenuImage } from "@/components/public-menu/menu-image";
 import type { OrdersCopy } from "@/lib/i18n/orders-copy";
 import type { PublicMenuCopy } from "@/lib/i18n/public-menu-copy";
 import type { Locale } from "@/lib/i18n/locales";
-import type { CustomerAddressRecord } from "@/modules/orders/queries";
+import type { ActiveCustomerOrder, CustomerAddressRecord } from "@/modules/orders/queries";
 import {
   appearanceStyle,
   featuredItemClass,
@@ -51,7 +51,9 @@ export type ThemeProps = {
   language: ReactNode;
   ordersCopy?: OrdersCopy;
   customerSignedIn?: boolean;
+  customerUserId?: string | null;
   addresses?: CustomerAddressRecord[];
+  activeOrder?: ActiveCustomerOrder | null;
   menuMode?: "browse" | "order";
   onRequestOrder?: () => void;
 };

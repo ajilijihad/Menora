@@ -14,7 +14,7 @@ import type {
   PublicReservationFloorElement,
   PublicReservationTable,
 } from "@/lib/reservations/schema";
-import type { CustomerAddressRecord } from "@/modules/orders/queries";
+import type { ActiveCustomerOrder, CustomerAddressRecord } from "@/modules/orders/queries";
 
 import { MenuOrderingGate } from "./menu-ordering-gate";
 
@@ -27,8 +27,10 @@ type MenuViewProps = {
   reservationTables?: PublicReservationTable[];
   reservationFloorElements?: PublicReservationFloorElement[];
   customerSignedIn?: boolean;
+  customerUserId?: string | null;
   customerName?: string | null;
   addresses?: CustomerAddressRecord[];
+  activeOrder?: ActiveCustomerOrder | null;
 };
 
 type MenuMode = "browse" | "order" | "reserve";
@@ -76,8 +78,10 @@ function MenuViewInner({
   reservationTables = [],
   reservationFloorElements = [],
   customerSignedIn = false,
+  customerUserId = null,
   customerName = null,
   addresses = [],
+  activeOrder = null,
 }: MenuViewProps) {
   const orderingEnabled = menu.ordering.enabled;
   const reservationEnabled = menu.ordering.reservationEnabled;
@@ -186,7 +190,9 @@ function MenuViewInner({
     language,
     ordersCopy,
     customerSignedIn,
+    customerUserId,
     addresses,
+    activeOrder,
     menuMode: (mode === "order" ? "order" : "browse") as "browse" | "order",
     onRequestOrder: startOrder,
   };

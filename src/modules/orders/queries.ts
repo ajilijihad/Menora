@@ -207,6 +207,49 @@ export async function getBusinessOrder(
   return toOrderRecord(data, itemsByOrder.get(data.id) ?? []);
 }
 
+export type ActiveCustomerOrder = {
+  id: string;
+  publicCode: string;
+  status: OrderStatus;
+  fulfillment: OrderFulfillment;
+};
+
+const activeOrderStatuses: OrderStatus[] = ["pending", "accepted", "preparing", "ready"];
+
+export async function getActiveCustomerOrderForBusiness(
+  businessId: string,
+): Promise<ActiveCustomerOrder | null> {
+  const user = await getAuthenticatedUser();
+  if (!user) {
+    return null;
+  }
+
+  const supabase = await createServerSupabaseClient();
+  const { data, error } = await supabase
+    .from("menu_orders")
+    .select("id, public_code, status, fulfillment")
+    .eq("customer_user_id", user.id)
+    .eq("business_id", businessId)
+    .in("status", activeOrderStatuses)
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+
+  if (error) {
+    throw error;
+  }
+  if (!data) {
+    return null;
+  }
+
+  return {
+    id: data.id,
+    publicCode: data.public_code,
+    status: data.status as OrderStatus,
+    fulfillment: data.fulfillment as OrderFulfillment,
+  };
+}
+
 export async function listCustomerOrders(limit = 40): Promise<MenuOrderRecord[]> {
   const user = await getAuthenticatedUser();
   if (!user) {

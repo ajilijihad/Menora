@@ -13,7 +13,10 @@ import { isPublicSlug } from "@/lib/businesses/slug";
 import { menuJsonLd } from "@/lib/menus/structured-data";
 import { absoluteMenuUrl, publishedMenuMetadata } from "@/lib/seo/public-metadata";
 import { getAuthenticatedUser, getOwnProfile } from "@/modules/auth";
-import { listCustomerAddresses } from "@/modules/orders/queries";
+import {
+  getActiveCustomerOrderForBusiness,
+  listCustomerAddresses,
+} from "@/modules/orders/queries";
 import { getPublishedMenu, resolvePublishedSlug } from "@/modules/menus/public-query";
 import {
   listPublishedReservationFloorElements,
@@ -119,9 +122,14 @@ export default async function PublicMenuPage({ params }: MenuPageProps) {
         listPublishedReservationFloorElements(result.menu.businessId),
       ])
     : Promise.resolve([[], []]);
-  const [addresses, profile, floor] = user
-    ? await Promise.all([listCustomerAddresses(), getOwnProfile(), floorPromise])
-    : [[], null, await floorPromise];
+  const [addresses, profile, floor, activeOrder] = user
+    ? await Promise.all([
+        listCustomerAddresses(),
+        getOwnProfile(),
+        floorPromise,
+        getActiveCustomerOrderForBusiness(result.menu.businessId),
+      ])
+    : [[], null, await floorPromise, null];
   const [reservationTables, reservationFloorElements] = floor;
 
   return (
@@ -138,8 +146,10 @@ export default async function PublicMenuPage({ params }: MenuPageProps) {
         reservationTables={reservationTables}
         reservationFloorElements={reservationFloorElements}
         customerSignedIn={Boolean(user)}
+        customerUserId={user?.id ?? null}
         customerName={profile?.full_name ?? null}
         addresses={addresses}
+        activeOrder={activeOrder}
       />
     </div>
   );

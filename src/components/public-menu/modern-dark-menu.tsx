@@ -39,6 +39,7 @@ import {
   productSecondary,
 } from "./menu-details";
 import { MenuCheckoutSheet } from "./menu-checkout-sheet";
+import { MenuActiveOrderBar } from "./menu-active-order-bar";
 import { MenuAdsBanner } from "./menu-ads-banner";
 import { MenuDeliveryInfoBar } from "./menu-delivery-info-bar";
 import { MenuPromoOffers } from "./menu-promo-offers";
@@ -91,7 +92,9 @@ export function ModernDarkMenu({
   language,
   ordersCopy,
   customerSignedIn = false,
+  customerUserId = null,
   addresses = [],
+  activeOrder = null,
   menuMode = "browse",
   onRequestOrder,
 }: ThemeProps) {
@@ -108,6 +111,10 @@ export function ModernDarkMenu({
   const [shareNote, setShareNote] = useState<string | null>(null);
   const [pending, setPending] = useState<PendingAdd | null>(null);
   const [pickedCategory, setPickedCategory] = useState<string | null>(null);
+  const [trackingActive, setTrackingActive] = useState(Boolean(activeOrder));
+  useEffect(() => {
+    setTrackingActive(Boolean(activeOrder));
+  }, [activeOrder]);
   const promoProducts = useMemo(() => discountedProducts(menu), [menu]);
   const promoSection = useMemo(
     () =>
@@ -230,13 +237,27 @@ export function ModernDarkMenu({
     !showBrowseBar &&
     !showLoginBar &&
     !(canOrder && count > 0);
+  const showTrackingBar = trackingActive && showCustomerNav && Boolean(customerUserId);
+  const cartRaised = canOrder && count > 0;
   const bottomPad = showCustomerNav
-    ? canOrder && count > 0
-      ? "pb-[calc(10.5rem+env(safe-area-inset-bottom))]"
-      : "pb-[calc(5.75rem+env(safe-area-inset-bottom))]"
-    : (canOrder && count > 0) || showBrowseBar || showLoginBar || showAddressBar
+    ? cartRaised && showTrackingBar
+      ? "pb-[calc(16.5rem+env(safe-area-inset-bottom))]"
+      : cartRaised
+        ? "pb-[calc(10.5rem+env(safe-area-inset-bottom))]"
+        : showTrackingBar
+          ? "pb-[calc(11.5rem+env(safe-area-inset-bottom))]"
+          : "pb-[calc(5.75rem+env(safe-area-inset-bottom))]"
+    : cartRaised || showBrowseBar || showLoginBar || showAddressBar
       ? "pb-[calc(5.5rem+env(safe-area-inset-bottom))]"
       : "pb-8";
+  const trackingBottomClass = showCustomerNav
+    ? "bottom-[calc(4.25rem+env(safe-area-inset-bottom))]"
+    : "bottom-[max(0.75rem,env(safe-area-inset-bottom))]";
+  const cartBottomClass = showCustomerNav
+    ? showTrackingBar
+      ? "bottom-[calc(10.75rem+env(safe-area-inset-bottom))]"
+      : "bottom-[calc(4.25rem+env(safe-area-inset-bottom))]"
+    : "bottom-0 pb-[max(0.75rem,env(safe-area-inset-bottom))]";
 
   useEffect(() => {
     if (!shareNote) {
@@ -553,13 +574,21 @@ export function ModernDarkMenu({
         </main>
       </div>
 
+      {showCustomerNav && customerUserId && ordersCopy ? (
+        <MenuActiveOrderBar
+          businessId={menu.businessId}
+          userId={customerUserId}
+          locale={locale}
+          copy={ordersCopy}
+          initial={activeOrder ?? null}
+          bottomOffsetClassName={trackingBottomClass}
+          onActiveChange={setTrackingActive}
+        />
+      ) : null}
+
       {canOrder && count > 0 && !cartOpen && !checkoutOpen && ordersCopy ? (
         <div
-          className={`fixed inset-x-0 z-40 px-3 pt-2 ${
-            showCustomerNav
-              ? "bottom-[calc(4.25rem+env(safe-area-inset-bottom))]"
-              : "bottom-0 pb-[max(0.75rem,env(safe-area-inset-bottom))]"
-          }`}
+          className={`fixed inset-x-0 z-40 px-3 pt-2 ${cartBottomClass}`}
         >
           <div className="mx-auto mb-4 flex w-full max-w-lg items-center gap-2.5 rounded-full bg-[var(--menu-primary)] p-2 ps-2.5 pe-2 text-[var(--menu-on-primary)] shadow-[0_12px_28px_rgba(0,0,0,0.22)]">
             <button

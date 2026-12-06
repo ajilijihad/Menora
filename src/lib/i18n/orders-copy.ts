@@ -92,6 +92,12 @@ export type OrdersCopy = {
   noAddresses: string;
   orderPlaced: string;
   orderPlacedBody: string;
+  trackOrderReceived: string;
+  trackOrderConfirmed: string;
+  trackOrderPreparing: string;
+  trackCourierToStore: string;
+  trackReadyPickup: string;
+  trackViewOrder: string;
   freeDeliveryApplied: string;
   loginToOrder: string;
   browseOnly: string;
@@ -306,6 +312,12 @@ export const ordersCopyEn: OrdersCopy = {
   noAddresses: "No saved addresses yet.",
   orderPlaced: "Order placed",
   orderPlacedBody: "Your order code is {code}. Pay in cash.",
+  trackOrderReceived: "Order received",
+  trackOrderConfirmed: "Restaurant confirmed",
+  trackOrderPreparing: "Preparing your order",
+  trackCourierToStore: "Courier heading to store",
+  trackReadyPickup: "Ready for pickup",
+  trackViewOrder: "View order",
   freeDeliveryApplied: "Free delivery",
   loginToOrder: "Sign in to order",
   browseOnly: "Browsing only",
@@ -452,6 +464,12 @@ export const ordersCopyAr: OrdersCopy = {
   noAddresses: "لا توجد عناوين محفوظة بعد.",
   orderPlaced: "تم إرسال الطلب",
   orderPlacedBody: "رمز طلبك هو {code}. الدفع كاش.",
+  trackOrderReceived: "تم استلام الطلب",
+  trackOrderConfirmed: "أكد المطعم الطلب",
+  trackOrderPreparing: "جاري تحضير طلبك",
+  trackCourierToStore: "المندوب في الطريق للمطعم",
+  trackReadyPickup: "جاهز للاستلام",
+  trackViewOrder: "عرض الطلب",
   freeDeliveryApplied: "توصيل مجاني",
   loginToOrder: "سجّل الدخول للطلب",
   browseOnly: "تصفح فقط",
