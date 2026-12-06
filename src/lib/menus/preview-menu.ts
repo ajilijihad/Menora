@@ -56,6 +56,8 @@ function sampleProduct(id: string, name: string, featured: boolean): PublicProdu
     imageUrls: [],
     unavailable: false,
     featured,
+    freeDelivery: false,
+    bestSellerRank: null,
     labels: [],
     variants: [],
     addons: [],

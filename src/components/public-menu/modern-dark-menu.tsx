@@ -17,17 +17,26 @@ import {
   Wallet,
   X,
 } from "lucide-react";
-import { useEffect, useMemo, useState, useTransition, type ReactNode } from "react";
+import {
+  useEffect,
+  useMemo,
+  useState,
+  useTransition,
+  type ReactNode,
+} from "react";
 
 import { CustomerBottomNav } from "@/components/customer/customer-bottom-nav";
 import { formatMoney } from "@/lib/i18n/format";
 import type { OrdersCopy } from "@/lib/i18n/orders-copy";
-import type { PublicCategory, PublicOption, PublicProduct } from "@/lib/menus/public-menu";
+import type {
+  PublicCategory,
+  PublicOption,
+  PublicProduct,
+} from "@/lib/menus/public-menu";
 import { previewCouponAction } from "@/modules/orders/coupons";
 
 import {
   LabelList,
-  OptionList,
   productDescription,
   productName,
   productSecondary,
@@ -94,10 +103,12 @@ export function ModernDarkMenu({
   const [lines, setLines] = useState<CartLine[]>([]);
   const [cartOpen, setCartOpen] = useState(false);
   const [checkoutOpen, setCheckoutOpen] = useState(false);
-  const [appliedCoupon, setAppliedCoupon] = useState<AppliedCoupon | null>(null);
+  const [appliedCoupon, setAppliedCoupon] = useState<AppliedCoupon | null>(
+    null,
+  );
   const [placedCode, setPlacedCode] = useState<string | null>(null);
   const [searchOpen, setSearchOpen] = useState(false);
-   const [shareNote, setShareNote] = useState<string | null>(null);
+  const [shareNote, setShareNote] = useState<string | null>(null);
   const [pending, setPending] = useState<PendingAdd | null>(null);
   const [pickedCategory, setPickedCategory] = useState<string | null>(null);
   const promoProducts = useMemo(() => discountedProducts(menu), [menu]);
@@ -112,50 +123,59 @@ export function ModernDarkMenu({
     () => (promoSection ? [promoSection, ...menu.categories] : menu.categories),
     [menu.categories, promoSection],
   );
-  const activeCategory = navCategories.some((category) => category.id === pickedCategory)
+  const activeCategory = navCategories.some(
+    (category) => category.id === pickedCategory,
+  )
     ? pickedCategory!
-    : navCategories[0]?.id ?? "";
+    : (navCategories[0]?.id ?? "");
   const canOrder = menuMode === "order" && customerSignedIn && orderingEnabled;
 
-  const ui = locale === "ar"
-    ? {
-        add: "أضف",
-        cart: "السلة",
-        items: "عناصر",
-        decrease: "أنقص",
-        increase: "زد",
-        share: "مشاركة",
-        shared: "تم نسخ الرابط",
-        shareFailed: "تعذرت المشاركة",
-        search: "بحث",
-        closeSearch: "إغلاق البحث",
-        confirm: "أضف إلى السلة",
-        chooseOptions: "تخصيص الطلب",
-        chooseSize: "اختر الحجم المناسب",
-        addMore: "يمكنك إضافة المزيد",
-        off: "خصم",
-      }
-    : {
-        add: "Add",
-        cart: "Cart",
-        items: "items",
-        decrease: "Decrease",
-        increase: "Increase",
-        share: "Share",
-        shared: "Link copied",
-        shareFailed: "Could not share",
-        search: "Search",
-        closeSearch: "Close search",
-        confirm: "Add to cart",
-        chooseOptions: "Customize order",
-        chooseSize: "Choose a size",
-        addMore: "You can add more",
-        off: "off",
-      };
+  const ui =
+    locale === "ar"
+      ? {
+          add: "أضف",
+          cart: "السلة",
+          items: "عناصر",
+          decrease: "أنقص",
+          increase: "زد",
+          share: "مشاركة",
+          shared: "تم نسخ الرابط",
+          shareFailed: "تعذرت المشاركة",
+          search: "بحث",
+          closeSearch: "إغلاق البحث",
+          confirm: "أضف إلى السلة",
+          chooseOptions: "تخصيص الطلب",
+          chooseSize: "اختر الحجم المناسب",
+          addMore: "يمكنك إضافة المزيد",
+          off: "خصم",
+        }
+      : {
+          add: "Add",
+          cart: "Cart",
+          items: "items",
+          decrease: "Decrease",
+          increase: "Increase",
+          share: "Share",
+          shared: "Link copied",
+          shareFailed: "Could not share",
+          search: "Search",
+          closeSearch: "Close search",
+          confirm: "Add to cart",
+          chooseOptions: "Customize order",
+          chooseSize: "Choose a size",
+          addMore: "You can add more",
+          off: "off",
+        };
 
   const count = lines.reduce((sum, line) => sum + line.quantity, 0);
-  const subtotalMinor = lines.reduce((sum, line) => sum + line.priceMinor * line.quantity, 0);
-  const discountMinor = Math.min(appliedCoupon?.discountCents ?? 0, subtotalMinor);
+  const subtotalMinor = lines.reduce(
+    (sum, line) => sum + line.priceMinor * line.quantity,
+    0,
+  );
+  const discountMinor = Math.min(
+    appliedCoupon?.discountCents ?? 0,
+    subtotalMinor,
+  );
   const totalMinor = Math.max(0, subtotalMinor - discountMinor);
   const totalLabel = formatMoney(totalMinor, menu.currency, locale);
 
@@ -183,7 +203,10 @@ export function ModernDarkMenu({
         setAppliedCoupon(null);
         return;
       }
-      setAppliedCoupon({ code: result.code, discountCents: result.discountCents });
+      setAppliedCoupon({
+        code: result.code,
+        discountCents: result.discountCents,
+      });
     });
     return () => {
       cancelled = true;
@@ -200,17 +223,23 @@ export function ModernDarkMenu({
   const typeLabel = businessTypeLabel(menu.businessType, locale);
   const bottomNotice = menu.address ?? menu.phone ?? null;
   const showCustomerNav = Boolean(customerSignedIn && ordersCopy);
-  const showBrowseBar = menuMode === "browse" && orderingEnabled && ordersCopy && !showCustomerNav;
-  const showLoginBar = menuMode === "order" && !customerSignedIn && orderingEnabled && ordersCopy;
-  const showAddressBar = Boolean(bottomNotice) && !showCustomerNav && !showBrowseBar && !showLoginBar && !(canOrder && count > 0);
-  const bottomPad =
-    showCustomerNav
-      ? canOrder && count > 0
-        ? "pb-[calc(10.5rem+env(safe-area-inset-bottom))]"
-        : "pb-[calc(5.75rem+env(safe-area-inset-bottom))]"
-      : (canOrder && count > 0) || showBrowseBar || showLoginBar || showAddressBar
-        ? "pb-[calc(5.5rem+env(safe-area-inset-bottom))]"
-        : "pb-8";
+  const showBrowseBar =
+    menuMode === "browse" && orderingEnabled && ordersCopy && !showCustomerNav;
+  const showLoginBar =
+    menuMode === "order" && !customerSignedIn && orderingEnabled && ordersCopy;
+  const showAddressBar =
+    Boolean(bottomNotice) &&
+    !showCustomerNav &&
+    !showBrowseBar &&
+    !showLoginBar &&
+    !(canOrder && count > 0);
+  const bottomPad = showCustomerNav
+    ? canOrder && count > 0
+      ? "pb-[calc(10.5rem+env(safe-area-inset-bottom))]"
+      : "pb-[calc(5.75rem+env(safe-area-inset-bottom))]"
+    : (canOrder && count > 0) || showBrowseBar || showLoginBar || showAddressBar
+      ? "pb-[calc(5.5rem+env(safe-area-inset-bottom))]"
+      : "pb-8";
 
   useEffect(() => {
     if (!shareNote) {
@@ -221,7 +250,11 @@ export function ModernDarkMenu({
   }, [shareNote]);
 
   function startAdd(product: PublicProduct) {
-    if (!canOrder || product.unavailable) {
+    if (product.unavailable) {
+      return;
+    }
+    if (!canOrder) {
+      onRequestOrder?.();
       return;
     }
     if (product.variants.length > 0 || product.addons.length > 0) {
@@ -242,8 +275,11 @@ export function ModernDarkMenu({
     addonIds: string[],
     quantity: number,
   ) {
-    const variant = product.variants.find((option) => option.id === variantId) ?? null;
-    const addons = product.addons.filter((option) => addonIds.includes(option.id));
+    const variant =
+      product.variants.find((option) => option.id === variantId) ?? null;
+    const addons = product.addons.filter((option) =>
+      addonIds.includes(option.id),
+    );
     // Variants are full size prices (replace base). Add-ons stay additive.
     const priceMinor = linePriceMinor(product, variantId, addonIds);
     const suffix = [variant, ...addons]
@@ -258,7 +294,11 @@ export function ModernDarkMenu({
         ? `${secondaryBase} (${suffix})`
         : secondaryBase
       : null;
-    const lineId = [product.id, variant?.id ?? "base", ...addons.map((option) => option.id).sort()].join(":");
+    const lineId = [
+      product.id,
+      variant?.id ?? "base",
+      ...addons.map((option) => option.id).sort(),
+    ].join(":");
     const addQty = Math.max(1, quantity);
 
     setLines((current) => {
@@ -280,7 +320,9 @@ export function ModernDarkMenu({
         ];
       }
       return current.map((line) =>
-        line.id === lineId ? { ...line, quantity: line.quantity + addQty } : line,
+        line.id === lineId
+          ? { ...line, quantity: line.quantity + addQty }
+          : line,
       );
     });
     setPending(null);
@@ -302,8 +344,15 @@ export function ModernDarkMenu({
   async function shareMenu() {
     const url = typeof window !== "undefined" ? window.location.href : "";
     try {
-      if (typeof navigator !== "undefined" && typeof navigator.share === "function") {
-        await navigator.share({ title: menu.name, text: menu.description ?? menu.name, url });
+      if (
+        typeof navigator !== "undefined" &&
+        typeof navigator.share === "function"
+      ) {
+        await navigator.share({
+          title: menu.name,
+          text: menu.description ?? menu.name,
+          url,
+        });
         return;
       }
       if (typeof navigator !== "undefined" && navigator.clipboard) {
@@ -318,22 +367,31 @@ export function ModernDarkMenu({
   }
 
   return (
-    <div data-public-menu="" className="min-h-dvh bg-[var(--menu-bg)] text-[var(--menu-text)]" style={themeStyle(menu.appearance, "light")}>
-      <a href="#menu-content" className="sr-only focus:not-sr-only focus:absolute focus:z-40 focus:bg-[var(--menu-bg)] focus:px-4 focus:py-2">
+    <div
+      data-public-menu=""
+      className="min-h-dvh bg-[var(--menu-bg)] text-[var(--menu-text)]"
+      style={themeStyle(menu.appearance, "light")}
+    >
+      <a
+        href="#menu-content"
+        className="sr-only focus:not-sr-only focus:absolute focus:z-40 focus:bg-[var(--menu-bg)] focus:px-4 focus:py-2"
+      >
         {copy.skipToMenu}
       </a>
 
       <div className="mx-auto min-h-dvh w-full max-w-lg">
         <header className="sticky top-0 z-30 border-b border-black/5 bg-[var(--menu-bg)]/95 pt-[env(safe-area-inset-top)] backdrop-blur-md">
           <div className="flex items-center gap-2 px-3 py-2.5 sm:px-4">
-            <p dir="auto" className="min-w-0 flex-1 truncate text-[15px] font-bold tracking-tight">
+            <p
+              dir="auto"
+              className="min-w-0 flex-1 truncate text-[15px] font-bold tracking-tight"
+            >
               {menu.name}
             </p>
             <div className="flex shrink-0 items-center gap-0.5">
-               
               <IconButton label={ui.share} onClick={shareMenu}>
                 <Share2 className="size-4" />
-              </IconButton> 
+              </IconButton>
               <IconButton label={ui.search} onClick={() => setSearchOpen(true)}>
                 <Search className="size-4" />
               </IconButton>
@@ -343,12 +401,18 @@ export function ModernDarkMenu({
 
         {hero ? (
           <div className="relative aspect-[16/10] w-full overflow-hidden bg-black/5 sm:aspect-[2/1]">
-            <ProductPhoto src={hero} alt="" className="absolute inset-0 h-full w-full" />
+            <ProductPhoto
+              src={hero}
+              alt=""
+              className="absolute inset-0 h-full w-full"
+            />
             <div className="absolute inset-0 bg-gradient-to-t from-black/35 via-transparent to-black/10" />
           </div>
         ) : null}
 
-        <section className={`relative z-10 bg-[var(--menu-bg)] px-4 ${hero ? "-mt-5 rounded-t-3xl pt-4 shadow-[0_-8px_24px_rgba(0,0,0,0.06)]" : "pt-3"} sm:px-5`}>
+        <section
+          className={`relative z-10 bg-[var(--menu-bg)] px-4 ${hero ? "-mt-5 rounded-t-3xl pt-4 shadow-[0_-8px_24px_rgba(0,0,0,0.06)]" : "pt-3"} sm:px-5`}
+        >
           <div className="flex items-start gap-3">
             <BrandMark
               menu={menu}
@@ -366,11 +430,16 @@ export function ModernDarkMenu({
           </div>
           <MenuDeliveryInfoBar menu={menu} locale={locale} copy={copy} />
           {typeLabel || menu.description ? (
-            <p dir="auto" className="mt-2 text-sm leading-5 text-[var(--menu-text)]/65">
+            <p
+              dir="auto"
+              className="mt-2 text-sm leading-5 text-[var(--menu-text)]/65"
+            >
               {[typeLabel, menu.description].filter(Boolean).join(" · ")}
             </p>
           ) : null}
-          {menu.ads.length > 0 ? <MenuAdsBanner ads={menu.ads} label={copy.ads} /> : null}
+          {menu.ads.length > 0 ? (
+            <MenuAdsBanner ads={menu.ads} label={copy.ads} />
+          ) : null}
           <MenuPromoOffers
             menu={menu}
             locale={locale}
@@ -394,16 +463,26 @@ export function ModernDarkMenu({
                       href={`#category-${category.id}`}
                       onClick={() => setPickedCategory(category.id)}
                       className={`relative flex h-11 items-center gap-1.5 px-2.5 text-sm transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--menu-primary)] ${
-                        active ? "font-bold text-[var(--menu-text)]" : "font-medium text-[var(--menu-text)]/55"
+                        active
+                          ? "font-bold text-[var(--menu-text)]"
+                          : "font-medium text-[var(--menu-text)]/55"
                       }`}
                     >
                       {isPromo ? (
-                        <Tag className="size-3.5 shrink-0 text-orange-600" aria-hidden="true" />
+                        <Tag
+                          className="size-3.5 shrink-0 text-orange-600"
+                          aria-hidden="true"
+                        />
                       ) : (
                         <CategoryMark category={category} />
                       )}
                       <span dir="auto">{productName(locale, category)}</span>
-                      {active ? <span aria-hidden="true" className="absolute inset-x-1 bottom-0 h-0.5 rounded-full bg-[var(--menu-text)]" /> : null}
+                      {active ? (
+                        <span
+                          aria-hidden="true"
+                          className="absolute inset-x-1 bottom-0 h-0.5 rounded-full bg-[var(--menu-text)]"
+                        />
+                      ) : null}
                     </a>
                   </li>
                 );
@@ -416,8 +495,13 @@ export function ModernDarkMenu({
           <MenuStatus menu={menu} copy={copy} query={query} />
 
           {menu.featured.length > 0 ? (
-            <section className="border-b border-black/5 px-4 py-4 sm:px-5" aria-label={copy.featured}>
-              <h2 className="text-lg font-bold tracking-tight">{copy.featured}</h2>
+            <section
+              className="border-b border-black/5 px-4 py-4 sm:px-5"
+              aria-label={copy.featured}
+            >
+              <h2 className="text-lg font-bold tracking-tight">
+                {copy.featured}
+              </h2>
               <ul className="mt-1 divide-y divide-black/5">
                 {menu.featured.map((product) => (
                   <ProductRow
@@ -447,7 +531,9 @@ export function ModernDarkMenu({
               quantityByProduct={quantityByProduct}
               canOrder={canOrder}
               onAdd={startAdd}
-              headingIcon={<Tag className="size-4 text-orange-600" aria-hidden="true" />}
+              headingIcon={
+                <Tag className="size-4 text-orange-600" aria-hidden="true" />
+              }
             />
           ) : null}
 
@@ -487,11 +573,18 @@ export function ModernDarkMenu({
                 <span className="absolute -end-1 -top-1 grid min-w-5 place-items-center rounded-full bg-[var(--menu-primary)] px-1 text-[10px] font-bold leading-5 text-white ring-2 ring-white tabular-nums">
                   {count}
                 </span>
-              </span> 
-              <span className="mx-0.5 hidden h-8 w-px shrink-0 bg-white/30 sm:block" aria-hidden="true" />
+              </span>
+              <span
+                className="mx-0.5 hidden h-8 w-px shrink-0 bg-white/30 sm:block"
+                aria-hidden="true"
+              />
               <span className="shrink-0 pe-1 text-start">
-                <span className="block text-[10px] font-medium text-white/85">{ordersCopy.total}</span>
-                <span className="block text-sm font-extrabold tabular-nums leading-tight">{totalLabel}</span>
+                <span className="block text-[10px] font-medium text-white/85">
+                  {ordersCopy.total}
+                </span>
+                <span className="block text-sm font-extrabold tabular-nums leading-tight">
+                  {totalLabel}
+                </span>
               </span>
             </button>
             <button
@@ -500,7 +593,10 @@ export function ModernDarkMenu({
               className="inline-flex h-11 shrink-0 items-center gap-1.5 rounded-full bg-white px-3.5 text-sm font-bold text-[var(--menu-primary)] shadow-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
             >
               <span>{ordersCopy.completeOrder}</span>
-              <ArrowRight className="size-4 rtl:rotate-180" aria-hidden="true" />
+              <ArrowRight
+                className="size-4 rtl:rotate-180"
+                aria-hidden="true"
+              />
             </button>
           </div>
         </div>
@@ -536,7 +632,12 @@ export function ModernDarkMenu({
 
       {searchOpen ? (
         <div className="fixed inset-0 z-50">
-          <button type="button" className="absolute inset-0 bg-black/40" aria-label={ui.closeSearch} onClick={() => setSearchOpen(false)} />
+          <button
+            type="button"
+            className="absolute inset-0 bg-black/40"
+            aria-label={ui.closeSearch}
+            onClick={() => setSearchOpen(false)}
+          />
           <div className="absolute inset-x-0 top-0 bg-[var(--menu-bg)] px-4 pb-4 pt-[max(1rem,env(safe-area-inset-top))] shadow-lg">
             <div className="mx-auto flex max-w-lg items-center justify-between gap-3">
               <p className="text-sm font-semibold">{ui.search}</p>
@@ -549,7 +650,9 @@ export function ModernDarkMenu({
                 <X className="size-4" />
               </button>
             </div>
-            <div className="mx-auto mt-3 max-w-lg [&_input]:rounded-xl [&_input]:border-black/10 [&_input]:bg-black/[0.03]">{search}</div>
+            <div className="mx-auto mt-3 max-w-lg [&_input]:rounded-xl [&_input]:border-black/10 [&_input]:bg-black/[0.03]">
+              {search}
+            </div>
           </div>
         </div>
       ) : null}
@@ -569,7 +672,12 @@ export function ModernDarkMenu({
           onClose={() => setPending(null)}
           onChange={setPending}
           onConfirm={() =>
-            commitAdd(pending.product, pending.variantId, pending.addonIds, pending.quantity)
+            commitAdd(
+              pending.product,
+              pending.variantId,
+              pending.addonIds,
+              pending.quantity,
+            )
           }
         />
       ) : null}
@@ -672,8 +780,15 @@ function CategorySection({
   headingIcon?: ReactNode;
 }) {
   return (
-    <section id={`category-${category.id}`} className="scroll-mt-28 px-4 sm:px-5" style={{ paddingBlock: "var(--menu-space)" }}>
-      <h2 dir="auto" className="mb-1 flex items-center gap-2 text-lg font-bold tracking-tight">
+    <section
+      id={`category-${category.id}`}
+      className="scroll-mt-28 px-4 sm:px-5"
+      style={{ paddingBlock: "var(--menu-space)" }}
+    >
+      <h2
+        dir="auto"
+        className="mb-1 flex items-center gap-2 text-lg font-bold tracking-tight"
+      >
         {headingIcon ?? <CategoryMark category={category} />}
         {productName(locale, category)}
       </h2>
@@ -718,67 +833,105 @@ function ProductRow({
   const description = productDescription(locale, product);
   const discount = product.discountPercent;
   const photo = product.imageUrls[0] ?? null;
+  const customisable = product.variants.length > 0 || product.addons.length > 0;
+  const clickable = !product.unavailable;
 
   return (
-    <li data-analytics-product={product.id} className="flex items-start gap-3 py-3.5">
-      <div className="min-w-0 flex-1">
-        <h3 dir="auto" className="text-[12px] font-bold leading-5">
-          {productName(locale, product)}
-        </h3> 
-        {description ? (
-          <p dir="auto" className="mt-1 line-clamp-2 text-xs leading-5 text-[var(--menu-text)]/50">
-            {description}
-          </p>
-        ) : null}
-        <LabelList labels={product.labels} copy={copy} className="mt-1 flex flex-wrap gap-1 text-[10px] tracking-wide text-[var(--menu-text)]/55" />
-        <OptionList label={copy.variants} options={product.variants} locale={locale} currency={menuCurrency} className="mt-1 text-xs text-[var(--menu-text)]/70" />
-        <OptionList label={copy.addons} options={product.addons} locale={locale} currency={menuCurrency} className="mt-1 text-xs text-[var(--menu-text)]/70" />
-        {product.unavailable ? <p className="mt-1 text-xs font-medium">{copy.soldOut}</p> : null}
-        <div className="mt-2 flex flex-wrap items-center gap-1.5">
-          <p className="text-sm font-bold text-[var(--menu-primary)]">
-            <span className="tabular-nums">
-              {formatMoney(product.priceMinor, menuCurrency, locale) || product.priceLabel}
-            </span>
-            {product.compareMinor !== null ? (
-              <span className="ms-1.5 text-xs font-medium text-[var(--menu-text)]/40 line-through">
-                <span className="sr-only">{copy.was} </span>
-                <span className="tabular-nums">
-                  {formatMoney(product.compareMinor, menuCurrency, locale) || product.compareAtLabel}
-                </span>
-              </span>
-            ) : null}
-          </p>
-          {discount ? (
-            <span className="rounded-md bg-[var(--menu-secondary)] px-1.5 py-0.5 text-[11px] font-semibold text-[var(--menu-text)]">
-              {discount}% {ui.off}
+    <li data-analytics-product={product.id} className="py-3.5">
+      <button
+        type="button"
+        disabled={!clickable}
+        aria-label={`${ui.add} ${productName(locale, product)}`}
+        onClick={onAdd}
+        className={`flex w-full items-start gap-3 rounded-2xl text-start transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--menu-primary)] ${
+          clickable ? "active:scale-[0.99]" : "cursor-not-allowed opacity-70"
+        }`}
+      >
+        <div className="min-w-0 flex-1">
+          <h3 dir="auto" className="text-[12px] font-bold leading-5">
+            {productName(locale, product)}
+          </h3>
+          {product.bestSellerRank ? (
+            <span className="mt-1 inline-flex items-center text-[10px] font-bold tracking-wide text-amber-700">
+              {copy.bestSeller.replace(
+                "{rank}",
+                String(product.bestSellerRank),
+              )}
             </span>
           ) : null}
-        </div>
-      </div>
-
-      <div className="relative w-[4.75rem] shrink-0 sm:w-28">
-        <ProductPhoto
-          src={photo}
-          alt=""
-          className="aspect-square w-full rounded-[var(--menu-radius)] object-cover ring-1 ring-black/5"
-        />
-        {canOrder && !product.unavailable ? (
-          <button
-            type="button"
-            aria-label={`${ui.add} ${productName(locale, product)}`}
-            onClick={onAdd}
-            className="absolute -bottom-1 -end-1 grid size-6 place-items-center rounded-lg border
-             border-black/10 bg-white text-[var(--menu-text)] shadow-[0_2px_8px_rgba(0,0,0,0.12)] transition active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--menu-primary)]"
-          >
-            <Plus className="size-4" aria-hidden="true" />
-            {count ? (
-              <span className="absolute -top-1.5 -end-1.5 grid min-w-4 place-items-center rounded-full bg-[var(--menu-primary)] px-1 text-[10px] font-bold text-[var(--menu-on-primary)]">
-                {count}
+          {description ? (
+            <p
+              dir="auto"
+              className="mt-1 line-clamp-2 text-xs leading-5 text-[var(--menu-text)]/50"
+            >
+              {description}
+            </p>
+          ) : null}
+          <LabelList
+            labels={product.labels}
+            copy={copy}
+            className="mt-1 flex flex-wrap gap-1 text-[10px] tracking-wide text-[var(--menu-text)]/55"
+          />
+          {product.unavailable ? (
+            <p className="mt-1 text-xs font-medium">{copy.soldOut}</p>
+          ) : null}
+          {product.freeDelivery ? (
+            <span className="mt-2 inline-flex items-center rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700 ring-1 ring-emerald-200/80">
+              {copy.productFreeDelivery}
+            </span>
+          ) : null}
+          <div className="mt-2 flex flex-wrap items-center gap-1.5">
+            <p className="text-sm font-bold text-[var(--menu-primary)]">
+              <span className="tabular-nums">
+                {formatMoney(product.priceMinor, menuCurrency, locale) ||
+                  product.priceLabel}
+              </span>
+              {product.compareMinor !== null ? (
+                <span className="ms-1.5 text-xs font-medium text-[var(--menu-text)]/40 line-through">
+                  <span className="sr-only">{copy.was} </span>
+                  <span className="tabular-nums">
+                    {formatMoney(product.compareMinor, menuCurrency, locale) ||
+                      product.compareAtLabel}
+                  </span>
+                </span>
+              ) : null}
+            </p>
+            {discount ? (
+              <span className="rounded-md bg-[var(--menu-secondary)] px-1.5 py-0.5 text-[11px] font-semibold text-[var(--menu-text)]">
+                {discount}% {ui.off}
               </span>
             ) : null}
-          </button>
-        ) : null}
-      </div>
+          </div>
+        </div>
+
+        <div className="w-[4.75rem] shrink-0 sm:w-28">
+          <div className="relative aspect-square overflow-hidden rounded-[var(--menu-radius)] ring-1 ring-black/5">
+            <ProductPhoto
+              src={photo}
+              alt=""
+              className="absolute inset-0 size-full object-cover"
+            />
+            {!product.unavailable ? (
+              <span
+                aria-hidden="true"
+                className="absolute bottom-1.5 end-1.5 grid size-7 place-items-center rounded-full border border-black/10 bg-white text-[var(--menu-text)] shadow-[0_2px_8px_rgba(0,0,0,0.14)]"
+              >
+                <Plus className="size-4" />
+                {canOrder && count ? (
+                  <span className="absolute -top-1.5 -end-1.5 grid min-w-4 place-items-center rounded-full bg-[var(--menu-primary)] px-1 text-[10px] font-bold text-[var(--menu-on-primary)]">
+                    {count}
+                  </span>
+                ) : null}
+              </span>
+            ) : null}
+          </div>
+          {customisable ? (
+            <p className="mt-1.5 text-center text-[10px] font-semibold leading-tight text-[var(--menu-primary)]">
+              {copy.customisable}
+            </p>
+          ) : null}
+        </div>
+      </button>
     </li>
   );
 }
@@ -824,10 +977,18 @@ function CartSheet({
 
   return (
     <div className="fixed inset-0 z-50">
-      <button type="button" className="absolute inset-0 bg-black/45" aria-label={copy.cartTitle} onClick={onClose} />
+      <button
+        type="button"
+        className="absolute inset-0 bg-black/45"
+        aria-label={copy.cartTitle}
+        onClick={onClose}
+      />
       <div className="absolute inset-x-0 bottom-0 mx-auto flex max-h-[92dvh] w-full max-w-lg flex-col overflow-hidden rounded-t-[1.75rem] bg-white shadow-2xl">
         <div className="relative shrink-0 px-4 pb-3 pt-3">
-          <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-neutral-300/80" aria-hidden="true" />
+          <div
+            className="mx-auto mb-3 h-1 w-10 rounded-full bg-neutral-300/80"
+            aria-hidden="true"
+          />
           <button
             type="button"
             aria-label={copy.backToOrders}
@@ -841,7 +1002,9 @@ function CartSheet({
               <ShoppingBag className="size-5" aria-hidden="true" />
             </span>
             <div className="min-w-0">
-              <h2 className="text-sm font-extrabold tracking-tight text-neutral-900">{copy.cartTitle}</h2>
+              <h2 className="text-sm font-extrabold tracking-tight text-neutral-900">
+                {copy.cartTitle}
+              </h2>
               <p className="mt-1 inline-flex rounded-full bg-[color-mix(in_srgb,var(--menu-primary)_12%,white)] px-2.5 py-0.5 text-[4px] font-semibold text-[var(--menu-primary)]">
                 {copy.cartItemsBadge.replace("{count}", String(itemCount))}
               </p>
@@ -856,14 +1019,25 @@ function CartSheet({
               className={`flex items-center gap-3 py-3.5 ${index > 0 ? "border-t border-neutral-100" : ""}`}
             >
               <div className="size-14 shrink-0 overflow-hidden rounded-2xl bg-neutral-100">
-                <ProductPhoto src={line.imageUrl} alt={line.name} className="size-full object-cover" />
+                <ProductPhoto
+                  src={line.imageUrl}
+                  alt={line.name}
+                  className="size-full object-cover"
+                />
               </div>
               <div className="min-w-0 flex-1">
-                <p dir="auto" className="truncate text-xs font-bold text-neutral-900">
+                <p
+                  dir="auto"
+                  className="truncate text-xs font-bold text-neutral-900"
+                >
                   {line.name}
                 </p>
                 <p className="mt-1 text-xs font-bold tabular-nums text-[var(--menu-primary)]">
-                  {formatMoney(line.priceMinor * line.quantity, currency, locale)}
+                  {formatMoney(
+                    line.priceMinor * line.quantity,
+                    currency,
+                    locale,
+                  )}
                 </p>
               </div>
               <div className="inline-flex h-10 shrink-0 items-center gap-0.5 rounded-full border border-neutral-200 bg-white px-1 shadow-sm">
@@ -896,7 +1070,10 @@ function CartSheet({
             {appliedCoupon ? (
               <div className="flex items-center justify-between gap-3">
                 <p className="inline-flex items-center gap-2 text-sm font-semibold text-neutral-800">
-                  <Ticket className="size-4 text-[var(--menu-primary)]" aria-hidden="true" />
+                  <Ticket
+                    className="size-4 text-[var(--menu-primary)]"
+                    aria-hidden="true"
+                  />
                   <span>
                     {copy.couponApplied}: {appliedCoupon.code}
                   </span>
@@ -941,7 +1118,10 @@ function CartSheet({
                           setCouponError(copy.messages[result.message]);
                           return;
                         }
-                        onCouponApplied({ code: result.code, discountCents: result.discountCents });
+                        onCouponApplied({
+                          code: result.code,
+                          discountCents: result.discountCents,
+                        });
                         setCouponOpen(false);
                       });
                     }}
@@ -950,12 +1130,19 @@ function CartSheet({
                     {copy.couponApply}
                   </button>
                 </div>
-                {couponError ? <p className="text-xs font-medium text-red-600">{couponError}</p> : null}
+                {couponError ? (
+                  <p className="text-xs font-medium text-red-600">
+                    {couponError}
+                  </p>
+                ) : null}
               </div>
             ) : (
               <div className="flex items-center justify-between gap-3">
                 <p className="inline-flex items-center gap-2 text-sm font-medium text-neutral-700">
-                  <Ticket className="size-4 text-[var(--menu-primary)]" aria-hidden="true" />
+                  <Ticket
+                    className="size-4 text-[var(--menu-primary)]"
+                    aria-hidden="true"
+                  />
                   <span>{copy.couponPrompt}</span>
                 </p>
                 <button
@@ -974,7 +1161,8 @@ function CartSheet({
               <p className="text-sm font-bold text-neutral-900">{copy.total}</p>
               {discountMinor > 0 ? (
                 <p className="mt-0.5 text-[11px] font-medium text-neutral-500">
-                  {copy.discount}: -{formatMoney(discountMinor, currency, locale)}
+                  {copy.discount}: -
+                  {formatMoney(discountMinor, currency, locale)}
                 </p>
               ) : null}
             </div>
@@ -990,7 +1178,10 @@ function CartSheet({
           >
             <Wallet className="size-4 shrink-0" aria-hidden="true" />
             <span>{copy.completeOrder}</span>
-            <ArrowRight className="size-4 shrink-0 rtl:rotate-180" aria-hidden="true" />
+            <ArrowRight
+              className="size-4 shrink-0 rtl:rotate-180"
+              aria-hidden="true"
+            />
           </button>
         </div>
       </div>
@@ -1028,10 +1219,19 @@ function OptionsSheet({
   onConfirm: () => void;
 }) {
   const { product } = pending;
-  const unitMinor = linePriceMinor(product, pending.variantId, pending.addonIds);
-  const unitCompare = lineListMinor(product, pending.variantId, pending.addonIds);
+  const unitMinor = linePriceMinor(
+    product,
+    pending.variantId,
+    pending.addonIds,
+  );
+  const unitCompare = lineListMinor(
+    product,
+    pending.variantId,
+    pending.addonIds,
+  );
   const totalMinor = unitMinor * pending.quantity;
-  const totalCompare = unitCompare === null ? null : unitCompare * pending.quantity;
+  const totalCompare =
+    unitCompare === null ? null : unitCompare * pending.quantity;
   const description = productDescription(locale, product);
   const photo = product.imageUrls[0] ?? null;
   const variantsHint = "Sizes / الحجم";
@@ -1039,10 +1239,18 @@ function OptionsSheet({
 
   return (
     <div className="fixed inset-0 z-50">
-      <button type="button" className="absolute inset-0 bg-black/50" aria-label={copy.closeMenu} onClick={onClose} />
+      <button
+        type="button"
+        className="absolute inset-0 bg-black/50"
+        aria-label={copy.closeMenu}
+        onClick={onClose}
+      />
       <div className="absolute inset-x-0 bottom-0 mx-auto flex max-h-[92dvh] w-full max-w-lg flex-col overflow-hidden rounded-t-[1.75rem] bg-white shadow-2xl">
         <div className="relative shrink-0 overflow-hidden bg-[var(--menu-primary)] px-4 pb-5 pt-3 text-[var(--menu-on-primary)]">
-          <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-white/35" aria-hidden="true" />
+          <div
+            className="mx-auto mb-3 h-1 w-10 rounded-full bg-white/35"
+            aria-hidden="true"
+          />
           <button
             type="button"
             aria-label={copy.closeMenu}
@@ -1054,20 +1262,32 @@ function OptionsSheet({
           <div className="flex items-end gap-3 pe-10">
             <div className="min-w-0 flex-1 pb-1">
               <p className="inline-flex items-center gap-1.5 text-[11px] font-medium text-white/80">
-                <UtensilsCrossed className="size-3.5 shrink-0 opacity-90" aria-hidden="true" />
+                <UtensilsCrossed
+                  className="size-3.5 shrink-0 opacity-90"
+                  aria-hidden="true"
+                />
                 <span>{title}</span>
               </p>
-              <h2 dir="auto" className="mt-1 text-[1.65rem] font-extrabold leading-none tracking-tight">
+              <h2
+                dir="auto"
+                className="mt-1 text-[1.65rem] font-extrabold leading-none tracking-tight"
+              >
                 {productName(locale, product)}
               </h2>
               {description ? (
-                <p dir="auto" className="mt-2 line-clamp-2 text-[11px] leading-4 text-white/75">
+                <p
+                  dir="auto"
+                  className="mt-2 line-clamp-2 text-[11px] leading-4 text-white/75"
+                >
                   {description}
                 </p>
               ) : null}
             </div>
             <div className="relative size-[7.25rem] shrink-0">
-              <div className="absolute inset-0 rounded-full bg-black/15 blur-md" aria-hidden="true" />
+              <div
+                className="absolute inset-0 rounded-full bg-black/15 blur-md"
+                aria-hidden="true"
+              />
               <ProductPhoto
                 src={photo}
                 alt={productName(locale, product)}
@@ -1087,7 +1307,9 @@ function OptionsSheet({
                   </span>
                   {variantsHint}
                 </span>
-                <span className="text-[11px] font-medium text-[var(--menu-primary)]">{chooseSizeHint}</span>
+                <span className="text-[11px] font-medium text-[var(--menu-primary)]">
+                  {chooseSizeHint}
+                </span>
               </legend>
               <ul
                 className={`grid gap-2.5 ${
@@ -1105,7 +1327,9 @@ function OptionsSheet({
                       <button
                         type="button"
                         aria-pressed={selected}
-                        onClick={() => onChange({ ...pending, variantId: option.id })}
+                        onClick={() =>
+                          onChange({ ...pending, variantId: option.id })
+                        }
                         className={`relative flex h-full w-full flex-col items-center rounded-2xl border bg-white px-2 pb-3 pt-3 text-center shadow-sm transition ${
                           selected
                             ? "border-[var(--menu-primary)] ring-1 ring-[var(--menu-primary)]"
@@ -1114,25 +1338,41 @@ function OptionsSheet({
                       >
                         {selected ? (
                           <span className="absolute end-1.5 top-1.5 grid size-5 place-items-center rounded-full bg-[var(--menu-primary)] text-white">
-                            <Check className="size-3" strokeWidth={3} aria-hidden="true" />
+                            <Check
+                              className="size-3"
+                              strokeWidth={3}
+                              aria-hidden="true"
+                            />
                           </span>
                         ) : null}
                         <span className="mb-2 grid size-11 place-items-center overflow-hidden rounded-full bg-neutral-100">
                           {photo ? (
                             // eslint-disable-next-line @next/next/no-img-element
-                            <img src={photo} alt="" className="size-full object-cover" />
+                            <img
+                              src={photo}
+                              alt=""
+                              className="size-full object-cover"
+                            />
                           ) : (
-                            <UtensilsCrossed className="size-5 text-neutral-400" aria-hidden="true" />
+                            <UtensilsCrossed
+                              className="size-5 text-neutral-400"
+                              aria-hidden="true"
+                            />
                           )}
                         </span>
-                        <span dir="auto" className="line-clamp-2 min-h-[2.25rem] text-[11px] font-semibold leading-tight text-neutral-900">
+                        <span
+                          dir="auto"
+                          className="line-clamp-2 min-h-[2.25rem] text-[11px] font-semibold leading-tight text-neutral-900"
+                        >
                           {optionBilingual(locale, option)}
                         </span>
                         <span className="mt-1.5 flex flex-col items-center tabular-nums">
                           <span className="text-sm font-bold text-[var(--menu-primary)]">
-                            {formatMoney(option.priceMinor, currency, locale) || option.priceLabel}
+                            {formatMoney(option.priceMinor, currency, locale) ||
+                              option.priceLabel}
                           </span>
-                          {option.listMinor !== null && option.listMinor > option.priceMinor ? (
+                          {option.listMinor !== null &&
+                          option.listMinor > option.priceMinor ? (
                             <span className="text-[10px] text-neutral-400 line-through">
                               <span className="sr-only">{copy.was} </span>
                               {formatMoney(option.listMinor, currency, locale)}
@@ -1156,7 +1396,9 @@ function OptionsSheet({
                   </span>
                   {addonsHint}
                 </span>
-                <span className="text-[11px] font-medium text-[var(--menu-primary)]">{addMoreHint}</span>
+                <span className="text-[11px] font-medium text-[var(--menu-primary)]">
+                  {addMoreHint}
+                </span>
               </legend>
               <ul className="space-y-2">
                 {product.addons.map((option) => {
@@ -1170,7 +1412,9 @@ function OptionsSheet({
                           onChange({
                             ...pending,
                             addonIds: checked
-                              ? pending.addonIds.filter((id) => id !== option.id)
+                              ? pending.addonIds.filter(
+                                  (id) => id !== option.id,
+                                )
                               : [...pending.addonIds, option.id],
                           })
                         }
@@ -1187,21 +1431,37 @@ function OptionsSheet({
                               : "border-neutral-300 bg-white text-transparent"
                           }`}
                         >
-                          <Check className="size-3" strokeWidth={3} aria-hidden="true" />
+                          <Check
+                            className="size-3"
+                            strokeWidth={3}
+                            aria-hidden="true"
+                          />
                         </span>
                         <span className="grid size-9 shrink-0 place-items-center overflow-hidden rounded-full bg-neutral-100">
                           {photo ? (
                             // eslint-disable-next-line @next/next/no-img-element
-                            <img src={photo} alt="" className="size-full object-cover opacity-80" />
+                            <img
+                              src={photo}
+                              alt=""
+                              className="size-full object-cover opacity-80"
+                            />
                           ) : (
-                            <CirclePlus className="size-4 text-neutral-400" aria-hidden="true" />
+                            <CirclePlus
+                              className="size-4 text-neutral-400"
+                              aria-hidden="true"
+                            />
                           )}
                         </span>
-                        <span dir="auto" className="min-w-0 flex-1 text-sm font-semibold text-neutral-900">
+                        <span
+                          dir="auto"
+                          className="min-w-0 flex-1 text-sm font-semibold text-neutral-900"
+                        >
                           {optionBilingual(locale, option)}
                         </span>
                         <span className="shrink-0 text-sm font-semibold tabular-nums text-[var(--menu-primary)]">
-                          +{formatMoney(option.priceMinor, currency, locale) || option.priceLabel}
+                          +
+                          {formatMoney(option.priceMinor, currency, locale) ||
+                            option.priceLabel}
                         </span>
                       </button>
                     </li>
@@ -1219,7 +1479,12 @@ function OptionsSheet({
                 type="button"
                 aria-label={decreaseLabel}
                 disabled={pending.quantity <= 1}
-                onClick={() => onChange({ ...pending, quantity: Math.max(1, pending.quantity - 1) })}
+                onClick={() =>
+                  onChange({
+                    ...pending,
+                    quantity: Math.max(1, pending.quantity - 1),
+                  })
+                }
                 className="grid size-9 place-items-center rounded-full text-neutral-700 disabled:opacity-35"
               >
                 <Minus className="size-4" />
@@ -1230,7 +1495,9 @@ function OptionsSheet({
               <button
                 type="button"
                 aria-label={increaseLabel}
-                onClick={() => onChange({ ...pending, quantity: pending.quantity + 1 })}
+                onClick={() =>
+                  onChange({ ...pending, quantity: pending.quantity + 1 })
+                }
                 className="grid size-9 place-items-center rounded-full text-neutral-700"
               >
                 <Plus className="size-4" />
@@ -1241,7 +1508,10 @@ function OptionsSheet({
               onClick={onConfirm}
               className="flex h-12 min-w-0 flex-1 items-center justify-center gap-2 rounded-2xl bg-[var(--menu-primary)] px-3 text-sm font-bold text-[var(--menu-on-primary)] shadow-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--menu-text)]"
             >
-              <ShoppingBag className="size-4 shrink-0 opacity-95" aria-hidden="true" />
+              <ShoppingBag
+                className="size-4 shrink-0 opacity-95"
+                aria-hidden="true"
+              />
               <span className="truncate">{confirmLabel}</span>
               <span className="inline-flex shrink-0 items-center gap-1.5 tabular-nums">
                 <span>{formatMoney(totalMinor, currency, locale)}</span>
@@ -1289,8 +1559,13 @@ function IconButton({
   );
 }
 
-function linePriceMinor(product: PublicProduct, variantId: string | null, addonIds: string[]) {
-  const variant = product.variants.find((option) => option.id === variantId) ?? null;
+function linePriceMinor(
+  product: PublicProduct,
+  variantId: string | null,
+  addonIds: string[],
+) {
+  const variant =
+    product.variants.find((option) => option.id === variantId) ?? null;
   const addonsTotal = product.addons
     .filter((option) => addonIds.includes(option.id))
     .reduce((sum, option) => sum + option.priceMinor, 0);
@@ -1298,8 +1573,13 @@ function linePriceMinor(product: PublicProduct, variantId: string | null, addonI
   return base + addonsTotal;
 }
 
-function lineListMinor(product: PublicProduct, variantId: string | null, addonIds: string[]) {
-  const variant = product.variants.find((option) => option.id === variantId) ?? null;
+function lineListMinor(
+  product: PublicProduct,
+  variantId: string | null,
+  addonIds: string[],
+) {
+  const variant =
+    product.variants.find((option) => option.id === variantId) ?? null;
   const addonsTotal = product.addons
     .filter((option) => addonIds.includes(option.id))
     .reduce((sum, option) => sum + option.priceMinor, 0);
@@ -1311,7 +1591,10 @@ function lineListMinor(product: PublicProduct, variantId: string | null, addonId
   return totalList > totalSale ? totalList : null;
 }
 
-function businessTypeLabel(type: ThemeProps["menu"]["businessType"], locale: ThemeProps["locale"]) {
+function businessTypeLabel(
+  type: ThemeProps["menu"]["businessType"],
+  locale: ThemeProps["locale"],
+) {
   if (locale === "ar") {
     if (type === "restaurant") return "مطعم";
     if (type === "cafe") return "مقهى";

@@ -83,6 +83,7 @@ export type ProductInput = {
   isActive: boolean;
   isPublished: boolean;
   isFeatured: boolean;
+  freeDelivery: boolean;
   stockStatus: "in_stock" | "out_of_stock";
   dietaryLabels: DietaryLabel[];
   variants: PricedOption[];
@@ -120,6 +121,7 @@ const productSchema = categorySchema.extend({
   priceCents: z.number().int().min(0).max(2_000_000_000),
   discountPercent: z.number().int().min(1).max(90).nullable(),
   isFeatured: z.boolean(),
+  freeDelivery: z.boolean(),
   stockStatus: z.enum(["in_stock", "out_of_stock"]),
   dietaryLabels: z.array(z.enum(dietaryLabels)).max(dietaryLabels.length),
   variants: z.array(optionSchema).max(20),
@@ -136,7 +138,11 @@ function optionalText(value: unknown): string | null {
 }
 
 function checked(source: Record<string, unknown>, name: string): boolean {
-  return source[name] === "on" || source[name] === "true" || source[name] === "1";
+  const value = source[name];
+  if (Array.isArray(value)) {
+    return value.some((entry) => entry === "on" || entry === "true" || entry === "1");
+  }
+  return value === "on" || value === "true" || value === "1";
 }
 
 function strings(value: unknown): string[] {
@@ -287,6 +293,7 @@ export function parseProductForm(
     isActive: checked(source, "isActive"),
     isPublished: checked(source, "isPublished"),
     isFeatured: checked(source, "isFeatured"),
+    freeDelivery: checked(source, "freeDelivery"),
     stockStatus: source.outOfStock === "on" || source.outOfStock === "1" ? "out_of_stock" : "in_stock",
     dietaryLabels: labels,
     variants,

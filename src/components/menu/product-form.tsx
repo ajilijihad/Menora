@@ -1,7 +1,7 @@
 "use client";
 
 import { ArrowRight, Bean, Box, FileText, Fish, Flame, Folder, ImageIcon, Leaf, Loader2, Milk, Nut, Puzzle, Tag, Trash2, Wheat } from "lucide-react";
-import { useActionState, useRef, useState, type ComponentType, type ReactNode, type RefObject } from "react";
+import { useActionState, useEffect, useRef, useState, type ComponentType, type ReactNode, type RefObject } from "react";
 
 import { Notice } from "@/components/auth/notice";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -48,6 +48,7 @@ type ProductFormProps = {
     isActive: boolean;
     isPublished: boolean;
     isFeatured: boolean;
+    freeDelivery: boolean;
     outOfStock: boolean;
     labels: string[];
   };
@@ -73,6 +74,10 @@ export function ProductForm(props: ProductFormProps) {
   const message = state?.message ?? null;
   const [description, setDescription] = useState(props.initial.description);
   const [descriptionAr, setDescriptionAr] = useState(props.initial.descriptionAr);
+  const [freeDelivery, setFreeDelivery] = useState(props.initial.freeDelivery);
+  useEffect(() => {
+    setFreeDelivery(props.initial.freeDelivery);
+  }, [props.initial.freeDelivery]);
   const existing = props.images[0] ?? null;
   const fileRef = useRef<HTMLInputElement>(null);
   const previewRef = useRef<string | null>(null);
@@ -226,11 +231,18 @@ export function ProductForm(props: ProductFormProps) {
         </label>
       </div>
 
-      <div className="mt-5 grid gap-4 border-t border-line pt-5 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="mt-5 grid gap-4 border-t border-line pt-5 sm:grid-cols-2 xl:grid-cols-3">
         <Checkbox name="isActive" label={props.copy.fields.available} description={props.copy.productAvailableHint} defaultChecked={props.initial.isActive} />
         <Checkbox name="outOfStock" label={props.copy.fields.outOfStock} description={props.copy.productStockHint} defaultChecked={props.initial.outOfStock} />
         <Checkbox name="isPublished" label={props.copy.fields.published} description={props.copy.productPublishedHint} defaultChecked={props.initial.isPublished} />
         <Checkbox name="isFeatured" label={props.copy.fields.featured} description={props.copy.productFeaturedHint} defaultChecked={props.initial.isFeatured} />
+        <input type="hidden" name="freeDelivery" value={freeDelivery ? "true" : "false"} />
+        <Checkbox
+          label={props.copy.fields.freeDelivery}
+          description={props.copy.productFreeDeliveryHint}
+          checked={freeDelivery}
+          onCheckedChange={setFreeDelivery}
+        />
       </div>
 
       <fieldset className="mt-5">

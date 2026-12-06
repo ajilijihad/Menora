@@ -260,6 +260,7 @@ export type Database = {
           is_published: boolean;
           stock_status: "in_stock" | "out_of_stock";
           is_featured: boolean;
+          free_delivery: boolean;
           dietary_labels: string[];
           created_at: string;
           updated_at: string;
@@ -281,6 +282,7 @@ export type Database = {
           is_published?: boolean;
           stock_status?: "in_stock" | "out_of_stock";
           is_featured?: boolean;
+          free_delivery?: boolean;
           dietary_labels?: string[];
           created_at?: string;
           updated_at?: string;
@@ -300,6 +302,7 @@ export type Database = {
           is_published?: boolean;
           stock_status?: "in_stock" | "out_of_stock";
           is_featured?: boolean;
+          free_delivery?: boolean;
           dietary_labels?: string[];
           updated_at?: string;
         };
@@ -1881,6 +1884,14 @@ export type Database = {
           delivery_fee_cents: number;
           free_delivery_min_cents: number | null;
           delivery_eta_minutes: number | null;
+        }[];
+      };
+      published_best_sellers: {
+        Args: { target_business_id: string };
+        Returns: {
+          product_id: string;
+          sold_quantity: number;
+          rank: number;
         }[];
       };
       published_reservation_tables: {

@@ -47,6 +47,8 @@ export type PublicProduct = {
   imageUrls: string[];
   unavailable: boolean;
   featured: boolean;
+  freeDelivery: boolean;
+  bestSellerRank: number | null;
   labels: DietaryLabel[];
   variants: PublicOption[];
   addons: PublicOption[];
@@ -105,7 +107,7 @@ export type PublicMenu = {
 };
 
 export function publicMenuTag(slug: string) {
-  return `public-menu-v7:${slug}`;
+  return `public-menu-v9:${slug}`;
 }
 
 export const disabledPublicOrdering: PublicOrdering = {
@@ -249,6 +251,7 @@ type ProductSource = {
   compare_at_cents?: unknown;
   stock_status?: unknown;
   is_featured?: unknown;
+  free_delivery?: unknown;
   dietary_labels?: unknown;
   sort_order?: unknown;
 };
@@ -290,6 +293,7 @@ export function assemblePublicMenu(input: {
   addons: OptionSource[];
   images: ImageSource[];
   ads?: AdSource[];
+  bestSellerRanks?: Record<string, number>;
   ordering?: PublicOrdering | null;
 }): PublicMenu | null {
   const slug = typeof input.business.slug === "string" ? input.business.slug : "";
@@ -316,9 +320,19 @@ export function assemblePublicMenu(input: {
   const addonsByProduct = groupOptions(input.addons, exponent);
   const imagesByProduct = groupImages(input.images, input.supabaseUrl, input.businessId);
 
+  const bestSellerRanks = input.bestSellerRanks ?? {};
   const products = input.products
     .map((product) =>
-      toProduct(product, exponent, currency, categoryIds, variantsByProduct, addonsByProduct, imagesByProduct),
+      toProduct(
+        product,
+        exponent,
+        currency,
+        categoryIds,
+        variantsByProduct,
+        addonsByProduct,
+        imagesByProduct,
+        bestSellerRanks,
+      ),
     )
     .filter((product): product is SortableProduct => product !== null)
     .sort((left, right) => left.sortOrder - right.sortOrder);
@@ -415,6 +429,7 @@ function toProduct(
   variantsByProduct: Map<string, PublicOption[]>,
   addonsByProduct: Map<string, PublicOption[]>,
   imagesByProduct: Map<string, string[]>,
+  bestSellerRanks: Record<string, number>,
 ): SortableProduct | null {
   const id = textId(source.id);
   const categoryId = textId(source.category_id);
@@ -455,6 +470,13 @@ function toProduct(
     imageUrls: imagesByProduct.get(id) ?? [],
     unavailable: source.stock_status === "out_of_stock",
     featured: source.is_featured === true,
+    freeDelivery: source.free_delivery === true,
+    bestSellerRank:
+      typeof bestSellerRanks[id] === "number"
+      && bestSellerRanks[id]! >= 1
+      && bestSellerRanks[id]! <= 5
+        ? bestSellerRanks[id]!
+        : null,
     labels: labelsFrom(source.dietary_labels),
     variants,
     addons: addonsByProduct.get(id) ?? [],

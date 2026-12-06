@@ -40,6 +40,7 @@ describe("menu validation", () => {
         isActive: "on",
         isPublished: "on",
         isFeatured: "on",
+        freeDelivery: "true",
         label: ["vegan", "spicy"],
         variantId: "",
         variantName: "Large",
@@ -61,6 +62,7 @@ describe("menu validation", () => {
     }
     assert.equal(parsed.data.priceCents, 400);
     assert.equal(parsed.data.discountPercent, 20);
+    assert.equal(parsed.data.freeDelivery, true);
     assert.equal(parsed.data.variants[0]?.priceCents, 550);
     assert.equal(parsed.data.addons[0]?.nameAr, "حليب الشوفان");
 

@@ -5,7 +5,6 @@ import { useId, useRef, useState, type CSSProperties, type ReactNode } from "rea
 
 import {
   LabelList,
-  OptionList,
   PricePair,
   productDescription,
   productName,
@@ -262,14 +261,24 @@ export function MenuProducts({
   if (cardLayout === "horizontal") {
     return (
       <ul className="flex flex-col gap-[var(--menu-space)]">
-        {products.map((product) => (
+        {products.map((product) => {
+          const customisable = product.variants.length > 0 || product.addons.length > 0;
+          return (
           <li key={product.id} data-analytics-product={product.id} className={`${frame} flex items-center gap-3 ${cardClassName}`}>
-            <ProductPhoto src={product.imageUrls[0] ?? null} alt="" className={`${ratio} w-24 shrink-0 object-cover sm:w-32`} />
+            <div className="w-24 shrink-0 sm:w-32">
+              <ProductPhoto src={product.imageUrls[0] ?? null} alt="" className={`${ratio} w-full object-cover`} />
+              {customisable ? (
+                <p className="mt-1 text-center text-[10px] font-semibold text-[var(--menu-primary)]">
+                  {copy.customisable}
+                </p>
+              ) : null}
+            </div>
             <div className="min-w-0 p-3">
               <DishCopy product={product} locale={locale} copy={copy} currency={menu.currency} priceClassName={priceClassName} />
             </div>
           </li>
-        ))}
+          );
+        })}
       </ul>
     );
   }
@@ -277,28 +286,44 @@ export function MenuProducts({
   if (cardLayout === "overlay") {
     return (
       <ul className="grid grid-cols-2 gap-[var(--menu-space)] md:grid-cols-3">
-        {products.map((product) => (
+        {products.map((product) => {
+          const customisable = product.variants.length > 0 || product.addons.length > 0;
+          return (
           <li key={product.id} data-analytics-product={product.id} className={`${frame} relative min-h-40 ${cardClassName}`}>
             <ProductPhoto src={product.imageUrls[0] ?? null} alt="" className={`${ratio} w-full object-cover`} />
             <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 to-transparent p-3 text-white">
               <DishCopy product={product} locale={locale} copy={copy} currency={menu.currency} priceClassName="mt-2 text-sm font-semibold text-white" />
+              {customisable ? (
+                <p className="mt-1 text-[10px] font-semibold text-[var(--menu-secondary)]">
+                  {copy.customisable}
+                </p>
+              ) : null}
             </div>
           </li>
-        ))}
+          );
+        })}
       </ul>
     );
   }
 
   return (
     <ul className="grid grid-cols-2 gap-[var(--menu-space)] md:grid-cols-3">
-      {products.map((product) => (
+      {products.map((product) => {
+        const customisable = product.variants.length > 0 || product.addons.length > 0;
+        return (
         <li key={product.id} data-analytics-product={product.id} className={`${frame} flex h-full flex-col ${cardClassName}`}>
           <ProductPhoto src={product.imageUrls[0] ?? null} alt="" className={`${ratio} w-full object-cover`} />
+          {customisable ? (
+            <p className="px-3 pt-1.5 text-center text-[10px] font-semibold text-[var(--menu-primary)]">
+              {copy.customisable}
+            </p>
+          ) : null}
           <div className="p-3">
             <DishCopy product={product} locale={locale} copy={copy} currency={menu.currency} priceClassName={priceClassName} />
           </div>
         </li>
-      ))}
+        );
+      })}
     </ul>
   );
 }
@@ -362,13 +387,21 @@ export function DishCopy({
   return (
     <div className="min-w-0 flex-1">
       <h3 dir="auto" className="font-semibold leading-5">{productName(locale, product)}</h3>
+      {product.bestSellerRank ? (
+        <span className="mt-1 inline-flex items-center text-[10px] font-bold tracking-wide text-amber-700">
+          {copy.bestSeller.replace("{rank}", String(product.bestSellerRank))}
+        </span>
+      ) : null}
       {secondary ? <p dir="auto" className="text-xs opacity-60">{secondary}</p> : null}
       {description ? <p dir="auto" className="mt-1 line-clamp-2 text-xs leading-5 opacity-70">{description}</p> : null}
       <LabelList labels={product.labels} copy={copy} className="mt-1 flex flex-wrap gap-1 text-[10px] tracking-wide opacity-70" />
       {product.unavailable ? <p className="mt-1 text-xs font-medium">{copy.soldOut}</p> : null}
-      <OptionList label={copy.variants} options={product.variants} locale={locale} currency={currency} className="mt-1 text-xs opacity-80" />
-      <OptionList label={copy.addons} options={product.addons} locale={locale} currency={currency} className="mt-1 text-xs opacity-80" />
       <PricePair product={product} copy={copy} locale={locale} currency={currency} className={priceClassName} compareClassName="me-2 text-xs line-through opacity-50" />
+      {product.freeDelivery ? (
+        <span className="mt-2 inline-flex items-center rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700 ring-1 ring-emerald-200/80">
+          {copy.productFreeDelivery}
+        </span>
+      ) : null}
     </div>
   );
 }

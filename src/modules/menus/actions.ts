@@ -517,6 +517,7 @@ export async function saveProductAction(_state: unknown, formData: FormData) {
     is_active: parsed.data.isActive,
     is_published: parsed.data.isPublished,
     is_featured: parsed.data.isFeatured,
+    free_delivery: parsed.data.freeDelivery,
     stock_status: parsed.data.stockStatus,
     dietary_labels: parsed.data.dietaryLabels,
   };

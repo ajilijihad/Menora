@@ -87,6 +87,7 @@ async function EditProductContent({
             isActive: product.isActive,
             isPublished: product.isPublished,
             isFeatured: product.isFeatured,
+            freeDelivery: product.freeDelivery,
             outOfStock: product.stockStatus === "out_of_stock",
             labels: product.dietaryLabels,
           }}

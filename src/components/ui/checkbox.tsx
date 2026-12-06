@@ -70,9 +70,9 @@ export function Checkbox({
 
     // A click on a checkbox nested in a label is delivered twice. Stopping it
     // on the input keeps one toggle for both direct clicks and label clicks.
+    // onCheckedChange is handled by onChange so controlled checkboxes stay in sync.
     const handleClick = (event: MouseEvent) => {
       event.stopPropagation();
-      onCheckedChangeRef.current?.(input.checked);
     };
     input.addEventListener("click", handleClick);
     return () => input.removeEventListener("click", handleClick);

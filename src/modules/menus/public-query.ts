@@ -21,7 +21,7 @@ export type PublicMenuResult =
 
 const categoryColumns = "id, name, name_ar, description, description_ar, icon, image_path, sort_order";
 const productColumns =
-  "id, category_id, name, name_ar, description, description_ar, price_cents, discount_percent, compare_at_cents, stock_status, is_featured, dietary_labels, sort_order";
+  "id, category_id, name, name_ar, description, description_ar, price_cents, discount_percent, compare_at_cents, stock_status, is_featured, free_delivery, dietary_labels, sort_order";
 const optionColumns = "id, product_id, name, name_ar, price_cents, sort_order";
 const imageColumns = "product_id, image_path, sort_order";
 
@@ -104,6 +104,7 @@ async function loadPublishedMenu(slug: string): Promise<PublicMenuResult> {
     addonsResult,
     imagesResult,
     adsResult,
+    bestSellersResult,
     orderingResult,
   ] = await Promise.all([
       supabase
@@ -147,6 +148,7 @@ async function loadPublishedMenu(slug: string): Promise<PublicMenuResult> {
         .eq("is_active", true)
         .order("sort_order")
         .order("created_at", { ascending: false }),
+      supabase.rpc("published_best_sellers", { target_business_id: business.id }),
       supabase.rpc("published_ordering_settings", { target_business_id: business.id }),
     ]);
 
@@ -158,9 +160,17 @@ async function loadPublishedMenu(slug: string): Promise<PublicMenuResult> {
     addonsResult,
     imagesResult,
     adsResult,
+    bestSellersResult,
   ].find((result) => result.error);
   if (failure?.error) {
     throw failure.error;
+  }
+
+  const bestSellerRanks: Record<string, number> = {};
+  for (const row of bestSellersResult.data ?? []) {
+    if (row.product_id && typeof row.rank === "number" && row.rank >= 1 && row.rank <= 5) {
+      bestSellerRanks[row.product_id] = row.rank;
+    }
   }
 
   const storedTheme = typeof themeResult.data?.menu_theme === "string" ? themeResult.data.menu_theme : "modern-dark";
@@ -184,6 +194,7 @@ async function loadPublishedMenu(slug: string): Promise<PublicMenuResult> {
     addons: addonsResult.data ?? [],
     images: imagesResult.data ?? [],
     ads: adsResult.data ?? [],
+    bestSellerRanks,
     ordering: toPublicOrdering(orderingResult.data?.[0] ?? null),
   });
 

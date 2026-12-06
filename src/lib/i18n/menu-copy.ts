@@ -76,6 +76,7 @@ export type MenuCopy = {
   productStockHint: string;
   productPublishedHint: string;
   productFeaturedHint: string;
+  productFreeDeliveryHint: string;
   variantsHint: string;
   addonsHint: string;
   changeImage: string;
@@ -93,6 +94,7 @@ export type MenuCopy = {
     available: string;
     outOfStock: string;
     featured: string;
+    freeDelivery: string;
     labels: string;
     variants: string;
     addons: string;
@@ -360,6 +362,7 @@ export const menuCopyEn: MenuCopy = {
   productStockHint: "Mark as out of stock.",
   productPublishedHint: "Make this product visible to customers.",
   productFeaturedHint: "Highlight this product in your menu.",
+  productFreeDeliveryHint: "Show a Free delivery tag on this product in the public menu.",
   variantsHint: "Add different sizes with their regular prices. Product discount applies to every size.",
   addonsHint: "Add optional items that customers can choose with this product.",
   changeImage: "Change image",
@@ -377,6 +380,7 @@ export const menuCopyEn: MenuCopy = {
     available: "Available",
     outOfStock: "Out of stock",
     featured: "Featured",
+    freeDelivery: "Free delivery",
     labels: "Dietary labels",
     variants: "Sizes and variants",
     addons: "Add-ons",
@@ -526,6 +530,7 @@ export const menuCopyAr: MenuCopy = {
   productStockHint: "علّمه كغير متوفر.",
   productPublishedHint: "اجعل هذا المنتج ظاهرًا للزبائن.",
   productFeaturedHint: "أبرز هذا المنتج في قائمتك.",
+  productFreeDeliveryHint: "أظهر تاج توصيل مجاني على هذا المنتج في المنيو العام.",
   variantsHint: "أضف أحجامًا بأسعارها العادية. خصم المنتج يُطبَّق على كل الأحجام.",
   addonsHint: "أضف أصنافًا اختيارية يمكن للزبائن اختيارها مع هذا المنتج.",
   changeImage: "تغيير الصورة",
@@ -543,6 +548,7 @@ export const menuCopyAr: MenuCopy = {
     available: "متاح",
     outOfStock: "غير متوفر",
     featured: "مميز",
+    freeDelivery: "توصيل مجاني",
     labels: "التصنيفات الغذائية",
     variants: "الأحجام والأنواع",
     addons: "الإضافات",
