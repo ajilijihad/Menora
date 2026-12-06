@@ -32,17 +32,17 @@ export function MenuPromoOffers({ menu, locale, copy, onViewPromos }: Props) {
     : "";
 
   return (
-    <div className="mt-3 grid gap-2 sm:grid-cols-2">
+    <div className="-mx-4 mt-3 flex gap-2 overflow-x-auto px-4 pb-0.5 [scrollbar-width:none] snap-x snap-mandatory sm:-mx-5 sm:px-5 [&::-webkit-scrollbar]:hidden">
       {showDelivery ? (
-        <div className="flex min-w-0 items-center gap-2.5 rounded-2xl border border-emerald-200/80 bg-emerald-50/90 px-3 py-2.5 text-start shadow-sm">
+        <div className="flex w-[min(16.5rem,78vw)] shrink-0 snap-start items-center gap-2.5 rounded-2xl border border-emerald-200/80 bg-emerald-50/90 px-3 py-2.5 text-start shadow-sm">
           <span className="grid size-9 shrink-0 place-items-center rounded-full bg-emerald-700 text-white">
             <Bike className="size-4" aria-hidden="true" />
           </span>
           <span className="min-w-0 flex-1">
-            <span className="block text-sm font-bold leading-tight text-emerald-800">
+            <span className="block whitespace-nowrap text-sm font-bold leading-tight text-emerald-800">
               {copy.freeDeliveryTitle}
             </span>
-            <span className="mt-0.5 block text-xs font-medium text-zinc-700">
+            <span className="mt-0.5 block whitespace-nowrap text-xs font-medium text-zinc-700">
               {copy.freeDeliveryMin.replace("{amount}", minLabel)}
             </span>
           </span>
@@ -58,16 +58,16 @@ export function MenuPromoOffers({ menu, locale, copy, onViewPromos }: Props) {
             const node = document.getElementById(`category-${PROMO_CATEGORY_ID}`);
             node?.scrollIntoView({ behavior: "smooth", block: "start" });
           }}
-          className="flex min-w-0 items-center gap-2.5 rounded-2xl border border-orange-200/80 bg-amber-50/95 px-3 py-2.5 text-start shadow-sm transition hover:border-orange-300"
+          className="flex w-[min(16.5rem,78vw)] shrink-0 snap-start items-center gap-2.5 rounded-2xl border border-orange-200/80 bg-amber-50/95 px-3 py-2.5 text-start shadow-sm transition hover:border-orange-300"
         >
           <span className="grid size-9 shrink-0 place-items-center rounded-full bg-orange-600 text-amber-200">
             <Tag className="size-4" aria-hidden="true" />
           </span>
           <span className="min-w-0 flex-1">
-            <span className="block text-sm font-bold leading-tight text-orange-700">
+            <span className="block whitespace-nowrap text-sm font-bold leading-tight text-orange-700">
               {copy.promoUpTo.replace("{percent}", String(maxOff))}
             </span>
-            <span className="mt-0.5 block text-xs font-medium text-zinc-700">
+            <span className="mt-0.5 block whitespace-nowrap text-xs font-medium text-zinc-700">
               {copy.promoOnSelectItems}
             </span>
           </span>
