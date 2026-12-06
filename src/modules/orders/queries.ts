@@ -71,7 +71,7 @@ export async function getOrderingSettings(businessId: string): Promise<OrderingS
   const { data, error } = await supabase
     .from("business_ordering_settings")
     .select(
-      "ordering_enabled, delivery_enabled, dine_in_enabled, reservation_enabled, reservation_max_duration_minutes, delivery_fee_cents, free_delivery_min_cents, delivery_eta_minutes",
+      "ordering_enabled, delivery_enabled, dine_in_enabled, reservation_enabled, reservation_max_duration_minutes, delivery_fee_cents, free_delivery_min_cents, delivery_eta_minutes, show_ratings",
     )
     .eq("business_id", businessId)
     .maybeSingle();
@@ -90,6 +90,7 @@ export async function getOrderingSettings(businessId: string): Promise<OrderingS
       deliveryFeeCents: 0,
       freeDeliveryMinCents: null,
       deliveryEtaMinutes: null,
+      showRatings: true,
     };
   }
 
@@ -102,6 +103,7 @@ export async function getOrderingSettings(businessId: string): Promise<OrderingS
     deliveryFeeCents: data.delivery_fee_cents,
     freeDeliveryMinCents: data.free_delivery_min_cents,
     deliveryEtaMinutes: data.delivery_eta_minutes,
+    showRatings: data.show_ratings !== false,
   };
 }
 
@@ -307,6 +309,37 @@ export async function listCustomerOrders(limit = 40): Promise<MenuOrderRecord[]>
   const orders = data ?? [];
   const itemsByOrder = await loadItemsByOrder(orders.map((order) => order.id));
   return orders.map((order) => toOrderRecord(order, itemsByOrder.get(order.id) ?? []));
+}
+
+export async function getCustomerOrder(orderId: string): Promise<MenuOrderRecord | null> {
+  if (!uuidPattern.test(orderId)) {
+    return null;
+  }
+
+  const user = await getAuthenticatedUser();
+  if (!user) {
+    return null;
+  }
+
+  const supabase = await createServerSupabaseClient();
+  const { data, error } = await supabase
+    .from("menu_orders")
+    .select(
+      "id, business_id, customer_user_id, public_code, fulfillment, status, payment_method, order_source, table_number, delivery_address_snapshot, currency, subtotal_cents, delivery_fee_cents, discount_cents, coupon_code, total_cents, customer_note, customer_name, customer_email, created_at, businesses(name, slug, logo_path)",
+    )
+    .eq("id", orderId)
+    .eq("customer_user_id", user.id)
+    .maybeSingle();
+
+  if (error) {
+    throw error;
+  }
+  if (!data) {
+    return null;
+  }
+
+  const itemsByOrder = await loadItemsByOrder([data.id]);
+  return toOrderRecord(data, itemsByOrder.get(data.id) ?? []);
 }
 
 export async function listCustomerAddresses(): Promise<CustomerAddressRecord[]> {

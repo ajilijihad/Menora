@@ -13,6 +13,7 @@ import { isLocale } from "@/lib/i18n/locales";
 import { publicMediaUrl } from "@/lib/businesses/media";
 import { getAuthenticatedUser } from "@/modules/auth";
 import { listCustomerOrders } from "@/modules/orders/queries";
+import { listCustomerReviewedOrderIds } from "@/modules/reviews/queries";
 
 type PageProps = { params: Promise<{ locale: string }> };
 
@@ -39,8 +40,11 @@ async function CustomerOrdersContent({ params }: PageProps) {
     redirect(`/${locale}/account/login?next=${encodeURIComponent(`/${locale}/account/orders`)}`);
   }
 
-  const copy = getDictionary(locale).orders;
+  const dict = getDictionary(locale);
+  const copy = dict.orders;
+  const reviewsCopy = dict.reviews;
   const orders = await listCustomerOrders();
+  const reviewedIds = await listCustomerReviewedOrderIds(orders.map((order) => order.id));
   const supabaseUrl = safeSupabaseUrl();
 
   return (
@@ -62,6 +66,10 @@ async function CustomerOrdersContent({ params }: PageProps) {
               locale={locale}
               copy={copy}
               logoUrl={publicMediaUrl(supabaseUrl, order.businessLogoPath)}
+              canRate={order.status === "completed"}
+              alreadyRated={reviewedIds.has(order.id)}
+              rateLabel={reviewsCopy.rateOrder}
+              ratedLabel={reviewsCopy.alreadyRated}
             />
           ))}
         </ul>

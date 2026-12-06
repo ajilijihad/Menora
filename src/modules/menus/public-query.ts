@@ -106,6 +106,7 @@ async function loadPublishedMenu(slug: string): Promise<PublicMenuResult> {
     adsResult,
     bestSellersResult,
     orderingResult,
+    ratingResult,
   ] = await Promise.all([
       supabase
         .from("business_theme_settings")
@@ -150,6 +151,7 @@ async function loadPublishedMenu(slug: string): Promise<PublicMenuResult> {
         .order("created_at", { ascending: false }),
       supabase.rpc("published_best_sellers", { target_business_id: business.id }),
       supabase.rpc("published_ordering_settings", { target_business_id: business.id }),
+      supabase.rpc("published_business_rating_summary", { target_business_id: business.id }),
     ]);
 
   const failure = [
@@ -182,6 +184,30 @@ async function loadPublishedMenu(slug: string): Promise<PublicMenuResult> {
     throw entitled.error ?? new Error("menu theme entitlement unavailable");
   }
 
+  const ordering = toPublicOrdering(
+    orderingResult.error ? null : orderingResult.data?.[0] ?? null,
+  );
+  const ratingRow = ratingResult.error
+    ? null
+    : Array.isArray(ratingResult.data)
+      ? ratingResult.data[0]
+      : ratingResult.data;
+  const reviewCount = Number(ratingRow?.review_count ?? 0);
+  const averageRaw = ratingRow?.average_rating;
+  const average =
+    averageRaw === null || averageRaw === undefined ? null : Number(averageRaw);
+  const showRatings =
+    typeof ratingRow?.show_ratings === "boolean"
+      ? ratingRow.show_ratings
+      : ordering.showRatings;
+  const rating =
+    showRatings
+    && reviewCount > 0
+    && average !== null
+    && Number.isFinite(average)
+      ? { average, count: reviewCount }
+      : null;
+
   const menu = assemblePublicMenu({
     businessId: business.id,
     business,
@@ -195,7 +221,8 @@ async function loadPublishedMenu(slug: string): Promise<PublicMenuResult> {
     images: imagesResult.data ?? [],
     ads: adsResult.data ?? [],
     bestSellerRanks,
-    ordering: toPublicOrdering(orderingResult.data?.[0] ?? null),
+    ordering,
+    rating,
   });
 
   if (!menu) {
@@ -214,6 +241,7 @@ function toPublicOrdering(row: {
   delivery_fee_cents?: number;
   free_delivery_min_cents?: number | null;
   delivery_eta_minutes?: number | null;
+  show_ratings?: boolean;
 } | null): PublicOrdering {
   if (!row) {
     return disabledPublicOrdering;
@@ -240,5 +268,6 @@ function toPublicOrdering(row: {
         : null,
     deliveryEtaMinutes:
       typeof eta === "number" && Number.isInteger(eta) && eta >= 5 && eta <= 180 ? eta : null,
+    showRatings: row.show_ratings !== false,
   };
 }

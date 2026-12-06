@@ -932,6 +932,7 @@ export type Database = {
           delivery_fee_cents: number;
           free_delivery_min_cents: number | null;
           delivery_eta_minutes: number | null;
+          show_ratings: boolean;
           created_at: string;
           updated_at: string;
         };
@@ -945,6 +946,7 @@ export type Database = {
           delivery_fee_cents?: number;
           free_delivery_min_cents?: number | null;
           delivery_eta_minutes?: number | null;
+          show_ratings?: boolean;
           created_at?: string;
           updated_at?: string;
         };
@@ -957,6 +959,7 @@ export type Database = {
           delivery_fee_cents?: number;
           free_delivery_min_cents?: number | null;
           delivery_eta_minutes?: number | null;
+          show_ratings?: boolean;
           updated_at?: string;
         };
         Relationships: [
@@ -1375,6 +1378,94 @@ export type Database = {
             columns: ["area_id"];
             isOneToOne: false;
             referencedRelation: "restaurant_floor_areas";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      menu_order_reviews: {
+        Row: {
+          id: string;
+          business_id: string;
+          order_id: string;
+          customer_user_id: string;
+          rating: number;
+          body: string | null;
+          tags: string[];
+          is_anonymous: boolean;
+          is_visible: boolean;
+          display_name: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          business_id: string;
+          order_id: string;
+          customer_user_id: string;
+          rating: number;
+          body?: string | null;
+          tags?: string[];
+          is_anonymous?: boolean;
+          is_visible?: boolean;
+          display_name?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          rating?: number;
+          body?: string | null;
+          tags?: string[];
+          is_anonymous?: boolean;
+          is_visible?: boolean;
+          display_name?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "menu_order_reviews_business_id_fkey";
+            columns: ["business_id"];
+            isOneToOne: false;
+            referencedRelation: "businesses";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "menu_order_reviews_order_id_fkey";
+            columns: ["order_id"];
+            isOneToOne: true;
+            referencedRelation: "menu_orders";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      menu_order_review_items: {
+        Row: {
+          id: string;
+          review_id: string;
+          order_item_id: string | null;
+          product_id: string | null;
+          product_name: string;
+          sentiment: "like" | "dislike";
+        };
+        Insert: {
+          id?: string;
+          review_id: string;
+          order_item_id?: string | null;
+          product_id?: string | null;
+          product_name: string;
+          sentiment: "like" | "dislike";
+        };
+        Update: {
+          order_item_id?: string | null;
+          product_id?: string | null;
+          product_name?: string;
+          sentiment?: "like" | "dislike";
+        };
+        Relationships: [
+          {
+            foreignKeyName: "menu_order_review_items_review_id_fkey";
+            columns: ["review_id"];
+            isOneToOne: false;
+            referencedRelation: "menu_order_reviews";
             referencedColumns: ["id"];
           },
         ];
@@ -1884,6 +1975,32 @@ export type Database = {
           delivery_fee_cents: number;
           free_delivery_min_cents: number | null;
           delivery_eta_minutes: number | null;
+          show_ratings: boolean;
+        }[];
+      };
+      published_business_rating_summary: {
+        Args: { target_business_id: string };
+        Returns: {
+          show_ratings: boolean;
+          average_rating: number | null;
+          review_count: number;
+        }[];
+      };
+      published_business_reviews: {
+        Args: {
+          target_business_id: string;
+          result_limit?: number;
+          result_offset?: number;
+        };
+        Returns: {
+          id: string;
+          rating: number;
+          body: string | null;
+          tags: string[];
+          is_anonymous: boolean;
+          display_name: string | null;
+          created_at: string;
+          liked_items: string[];
         }[];
       };
       published_best_sellers: {

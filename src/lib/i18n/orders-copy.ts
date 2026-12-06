@@ -23,6 +23,7 @@ export type OrdersCopy = {
   freeDeliveryHint: string;
   deliveryEta: string;
   deliveryEtaHint: string;
+  showRatings: string; 
   saveSettings: string;
   status: Record<OrderStatus, string>;
   fulfillmentDelivery: string;
@@ -128,6 +129,7 @@ export type OrdersCopy = {
   openMenu: string;
   cartTitle: string;
   cartItemsBadge: string;
+  clearCart: string;
   couponPrompt: string;
   couponAdd: string;
   couponApply: string;
@@ -247,6 +249,7 @@ export const ordersCopyEn: OrdersCopy = {
   freeDeliveryHint: "Optional. Leave empty to never waive the fee.",
   deliveryEta: "Expected delivery time",
   deliveryEtaHint: "Minutes shown on the public menu (5–180). Leave empty to hide.",
+  showRatings: "Show ratings on menu", 
   saveSettings: "Save Ordering Settings",
   status: statusesEn,
   fulfillmentDelivery: "Delivery",
@@ -352,6 +355,7 @@ export const ordersCopyEn: OrdersCopy = {
   openMenu: "Open menu",
   cartTitle: "Order cart",
   cartItemsBadge: "{count} items",
+  clearCart: "Clear cart",
   couponPrompt: "Have a discount coupon?",
   couponAdd: "+ Add coupon",
   couponApply: "Apply",
@@ -403,6 +407,7 @@ export const ordersCopyAr: OrdersCopy = {
   freeDeliveryHint: "اختياري. اتركه فارغًا لعدم إلغاء الرسوم.",
   deliveryEta: "وقت التوصيل المتوقع",
   deliveryEtaHint: "بالدقائق ويظهر في المنيو العام (5–180). اتركه فارغًا للإخفاء.",
+  showRatings: "إظهار التقييمات في المنيو", 
   saveSettings: "حفظ إعدادات الطلب",
   status: statusesAr,
   fulfillmentDelivery: "توصيل",
@@ -508,6 +513,7 @@ export const ordersCopyAr: OrdersCopy = {
   openMenu: "فتح المنيو",
   cartTitle: "سلة الطلبات",
   cartItemsBadge: "{count} عناصر",
+  clearCart: "تفريغ السلة",
   couponPrompt: "لديك كوبون خصم؟",
   couponAdd: "+ إضافة الكوبون",
   couponApply: "تطبيق",

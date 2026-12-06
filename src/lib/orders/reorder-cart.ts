@@ -61,12 +61,64 @@ export type ReorderCartPayload = {
 };
 
 const storagePrefix = "menora:reorder-cart:";
+const appliedPrefix = "menora:reorder-applied:";
 
 /** In-memory copy so React Strict Mode remounts still see the payload. */
 let memoryPayload: ReorderCartPayload | null = null;
+/** Survives Strict Mode remount after the seed is consumed. */
+let consumedSeedLines: ReorderCartPayload | null = null;
 
 export function reorderCartStorageKey(businessId: string) {
   return `${storagePrefix}${businessId}`;
+}
+
+function reorderAppliedKey(businessId: string) {
+  return `${appliedPrefix}${businessId}`;
+}
+
+export function isReorderSeedConsumed(businessId: string): boolean {
+  if (typeof window === "undefined") {
+    return false;
+  }
+  return sessionStorage.getItem(reorderAppliedKey(businessId)) === "1";
+}
+
+export function markReorderSeedConsumed(
+  businessId: string,
+  lines: ReorderCartLine[],
+) {
+  if (typeof window === "undefined") {
+    return;
+  }
+  sessionStorage.setItem(reorderAppliedKey(businessId), "1");
+  consumedSeedLines = { businessId, lines };
+  clearReorderCart(businessId);
+}
+
+export function peekConsumedReorderSeed(
+  businessId: string,
+): ReorderCartLine[] | null {
+  if (
+    consumedSeedLines?.businessId === businessId
+    && consumedSeedLines.lines.length > 0
+  ) {
+    return consumedSeedLines.lines;
+  }
+  return null;
+}
+
+export function discardConsumedReorderMemory(businessId: string) {
+  if (consumedSeedLines?.businessId === businessId) {
+    consumedSeedLines = null;
+  }
+}
+
+export function resetReorderSeed(businessId: string) {
+  discardConsumedReorderMemory(businessId);
+  if (typeof window === "undefined") {
+    return;
+  }
+  sessionStorage.removeItem(reorderAppliedKey(businessId));
 }
 
 export function parseOrderOptionsSnapshot(snapshot: Json): {
@@ -97,8 +149,12 @@ export function writeReorderCart(payload: ReorderCartPayload) {
   if (typeof window === "undefined" || payload.lines.length === 0) {
     return;
   }
+  resetReorderSeed(payload.businessId);
   memoryPayload = payload;
-  sessionStorage.setItem(reorderCartStorageKey(payload.businessId), JSON.stringify(payload));
+  sessionStorage.setItem(
+    reorderCartStorageKey(payload.businessId),
+    JSON.stringify(payload),
+  );
 }
 
 export function readReorderCart(businessId: string): ReorderCartPayload | null {

@@ -52,6 +52,7 @@ export type OrderingSettingsInput = {
   deliveryFeeCents: number;
   freeDeliveryMinCents: number | null;
   deliveryEtaMinutes: number | null;
+  showRatings: boolean;
 };
 
 export type ReservationSettingsInput = {
@@ -134,6 +135,7 @@ export function parseOrderingSettingsForm(
       deliveryFeeCents,
       freeDeliveryMinCents,
       deliveryEtaMinutes,
+      showRatings: checked(source, "showRatings"),
     },
   };
 }

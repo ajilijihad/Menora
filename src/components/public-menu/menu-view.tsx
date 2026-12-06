@@ -131,15 +131,18 @@ function MenuViewInner({
 
   useEffect(() => {
     const intent = searchParams.get("intent");
-    if (!customerSignedIn || (intent !== "order" && intent !== "reserve")) {
-      return;
+    const hasReorder = Boolean(searchParams.get("reorder"));
+
+    if (customerSignedIn && intent === "order" && orderingEnabled) {
+      setMode("order");
+    } else if (customerSignedIn && intent === "reserve" && reservationEnabled) {
+      setMode("reserve");
+    } else if (customerSignedIn && hasReorder && orderingEnabled) {
+      setMode("order");
     }
 
-    if (intent === "order") {
-      if (!orderingEnabled) return;
-      setMode("order");
-    } else if (reservationEnabled) {
-      setMode("reserve");
+    if (!intent && !hasReorder) {
+      return;
     }
 
     const url = new URL(window.location.href);

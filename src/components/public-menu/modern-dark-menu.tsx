@@ -13,6 +13,7 @@ import {
   ShoppingBag,
   Tag,
   Ticket,
+  Trash2,
   Wallet,
   X,
 } from "lucide-react";
@@ -41,6 +42,7 @@ import {
   productSecondary,
 } from "./menu-details";
 import { MenuCheckoutSheet } from "./menu-checkout-sheet";
+import { MenuRatingSummary } from "@/components/reviews/menu-rating-summary";
 import { MenuActiveOrderBar } from "./menu-active-order-bar";
 import { MenuAdsBanner } from "./menu-ads-banner";
 import { MenuDeliveryInfoBar } from "./menu-delivery-info-bar";
@@ -61,9 +63,18 @@ import {
   PROMO_CATEGORY_ID,
 } from "@/lib/menus/promo-offers";
 import {
+  clearPersistedCart,
+  readPersistedCart,
+  writePersistedCart,
+} from "@/lib/orders/menu-cart";
+import {
   cartLineId,
-  clearReorderCart,
+  discardConsumedReorderMemory,
+  isReorderSeedConsumed,
+  markReorderSeedConsumed,
+  peekConsumedReorderSeed,
   readReorderCart,
+  type ReorderCartLine,
 } from "@/lib/orders/reorder-cart";
 
 type CartLine = {
@@ -121,6 +132,47 @@ function cartLinesFromReorder(businessId: string): CartLine[] {
   return mergeCartLines(payload.lines);
 }
 
+function toPersistedLines(lines: CartLine[]) {
+  return lines.map((line) => ({
+    productId: line.productId,
+    variantId: line.variantId,
+    addonIds: line.addonIds,
+    name: line.name,
+    nameSecondary: line.nameSecondary,
+    imageUrl: line.imageUrl,
+    priceMinor: line.priceMinor,
+    quantity: line.quantity,
+  }));
+}
+
+function loadInitialCart(
+  businessId: string,
+  initialCartLines: ReorderCartLine[],
+): CartLine[] {
+  if (typeof window === "undefined") {
+    return initialCartLines.length > 0 ? mergeCartLines(initialCartLines) : [];
+  }
+
+  if (!isReorderSeedConsumed(businessId)) {
+    const seeded =
+      initialCartLines.length > 0
+        ? mergeCartLines(initialCartLines)
+        : cartLinesFromReorder(businessId);
+    if (seeded.length > 0) {
+      markReorderSeedConsumed(businessId, toPersistedLines(seeded));
+      writePersistedCart(businessId, toPersistedLines(seeded));
+      return seeded;
+    }
+  } else {
+    const kept = peekConsumedReorderSeed(businessId);
+    if (kept && kept.length > 0) {
+      return mergeCartLines(kept);
+    }
+  }
+
+  return mergeCartLines(readPersistedCart(businessId));
+}
+
 type AppliedCoupon = {
   code: string;
   discountCents: number;
@@ -151,15 +203,8 @@ export function ModernDarkMenu({
 }: ThemeProps) {
   const hero = heroSource(menu);
   const orderingEnabled = menu.ordering.enabled;
-  const [lines, setLines] = useState<CartLine[]>(() => {
-    if (menuMode !== "order" || !customerSignedIn || !orderingEnabled) {
-      return [];
-    }
-    if (initialCartLines.length > 0) {
-      return mergeCartLines(initialCartLines);
-    }
-    return cartLinesFromReorder(menu.businessId);
-  });
+  const [lines, setLines] = useState<CartLine[]>([]);
+  const [cartReady, setCartReady] = useState(false);
   const [cartOpen, setCartOpen] = useState(false);
   const [checkoutOpen, setCheckoutOpen] = useState(false);
   const [appliedCoupon, setAppliedCoupon] = useState<AppliedCoupon | null>(
@@ -181,29 +226,28 @@ export function ModernDarkMenu({
     }
   }, [activeOrders]);
 
-  const cartSeededRef = useRef(false);
+  const cartLoadedKeyRef = useRef<string | null>(null);
   useEffect(() => {
     if (menuMode !== "order" || !customerSignedIn || !orderingEnabled) {
+      setCartReady(true);
       return;
     }
-    if (cartSeededRef.current) {
+    const loadKey = `${menu.businessId}:${initialCartLines.length > 0 ? "reorder" : "cart"}`;
+    if (cartLoadedKeyRef.current === loadKey) {
+      setCartReady(true);
       return;
     }
-    const seeded =
-      initialCartLines.length > 0
-        ? mergeCartLines(initialCartLines)
-        : cartLinesFromReorder(menu.businessId);
-    if (seeded.length === 0) {
-      return;
-    }
-    cartSeededRef.current = true;
-    setLines(seeded);
-    // Delay clear so React Strict Mode remount can still read the payload.
-    const timer = window.setTimeout(() => {
-      clearReorderCart(menu.businessId);
-    }, 500);
-    return () => window.clearTimeout(timer);
+    cartLoadedKeyRef.current = loadKey;
+    setLines(loadInitialCart(menu.businessId, initialCartLines));
+    setCartReady(true);
   }, [customerSignedIn, initialCartLines, menu.businessId, menuMode, orderingEnabled]);
+
+  useEffect(() => {
+    if (!cartReady || menuMode !== "order" || !customerSignedIn || !orderingEnabled) {
+      return;
+    }
+    writePersistedCart(menu.businessId, toPersistedLines(lines));
+  }, [cartReady, customerSignedIn, lines, menu.businessId, menuMode, orderingEnabled]);
 
   const promoProducts = useMemo(() => discountedProducts(menu), [menu]);
   const promoSection = useMemo(
@@ -277,8 +321,9 @@ export function ModernDarkMenu({
     if (lines.length === 0) {
       setAppliedCoupon(null);
       setCartOpen(false);
+      discardConsumedReorderMemory(menu.businessId);
     }
-  }, [lines.length]);
+  }, [lines.length, menu.businessId]);
 
   useEffect(() => {
     if (!appliedCoupon) {
@@ -384,7 +429,13 @@ export function ModernDarkMenu({
       onRequestOrder?.();
       return;
     }
-    commitAdd(product, product.variants[0]?.id ?? null, [], 1);
+    const customisable =
+      product.variants.length > 0 || product.addons.length > 0;
+    if (customisable) {
+      openDetails(product);
+      return;
+    }
+    commitAdd(product, null, [], 1);
   }
 
   function commitAdd(
@@ -549,6 +600,19 @@ export function ModernDarkMenu({
               menu={menu}
               className="flex min-w-0 flex-1 items-center gap-3"
               imageClassName="size-12 shrink-0 rounded-xl object-cover ring-1 ring-black/5"
+              subtitle={
+                menu.rating ? (
+                  <MenuRatingSummary
+                    locale={locale}
+                    slug={menu.slug}
+                    typeLabel={typeLabel}
+                    rating={menu.rating}
+                    className="mt-0.5"
+                  />
+                ) : typeLabel ? (
+                  <p className="mt-0.5 text-[12px] text-[#8a8a8a]">{typeLabel}</p>
+                ) : null
+              }
             />
             <MenuChromeTools
               menu={menu}
@@ -839,6 +903,12 @@ export function ModernDarkMenu({
           totalMinor={totalMinor}
           appliedCoupon={appliedCoupon}
           onClose={() => setCartOpen(false)}
+          onClearCart={() => {
+            setLines([]);
+            clearPersistedCart(menu.businessId);
+            discardConsumedReorderMemory(menu.businessId);
+            setCartOpen(false);
+          }}
           onChangeQuantity={changeQuantity}
           onCouponApplied={setAppliedCoupon}
           onCheckout={() => {
@@ -862,6 +932,8 @@ export function ModernDarkMenu({
             setCheckoutOpen(false);
             setAppliedCoupon(null);
             setLines([]);
+            clearPersistedCart(menu.businessId);
+            discardConsumedReorderMemory(menu.businessId);
             setPlacedCode(code);
           }}
         />
@@ -1107,6 +1179,7 @@ function CartSheet({
   totalMinor,
   appliedCoupon,
   onClose,
+  onClearCart,
   onChangeQuantity,
   onCouponApplied,
   onCheckout,
@@ -1123,6 +1196,7 @@ function CartSheet({
   totalMinor: number;
   appliedCoupon: AppliedCoupon | null;
   onClose: () => void;
+  onClearCart: () => void;
   onChangeQuantity: (id: string, delta: number) => void;
   onCouponApplied: (coupon: AppliedCoupon | null) => void;
   onCheckout: () => void;
@@ -1147,15 +1221,25 @@ function CartSheet({
             className="mx-auto mb-3 h-1 w-10 rounded-full bg-neutral-300/80"
             aria-hidden="true"
           />
-          <button
-            type="button"
-            aria-label={copy.backToOrders}
-            onClick={onClose}
-            className="absolute end-3 top-3 grid size-9 place-items-center rounded-full border border-neutral-200 bg-white text-neutral-700"
-          >
-            <X className="size-4" />
-          </button>
-          <div className="flex items-center gap-3 pe-10">
+          <div className="absolute end-3 top-3 flex items-center gap-1.5">
+            <button
+              type="button"
+              aria-label={copy.clearCart}
+              onClick={onClearCart}
+              className="grid size-9 place-items-center rounded-full border border-neutral-200 bg-white text-neutral-700 transition hover:border-red-200 hover:bg-red-50 hover:text-red-600"
+            >
+              <Trash2 className="size-4" />
+            </button>
+            <button
+              type="button"
+              aria-label={copy.closeOrder}
+              onClick={onClose}
+              className="grid size-9 place-items-center rounded-full border border-neutral-200 bg-white text-neutral-700"
+            >
+              <X className="size-4" />
+            </button>
+          </div>
+          <div className="flex items-center gap-3 pe-24">
             <span className="grid size-11 place-items-center rounded-full bg-[var(--menu-primary)] text-[var(--menu-on-primary)] shadow-sm">
               <ShoppingBag className="size-5" aria-hidden="true" />
             </span>
@@ -1163,7 +1247,7 @@ function CartSheet({
               <h2 className="text-sm font-extrabold tracking-tight text-neutral-900">
                 {copy.cartTitle}
               </h2>
-              <p className="mt-1 inline-flex rounded-full bg-[color-mix(in_srgb,var(--menu-primary)_12%,white)] px-2.5 py-0.5 text-[4px] font-semibold text-[var(--menu-primary)]">
+              <p className="mt-1 inline-flex rounded-full bg-[color-mix(in_srgb,var(--menu-primary)_12%,white)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--menu-primary)]">
                 {copy.cartItemsBadge.replace("{count}", String(itemCount))}
               </p>
             </div>

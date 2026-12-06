@@ -435,7 +435,17 @@ export function MenuStatus({ menu, copy, query }: { menu: PublicMenu; copy: Publ
   return null;
 }
 
-export function BrandMark({ menu, className, imageClassName }: { menu: PublicMenu; className: string; imageClassName: string }) {
+export function BrandMark({
+  menu,
+  className,
+  imageClassName,
+  subtitle,
+}: {
+  menu: PublicMenu;
+  className: string;
+  imageClassName: string;
+  subtitle?: ReactNode;
+}) {
   return (
     <div className={className}>
       {menu.logoUrl ? (
@@ -445,6 +455,7 @@ export function BrandMark({ menu, className, imageClassName }: { menu: PublicMen
       )}
       <div className="min-w-0">
         <p dir="auto" className="truncate text-sm font-semibold tracking-wide">{menu.name}</p>
+        {subtitle}
       </div>
     </div>
   );

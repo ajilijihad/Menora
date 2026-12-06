@@ -74,6 +74,12 @@ export type PublicOrdering = {
   deliveryFeeCents: number;
   freeDeliveryMinCents: number | null;
   deliveryEtaMinutes: number | null;
+  showRatings: boolean;
+};
+
+export type PublicRating = {
+  average: number;
+  count: number;
 };
 
 export type PublicAd = {
@@ -100,6 +106,7 @@ export type PublicMenu = {
   socialLinks: SocialLinks;
   timeZone: string;
   ordering: PublicOrdering;
+  rating: PublicRating | null;
   defaultLanguage: "en" | "ar";
   categories: PublicCategory[];
   featured: PublicProduct[];
@@ -107,7 +114,7 @@ export type PublicMenu = {
 };
 
 export function publicMenuTag(slug: string) {
-  return `public-menu-v9:${slug}`;
+  return `public-menu-v10:${slug}`;
 }
 
 export const disabledPublicOrdering: PublicOrdering = {
@@ -118,6 +125,7 @@ export const disabledPublicOrdering: PublicOrdering = {
   reservationMaxDurationMinutes: 180,
   deliveryFeeCents: 0,
   freeDeliveryMinCents: null,
+  showRatings: false,
   deliveryEtaMinutes: null,
 };
 
@@ -295,6 +303,7 @@ export function assemblePublicMenu(input: {
   ads?: AdSource[];
   bestSellerRanks?: Record<string, number>;
   ordering?: PublicOrdering | null;
+  rating?: PublicRating | null;
 }): PublicMenu | null {
   const slug = typeof input.business.slug === "string" ? input.business.slug : "";
   const name = typeof input.business.name === "string" ? input.business.name.trim() : "";
@@ -367,6 +376,7 @@ export function assemblePublicMenu(input: {
     socialLinks: parseSocialLinks(input.business.social_links),
     timeZone: parseTimeZone(input.business.time_zone),
     ordering: input.ordering ?? disabledPublicOrdering,
+    rating: input.rating ?? null,
     defaultLanguage: input.business.default_language === "ar" ? "ar" : "en",
     categories: withProducts.map(stripSort),
     featured: featured.map(stripProductSort),

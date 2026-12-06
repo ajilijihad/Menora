@@ -14,6 +14,7 @@ import {
   QrCode,
   Settings,
   SquareStack,
+  Star,
   TicketPercent,
   Users,
   UtensilsCrossed,
@@ -124,6 +125,13 @@ export function DashboardSidebar({ locale, copy, brand, pathname: serverPathname
       icon: Megaphone,
       active: Boolean(business) && pathname.startsWith(`${base}/ads`),
       show: Boolean(business?.canManage),
+    },
+    {
+      href: `${base}/reviews`,
+      label: copy.nav.reviews,
+      icon: Star,
+      active: Boolean(business) && pathname.startsWith(`${base}/reviews`),
+      show: Boolean(business),
     },
     {
       href: `${base}/coupons`,

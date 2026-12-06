@@ -70,6 +70,7 @@ export async function saveOrderingSettingsAction(formData: FormData): Promise<vo
     delivery_fee_cents: parsed.data.deliveryFeeCents,
     free_delivery_min_cents: parsed.data.freeDeliveryMinCents,
     delivery_eta_minutes: parsed.data.deliveryEtaMinutes,
+    show_ratings: current.showRatings,
   };
 
   const updated = await supabase

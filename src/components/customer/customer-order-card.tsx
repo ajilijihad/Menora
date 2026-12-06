@@ -15,6 +15,10 @@ type Props = {
   locale: Locale;
   copy: OrdersCopy;
   logoUrl: string | null;
+  canRate?: boolean;
+  alreadyRated?: boolean;
+  rateLabel?: string;
+  ratedLabel?: string;
 };
 
 function formatWhen(value: string, locale: Locale): string {
@@ -33,7 +37,16 @@ function itemName(locale: Locale, name: string, nameAr: string | null): string {
   return locale === "ar" && nameAr ? nameAr : name;
 }
 
-export function CustomerOrderCard({ order, locale, copy, logoUrl }: Props) {
+export function CustomerOrderCard({
+  order,
+  locale,
+  copy,
+  logoUrl,
+  canRate = false,
+  alreadyRated = false,
+  rateLabel,
+  ratedLabel,
+}: Props) {
   const [open, setOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -42,6 +55,7 @@ export function CustomerOrderCard({ order, locale, copy, logoUrl }: Props) {
   const menuHref = order.businessSlug
     ? `/${locale}/menu/${order.businessSlug}?intent=order&reorder=${order.id}`
     : null;
+  const rateHref = canRate ? `/${locale}/account/orders/${order.id}/rate` : null;
   const itemCount = order.items.reduce((sum, item) => sum + item.quantity, 0);
   const summary = order.items
     .slice(0, 3)
@@ -273,15 +287,30 @@ export function CustomerOrderCard({ order, locale, copy, logoUrl }: Props) {
         </div>
       </button>
 
-      {menuHref ? (
-        <div className="mt-3 ps-14">
-          <button
-            type="button"
-            onClick={orderAgain}
-            className="inline-flex h-10 items-center justify-center rounded-full bg-[#f5c518] px-4 text-sm font-bold text-black"
-          >
-            {copy.orderAgain}
-          </button>
+      {menuHref || rateHref ? (
+        <div className="mt-3 flex flex-wrap gap-2 ps-14">
+          {menuHref ? (
+            <button
+              type="button"
+              onClick={orderAgain}
+              className="inline-flex h-10 items-center justify-center rounded-full bg-[#f5c518] px-4 text-sm font-bold text-black"
+            >
+              {copy.orderAgain}
+            </button>
+          ) : null}
+          {rateHref && !alreadyRated && rateLabel ? (
+            <a
+              href={rateHref}
+              className="inline-flex h-10 items-center justify-center rounded-full border border-black/10 bg-white px-4 text-sm font-bold text-black"
+            >
+              {rateLabel}
+            </a>
+          ) : null}
+          {alreadyRated && ratedLabel ? (
+            <span className="inline-flex h-10 items-center justify-center rounded-full bg-[#f5f5f5] px-4 text-sm font-semibold text-[#888]">
+              {ratedLabel}
+            </span>
+          ) : null}
         </div>
       ) : null}
 
