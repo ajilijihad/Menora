@@ -14,7 +14,7 @@ import { menuJsonLd } from "@/lib/menus/structured-data";
 import { absoluteMenuUrl, publishedMenuMetadata } from "@/lib/seo/public-metadata";
 import { getAuthenticatedUser, getOwnProfile } from "@/modules/auth";
 import {
-  getActiveCustomerOrderForBusiness,
+  listActiveCustomerOrdersForBusiness,
   listCustomerAddresses,
 } from "@/modules/orders/queries";
 import { getPublishedMenu, resolvePublishedSlug } from "@/modules/menus/public-query";
@@ -122,14 +122,14 @@ export default async function PublicMenuPage({ params }: MenuPageProps) {
         listPublishedReservationFloorElements(result.menu.businessId),
       ])
     : Promise.resolve([[], []]);
-  const [addresses, profile, floor, activeOrder] = user
+  const [addresses, profile, floor, activeOrders] = user
     ? await Promise.all([
         listCustomerAddresses(),
         getOwnProfile(),
         floorPromise,
-        getActiveCustomerOrderForBusiness(result.menu.businessId),
+        listActiveCustomerOrdersForBusiness(result.menu.businessId),
       ])
-    : [[], null, await floorPromise, null];
+    : [[], null, await floorPromise, [] as Awaited<ReturnType<typeof listActiveCustomerOrdersForBusiness>>];
   const [reservationTables, reservationFloorElements] = floor;
 
   return (
@@ -149,7 +149,7 @@ export default async function PublicMenuPage({ params }: MenuPageProps) {
         customerUserId={user?.id ?? null}
         customerName={profile?.full_name ?? null}
         addresses={addresses}
-        activeOrder={activeOrder}
+        activeOrders={activeOrders}
       />
     </div>
   );

@@ -53,7 +53,7 @@ export type ThemeProps = {
   customerSignedIn?: boolean;
   customerUserId?: string | null;
   addresses?: CustomerAddressRecord[];
-  activeOrder?: ActiveCustomerOrder | null;
+  activeOrders?: ActiveCustomerOrder[];
   menuMode?: "browse" | "order";
   onRequestOrder?: () => void;
 };

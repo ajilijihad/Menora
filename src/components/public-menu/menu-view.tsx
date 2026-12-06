@@ -30,7 +30,7 @@ type MenuViewProps = {
   customerUserId?: string | null;
   customerName?: string | null;
   addresses?: CustomerAddressRecord[];
-  activeOrder?: ActiveCustomerOrder | null;
+  activeOrders?: ActiveCustomerOrder[];
 };
 
 type MenuMode = "browse" | "order" | "reserve";
@@ -81,7 +81,7 @@ function MenuViewInner({
   customerUserId = null,
   customerName = null,
   addresses = [],
-  activeOrder = null,
+  activeOrders = [],
 }: MenuViewProps) {
   const orderingEnabled = menu.ordering.enabled;
   const reservationEnabled = menu.ordering.reservationEnabled;
@@ -192,7 +192,7 @@ function MenuViewInner({
     customerSignedIn,
     customerUserId,
     addresses,
-    activeOrder,
+    activeOrders,
     menuMode: (mode === "order" ? "order" : "browse") as "browse" | "order",
     onRequestOrder: startOrder,
   };

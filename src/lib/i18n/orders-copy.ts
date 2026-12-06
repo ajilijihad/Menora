@@ -98,6 +98,8 @@ export type OrdersCopy = {
   trackCourierToStore: string;
   trackReadyPickup: string;
   trackViewOrder: string;
+  trackMoreOrders: string;
+  trackHideOrders: string;
   freeDeliveryApplied: string;
   loginToOrder: string;
   browseOnly: string;
@@ -318,6 +320,8 @@ export const ordersCopyEn: OrdersCopy = {
   trackCourierToStore: "Courier heading to store",
   trackReadyPickup: "Ready for pickup",
   trackViewOrder: "View order",
+  trackMoreOrders: "More active orders",
+  trackHideOrders: "Hide orders",
   freeDeliveryApplied: "Free delivery",
   loginToOrder: "Sign in to order",
   browseOnly: "Browsing only",
@@ -470,6 +474,8 @@ export const ordersCopyAr: OrdersCopy = {
   trackCourierToStore: "المندوب في الطريق للمطعم",
   trackReadyPickup: "جاهز للاستلام",
   trackViewOrder: "عرض الطلب",
+  trackMoreOrders: "طلبات أخرى جارية",
+  trackHideOrders: "إخفاء الطلبات",
   freeDeliveryApplied: "توصيل مجاني",
   loginToOrder: "سجّل الدخول للطلب",
   browseOnly: "تصفح فقط",

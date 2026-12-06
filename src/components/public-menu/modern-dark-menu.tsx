@@ -94,7 +94,7 @@ export function ModernDarkMenu({
   customerSignedIn = false,
   customerUserId = null,
   addresses = [],
-  activeOrder = null,
+  activeOrders = [],
   menuMode = "browse",
   onRequestOrder,
 }: ThemeProps) {
@@ -111,10 +111,10 @@ export function ModernDarkMenu({
   const [shareNote, setShareNote] = useState<string | null>(null);
   const [pending, setPending] = useState<PendingAdd | null>(null);
   const [pickedCategory, setPickedCategory] = useState<string | null>(null);
-  const [trackingActive, setTrackingActive] = useState(Boolean(activeOrder));
+  const [trackingActive, setTrackingActive] = useState(activeOrders.length > 0);
   useEffect(() => {
-    setTrackingActive(Boolean(activeOrder));
-  }, [activeOrder]);
+    setTrackingActive(activeOrders.length > 0);
+  }, [activeOrders]);
   const promoProducts = useMemo(() => discountedProducts(menu), [menu]);
   const promoSection = useMemo(
     () =>
@@ -580,7 +580,7 @@ export function ModernDarkMenu({
           userId={customerUserId}
           locale={locale}
           copy={ordersCopy}
-          initial={activeOrder ?? null}
+          initial={activeOrders}
           bottomOffsetClassName={trackingBottomClass}
           onActiveChange={setTrackingActive}
         />

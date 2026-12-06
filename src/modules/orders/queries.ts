@@ -216,12 +216,12 @@ export type ActiveCustomerOrder = {
 
 const activeOrderStatuses: OrderStatus[] = ["pending", "accepted", "preparing", "ready"];
 
-export async function getActiveCustomerOrderForBusiness(
+export async function listActiveCustomerOrdersForBusiness(
   businessId: string,
-): Promise<ActiveCustomerOrder | null> {
+): Promise<ActiveCustomerOrder[]> {
   const user = await getAuthenticatedUser();
   if (!user) {
-    return null;
+    return [];
   }
 
   const supabase = await createServerSupabaseClient();
@@ -232,22 +232,18 @@ export async function getActiveCustomerOrderForBusiness(
     .eq("business_id", businessId)
     .in("status", activeOrderStatuses)
     .order("created_at", { ascending: false })
-    .limit(1)
-    .maybeSingle();
+    .limit(10);
 
   if (error) {
     throw error;
   }
-  if (!data) {
-    return null;
-  }
 
-  return {
-    id: data.id,
-    publicCode: data.public_code,
-    status: data.status as OrderStatus,
-    fulfillment: data.fulfillment as OrderFulfillment,
-  };
+  return (data ?? []).map((row) => ({
+    id: row.id,
+    publicCode: row.public_code,
+    status: row.status as OrderStatus,
+    fulfillment: row.fulfillment as OrderFulfillment,
+  }));
 }
 
 export async function listCustomerOrders(limit = 40): Promise<MenuOrderRecord[]> {

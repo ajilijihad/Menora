@@ -1,6 +1,6 @@
 "use client";
 
-import { Car, ClipboardList, CookingPot, House } from "lucide-react";
+import { Car, ChevronDown, ClipboardList, CookingPot, House } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
@@ -15,12 +15,19 @@ type Props = {
   userId: string;
   locale: Locale;
   copy: OrdersCopy;
-  initial: ActiveCustomerOrder | null;
+  initial: ActiveCustomerOrder[];
   bottomOffsetClassName: string;
   onActiveChange?: (active: boolean) => void;
 };
 
 const activeStatuses: OrderStatus[] = ["pending", "accepted", "preparing", "ready"];
+
+const steps = [
+  { icon: ClipboardList },
+  { icon: CookingPot },
+  { icon: Car },
+  { icon: House },
+] as const;
 
 function stepIndex(status: OrderStatus): number {
   if (status === "preparing") return 1;
@@ -28,10 +35,7 @@ function stepIndex(status: OrderStatus): number {
   return 0;
 }
 
-function statusMessage(
-  order: ActiveCustomerOrder,
-  copy: OrdersCopy,
-): string {
+function statusMessage(order: ActiveCustomerOrder, copy: OrdersCopy): string {
   if (order.status === "pending") return copy.trackOrderReceived;
   if (order.status === "accepted") return copy.trackOrderConfirmed;
   if (order.status === "preparing") return copy.trackOrderPreparing;
@@ -84,6 +88,60 @@ function ProgressConnector({
   );
 }
 
+function OrderTrackerCard({
+  order,
+  copy,
+  locale,
+  compact = false,
+}: {
+  order: ActiveCustomerOrder;
+  copy: OrdersCopy;
+  locale: Locale;
+  compact?: boolean;
+}) {
+  const active = stepIndex(order.status);
+
+  return (
+    <Link
+      href={`/${locale}/account/orders`}
+      aria-label={`${copy.trackViewOrder} ${order.publicCode}`}
+      className={`block w-full text-start ${compact ? "rounded-xl bg-zinc-50 px-3 py-2.5" : ""}`}
+    >
+      <div className="flex items-center px-0.5">
+        {steps.map((step, index) => {
+          const Icon = step.icon;
+          const done = index <= active;
+          const lineFilled = index < active;
+          const linePulsing = index === Math.max(active - 1, 0);
+          return (
+            <div key={index} className="flex min-w-0 flex-1 items-center last:flex-none">
+              <span
+                className={`grid shrink-0 place-items-center rounded-lg ${
+                  compact ? "size-7" : "size-9"
+                } ${done ? "bg-zinc-900 text-white" : "bg-zinc-100 text-zinc-400"}`}
+                aria-hidden="true"
+              >
+                <Icon className={compact ? "size-3.5" : "size-4"} strokeWidth={2.25} />
+              </span>
+              {index < steps.length - 1 ? (
+                <ProgressConnector filled={lineFilled} pulsing={linePulsing} />
+              ) : null}
+            </div>
+          );
+        })}
+      </div>
+      <div className={`mt-2 flex items-center justify-between gap-2 ${compact ? "mt-1.5" : "mt-2.5"}`}>
+        <p className={`font-semibold text-zinc-900 ${compact ? "text-xs" : "text-sm"}`}>
+          {statusMessage(order, copy)}
+        </p>
+        <span className="shrink-0 text-[11px] font-medium tabular-nums text-zinc-500">
+          #{order.publicCode}
+        </span>
+      </div>
+    </Link>
+  );
+}
+
 export function MenuActiveOrderBar({
   businessId,
   userId,
@@ -93,15 +151,22 @@ export function MenuActiveOrderBar({
   bottomOffsetClassName,
   onActiveChange,
 }: Props) {
-  const [order, setOrder] = useState<ActiveCustomerOrder | null>(initial);
+  const [orders, setOrders] = useState<ActiveCustomerOrder[]>(initial);
+  const [expanded, setExpanded] = useState(false);
 
   useEffect(() => {
-    setOrder(initial);
+    setOrders(initial);
   }, [initial]);
 
   useEffect(() => {
-    onActiveChange?.(Boolean(order));
-  }, [onActiveChange, order]);
+    onActiveChange?.(orders.length > 0);
+  }, [onActiveChange, orders.length]);
+
+  useEffect(() => {
+    if (orders.length <= 1) {
+      setExpanded(false);
+    }
+  }, [orders.length]);
 
   useEffect(() => {
     let channel: ReturnType<ReturnType<typeof createBrowserSupabaseClient>["channel"]> | null =
@@ -117,9 +182,12 @@ export function MenuActiveOrderBar({
         .eq("business_id", businessId)
         .in("status", activeStatuses)
         .order("created_at", { ascending: false })
-        .limit(1)
-        .maybeSingle();
-      setOrder(data ? toActiveOrder(data) : null);
+        .limit(10);
+      setOrders(
+        (data ?? [])
+          .map((row) => toActiveOrder(row))
+          .filter((row): row is ActiveCustomerOrder => row !== null),
+      );
     }
 
     try {
@@ -154,17 +222,13 @@ export function MenuActiveOrderBar({
     };
   }, [businessId, userId]);
 
-  if (!order) {
+  const latest = orders[0] ?? null;
+  if (!latest) {
     return null;
   }
 
-  const active = stepIndex(order.status);
-  const steps = [
-    { icon: ClipboardList, label: copy.trackOrderReceived },
-    { icon: CookingPot, label: copy.trackOrderPreparing },
-    { icon: Car, label: copy.trackCourierToStore },
-    { icon: House, label: copy.trackReadyPickup },
-  ] as const;
+  const extras = orders.slice(1);
+  const hasExtras = extras.length > 0;
 
   return (
     <div className={`pointer-events-none fixed inset-x-0 z-40 px-3 ${bottomOffsetClassName}`}>
@@ -175,38 +239,54 @@ export function MenuActiveOrderBar({
           100% { transform: scaleX(0.12); }
         }
       `}</style>
-      <Link
-        href={`/${locale}/account/orders`}
-        aria-label={copy.trackViewOrder}
-        className="pointer-events-auto mx-auto block w-full max-w-lg rounded-2xl border border-black/5 bg-white px-4 pb-3 pt-3.5 shadow-[0_10px_28px_rgba(0,0,0,0.12)]"
-      >
-        <div className="flex items-center px-0.5">
-          {steps.map((step, index) => {
-            const Icon = step.icon;
-            const done = index <= active;
-            const lineFilled = index < active;
-            const linePulsing = index === Math.max(active - 1, 0);
-            return (
-              <div key={index} className="flex min-w-0 flex-1 items-center last:flex-none">
-                <span
-                  className={`grid size-9 shrink-0 place-items-center rounded-lg ${
-                    done ? "bg-zinc-900 text-white" : "bg-zinc-100 text-zinc-400"
-                  }`}
-                  aria-hidden="true"
-                >
-                  <Icon className="size-4" strokeWidth={2.25} />
-                </span>
-                {index < steps.length - 1 ? (
-                  <ProgressConnector filled={lineFilled} pulsing={linePulsing} />
-                ) : null}
-              </div>
-            );
-          })}
+      <div className="pointer-events-auto mx-auto w-full max-w-lg overflow-hidden rounded-2xl border border-black/5 bg-white shadow-[0_10px_28px_rgba(0,0,0,0.12)]">
+        <div className="px-4 pb-2 pt-3.5">
+          <OrderTrackerCard order={latest} copy={copy} locale={locale} />
         </div>
-        <p className="mt-2.5 text-sm font-semibold text-zinc-900">
-          {statusMessage(order, copy)}
-        </p>
-      </Link>
+
+        {hasExtras ? (
+          <>
+            <button
+              type="button"
+              aria-expanded={expanded}
+              aria-label={expanded ? copy.trackHideOrders : copy.trackMoreOrders}
+              onClick={() => setExpanded((open) => !open)}
+              className="flex w-full items-center justify-center gap-1 border-t border-black/5 py-2 text-xs font-semibold text-zinc-600 transition hover:bg-zinc-50"
+            >
+              <span>
+                {expanded
+                  ? copy.trackHideOrders
+                  : `${copy.trackMoreOrders} (${extras.length})`}
+              </span>
+              <ChevronDown
+                className={`size-4 transition ${expanded ? "rotate-180" : ""}`}
+                aria-hidden="true"
+              />
+            </button>
+
+            <div
+              className={`grid transition-[grid-template-rows] duration-300 ease-out ${
+                expanded ? "grid-rows-[1fr]" : "grid-rows-[0fr]"
+              }`}
+            >
+              <div className="overflow-hidden">
+                <ul className="space-y-2 border-t border-black/5 px-3 pb-3 pt-2">
+                  {extras.map((order) => (
+                    <li key={order.id}>
+                      <OrderTrackerCard
+                        order={order}
+                        copy={copy}
+                        locale={locale}
+                        compact
+                      />
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+          </>
+        ) : null}
+      </div>
     </div>
   );
 }
