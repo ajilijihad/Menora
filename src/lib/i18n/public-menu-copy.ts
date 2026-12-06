@@ -7,9 +7,20 @@ export type PublicMenuCopy = {
   categories: string;
   ads: string;
   featured: string;
+  promoCategory: string;
+  freeDeliveryTitle: string;
+  freeDeliveryMin: string;
+  promoUpTo: string;
+  promoOnSelectItems: string;
+  promoView: string;
+  deliveryEtaMinutes: string;
+  deliveryOnTimePromise: string;
+  deliveryFeeFree: string;
+  deliveryByRestaurant: string;
   soldOut: string;
   variants: string;
   addons: string;
+  customisable: string;
   contact: string;
   hours: string;
   closed: string;
@@ -117,9 +128,20 @@ export const publicMenuCopyEn: PublicMenuCopy = {
   categories: "Categories",
   ads: "Promotions",
   featured: "Featured",
+  promoCategory: "Discounts",
+  freeDeliveryTitle: "Free delivery",
+  freeDeliveryMin: "Min. {amount}",
+  promoUpTo: "Up to {percent}% off",
+  promoOnSelectItems: "On select items",
+  promoView: "View",
+  deliveryEtaMinutes: "{minutes} min",
+  deliveryOnTimePromise: "On-time Promise",
+  deliveryFeeFree: "Free",
+  deliveryByRestaurant: "Delivery",
   soldOut: "Sold out",
   variants: "Sizes",
   addons: "Add-ons",
+  customisable: "Customisable",
   contact: "Visit",
   hours: "Hours",
   closed: "Closed",
@@ -174,9 +196,20 @@ export const publicMenuCopyAr: PublicMenuCopy = {
   categories: "التصنيفات",
   ads: "العروض",
   featured: "المميز",
+  promoCategory: "الخصومات",
+  freeDeliveryTitle: "توصيل مجاني",
+  freeDeliveryMin: "من {amount}",
+  promoUpTo: "خصم حتى {percent}%",
+  promoOnSelectItems: "على منتجات مختارة",
+  promoView: "عرض",
+  deliveryEtaMinutes: "{minutes} د",
+  deliveryOnTimePromise: "وعد بالوقت",
+  deliveryFeeFree: "مجاني",
+  deliveryByRestaurant: "توصيل",
   soldOut: "نفد",
   variants: "الأحجام",
   addons: "الإضافات",
+  customisable: "قابل للتخصيص",
   contact: "الزيارة",
   hours: "الساعات",
   closed: "مغلق",

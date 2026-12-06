@@ -1,5 +1,6 @@
 import {
   Check,
+  Clock3,
   Coins,
   Info,
   ShoppingBag,
@@ -78,7 +79,7 @@ export function OrderingSettingsForm({
           />
         </div>
 
-        <div className="grid gap-3 lg:grid-cols-2">
+        <div className="grid gap-3 lg:grid-cols-3">
           <FeeCard
             name="deliveryFee"
             title={copy.deliveryFee}
@@ -95,6 +96,32 @@ export function OrderingSettingsForm({
             icon={<Tag className="size-5" />}
             showInfo
           />
+          <div className="rounded-2xl border border-line bg-surface p-4 shadow-[var(--shadow-card)]">
+            <div className="mb-3 flex items-start gap-3">
+              <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-[color-mix(in_oklab,var(--brand)_14%,var(--surface))] text-brand">
+                <Clock3 className="size-5" />
+              </span>
+              <div className="min-w-0">
+                <p className="text-sm font-bold text-foreground">{copy.deliveryEta}</p>
+                <p className="mt-0.5 text-xs text-muted">{copy.deliveryEtaHint}</p>
+              </div>
+            </div>
+            <label className="relative block">
+              <input
+                name="deliveryEtaMinutes"
+                type="number"
+                min={5}
+                max={180}
+                step={1}
+                defaultValue={settings.deliveryEtaMinutes ?? ""}
+                inputMode="numeric"
+                className="h-12 w-full rounded-xl border border-line bg-surface-muted/80 px-3 pe-14 text-sm font-semibold tabular-nums text-foreground outline-none ring-brand/20 transition focus:border-brand focus:bg-surface focus:ring-2"
+              />
+              <span className="pointer-events-none absolute end-3 top-1/2 -translate-y-1/2 text-xs font-semibold uppercase tracking-wide text-muted">
+                min
+              </span>
+            </label>
+          </div>
         </div>
 
         <div className="flex justify-end pt-1">

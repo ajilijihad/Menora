@@ -51,6 +51,7 @@ export type OrderingSettingsInput = {
   reservationMaxDurationMinutes: number;
   deliveryFeeCents: number;
   freeDeliveryMinCents: number | null;
+  deliveryEtaMinutes: number | null;
 };
 
 export type ReservationSettingsInput = {
@@ -90,13 +91,27 @@ export function parseOrderingSettingsForm(
 ): { ok: true; data: OrderingSettingsInput } | { ok: false; message: OrderMessageCode } {
   const feeText = text(source.deliveryFee);
   const freeText = text(source.freeDeliveryMin);
+  const etaText = text(source.deliveryEtaMinutes);
   const deliveryFeeCents = feeText ? minorUnits(feeText, exponent) : 0;
   const freeDeliveryMinCents = freeText ? minorUnits(freeText, exponent) : null;
+  const etaRaw = etaText ? Number(etaText) : null;
+  const deliveryEtaMinutes =
+    etaRaw === null || etaText === ""
+      ? null
+      : Number.isInteger(etaRaw)
+        ? etaRaw
+        : NaN;
 
   if (deliveryFeeCents === null) {
     return { ok: false, message: "fee_invalid" };
   }
   if (freeText && freeDeliveryMinCents === null) {
+    return { ok: false, message: "fee_invalid" };
+  }
+  if (
+    deliveryEtaMinutes !== null
+    && (!Number.isInteger(deliveryEtaMinutes) || deliveryEtaMinutes < 5 || deliveryEtaMinutes > 180)
+  ) {
     return { ok: false, message: "fee_invalid" };
   }
 
@@ -118,6 +133,7 @@ export function parseOrderingSettingsForm(
       reservationMaxDurationMinutes: 180,
       deliveryFeeCents,
       freeDeliveryMinCents,
+      deliveryEtaMinutes,
     },
   };
 }

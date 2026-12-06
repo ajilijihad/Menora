@@ -928,6 +928,7 @@ export type Database = {
           reservation_max_duration_minutes: number;
           delivery_fee_cents: number;
           free_delivery_min_cents: number | null;
+          delivery_eta_minutes: number | null;
           created_at: string;
           updated_at: string;
         };
@@ -940,6 +941,7 @@ export type Database = {
           reservation_max_duration_minutes?: number;
           delivery_fee_cents?: number;
           free_delivery_min_cents?: number | null;
+          delivery_eta_minutes?: number | null;
           created_at?: string;
           updated_at?: string;
         };
@@ -951,6 +953,7 @@ export type Database = {
           reservation_max_duration_minutes?: number;
           delivery_fee_cents?: number;
           free_delivery_min_cents?: number | null;
+          delivery_eta_minutes?: number | null;
           updated_at?: string;
         };
         Relationships: [
@@ -1877,6 +1880,7 @@ export type Database = {
           reservation_max_duration_minutes: number;
           delivery_fee_cents: number;
           free_delivery_min_cents: number | null;
+          delivery_eta_minutes: number | null;
         }[];
       };
       published_reservation_tables: {

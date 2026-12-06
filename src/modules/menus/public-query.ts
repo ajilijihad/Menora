@@ -202,12 +202,14 @@ function toPublicOrdering(row: {
   reservation_max_duration_minutes?: number;
   delivery_fee_cents?: number;
   free_delivery_min_cents?: number | null;
+  delivery_eta_minutes?: number | null;
 } | null): PublicOrdering {
   if (!row) {
     return disabledPublicOrdering;
   }
 
   const maxDuration = row.reservation_max_duration_minutes;
+  const eta = row.delivery_eta_minutes;
   return {
     enabled: row.ordering_enabled === true,
     deliveryEnabled: row.delivery_enabled !== false,
@@ -225,5 +227,7 @@ function toPublicOrdering(row: {
       typeof row.free_delivery_min_cents === "number" && Number.isSafeInteger(row.free_delivery_min_cents) && row.free_delivery_min_cents > 0
         ? row.free_delivery_min_cents
         : null,
+    deliveryEtaMinutes:
+      typeof eta === "number" && Number.isInteger(eta) && eta >= 5 && eta <= 180 ? eta : null,
   };
 }

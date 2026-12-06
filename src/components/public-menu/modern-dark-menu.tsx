@@ -11,6 +11,7 @@ import {
   Search,
   Share2,
   ShoppingBag,
+  Tag,
   Ticket,
   UtensilsCrossed,
   Wallet,
@@ -33,6 +34,8 @@ import {
 } from "./menu-details";
 import { MenuCheckoutSheet } from "./menu-checkout-sheet";
 import { MenuAdsBanner } from "./menu-ads-banner";
+import { MenuDeliveryInfoBar } from "./menu-delivery-info-bar";
+import { MenuPromoOffers } from "./menu-promo-offers";
 import {
   BrandMark,
   CategoryMark,
@@ -43,6 +46,11 @@ import {
   themeStyle,
   type ThemeProps,
 } from "./theme-parts";
+import {
+  discountedProducts,
+  promoCategory,
+  PROMO_CATEGORY_ID,
+} from "@/lib/menus/promo-offers";
 
 type CartLine = {
   id: string;
@@ -92,9 +100,21 @@ export function ModernDarkMenu({
    const [shareNote, setShareNote] = useState<string | null>(null);
   const [pending, setPending] = useState<PendingAdd | null>(null);
   const [pickedCategory, setPickedCategory] = useState<string | null>(null);
-  const activeCategory = menu.categories.some((category) => category.id === pickedCategory)
+  const promoProducts = useMemo(() => discountedProducts(menu), [menu]);
+  const promoSection = useMemo(
+    () =>
+      promoProducts.length > 0
+        ? promoCategory(promoProducts, copy.promoCategory, copy.promoCategory)
+        : null,
+    [copy.promoCategory, promoProducts],
+  );
+  const navCategories = useMemo(
+    () => (promoSection ? [promoSection, ...menu.categories] : menu.categories),
+    [menu.categories, promoSection],
+  );
+  const activeCategory = navCategories.some((category) => category.id === pickedCategory)
     ? pickedCategory!
-    : menu.categories[0]?.id ?? "";
+    : navCategories[0]?.id ?? "";
   const canOrder = menuMode === "order" && customerSignedIn && orderingEnabled;
 
   const ui = locale === "ar"
@@ -344,12 +364,19 @@ export function ModernDarkMenu({
               infoButtonClassName="grid size-8 place-items-center rounded-full border border-black/10"
             />
           </div>
+          <MenuDeliveryInfoBar menu={menu} locale={locale} copy={copy} />
           {typeLabel || menu.description ? (
             <p dir="auto" className="mt-2 text-sm leading-5 text-[var(--menu-text)]/65">
               {[typeLabel, menu.description].filter(Boolean).join(" · ")}
             </p>
           ) : null}
           {menu.ads.length > 0 ? <MenuAdsBanner ads={menu.ads} label={copy.ads} /> : null}
+          <MenuPromoOffers
+            menu={menu}
+            locale={locale}
+            copy={copy}
+            onViewPromos={() => setPickedCategory(PROMO_CATEGORY_ID)}
+          />
         </section>
 
         <nav
@@ -358,8 +385,9 @@ export function ModernDarkMenu({
         >
           <div className="flex items-stretch gap-1 px-2 sm:px-3">
             <ul className="flex min-w-0 flex-1 gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-              {menu.categories.map((category) => {
+              {navCategories.map((category) => {
                 const active = category.id === activeCategory;
+                const isPromo = category.id === PROMO_CATEGORY_ID;
                 return (
                   <li key={category.id} className="shrink-0">
                     <a
@@ -369,7 +397,11 @@ export function ModernDarkMenu({
                         active ? "font-bold text-[var(--menu-text)]" : "font-medium text-[var(--menu-text)]/55"
                       }`}
                     >
-                      <CategoryMark category={category} />
+                      {isPromo ? (
+                        <Tag className="size-3.5 shrink-0 text-orange-600" aria-hidden="true" />
+                      ) : (
+                        <CategoryMark category={category} />
+                      )}
                       <span dir="auto">{productName(locale, category)}</span>
                       {active ? <span aria-hidden="true" className="absolute inset-x-1 bottom-0 h-0.5 rounded-full bg-[var(--menu-text)]" /> : null}
                     </a>
@@ -402,6 +434,21 @@ export function ModernDarkMenu({
                 ))}
               </ul>
             </section>
+          ) : null}
+
+          {promoSection ? (
+            <CategorySection
+              key={promoSection.id}
+              category={promoSection}
+              menuCurrency={menu.currency}
+              locale={locale}
+              copy={copy}
+              ui={ui}
+              quantityByProduct={quantityByProduct}
+              canOrder={canOrder}
+              onAdd={startAdd}
+              headingIcon={<Tag className="size-4 text-orange-600" aria-hidden="true" />}
+            />
           ) : null}
 
           {menu.categories.map((category) => (
@@ -612,6 +659,7 @@ function CategorySection({
   quantityByProduct,
   canOrder,
   onAdd,
+  headingIcon,
 }: {
   category: PublicCategory;
   menuCurrency: string;
@@ -621,11 +669,12 @@ function CategorySection({
   quantityByProduct: Map<string, number>;
   canOrder: boolean;
   onAdd: (product: PublicProduct) => void;
+  headingIcon?: ReactNode;
 }) {
   return (
     <section id={`category-${category.id}`} className="scroll-mt-28 px-4 sm:px-5" style={{ paddingBlock: "var(--menu-space)" }}>
       <h2 dir="auto" className="mb-1 flex items-center gap-2 text-lg font-bold tracking-tight">
-        <CategoryMark category={category} />
+        {headingIcon ?? <CategoryMark category={category} />}
         {productName(locale, category)}
       </h2>
       <ul className="divide-y divide-black/5">

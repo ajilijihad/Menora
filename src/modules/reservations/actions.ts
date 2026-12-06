@@ -73,6 +73,7 @@ export async function saveReservationSettingsAction(formData: FormData): Promise
     reservation_max_duration_minutes: parsed.data.reservationMaxDurationMinutes,
     delivery_fee_cents: current.deliveryFeeCents,
     free_delivery_min_cents: current.freeDeliveryMinCents,
+    delivery_eta_minutes: current.deliveryEtaMinutes,
   };
 
   const updated = await supabase

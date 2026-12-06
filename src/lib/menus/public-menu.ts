@@ -71,6 +71,7 @@ export type PublicOrdering = {
   reservationMaxDurationMinutes: number;
   deliveryFeeCents: number;
   freeDeliveryMinCents: number | null;
+  deliveryEtaMinutes: number | null;
 };
 
 export type PublicAd = {
@@ -115,6 +116,7 @@ export const disabledPublicOrdering: PublicOrdering = {
   reservationMaxDurationMinutes: 180,
   deliveryFeeCents: 0,
   freeDeliveryMinCents: null,
+  deliveryEtaMinutes: null,
 };
 
 export function parseMenuTheme(value: unknown): MenuTheme | null {

@@ -69,6 +69,7 @@ export async function saveOrderingSettingsAction(formData: FormData): Promise<vo
     reservation_max_duration_minutes: current.reservationMaxDurationMinutes,
     delivery_fee_cents: parsed.data.deliveryFeeCents,
     free_delivery_min_cents: parsed.data.freeDeliveryMinCents,
+    delivery_eta_minutes: parsed.data.deliveryEtaMinutes,
   };
 
   const updated = await supabase
@@ -79,6 +80,7 @@ export async function saveOrderingSettingsAction(formData: FormData): Promise<vo
       dine_in_enabled: payload.dine_in_enabled,
       delivery_fee_cents: payload.delivery_fee_cents,
       free_delivery_min_cents: payload.free_delivery_min_cents,
+      delivery_eta_minutes: payload.delivery_eta_minutes,
     })
     .eq("business_id", businessId)
     .select("business_id");

@@ -1,5 +1,7 @@
 import { productName } from "./menu-details";
 import { MenuAdsBanner } from "./menu-ads-banner";
+import { MenuDeliveryInfoBar } from "./menu-delivery-info-bar";
+import { MenuPromoOffers } from "./menu-promo-offers";
 import { BrandMark, CategoryMark, CategoryScroller, FeaturedDishes, MenuChromeTools, MenuDrawer, MenuProducts, MenuStatus, ProductPhoto, heroSource, themeStyle, type ThemeProps } from "./theme-parts";
 
 const paper = {
@@ -35,11 +37,17 @@ export function TraditionalBeigeMenu({ menu, locale, copy, query, search, langua
               {menu.description ? <p dir="auto" className="mt-1 max-w-md text-sm">{menu.description}</p> : null}
             </div>
           </div>
+          <div className="mx-3 mt-3 sm:mx-5">
+            <MenuDeliveryInfoBar menu={menu} locale={locale} copy={copy} />
+          </div>
           {menu.ads.length > 0 ? (
             <div className="mx-3 mt-3 sm:mx-5">
               <MenuAdsBanner ads={menu.ads} label={copy.ads} />
             </div>
           ) : null}
+          <div className="mx-3 mt-3 sm:mx-5">
+            <MenuPromoOffers menu={menu} locale={locale} copy={copy} />
+          </div>
         </header>
         <CategoryScroller
           categories={menu.categories}

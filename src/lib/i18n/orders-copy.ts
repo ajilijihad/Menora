@@ -21,6 +21,8 @@ export type OrdersCopy = {
   deliveryFee: string;
   freeDeliveryMin: string;
   freeDeliveryHint: string;
+  deliveryEta: string;
+  deliveryEtaHint: string;
   saveSettings: string;
   status: Record<OrderStatus, string>;
   fulfillmentDelivery: string;
@@ -233,6 +235,8 @@ export const ordersCopyEn: OrdersCopy = {
   deliveryFee: "Delivery Fee",
   freeDeliveryMin: "Free Delivery From",
   freeDeliveryHint: "Optional. Leave empty to never waive the fee.",
+  deliveryEta: "Expected delivery time",
+  deliveryEtaHint: "Minutes shown on the public menu (5–180). Leave empty to hide.",
   saveSettings: "Save Ordering Settings",
   status: statusesEn,
   fulfillmentDelivery: "Delivery",
@@ -377,6 +381,8 @@ export const ordersCopyAr: OrdersCopy = {
   deliveryFee: "رسوم التوصيل",
   freeDeliveryMin: "توصيل مجاني من",
   freeDeliveryHint: "اختياري. اتركه فارغًا لعدم إلغاء الرسوم.",
+  deliveryEta: "وقت التوصيل المتوقع",
+  deliveryEtaHint: "بالدقائق ويظهر في المنيو العام (5–180). اتركه فارغًا للإخفاء.",
   saveSettings: "حفظ إعدادات الطلب",
   status: statusesAr,
   fulfillmentDelivery: "توصيل",
