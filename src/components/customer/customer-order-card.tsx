@@ -1,6 +1,5 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { ChevronRight, X } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -8,11 +7,7 @@ import { createPortal } from "react-dom";
 import { formatMoney } from "@/lib/i18n/format";
 import type { OrdersCopy } from "@/lib/i18n/orders-copy";
 import type { Locale } from "@/lib/i18n/locales";
-import {
-  parseOrderOptionsSnapshot,
-  writeReorderCart,
-  type ReorderCartLine,
-} from "@/lib/orders/reorder-cart";
+import { buildReorderCartLines, writeReorderCart } from "@/lib/orders/reorder-cart";
 import type { MenuOrderRecord } from "@/modules/orders/queries";
 
 type Props = {
@@ -39,14 +34,13 @@ function itemName(locale: Locale, name: string, nameAr: string | null): string {
 }
 
 export function CustomerOrderCard({ order, locale, copy, logoUrl }: Props) {
-  const router = useRouter();
   const [open, setOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
   const dialogRef = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   const name = order.businessName ?? copy.orderCode;
   const menuHref = order.businessSlug
-    ? `/${locale}/menu/${order.businessSlug}?intent=order&reorder=1`
+    ? `/${locale}/menu/${order.businessSlug}?intent=order&reorder=${order.id}`
     : null;
   const itemCount = order.items.reduce((sum, item) => sum + item.quantity, 0);
   const summary = order.items
@@ -55,42 +49,16 @@ export function CustomerOrderCard({ order, locale, copy, logoUrl }: Props) {
     .join(", ");
   const more = order.items.length > 3 ? "…" : "";
 
-  function buildReorderLines(): ReorderCartLine[] {
-    return order.items.flatMap((item) => {
-      if (!item.productId) {
-        return [];
-      }
-      const options = parseOrderOptionsSnapshot(item.optionsSnapshot);
-      return [
-        {
-          productId: item.productId,
-          variantId: options.variantId,
-          addonIds: options.addonIds,
-          name: itemName(locale, item.name, item.nameAr),
-          nameSecondary:
-            locale === "ar"
-              ? item.name
-              : item.nameAr && item.nameAr !== item.name
-                ? item.nameAr
-                : null,
-          imageUrl: item.imageUrl,
-          priceMinor: item.unitPriceCents,
-          quantity: Math.max(1, item.quantity),
-        },
-      ];
-    });
-  }
-
   function orderAgain() {
     if (!menuHref) {
       return;
     }
     setOpen(false);
-    const lines = buildReorderLines();
+    const lines = buildReorderCartLines(order.items, locale);
     if (lines.length > 0) {
       writeReorderCart({ businessId: order.businessId, lines });
     }
-    router.push(menuHref);
+    window.location.assign(menuHref);
   }
 
   useEffect(() => {

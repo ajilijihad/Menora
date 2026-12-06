@@ -1,3 +1,4 @@
+import type { Locale } from "@/lib/i18n/locales";
 import type { Json } from "@/lib/supabase/database.types";
 
 export type ReorderCartLine = {
@@ -11,12 +12,58 @@ export type ReorderCartLine = {
   quantity: number;
 };
 
+type ReorderSourceItem = {
+  productId: string | null;
+  name: string;
+  nameAr: string | null;
+  unitPriceCents: number;
+  quantity: number;
+  optionsSnapshot: Json;
+  imageUrl: string | null;
+};
+
+function itemDisplayName(locale: Locale, name: string, nameAr: string | null) {
+  return locale === "ar" && nameAr ? nameAr : name;
+}
+
+export function buildReorderCartLines(
+  items: ReorderSourceItem[],
+  locale: Locale,
+): ReorderCartLine[] {
+  return items.flatMap((item) => {
+    if (!item.productId) {
+      return [];
+    }
+    const options = parseOrderOptionsSnapshot(item.optionsSnapshot);
+    return [
+      {
+        productId: item.productId,
+        variantId: options.variantId,
+        addonIds: options.addonIds,
+        name: itemDisplayName(locale, item.name, item.nameAr),
+        nameSecondary:
+          locale === "ar"
+            ? item.name
+            : item.nameAr && item.nameAr !== item.name
+              ? item.nameAr
+              : null,
+        imageUrl: item.imageUrl,
+        priceMinor: item.unitPriceCents,
+        quantity: Math.max(1, item.quantity),
+      },
+    ];
+  });
+}
+
 export type ReorderCartPayload = {
   businessId: string;
   lines: ReorderCartLine[];
 };
 
 const storagePrefix = "menora:reorder-cart:";
+
+/** In-memory copy so React Strict Mode remounts still see the payload. */
+let memoryPayload: ReorderCartPayload | null = null;
 
 export function reorderCartStorageKey(businessId: string) {
   return `${storagePrefix}${businessId}`;
@@ -50,10 +97,14 @@ export function writeReorderCart(payload: ReorderCartPayload) {
   if (typeof window === "undefined" || payload.lines.length === 0) {
     return;
   }
+  memoryPayload = payload;
   sessionStorage.setItem(reorderCartStorageKey(payload.businessId), JSON.stringify(payload));
 }
 
 export function readReorderCart(businessId: string): ReorderCartPayload | null {
+  if (memoryPayload?.businessId === businessId && memoryPayload.lines.length > 0) {
+    return memoryPayload;
+  }
   if (typeof window === "undefined") {
     return null;
   }
@@ -71,6 +122,7 @@ export function readReorderCart(businessId: string): ReorderCartPayload | null {
     ) {
       return null;
     }
+    memoryPayload = parsed;
     return parsed;
   } catch {
     return null;
@@ -78,6 +130,9 @@ export function readReorderCart(businessId: string): ReorderCartPayload | null {
 }
 
 export function clearReorderCart(businessId: string) {
+  if (memoryPayload?.businessId === businessId) {
+    memoryPayload = null;
+  }
   if (typeof window === "undefined") {
     return;
   }

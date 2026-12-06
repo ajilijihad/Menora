@@ -14,6 +14,7 @@ import type {
   PublicReservationFloorElement,
   PublicReservationTable,
 } from "@/lib/reservations/schema";
+import type { ReorderCartLine } from "@/lib/orders/reorder-cart";
 import type { ActiveCustomerOrder, CustomerAddressRecord } from "@/modules/orders/queries";
 
 import { MenuOrderingGate } from "./menu-ordering-gate";
@@ -31,6 +32,7 @@ type MenuViewProps = {
   customerName?: string | null;
   addresses?: CustomerAddressRecord[];
   activeOrders?: ActiveCustomerOrder[];
+  initialCartLines?: ReorderCartLine[];
 };
 
 type MenuMode = "browse" | "order" | "reserve";
@@ -82,11 +84,24 @@ function MenuViewInner({
   customerName = null,
   addresses = [],
   activeOrders = [],
+  initialCartLines = [],
 }: MenuViewProps) {
   const orderingEnabled = menu.ordering.enabled;
   const reservationEnabled = menu.ordering.reservationEnabled;
   const searchParams = useSearchParams();
-  const [mode, setMode] = useState<MenuMode | null>(null);
+  const [mode, setMode] = useState<MenuMode | null>(() => {
+    const intent = searchParams.get("intent");
+    if (!customerSignedIn) {
+      return null;
+    }
+    if ((intent === "order" || initialCartLines.length > 0) && orderingEnabled) {
+      return "order";
+    }
+    if (intent === "reserve" && reservationEnabled) {
+      return "reserve";
+    }
+    return null;
+  });
   const [query, setQuery] = useState("");
   const visible = useMemo(() => filterPublicMenu(menu, query), [menu, query]);
   const other = locale === "ar" ? "en" : "ar";
@@ -196,6 +211,7 @@ function MenuViewInner({
     activeOrders,
     menuMode: (mode === "order" ? "order" : "browse") as "browse" | "order",
     onRequestOrder: startOrder,
+    initialCartLines,
   };
 
   if (menu.theme === "clean-light") {

@@ -246,6 +246,44 @@ export async function listActiveCustomerOrdersForBusiness(
   }));
 }
 
+const uuidPattern =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+export async function getOwnedOrderForReorder(
+  orderId: string,
+  businessId: string,
+): Promise<MenuOrderRecord | null> {
+  if (!uuidPattern.test(orderId)) {
+    return null;
+  }
+
+  const user = await getAuthenticatedUser();
+  if (!user) {
+    return null;
+  }
+
+  const supabase = await createServerSupabaseClient();
+  const { data, error } = await supabase
+    .from("menu_orders")
+    .select(
+      "id, business_id, customer_user_id, public_code, fulfillment, status, payment_method, order_source, table_number, delivery_address_snapshot, currency, subtotal_cents, delivery_fee_cents, discount_cents, coupon_code, total_cents, customer_note, customer_name, customer_email, created_at",
+    )
+    .eq("id", orderId)
+    .eq("business_id", businessId)
+    .eq("customer_user_id", user.id)
+    .maybeSingle();
+
+  if (error) {
+    throw error;
+  }
+  if (!data) {
+    return null;
+  }
+
+  const itemsByOrder = await loadItemsByOrder([data.id]);
+  return toOrderRecord(data, itemsByOrder.get(data.id) ?? []);
+}
+
 export async function listCustomerOrders(limit = 40): Promise<MenuOrderRecord[]> {
   const user = await getAuthenticatedUser();
   if (!user) {

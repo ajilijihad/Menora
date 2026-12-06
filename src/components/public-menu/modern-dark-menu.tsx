@@ -19,6 +19,7 @@ import {
 import {
   useEffect,
   useMemo,
+  useRef,
   useState,
   useTransition,
   type ReactNode,
@@ -77,6 +78,49 @@ type CartLine = {
   quantity: number;
 };
 
+function mergeCartLines(
+  source: Array<{
+    productId: string;
+    variantId: string | null;
+    addonIds: string[];
+    name: string;
+    nameSecondary: string | null;
+    imageUrl: string | null;
+    priceMinor: number;
+    quantity: number;
+  }>,
+): CartLine[] {
+  const merged = new Map<string, CartLine>();
+  for (const line of source) {
+    const id = cartLineId(line.productId, line.variantId, line.addonIds);
+    const existing = merged.get(id);
+    if (existing) {
+      existing.quantity += line.quantity;
+      continue;
+    }
+    merged.set(id, {
+      id,
+      productId: line.productId,
+      variantId: line.variantId,
+      addonIds: line.addonIds,
+      name: line.name,
+      nameSecondary: line.nameSecondary,
+      imageUrl: line.imageUrl,
+      priceMinor: line.priceMinor,
+      quantity: line.quantity,
+    });
+  }
+  return [...merged.values()];
+}
+
+function cartLinesFromReorder(businessId: string): CartLine[] {
+  const payload = readReorderCart(businessId);
+  if (!payload) {
+    return [];
+  }
+  return mergeCartLines(payload.lines);
+}
+
 type AppliedCoupon = {
   code: string;
   discountCents: number;
@@ -103,10 +147,19 @@ export function ModernDarkMenu({
   activeOrders = [],
   menuMode = "browse",
   onRequestOrder,
+  initialCartLines = [],
 }: ThemeProps) {
   const hero = heroSource(menu);
   const orderingEnabled = menu.ordering.enabled;
-  const [lines, setLines] = useState<CartLine[]>([]);
+  const [lines, setLines] = useState<CartLine[]>(() => {
+    if (menuMode !== "order" || !customerSignedIn || !orderingEnabled) {
+      return [];
+    }
+    if (initialCartLines.length > 0) {
+      return mergeCartLines(initialCartLines);
+    }
+    return cartLinesFromReorder(menu.businessId);
+  });
   const [cartOpen, setCartOpen] = useState(false);
   const [checkoutOpen, setCheckoutOpen] = useState(false);
   const [appliedCoupon, setAppliedCoupon] = useState<AppliedCoupon | null>(
@@ -128,37 +181,29 @@ export function ModernDarkMenu({
     }
   }, [activeOrders]);
 
+  const cartSeededRef = useRef(false);
   useEffect(() => {
     if (menuMode !== "order" || !customerSignedIn || !orderingEnabled) {
       return;
     }
-    const payload = readReorderCart(menu.businessId);
-    if (!payload) {
+    if (cartSeededRef.current) {
       return;
     }
-    clearReorderCart(menu.businessId);
-    const merged = new Map<string, CartLine>();
-    for (const line of payload.lines) {
-      const id = cartLineId(line.productId, line.variantId, line.addonIds);
-      const existing = merged.get(id);
-      if (existing) {
-        existing.quantity += line.quantity;
-        continue;
-      }
-      merged.set(id, {
-        id,
-        productId: line.productId,
-        variantId: line.variantId,
-        addonIds: line.addonIds,
-        name: line.name,
-        nameSecondary: line.nameSecondary,
-        imageUrl: line.imageUrl,
-        priceMinor: line.priceMinor,
-        quantity: line.quantity,
-      });
+    const seeded =
+      initialCartLines.length > 0
+        ? mergeCartLines(initialCartLines)
+        : cartLinesFromReorder(menu.businessId);
+    if (seeded.length === 0) {
+      return;
     }
-    setLines([...merged.values()]);
-  }, [customerSignedIn, menu.businessId, menuMode, orderingEnabled]);
+    cartSeededRef.current = true;
+    setLines(seeded);
+    // Delay clear so React Strict Mode remount can still read the payload.
+    const timer = window.setTimeout(() => {
+      clearReorderCart(menu.businessId);
+    }, 500);
+    return () => window.clearTimeout(timer);
+  }, [customerSignedIn, initialCartLines, menu.businessId, menuMode, orderingEnabled]);
 
   const promoProducts = useMemo(() => discountedProducts(menu), [menu]);
   const promoSection = useMemo(

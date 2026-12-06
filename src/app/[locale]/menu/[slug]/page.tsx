@@ -13,7 +13,9 @@ import { isPublicSlug } from "@/lib/businesses/slug";
 import { menuJsonLd } from "@/lib/menus/structured-data";
 import { absoluteMenuUrl, publishedMenuMetadata } from "@/lib/seo/public-metadata";
 import { getAuthenticatedUser, getOwnProfile } from "@/modules/auth";
+import { buildReorderCartLines } from "@/lib/orders/reorder-cart";
 import {
+  getOwnedOrderForReorder,
   listActiveCustomerOrdersForBusiness,
   listCustomerAddresses,
 } from "@/modules/orders/queries";
@@ -25,6 +27,7 @@ import {
 
 type MenuPageProps = {
   params: Promise<{ locale: string; slug: string }>;
+  searchParams: Promise<{ intent?: string | string[]; reorder?: string | string[] }>;
 };
 
 export async function generateMetadata({ params }: MenuPageProps): Promise<Metadata> {
@@ -62,8 +65,37 @@ export async function generateMetadata({ params }: MenuPageProps): Promise<Metad
   });
 }
 
-export default async function PublicMenuPage({ params }: MenuPageProps) {
+function firstSearchValue(value: string | string[] | undefined): string | null {
+  if (typeof value === "string" && value.length > 0) {
+    return value;
+  }
+  if (Array.isArray(value) && typeof value[0] === "string" && value[0].length > 0) {
+    return value[0];
+  }
+  return null;
+}
+
+function menuQuerySuffix(
+  query: { intent?: string | string[]; reorder?: string | string[] },
+  extra?: Record<string, string>,
+): string {
+  const params = new URLSearchParams(extra);
+  const intent = firstSearchValue(query.intent);
+  const reorder = firstSearchValue(query.reorder);
+  if (intent) {
+    params.set("intent", intent);
+  }
+  if (reorder) {
+    params.set("reorder", reorder);
+  }
+  const serialized = params.toString();
+  return serialized ? `?${serialized}` : "";
+}
+
+export default async function PublicMenuPage({ params, searchParams }: MenuPageProps) {
   const { locale, slug } = await params;
+  const query = await searchParams;
+  const reorderOrderId = firstSearchValue(query.reorder);
   if (!isLocale(locale) || !isPublicSlug(slug)) {
     notFound();
   }
@@ -73,7 +105,7 @@ export default async function PublicMenuPage({ params }: MenuPageProps) {
     notFound();
   }
   if (canonical.status === "ready" && canonical.slug !== slug) {
-    permanentRedirect(`/menu/${canonical.slug}`);
+    permanentRedirect(`/menu/${canonical.slug}${menuQuerySuffix(query)}`);
   }
 
   const result = await getPublishedMenu(slug);
@@ -90,7 +122,9 @@ export default async function PublicMenuPage({ params }: MenuPageProps) {
       locale,
     );
     if (choice.redirect) {
-      redirect(`/menu/${result.menu.slug}?menu-lang=${choice.locale}`);
+      redirect(
+        `/menu/${result.menu.slug}${menuQuerySuffix(query, { "menu-lang": choice.locale })}`,
+      );
     }
   }
 
@@ -122,15 +156,27 @@ export default async function PublicMenuPage({ params }: MenuPageProps) {
         listPublishedReservationFloorElements(result.menu.businessId),
       ])
     : Promise.resolve([[], []]);
-  const [addresses, profile, floor, activeOrders] = user
+  const [addresses, profile, floor, activeOrders, reorderOrder] = user
     ? await Promise.all([
         listCustomerAddresses(),
         getOwnProfile(),
         floorPromise,
         listActiveCustomerOrdersForBusiness(result.menu.businessId),
+        reorderOrderId
+          ? getOwnedOrderForReorder(reorderOrderId, result.menu.businessId)
+          : Promise.resolve(null),
       ])
-    : [[], null, await floorPromise, [] as Awaited<ReturnType<typeof listActiveCustomerOrdersForBusiness>>];
+    : [
+        [],
+        null,
+        await floorPromise,
+        [] as Awaited<ReturnType<typeof listActiveCustomerOrdersForBusiness>>,
+        null,
+      ];
   const [reservationTables, reservationFloorElements] = floor;
+  const initialCartLines = reorderOrder
+    ? buildReorderCartLines(reorderOrder.items, locale)
+    : [];
 
   return (
     <div data-public-menu className="flex flex-1 flex-col">
@@ -150,6 +196,7 @@ export default async function PublicMenuPage({ params }: MenuPageProps) {
         customerName={profile?.full_name ?? null}
         addresses={addresses}
         activeOrders={activeOrders}
+        initialCartLines={initialCartLines}
       />
     </div>
   );

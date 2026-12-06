@@ -56,6 +56,16 @@ export type ThemeProps = {
   activeOrders?: ActiveCustomerOrder[];
   menuMode?: "browse" | "order";
   onRequestOrder?: () => void;
+  initialCartLines?: Array<{
+    productId: string;
+    variantId: string | null;
+    addonIds: string[];
+    name: string;
+    nameSecondary: string | null;
+    imageUrl: string | null;
+    priceMinor: number;
+    quantity: number;
+  }>;
 };
 
 export function heroSource(menu: PublicMenu): string | null {
