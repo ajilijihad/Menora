@@ -273,8 +273,7 @@ async function MenuContent({
                   )}
                   <div className="min-w-0 flex-1">
                     <p dir="auto" className="font-medium">{primary}</p>
-                    <p className="text-sm text-muted">{count === 1 ? copy.oneProduct : fill(copy.manyProducts, count)}</p>
-                    {secondary && secondary !== primary ? <p dir="auto" className="text-xs text-muted">{secondary}</p> : null}
+                    <p className="text-sm text-muted">{count === 1 ? copy.oneProduct : fill(copy.manyProducts, count)}</p> 
                   </div>
                   <StatusBadge published={category.isPublished} copy={copy} />
                   <Link href={`${base}/categories/${category.id}`} className={editClassName}><Pencil className="size-3.5" />{copy.edit}</Link>
