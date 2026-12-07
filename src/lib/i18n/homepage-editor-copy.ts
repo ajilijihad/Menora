@@ -33,7 +33,6 @@ export type HomepageEditorCopy = {
   messages: Record<"forbidden" | "invalid" | "failed" | "unconfigured" | "image_type" | "image_too_large", string>;
   testimonialsEmpty: string;
   priceNote: string;
-  planHidden: string;
   contact: string;
   socials: string;
   websiteInfo: string;
@@ -171,7 +170,6 @@ const english: HomepageEditorCopy = {
   },
   testimonialsEmpty: "No testimonials are stored. Add one only when you have a real quote and permission to publish the person’s name.",
   priceNote: "Prices, currencies, and plan limits stay on the plan record. This editor only changes how a plan is presented.",
-  planHidden: "Hidden",
   contact: "Contact",
   socials: "Social links",
   websiteInfo: "Website information",
@@ -316,7 +314,6 @@ const arabic: HomepageEditorCopy = {
   },
   testimonialsEmpty: "لا توجد آراء محفوظة. أضف رأيًا فقط عندما يكون اقتباسًا حقيقيًا ولديك إذن بنشر اسم صاحبه.",
   priceNote: "تبقى الأسعار والعملات وحدود الخطة في سجل الخطة. هذا المحرر يغيّر طريقة العرض فقط.",
-  planHidden: "مخفية",
   contact: "التواصل",
   socials: "روابط التواصل",
   websiteInfo: "معلومات الموقع",

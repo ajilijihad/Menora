@@ -2,9 +2,8 @@
 
 import dynamic from "next/dynamic";
 import { useSearchParams } from "next/navigation";
-import { Suspense, useEffect, useMemo, useState } from "react";
+import { Suspense, useDeferredValue, useEffect, useMemo, useState } from "react";
 
-import { MenuReservationForm } from "@/components/reservations/menu-reservation-form";
 import type { OrdersCopy } from "@/lib/i18n/orders-copy";
 import type { PublicMenuCopy } from "@/lib/i18n/public-menu-copy";
 import type { ReservationsCopy } from "@/lib/i18n/reservations-copy";
@@ -16,8 +15,6 @@ import type {
 } from "@/lib/reservations/schema";
 import type { ReorderCartLine } from "@/lib/orders/reorder-cart";
 import type { ActiveCustomerOrder, CustomerAddressRecord } from "@/modules/orders/queries";
-
-import { MenuOrderingGate } from "./menu-ordering-gate";
 
 type MenuViewProps = {
   menu: PublicMenu;
@@ -62,6 +59,17 @@ const TraditionalBeigeMenu = dynamic(
   () => import("./traditional-beige-menu").then((module) => ({ default: module.TraditionalBeigeMenu })),
   { loading: () => themeLoading },
 );
+const MenuOrderingGate = dynamic(
+  () => import("./menu-ordering-gate").then((module) => ({ default: module.MenuOrderingGate })),
+  { loading: () => themeLoading },
+);
+const MenuReservationForm = dynamic(
+  () =>
+    import("@/components/reservations/menu-reservation-form").then((module) => ({
+      default: module.MenuReservationForm,
+    })),
+  { loading: () => themeLoading },
+);
 
 export function MenuView(props: MenuViewProps) {
   return (
@@ -103,7 +111,8 @@ function MenuViewInner({
     return null;
   });
   const [query, setQuery] = useState("");
-  const visible = useMemo(() => filterPublicMenu(menu, query), [menu, query]);
+  const deferredQuery = useDeferredValue(query);
+  const visible = useMemo(() => filterPublicMenu(menu, deferredQuery), [menu, deferredQuery]);
   const other = locale === "ar" ? "en" : "ar";
 
   function customerLoginHref(intent: GateIntent) {
@@ -204,7 +213,7 @@ function MenuViewInner({
     menu: visible,
     locale,
     copy,
-    query: query.trim(),
+    query: deferredQuery.trim(),
     search,
     language,
     ordersCopy,

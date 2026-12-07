@@ -6,7 +6,6 @@ export type BusinessCopy = {
   createDescription: string;
   settingsTitle: string;
   settingsDescription: string;
-  overviewDescription: string;
   deleteTitle: string;
   deleteDescription: string;
   dangerZone: string;
@@ -22,25 +21,16 @@ export type BusinessCopy = {
   breadcrumbLabel: string;
   readOnly: string;
   selectorLabel: string;
-  addBusiness: string;
-  openBusiness: string;
   settingsLink: string;
   deleteLink: string;
-  backToBusinesses: string;
-  publicSlug: string;
   setupTitle: string;
-  setupOf: string;
   onboardingTitle: string;
   onboardingDescription: string;
   onboarding: [string, string, string];
-  emptyContact: string;
   emptyDescription: string;
-  emptyHours: string;
-  emptyPhotos: string;
   fields: {
     name: string;
     slug: string;
-    slugHint: string;
     type: string;
     description: string;
     phone: string;
@@ -110,7 +100,6 @@ export const businessCopyEn: BusinessCopy = {
   createDescription: "Add the business details, hours, photos, and contact links.",
   settingsTitle: "Settings",
   settingsDescription: "Manage your business information, opening hours, social links, and more.",
-  overviewDescription: "This business is a draft until you publish a menu later.",
   deleteTitle: "Delete business",
   deleteDescription: "This action will permanently remove the business and all of its data from your account.",
   dangerZone: "Danger zone",
@@ -127,14 +116,9 @@ export const businessCopyEn: BusinessCopy = {
   breadcrumbLabel: "Breadcrumb",
   readOnly: "You can view this business. Owners and managers can edit it.",
   selectorLabel: "Business",
-  addBusiness: "Add a business",
-  openBusiness: "Open",
   settingsLink: "Edit details",
   deleteLink: "Delete business",
-  backToBusinesses: "All businesses",
-  publicSlug: "Public slug",
   setupTitle: "Setup progress",
-  setupOf: "complete",
   onboardingTitle: "Set up your first business",
   onboardingDescription: "Create the business profile before you add a menu.",
   onboarding: [
@@ -142,14 +126,10 @@ export const businessCopyEn: BusinessCopy = {
     "Add a phone number, address, and opening hours.",
     "Upload a logo and a cover image.",
   ],
-  emptyContact: "No phone number or address yet.",
   emptyDescription: "No description yet.",
-  emptyHours: "Opening hours are still closed for every day.",
-  emptyPhotos: "No logo or cover image yet.",
   fields: {
     name: "Business name",
     slug: "Public slug",
-    slugHint: "Leave this blank to generate a unique address from the name. Use lowercase letters, numbers, and hyphens.",
     type: "Business type",
     description: "Description",
     phone: "Phone number",
@@ -274,7 +254,6 @@ export const businessCopyAr: BusinessCopy = {
   createDescription: "أضف بيانات العمل والساعات والصور وروابط التواصل.",
   settingsTitle: "الإعدادات",
   settingsDescription: "أدِر معلومات العمل وساعات العمل وروابط التواصل والمزيد.",
-  overviewDescription: "يبقى هذا العمل مسودة إلى أن تنشر قائمة لاحقًا.",
   deleteTitle: "حذف العمل",
   deleteDescription: "سيحذف هذا الإجراء العمل وكل بياناته من حسابك بشكل دائم.",
   dangerZone: "منطقة الخطر",
@@ -291,14 +270,9 @@ export const businessCopyAr: BusinessCopy = {
   breadcrumbLabel: "مسار الصفحة",
   readOnly: "يمكنك عرض هذا العمل. المالكون والمديرون هم من يعدّلونه.",
   selectorLabel: "العمل",
-  addBusiness: "إضافة عمل",
-  openBusiness: "فتح",
   settingsLink: "تعديل البيانات",
   deleteLink: "حذف العمل",
-  backToBusinesses: "كل الأعمال",
-  publicSlug: "المعرّف العام",
   setupTitle: "تقدم الإعداد",
-  setupOf: "مكتمل",
   onboardingTitle: "أعد عملك الأول",
   onboardingDescription: "أنشئ ملف العمل قبل إضافة قائمة.",
   onboarding: [
@@ -306,14 +280,10 @@ export const businessCopyAr: BusinessCopy = {
     "أضف رقم الهاتف والعنوان وساعات العمل.",
     "ارفع الشعار وصورة الغلاف.",
   ],
-  emptyContact: "لا يوجد رقم هاتف أو عنوان بعد.",
   emptyDescription: "لا يوجد وصف بعد.",
-  emptyHours: "ساعات العمل مغلقة في كل الأيام.",
-  emptyPhotos: "لا يوجد شعار أو صورة غلاف بعد.",
   fields: {
     name: "اسم العمل",
     slug: "المعرّف العام",
-    slugHint: "اتركه فارغًا لإنشاء عنوان فريد من الاسم. استخدم أحرفًا إنجليزية صغيرة وأرقامًا وشرطات.",
     type: "نوع العمل",
     description: "الوصف",
     phone: "رقم الهاتف",

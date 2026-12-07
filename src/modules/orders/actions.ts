@@ -9,16 +9,13 @@ import { isLocale } from "@/lib/i18n/locales";
 import { currencyExponent } from "@/lib/menus/money";
 import { refreshPublicMenu } from "@/lib/menus/refresh-public-menu";
 import { getPublishedMenu } from "@/modules/menus/public-query";
-import { canTransitionOrderStatus } from "@/lib/orders/pos";
 import {
   deliveryFeeForSubtotal,
   makeOrderPublicCode,
   parseCustomerAddressForm,
   parseOrderingSettingsForm,
-  parseOrderStatus,
   parsePlaceOrderPayload,
   type OrderMessageCode,
-  type OrderStatus,
 } from "@/lib/orders/schema";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { getAuthenticatedUser, getOwnProfile } from "@/modules/auth";
@@ -101,59 +98,6 @@ export async function saveOrderingSettingsAction(formData: FormData): Promise<vo
   revalidatePath(`/${locale}/dashboard/businesses/${businessId}/orders`);
   revalidatePath(`/${locale}/menu/${business.slug}`);
   redirect(ordersPath(locale, businessId, "saved"));
-}
-
-export async function updateOrderStatusAction(formData: FormData): Promise<void> {
-  const locale = String(formData.get("locale") ?? "en");
-  const businessId = parseBusinessId(formData.get("businessId"));
-  const orderId = parseBusinessId(formData.get("orderId"));
-  const status = parseOrderStatus(formData.get("status"));
-  if (!isLocale(locale) || !businessId || !orderId || !status) {
-    redirect(`/${locale || "en"}/dashboard`);
-  }
-
-  const business = await getMyBusiness(businessId);
-  if (!business || !canEditMenu(business.role)) {
-    redirect(ordersPath(locale, businessId, "forbidden"));
-  }
-
-  const supabase = await createServerSupabaseClient();
-  const current = await supabase
-    .from("menu_orders")
-    .select("status")
-    .eq("id", orderId)
-    .eq("business_id", businessId)
-    .maybeSingle();
-  const fromStatus = current.data?.status as OrderStatus | undefined;
-  if (!fromStatus || !canTransitionOrderStatus(fromStatus, status)) {
-    redirect(ordersPath(locale, businessId, "status_conflict"));
-  }
-
-  const { error } = await supabase
-    .from("menu_orders")
-    .update({ status })
-    .eq("id", orderId)
-    .eq("business_id", businessId)
-    .eq("status", fromStatus);
-
-  if (error) {
-    redirect(ordersPath(locale, businessId, "save_failed"));
-  }
-
-  revalidatePath(`/${locale}/dashboard/businesses/${businessId}/orders`);
-  revalidatePath(`/${locale}/dashboard/businesses/${businessId}/orders/${orderId}`);
-
-  const returnTo = String(formData.get("returnTo") ?? "");
-  const returnPage = Number(formData.get("returnPage") ?? "1");
-  if (returnTo === "list") {
-    const params = new URLSearchParams({ notice: "saved", order: orderId });
-    if (Number.isFinite(returnPage) && returnPage > 1) {
-      params.set("page", String(Math.floor(returnPage)));
-    }
-    redirect(`/${locale}/dashboard/businesses/${businessId}/orders?${params.toString()}`);
-  }
-
-  redirect(`/${locale}/dashboard/businesses/${businessId}/orders/${orderId}?notice=saved`);
 }
 
 export async function saveCustomerAddressAction(formData: FormData): Promise<void> {

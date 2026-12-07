@@ -1,7 +1,7 @@
 "use client";
 
 import { Loader2 } from "lucide-react";
-import { useId, useRef, type ReactNode } from "react";
+import { useId, useRef } from "react";
 import { useFormStatus } from "react-dom";
 
 type ConfirmFormProps = {
@@ -96,10 +96,4 @@ function ConfirmActions({
       </button>
     </div>
   );
-}
-
-export function HiddenFields({ fields }: { fields: Record<string, string> }): ReactNode {
-  return Object.entries(fields).map(([name, value]) => (
-    <input key={name} type="hidden" name={name} value={value} />
-  ));
 }

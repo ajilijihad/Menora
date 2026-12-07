@@ -17,6 +17,7 @@ import {
   Wallet,
   X,
 } from "lucide-react";
+import dynamic from "next/dynamic";
 import {
   useEffect,
   useMemo,
@@ -27,41 +28,13 @@ import {
 } from "react";
 
 import { CustomerBottomNav } from "@/components/customer/customer-bottom-nav";
+import { MenuRatingSummary } from "@/components/reviews/menu-rating-summary";
 import { formatMoney } from "@/lib/i18n/format";
 import type { OrdersCopy } from "@/lib/i18n/orders-copy";
 import type {
   PublicCategory,
   PublicProduct,
 } from "@/lib/menus/public-menu";
-import { previewCouponAction } from "@/modules/orders/coupons";
-
-import {
-  LabelList,
-  productDescription,
-  productName,
-  productSecondary,
-} from "./menu-details";
-import { MenuCheckoutSheet } from "./menu-checkout-sheet";
-import { MenuRatingSummary } from "@/components/reviews/menu-rating-summary";
-import { MenuActiveOrderBar } from "./menu-active-order-bar";
-import { MenuAdsBanner } from "./menu-ads-banner";
-import { MenuDeliveryInfoBar } from "./menu-delivery-info-bar";
-import { MenuPromoOffers } from "./menu-promo-offers";
-import {
-  BrandMark,
-  CategoryMark,
-  MenuChromeTools,
-  MenuStatus,
-  ProductPhoto,
-  heroSource,
-  themeStyle,
-  type ThemeProps,
-} from "./theme-parts";
-import {
-  discountedProducts,
-  promoCategory,
-  PROMO_CATEGORY_ID,
-} from "@/lib/menus/promo-offers";
 import {
   clearPersistedCart,
   readPersistedCart,
@@ -76,6 +49,37 @@ import {
   readReorderCart,
   type ReorderCartLine,
 } from "@/lib/orders/reorder-cart";
+import {
+  discountedProducts,
+  promoCategory,
+  PROMO_CATEGORY_ID,
+} from "@/lib/menus/promo-offers";
+import { previewCouponAction } from "@/modules/orders/coupons";
+
+import {
+  LabelList,
+  productDescription,
+  productName,
+  productSecondary,
+} from "./menu-details";
+import { MenuActiveOrderBar } from "./menu-active-order-bar";
+import { MenuAdsBanner } from "./menu-ads-banner";
+import { MenuDeliveryInfoBar } from "./menu-delivery-info-bar";
+import { MenuPromoOffers } from "./menu-promo-offers";
+import {
+  BrandMark,
+  CategoryMark,
+  MenuChromeTools,
+  MenuStatus,
+  ProductPhoto,
+  heroSource,
+  themeStyle,
+  type ThemeProps,
+} from "./theme-parts";
+
+const MenuCheckoutSheet = dynamic(
+  () => import("./menu-checkout-sheet").then((module) => ({ default: module.MenuCheckoutSheet })),
+);
 
 type CartLine = {
   id: string;
@@ -330,25 +334,28 @@ export function ModernDarkMenu({
       return;
     }
     let cancelled = false;
-    void previewCouponAction({
-      businessId: menu.businessId,
-      code: appliedCoupon.code,
-      subtotalCents: subtotalMinor,
-    }).then((result) => {
-      if (cancelled) {
-        return;
-      }
-      if (!result.ok) {
-        setAppliedCoupon(null);
-        return;
-      }
-      setAppliedCoupon({
-        code: result.code,
-        discountCents: result.discountCents,
+    const timer = window.setTimeout(() => {
+      void previewCouponAction({
+        businessId: menu.businessId,
+        code: appliedCoupon.code,
+        subtotalCents: subtotalMinor,
+      }).then((result) => {
+        if (cancelled) {
+          return;
+        }
+        if (!result.ok) {
+          setAppliedCoupon(null);
+          return;
+        }
+        setAppliedCoupon({
+          code: result.code,
+          discountCents: result.discountCents,
+        });
       });
-    });
+    }, 250);
     return () => {
       cancelled = true;
+      window.clearTimeout(timer);
     };
   }, [appliedCoupon?.code, menu.businessId, subtotalMinor]);
   const quantityByProduct = useMemo(() => {
@@ -586,6 +593,7 @@ export function ModernDarkMenu({
             <ProductPhoto
               src={hero}
               alt=""
+              priority
               className="absolute inset-0 h-full w-full"
             />
             <div className="absolute inset-0 bg-gradient-to-t from-black/35 via-transparent to-black/10" />

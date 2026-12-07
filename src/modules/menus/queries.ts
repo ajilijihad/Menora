@@ -175,26 +175,6 @@ export async function menuStats(businessId: string, categoryIds: string[]): Prom
   };
 }
 
-export async function categoryCoverPaths(businessId: string): Promise<Map<string, string>> {
-  const supabase = await createServerSupabaseClient();
-  const { data, error } = await supabase
-    .from("menu_products")
-    .select("category_id, image_path")
-    .eq("business_id", businessId)
-    .not("image_path", "is", null)
-    .order("sort_order", { ascending: true });
-  if (error) {
-    throw error;
-  }
-  const covers = new Map<string, string>();
-  for (const row of data ?? []) {
-    if (row.image_path && !covers.has(row.category_id)) {
-      covers.set(row.category_id, row.image_path);
-    }
-  }
-  return covers;
-}
-
 export async function listCategories(businessId: string): Promise<MenuCategoryRecord[]> {
   const supabase = await createServerSupabaseClient();
   const { data, error } = await supabase

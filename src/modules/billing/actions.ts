@@ -4,11 +4,9 @@ import { revalidatePath } from "next/cache";
 
 import { parseLocale } from "@/lib/auth/schemas";
 import { planSelection } from "@/lib/billing/entitlements";
-import { isCurrencyCode } from "@/lib/menus/money";
 import { refreshPublicMenu } from "@/lib/menus/refresh-public-menu";
 import { createAdminSupabaseClient } from "@/lib/supabase/admin";
 import { EnvConfigError } from "@/lib/env/error";
-import { requirePlatformAdmin } from "@/modules/admin/guard";
 import { getAuthenticatedUser } from "@/modules/auth";
 import { getMyBusiness } from "@/modules/businesses/queries";
 
@@ -174,123 +172,6 @@ export async function cancelPaidPlanAction(_state: BillingActionState, formData:
   revalidatePath(`/${locale}/dashboard/billing`);
   revalidatePath(`/${locale}/dashboard`, "layout");
   return succeeded("canceled");
-}
-
-function readBounded(value: FormDataEntryValue | null, min: number, max: number): number | null {
-  const parsed = typeof value === "string" ? Number(value) : Number.NaN;
-  if (!Number.isInteger(parsed) || parsed < min || parsed > max) {
-    return null;
-  }
-
-  return parsed;
-}
-
-export async function savePlanAction(_state: BillingActionState, formData: FormData): Promise<BillingActionState> {
-  const access = await requirePlatformAdmin();
-  if (!access.ok) {
-    return failed("forbidden");
-  }
-
-  const planId = String(formData.get("planId") ?? "");
-  const name = String(formData.get("name") ?? "").trim();
-  const description = String(formData.get("description") ?? "").trim();
-  const amount = readBounded(formData.get("amountCents"), 0, 2_000_000_000);
-  const currency = String(formData.get("currency") ?? "");
-  const maxBusinesses = readBounded(formData.get("maxBusinesses"), 1, 100000);
-  const maxProducts = readBounded(formData.get("maxProducts"), 1, 100000);
-  const maxCategories = readBounded(formData.get("maxCategories"), 1, 100000);
-  const maxThemes = readBounded(formData.get("maxThemes"), 1, 5);
-  const retention = readBounded(formData.get("analyticsRetentionDays"), 1, 3650);
-  const reason = String(formData.get("reason") ?? "");
-  if (!planId || name.length < 1 || name.length > 120 || description.length > 2000 || reason.trim().length < 8) {
-    return failed("plan_invalid");
-  }
-  if (
-    amount === null
-    || !isCurrencyCode(currency)
-    || maxBusinesses === null
-    || maxProducts === null
-    || maxCategories === null
-    || maxThemes === null
-    || retention === null
-  ) {
-    return failed("plan_invalid");
-  }
-
-  const existing = await access.supabase.from("subscription_plans").select("code").eq("id", planId).maybeSingle();
-  if (existing.error || !existing.data) {
-    return failed(existing.error ? "save_failed" : "not_found");
-  }
-
-  const saved = await access.supabase.rpc("admin_save_plan", {
-    target_id: planId,
-    target_code: existing.data.code,
-    target_name: name,
-    target_description: description,
-    target_amount: amount,
-    target_currency: currency,
-    target_active: formData.get("isActive") === "on",
-    target_businesses: maxBusinesses,
-    target_products: maxProducts,
-    target_categories: maxCategories,
-    target_themes: maxThemes,
-    target_retention: retention,
-    target_domains: formData.get("customDomains") === "on",
-    target_reason: reason,
-  });
-  if (saved.error) {
-    return failed(saved.error.code === "42501" ? "forbidden" : "save_failed");
-  }
-
-  const locale = parseLocale(formData.get("locale"));
-  if (locale) {
-    revalidatePath(`/${locale}/admin/plans`);
-  }
-  return succeeded("saved");
-}
-
-export async function subscriptionOperationAction(
-  _state: BillingActionState,
-  formData: FormData,
-): Promise<BillingActionState> {
-  const access = await requirePlatformAdmin();
-  if (!access.ok) {
-    return failed("forbidden");
-  }
-
-  const subscriptionId = String(formData.get("subscriptionId") ?? "");
-  const operation = String(formData.get("operation") ?? "");
-  const reason = String(formData.get("reason") ?? "");
-  if (!subscriptionId || reason.trim().length < 8 || formData.get("confirm") !== "yes") {
-    return failed("plan_invalid");
-  }
-  if (operation !== "activate" && operation !== "renew" && operation !== "expire" && operation !== "cancel") {
-    return failed("plan_invalid");
-  }
-
-  const subscription = await access.supabase.from("subscriptions").select("business_id").eq("id", subscriptionId).maybeSingle();
-  if (subscription.error || !subscription.data) {
-    return failed(subscription.error ? "save_failed" : "not_found");
-  }
-
-  const adjusted = await access.supabase.rpc("admin_adjust_subscription", {
-    target_id: subscriptionId,
-    target_operation: operation,
-    target_reason: reason,
-  });
-  if (adjusted.error) {
-    return failed(adjusted.error.code === "42501" ? "forbidden" : "plan_invalid");
-  }
-
-  const business = await access.supabase.from("businesses").select("slug").eq("id", subscription.data.business_id).maybeSingle();
-  if (business.data?.slug) {
-    refreshPublicMenu(business.data.slug);
-  }
-  const locale = parseLocale(formData.get("locale"));
-  if (locale) {
-    revalidatePath(`/${locale}/admin/subscriptions`);
-  }
-  return succeeded(operation === "activate" ? "activated" : operation === "renew" ? "renewed" : operation === "expire" ? "expired" : "canceled");
 }
 
 async function refreshOwnerMenus(admin: ReturnType<typeof createAdminSupabaseClient>, ownerId: string) {

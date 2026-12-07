@@ -1,0 +1,899 @@
+{
+  "unusedCount": 88,
+  "unused": [
+    {
+      "file": "C:\\Users\\jihad\\OneDrive\\Bureau\\menora\\src\\lib\\i18n\\admin-copy.ts",
+      "key": "you"
+    },
+    {
+      "file": "C:\\Users\\jihad\\OneDrive\\Bureau\\menora\\src\\lib\\i18n\\admin-copy.ts",
+      "key": "save"
+    },
+    {
+      "file": "C:\\Users\\jihad\\OneDrive\\Bureau\\menora\\src\\lib\\i18n\\admin-copy.ts",
+      "key": "adjustmentNote"
+    },
+    {
+      "file": "C:\\Users\\jihad\\OneDrive\\Bureau\\menora\\src\\lib\\i18n\\admin-copy.ts",
+      "key": "analyticsNote"
+    },
+    {
+      "file": "C:\\Users\\jihad\\OneDrive\\Bureau\\menora\\src\\lib\\i18n\\admin-copy.ts",
+      "key": "auditTitle"
+    },
+    {
+      "file": "C:\\Users\\jihad\\OneDrive\\Bureau\\menora\\src\\lib\\i18n\\admin-copy.ts",
+      "key": "metrics.completedPayments"
+    },
+    {
+      "file": "C:\\Users\\jihad\\OneDrive\\Bureau\\menora\\src\\lib\\i18n\\admin-copy.ts",
+      "key": "metrics.menuViews7d"
+    },
+    {
+      "file": "C:\\Users\\jihad\\OneDrive\\Bureau\\menora\\src\\lib\\i18n\\admin-copy.ts",
+      "key": "columns.refundReference"
+    },
+    {
+      "file": "C:\\Users\\jihad\\OneDrive\\Bureau\\menora\\src\\lib\\i18n\\admin-copy.ts",
+      "key": "analyticsLabels.menu7"
+    },
+    {
+      "file": "C:\\Users\\jihad\\OneDrive\\Bureau\\menora\\src\\lib\\i18n\\admin-copy.ts",
+      "key": "analyticsLabels.product7"
+    },
+    {
+      "file": "C:\\Users\\jihad\\OneDrive\\Bureau\\menora\\src\\lib\\i18n\\admin-copy.ts",
+      "key": "analyticsLabels.menu30"
+    },
+    {
+      "file": "C:\\Users\\jihad\\OneDrive\\Bureau\\menora\\src\\lib\\i18n\\admin-copy.ts",
+      "key": "analyticsLabels.product30"
+    },
+    {
+      "file": "C:\\Users\\jihad\\OneDrive\\Bureau\\menora\\src\\lib\\i18n\\appearance-copy.ts",
+      "key": "save"
+    },
+    {
+      "file": "C:\\Users\\jihad\\OneDrive\\Bureau\\menora\\src\\lib\\i18n\\appearance-copy.ts",
+      "key": "stay"
+    },
+    {
+      "file": "C:\\Users\\jihad\\OneDrive\\Bureau\\menora\\src\\lib\\i18n\\billing-copy.ts",
+      "key": "nav"
+    },
+    {
+      "file": "C:\\Users\\jihad\\OneDrive\\Bureau\\menora\\src\\lib\\i18n\\billing-copy.ts",
+      "key": "adminTitle"
+    },
+    {
+      "file": "C:\\Users\\jihad\\OneDrive\\Bureau\\menora\\src\\lib\\i18n\\billing-copy.ts",
+      "key": "adminDescription"
+    },
+    {
+      "file": "C:\\Users\\jihad\\OneDrive\\Bureau\\menora\\src\\lib\\i18n\\billing-copy.ts",
+      "key": "savePlan"
+    },
+    {
+      "file": "C:\\Users\\jihad\\OneDrive\\Bureau\\menora\\src\\lib\\i18n\\billing-copy.ts",
+      "key": "limits"
+    },
+    {
+      "file": "C:\\Users\\jihad\\OneDrive\\Bureau\\menora\\src\\lib\\i18n\\billing-copy.ts",
+      "key": "latestPayment"
+    },
+    {
+      "file": "C:\\Users\\jihad\\OneDrive\\Bureau\\menora\\src\\lib\\i18n\\billing-copy.ts",
+      "key": "noPayments"
+    },
+    {
+      "file": "C:\\Users\\jihad\\OneDrive\\Bureau\\menora\\src\\lib\\i18n\\billing-copy.ts",
+      "key": "refundTitle"
+    },
+    {
+      "file": "C:\\Users\\jihad\\OneDrive\\Bureau\\menora\\src\\lib\\i18n\\billing-copy.ts",
+      "key": "refundAction"
+    },
+    {
+      "file": "C:\\Users\\jihad\\OneDrive\\Bureau\\menora\\src\\lib\\i18n\\billing-copy.ts",
+      "key": "breadcrumbSettings"
+    },
+    {
+      "file": "C:\\Users\\jihad\\OneDrive\\Bureau\\menora\\src\\lib\\i18n\\business-copy.ts",
+      "key": "overviewDescription"
+    },
+    {
+      "file": "C:\\Users\\jihad\\OneDrive\\Bureau\\menora\\src\\lib\\i18n\\business-copy.ts",
+      "key": "addBusiness"
+    },
+    {
+      "file": "C:\\Users\\jihad\\OneDrive\\Bureau\\menora\\src\\lib\\i18n\\business-copy.ts",
+      "key": "openBusiness"
+    },
+    {
+      "file": "C:\\Users\\jihad\\OneDrive\\Bureau\\menora\\src\\lib\\i18n\\business-copy.ts",
+      "key": "backToBusinesses"
+    },
+    {
+      "file": "C:\\Users\\jihad\\OneDrive\\Bureau\\menora\\src\\lib\\i18n\\business-copy.ts",
+      "key": "publicSlug"
+    },
+    {
+      "file": "C:\\Users\\jihad\\OneDrive\\Bureau\\menora\\src\\lib\\i18n\\business-copy.ts",
+      "key": "setupOf"
+    },
+    {
+      "file": "C:\\Users\\jihad\\OneDrive\\Bureau\\menora\\src\\lib\\i18n\\business-copy.ts",
+      "key": "emptyContact"
+    },
+    {
+      "file": "C:\\Users\\jihad\\OneDrive\\Bureau\\menora\\src\\lib\\i18n\\business-copy.ts",
+      "key": "emptyHours"
+    },
+    {
+      "file": "C:\\Users\\jihad\\OneDrive\\Bureau\\menora\\src\\lib\\i18n\\business-copy.ts",
+      "key": "emptyPhotos"
+    },
+    {
+      "file": "C:\\Users\\jihad\\OneDrive\\Bureau\\menora\\src\\lib\\i18n\\business-copy.ts",
+      "key": "fields.slugHint"
+    },
+    {
+      "file": "C:\\Users\\jihad\\OneDrive\\Bureau\\menora\\src\\lib\\i18n\\dashboard-copy.ts",
+      "key": "greeting"
+    },
+    {
+      "file": "C:\\Users\\jihad\\OneDrive\\Bureau\\menora\\src\\lib\\i18n\\dashboard-copy.ts",
+      "key": "menuLabel"
+    },
+    {
+      "file": "C:\\Users\\jihad\\OneDrive\\Bureau\\menora\\src\\lib\\i18n\\homepage-editor-copy.ts",
+      "key": "save"
+    },
+    {
+      "file": "C:\\Users\\jihad\\OneDrive\\Bureau\\menora\\src\\lib\\i18n\\homepage-editor-copy.ts",
+      "key": "alt"
+    },
+    {
+      "file": "C:\\Users\\jihad\\OneDrive\\Bureau\\menora\\src\\lib\\i18n\\homepage-editor-copy.ts",
+      "key": "planHidden"
+    },
+    {
+      "file": "C:\\Users\\jihad\\OneDrive\\Bureau\\menora\\src\\lib\\i18n\\insights-copy.ts",
+      "key": "txtName"
+    },
+    {
+      "file": "C:\\Users\\jihad\\OneDrive\\Bureau\\menora\\src\\lib\\i18n\\insights-copy.ts",
+      "key": "txtValue"
+    },
+    {
+      "file": "C:\\Users\\jihad\\OneDrive\\Bureau\\menora\\src\\lib\\i18n\\menu-copy.ts",
+      "key": "viewGrid"
+    },
+    {
+      "file": "C:\\Users\\jihad\\OneDrive\\Bureau\\menora\\src\\lib\\i18n\\menu-copy.ts",
+      "key": "viewList"
+    },
+    {
+      "file": "C:\\Users\\jihad\\OneDrive\\Bureau\\menora\\src\\lib\\i18n\\menu-copy.ts",
+      "key": "back"
+    },
+    {
+      "file": "C:\\Users\\jihad\\OneDrive\\Bureau\\menora\\src\\lib\\i18n\\menu-copy.ts",
+      "key": "sort"
+    },
+    {
+      "file": "C:\\Users\\jihad\\OneDrive\\Bureau\\menora\\src\\lib\\i18n\\menu-copy.ts",
+      "key": "viewItem"
+    },
+    {
+      "file": "C:\\Users\\jihad\\OneDrive\\Bureau\\menora\\src\\lib\\i18n\\menu-copy.ts",
+      "key": "save"
+    },
+    {
+      "file": "C:\\Users\\jihad\\OneDrive\\Bureau\\menora\\src\\lib\\i18n\\menu-copy.ts",
+      "key": "themeRestaurant"
+    },
+    {
+      "file": "C:\\Users\\jihad\\OneDrive\\Bureau\\menora\\src\\lib\\i18n\\menu-copy.ts",
+      "key": "themeCafe"
+    },
+    {
+      "file": "C:\\Users\\jihad\\OneDrive\\Bureau\\menora\\src\\lib\\i18n\\menu-copy.ts",
+      "key": "themeMinimal"
+    },
+    {
+      "file": "C:\\Users\\jihad\\OneDrive\\Bureau\\menora\\src\\lib\\i18n\\menu-copy.ts",
+      "key": "themeRestaurantHint"
+    },
+    {
+      "file": "C:\\Users\\jihad\\OneDrive\\Bureau\\menora\\src\\lib\\i18n\\menu-copy.ts",
+      "key": "themeCafeHint"
+    },
+    {
+      "file": "C:\\Users\\jihad\\OneDrive\\Bureau\\menora\\src\\lib\\i18n\\menu-copy.ts",
+      "key": "themeMinimalHint"
+    },
+    {
+      "file": "C:\\Users\\jihad\\OneDrive\\Bureau\\menora\\src\\lib\\i18n\\menu-copy.ts",
+      "key": "publicAddress"
+    },
+    {
+      "file": "C:\\Users\\jihad\\OneDrive\\Bureau\\menora\\src\\lib\\i18n\\orders-copy.ts",
+      "key": "pendingEmpty"
+    },
+    {
+      "file": "C:\\Users\\jihad\\OneDrive\\Bureau\\menora\\src\\lib\\i18n\\orders-copy.ts",
+      "key": "note"
+    },
+    {
+      "file": "C:\\Users\\jihad\\OneDrive\\Bureau\\menora\\src\\lib\\i18n\\orders-copy.ts",
+      "key": "updateStatus"
+    },
+    {
+      "file": "C:\\Users\\jihad\\OneDrive\\Bureau\\menora\\src\\lib\\i18n\\orders-copy.ts",
+      "key": "placedAt"
+    },
+    {
+      "file": "C:\\Users\\jihad\\OneDrive\\Bureau\\menora\\src\\lib\\i18n\\orders-copy.ts",
+      "key": "gateReserveNoPhone"
+    },
+    {
+      "file": "C:\\Users\\jihad\\OneDrive\\Bureau\\menora\\src\\lib\\i18n\\orders-copy.ts",
+      "key": "tableNumberPlaceholder"
+    },
+    {
+      "file": "C:\\Users\\jihad\\OneDrive\\Bureau\\menora\\src\\lib\\i18n\\orders-copy.ts",
+      "key": "recentRestaurants"
+    },
+    {
+      "file": "C:\\Users\\jihad\\OneDrive\\Bureau\\menora\\src\\lib\\i18n\\pos-copy.ts",
+      "key": "cancelOrder"
+    },
+    {
+      "file": "C:\\Users\\jihad\\OneDrive\\Bureau\\menora\\src\\lib\\i18n\\public-menu-copy.ts",
+      "key": "ads"
+    },
+    {
+      "file": "C:\\Users\\jihad\\OneDrive\\Bureau\\menora\\src\\lib\\i18n\\public-menu-copy.ts",
+      "key": "resultCount"
+    },
+    {
+      "file": "C:\\Users\\jihad\\OneDrive\\Bureau\\menora\\src\\lib\\i18n\\public-menu-copy.ts",
+      "key": "was"
+    },
+    {
+      "file": "C:\\Users\\jihad\\OneDrive\\Bureau\\menora\\src\\lib\\i18n\\reservations-copy.ts",
+      "key": "when"
+    },
+    {
+      "file": "C:\\Users\\jihad\\OneDrive\\Bureau\\menora\\src\\lib\\i18n\\reservations-copy.ts",
+      "key": "note"
+    },
+    {
+      "file": "C:\\Users\\jihad\\OneDrive\\Bureau\\menora\\src\\lib\\i18n\\reviews-copy.ts",
+      "key": "comment"
+    },
+    {
+      "file": "C:\\Users\\jihad\\OneDrive\\Bureau\\menora\\src\\lib\\i18n\\reviews-copy.ts",
+      "key": "filterAll"
+    },
+    {
+      "file": "C:\\Users\\jihad\\OneDrive\\Bureau\\menora\\src\\lib\\i18n\\tables-copy.ts",
+      "key": "tableOrdersTab"
+    },
+    {
+      "file": "C:\\Users\\jihad\\OneDrive\\Bureau\\menora\\src\\lib\\i18n\\tables-copy.ts",
+      "key": "undo"
+    },
+    {
+      "file": "C:\\Users\\jihad\\OneDrive\\Bureau\\menora\\src\\lib\\i18n\\tables-copy.ts",
+      "key": "redo"
+    },
+    {
+      "file": "C:\\Users\\jihad\\OneDrive\\Bureau\\menora\\src\\lib\\i18n\\tables-copy.ts",
+      "key": "confirmDeleteArea"
+    },
+    {
+      "file": "C:\\Users\\jihad\\OneDrive\\Bureau\\menora\\src\\lib\\i18n\\dictionaries.ts",
+      "key": "home.title"
+    },
+    {
+      "file": "C:\\Users\\jihad\\OneDrive\\Bureau\\menora\\src\\lib\\i18n\\dictionaries.ts",
+      "key": "auth.loginDescription"
+    },
+    {
+      "file": "C:\\Users\\jihad\\OneDrive\\Bureau\\menora\\src\\lib\\i18n\\dictionaries.ts",
+      "key": "auth.forgotDescription"
+    },
+    {
+      "file": "C:\\Users\\jihad\\OneDrive\\Bureau\\menora\\src\\lib\\i18n\\dictionaries.ts",
+      "key": "auth.verifyDescription"
+    },
+    {
+      "file": "C:\\Users\\jihad\\OneDrive\\Bureau\\menora\\src\\lib\\i18n\\dictionaries.ts",
+      "key": "auth.featureMenu"
+    },
+    {
+      "file": "C:\\Users\\jihad\\OneDrive\\Bureau\\menora\\src\\lib\\i18n\\dictionaries.ts",
+      "key": "auth.featureMenuBody"
+    },
+    {
+      "file": "C:\\Users\\jihad\\OneDrive\\Bureau\\menora\\src\\lib\\i18n\\dictionaries.ts",
+      "key": "auth.featureCustomers"
+    },
+    {
+      "file": "C:\\Users\\jihad\\OneDrive\\Bureau\\menora\\src\\lib\\i18n\\dictionaries.ts",
+      "key": "auth.featureCustomersBody"
+    },
+    {
+      "file": "C:\\Users\\jihad\\OneDrive\\Bureau\\menora\\src\\lib\\i18n\\dictionaries.ts",
+      "key": "auth.featureGrow"
+    },
+    {
+      "file": "C:\\Users\\jihad\\OneDrive\\Bureau\\menora\\src\\lib\\i18n\\dictionaries.ts",
+      "key": "auth.featureGrowBody"
+    },
+    {
+      "file": "C:\\Users\\jihad\\OneDrive\\Bureau\\menora\\src\\lib\\i18n\\dictionaries.ts",
+      "key": "calendar.clear"
+    },
+    {
+      "file": "C:\\Users\\jihad\\OneDrive\\Bureau\\menora\\src\\lib\\i18n\\dictionaries.ts",
+      "key": "calendar.today"
+    },
+    {
+      "file": "C:\\Users\\jihad\\OneDrive\\Bureau\\menora\\src\\lib\\i18n\\dictionaries.ts",
+      "key": "calendar.previousMonth"
+    },
+    {
+      "file": "C:\\Users\\jihad\\OneDrive\\Bureau\\menora\\src\\lib\\i18n\\dictionaries.ts",
+      "key": "calendar.nextMonth"
+    },
+    {
+      "file": "C:\\Users\\jihad\\OneDrive\\Bureau\\menora\\src\\lib\\i18n\\dictionaries.ts",
+      "key": "calendar.chooseMonth"
+    }
+  ],
+  "enArMismatchCount": 3,
+  "enArMismatch": [
+    {
+      "file": "C:\\Users\\jihad\\OneDrive\\Bureau\\menora\\src\\lib\\i18n\\public-menu-copy.ts",
+      "key": "days",
+      "side": "AR only"
+    },
+    {
+      "file": "C:\\Users\\jihad\\OneDrive\\Bureau\\menora\\src\\lib\\i18n\\public-menu-copy.ts",
+      "key": "socials",
+      "side": "AR only"
+    },
+    {
+      "file": "C:\\Users\\jihad\\OneDrive\\Bureau\\menora\\src\\lib\\i18n\\public-menu-copy.ts",
+      "key": "labels",
+      "side": "AR only"
+    }
+  ],
+  "shareCandidateCount": 113,
+  "shareCandidates": [
+    {
+      "en": "{count} seats",
+      "locations": [
+        "orders-copy.ts → tableSeats",
+        "pos-copy.ts → seatsShort",
+        "reservations-copy.ts → tableSeats",
+        "tables-copy.ts → seatsLabel"
+      ]
+    },
+    {
+      "en": "{count} مقاعد",
+      "locations": [
+        "orders-copy.ts → tableSeats",
+        "pos-copy.ts → seatsShort",
+        "reservations-copy.ts → tableSeats",
+        "tables-copy.ts → seatsLabel"
+      ]
+    },
+    {
+      "en": "{minutes} min",
+      "locations": [
+        "orders-copy.ts → durationShort",
+        "public-menu-copy.ts → deliveryEtaMinutes",
+        "reservations-copy.ts → durationShort"
+      ]
+    },
+    {
+      "en": "{minutes} د",
+      "locations": [
+        "public-menu-copy.ts → deliveryEtaMinutes",
+        "reservations-copy.ts → durationShort"
+      ]
+    },
+    {
+      "en": "{used} of {limit}",
+      "locations": [
+        "billing-copy.ts → usageLine",
+        "dashboard-copy.ts → planUsage"
+      ]
+    },
+    {
+      "en": "{used} من {limit}",
+      "locations": [
+        "billing-copy.ts → usageLine",
+        "dashboard-copy.ts → planUsage"
+      ]
+    },
+    {
+      "en": "Activate request",
+      "locations": [
+        "admin-copy.ts → activate",
+        "billing-copy.ts → activate"
+      ]
+    },
+    {
+      "en": "Add category",
+      "locations": [
+        "dashboard-copy.ts → addCategory",
+        "menu-copy.ts → addCategory"
+      ]
+    },
+    {
+      "en": "Add product",
+      "locations": [
+        "dashboard-copy.ts → addProduct",
+        "menu-copy.ts → addProduct"
+      ]
+    },
+    {
+      "en": "Allow Table Reservation",
+      "locations": [
+        "orders-copy.ts → enableReservation",
+        "reservations-copy.ts → enableReservation"
+      ]
+    },
+    {
+      "en": "Back to menu",
+      "locations": [
+        "appearance-copy.ts → back",
+        "menu-copy.ts → back",
+        "orders-copy.ts → customerBackToMenu",
+        "reservations-copy.ts → backToMenu"
+      ]
+    },
+    {
+      "en": "Back to orders",
+      "locations": [
+        "orders-copy.ts → backToOrders",
+        "reviews-copy.ts → backToOrders"
+      ]
+    },
+    {
+      "en": "Background color",
+      "locations": [
+        "appearance-copy.ts → background",
+        "qr-copy.ts → background"
+      ]
+    },
+    {
+      "en": "Business information",
+      "locations": [
+        "business-copy.ts → infoTitle",
+        "dashboard-copy.ts → info"
+      ]
+    },
+    {
+      "en": "Businesses",
+      "locations": [
+        "admin-copy.ts → navBusinesses",
+        "admin-copy.ts → businesses",
+        "admin-copy.ts → columnBusinesses",
+        "billing-copy.ts → businesses",
+        "dashboard-copy.ts → planUsageLabel"
+      ]
+    },
+    {
+      "en": "Categories",
+      "locations": [
+        "admin-copy.ts → columnCategories",
+        "dashboard-copy.ts → categories",
+        "menu-copy.ts → statCategories",
+        "menu-copy.ts → categoriesTitle",
+        "public-menu-copy.ts → categories"
+      ]
+    },
+    {
+      "en": "Clear cart",
+      "locations": [
+        "orders-copy.ts → clearCart",
+        "pos-copy.ts → clearCart"
+      ]
+    },
+    {
+      "en": "Could not save. Try again.",
+      "locations": [
+        "reservations-copy.ts → save_failed",
+        "tables-copy.ts → save_failed"
+      ]
+    },
+    {
+      "en": "Cover image",
+      "locations": [
+        "appearance-copy.ts → cover",
+        "business-copy.ts → cover"
+      ]
+    },
+    {
+      "en": "Custom domain",
+      "locations": [
+        "dashboard-copy.ts → domain",
+        "insights-copy.ts → domain"
+      ]
+    },
+    {
+      "en": "Custom domains",
+      "locations": [
+        "admin-copy.ts → domains",
+        "admin-copy.ts → columnDomains",
+        "billing-copy.ts → domains"
+      ]
+    },
+    {
+      "en": "Deactivate",
+      "locations": [
+        "admin-copy.ts → deactivate",
+        "tables-copy.ts → deactivate"
+      ]
+    },
+    {
+      "en": "Description",
+      "locations": [
+        "admin-copy.ts → details",
+        "admin-copy.ts → planDescription",
+        "billing-copy.ts → descriptionColumn",
+        "business-copy.ts → description"
+      ]
+    },
+    {
+      "en": "Expiration",
+      "locations": [
+        "admin-copy.ts → expiration",
+        "billing-copy.ts → expiration"
+      ]
+    },
+    {
+      "en": "Featured products",
+      "locations": [
+        "appearance-copy.ts → featuredStyle",
+        "dashboard-copy.ts → featured"
+      ]
+    },
+    {
+      "en": "Free delivery",
+      "locations": [
+        "menu-copy.ts → freeDelivery",
+        "orders-copy.ts → freeDeliveryApplied",
+        "public-menu-copy.ts → freeDeliveryTitle",
+        "public-menu-copy.ts → productFreeDelivery"
+      ]
+    },
+    {
+      "en": "Hide from menu",
+      "locations": [
+        "ads-copy.ts → deactivate",
+        "reviews-copy.ts → hideFromMenu"
+      ]
+    },
+    {
+      "en": "Let customers book a table from the public menu.",
+      "locations": [
+        "orders-copy.ts → enableReservationHint",
+        "reservations-copy.ts → enableReservationHint"
+      ]
+    },
+    {
+      "en": "Longest stay a customer can select when booking.",
+      "locations": [
+        "orders-copy.ts → reservationMaxDurationHint",
+        "reservations-copy.ts → reservationMaxDurationHint"
+      ]
+    },
+    {
+      "en": "Mark Completed",
+      "locations": [
+        "pos-copy.ts → markCompleted",
+        "reservations-copy.ts → complete"
+      ]
+    },
+    {
+      "en": "Mark expired",
+      "locations": [
+        "admin-copy.ts → expire",
+        "billing-copy.ts → expire"
+      ]
+    },
+    {
+      "en": "Max reservation duration",
+      "locations": [
+        "orders-copy.ts → reservationMaxDuration",
+        "reservations-copy.ts → reservationMaxDuration"
+      ]
+    },
+    {
+      "en": "Menu views",
+      "locations": [
+        "dashboard-copy.ts → views",
+        "insights-copy.ts → menuViews"
+      ]
+    },
+    {
+      "en": "More actions",
+      "locations": [
+        "admin-copy.ts → more",
+        "dashboard-copy.ts → moreActions",
+        "menu-copy.ts → moreActions"
+      ]
+    },
+    {
+      "en": "No expiration",
+      "locations": [
+        "admin-copy.ts → noExpiration",
+        "billing-copy.ts → openEnded"
+      ]
+    },
+    {
+      "en": "Not bookable",
+      "locations": [
+        "reservations-copy.ts → tableNotBookable",
+        "tables-copy.ts → reservationOff"
+      ]
+    },
+    {
+      "en": "Note (optional)",
+      "locations": [
+        "orders-copy.ts → noteOptional",
+        "reservations-copy.ts → noteLabel"
+      ]
+    },
+    {
+      "en": "Order placed",
+      "locations": [
+        "orders-copy.ts → orderPlaced",
+        "pos-copy.ts → orderPlaced"
+      ]
+    },
+    {
+      "en": "Order summary",
+      "locations": [
+        "orders-copy.ts → orderSummary",
+        "pos-copy.ts → orderSummary"
+      ]
+    },
+    {
+      "en": "Page {page} of {total}",
+      "locations": [
+        "orders-copy.ts → pageOf",
+        "reservations-copy.ts → pageOf"
+      ]
+    },
+    {
+      "en": "Phone number",
+      "locations": [
+        "business-copy.ts → phone",
+        "reservations-copy.ts → phoneLabel"
+      ]
+    },
+    {
+      "en": "Place order",
+      "locations": [
+        "orders-copy.ts → placeOrder",
+        "pos-copy.ts → placeOrder"
+      ]
+    },
+    {
+      "en": "Please wait",
+      "locations": [
+        "business-copy.ts → pending",
+        "menu-copy.ts → pending"
+      ]
+    },
+    {
+      "en": "Price in minor units",
+      "locations": [
+        "admin-copy.ts → price",
+        "billing-copy.ts → price"
+      ]
+    },
+    {
+      "en": "Publish menu",
+      "locations": [
+        "dashboard-copy.ts → publish",
+        "dashboard-copy.ts → publishMenu",
+        "qr-copy.ts → publishLink"
+      ]
+    },
+    {
+      "en": "Refund payment",
+      "locations": [
+        "admin-copy.ts → refund",
+        "billing-copy.ts → refundAction"
+      ]
+    },
+    {
+      "en": "Remove logo",
+      "locations": [
+        "appearance-copy.ts → removeLogo",
+        "qr-copy.ts → removeLogo"
+      ]
+    },
+    {
+      "en": "Renew one month",
+      "locations": [
+        "admin-copy.ts → renew",
+        "billing-copy.ts → renew"
+      ]
+    },
+    {
+      "en": "Reservations",
+      "locations": [
+        "customers-copy.ts → reservations",
+        "dashboard-copy.ts → reservations",
+        "reservations-copy.ts → title"
+      ]
+    },
+    {
+      "en": "Reserve a table",
+      "locations": [
+        "orders-copy.ts → gateReserve",
+        "reservations-copy.ts → formTitle"
+      ]
+    }
+  ],
+  "analyzed": [
+    {
+      "file": "admin-copy.ts",
+      "keys": 315,
+      "records": []
+    },
+    {
+      "file": "ads-copy.ts",
+      "keys": 27,
+      "records": []
+    },
+    {
+      "file": "appearance-copy.ts",
+      "keys": 40,
+      "records": [
+        "themes",
+        "fonts",
+        "scales",
+        "cards",
+        "ratios",
+        "spaces",
+        "navs",
+        "featured"
+      ]
+    },
+    {
+      "file": "billing-copy.ts",
+      "keys": 117,
+      "records": [
+        "emailStudio.templates"
+      ]
+    },
+    {
+      "file": "business-copy.ts",
+      "keys": 93,
+      "records": [
+        "types",
+        "days",
+        "social",
+        "steps",
+        "messages"
+      ]
+    },
+    {
+      "file": "customers-copy.ts",
+      "keys": 13,
+      "records": []
+    },
+    {
+      "file": "dashboard-copy.ts",
+      "keys": 98,
+      "records": []
+    },
+    {
+      "file": "home-copy.ts",
+      "keys": 13,
+      "records": []
+    },
+    {
+      "file": "homepage-editor-copy.ts",
+      "keys": 72,
+      "records": [
+        "sections",
+        "fields",
+        "messages",
+        "networks"
+      ]
+    },
+    {
+      "file": "insights-copy.ts",
+      "keys": 91,
+      "records": [
+        "devices",
+        "sources",
+        "statuses",
+        "notices"
+      ]
+    },
+    {
+      "file": "menu-copy.ts",
+      "keys": 125,
+      "records": [
+        "filters",
+        "categoryIcons",
+        "currencies",
+        "labels",
+        "messages"
+      ]
+    },
+    {
+      "file": "notifications-copy.ts",
+      "keys": 11,
+      "records": [
+        "kinds"
+      ]
+    },
+    {
+      "file": "orders-copy.ts",
+      "keys": 153,
+      "records": [
+        "status",
+        "messages"
+      ]
+    },
+    {
+      "file": "pos-copy.ts",
+      "keys": 55,
+      "records": []
+    },
+    {
+      "file": "public-menu-copy.ts",
+      "keys": 58,
+      "records": [
+        "days",
+        "socials",
+        "labels",
+        "businessTypes"
+      ]
+    },
+    {
+      "file": "qr-copy.ts",
+      "keys": 53,
+      "records": [
+        "styles",
+        "posterSizeLabels"
+      ]
+    },
+    {
+      "file": "reservations-copy.ts",
+      "keys": 72,
+      "records": [
+        "status",
+        "messages"
+      ]
+    },
+    {
+      "file": "reviews-copy.ts",
+      "keys": 56,
+      "records": [
+        "tags"
+      ]
+    },
+    {
+      "file": "tables-copy.ts",
+      "keys": 95,
+      "records": [
+        "messages"
+      ]
+    }
+  ]
+}

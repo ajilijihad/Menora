@@ -1,6 +1,5 @@
 export type DashboardCopy = {
   title: string;
-  greeting: string;
   emptyTitle: string;
   emptyDescription: string;
   roleOwner: string;
@@ -11,7 +10,6 @@ export type DashboardCopy = {
   searchNeedsBusiness: string;
   noNotifications: string;
   openMenu: string;
-  menuLabel: string;
   collapseSidebar: string;
   expandSidebar: string;
   theme: string;
@@ -107,7 +105,6 @@ export type DashboardCopy = {
 
 export const dashboardCopyEn: DashboardCopy = {
   title: "Dashboard",
-  greeting: "Signed in as",
   emptyTitle: "No businesses yet",
   emptyDescription: "You are not a member of a business yet. Published menus remain available without signing in.",
   roleOwner: "Owner",
@@ -118,7 +115,6 @@ export const dashboardCopyEn: DashboardCopy = {
   searchNeedsBusiness: "Open a business to search its menu.",
   noNotifications: "No notifications",
   openMenu: "Menu",
-  menuLabel: "Open navigation",
   collapseSidebar: "Collapse sidebar",
   expandSidebar: "Expand sidebar",
   theme: "Switch color theme",
@@ -214,7 +210,6 @@ export const dashboardCopyEn: DashboardCopy = {
 
 export const dashboardCopyAr: DashboardCopy = {
   title: "لوحة التحكم",
-  greeting: "تم تسجيل الدخول باسم",
   emptyTitle: "لا توجد أعمال بعد",
   emptyDescription: "لست عضوًا في أي عمل بعد. تبقى القوائم المنشورة متاحة بدون تسجيل الدخول.",
   roleOwner: "مالك",
@@ -225,7 +220,6 @@ export const dashboardCopyAr: DashboardCopy = {
   searchNeedsBusiness: "افتح عملاً للبحث في قائمته.",
   noNotifications: "لا توجد إشعارات",
   openMenu: "القائمة",
-  menuLabel: "فتح التنقل",
   collapseSidebar: "طي الشريط الجانبي",
   expandSidebar: "توسيع الشريط الجانبي",
   theme: "تبديل المظهر",

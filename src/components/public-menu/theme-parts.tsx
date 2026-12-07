@@ -372,12 +372,31 @@ export function FeaturedDishes({
   );
 }
 
-export function ProductPhoto({ src, alt, className }: { src: string | null; alt: string; className: string }) {
+export function ProductPhoto({
+  src,
+  alt,
+  className,
+  priority = false,
+}: {
+  src: string | null;
+  alt: string;
+  className: string;
+  priority?: boolean;
+}) {
   if (!src) {
     return <div aria-hidden="true" className={`${className} bg-[color-mix(in_srgb,currentColor_12%,transparent)]`} />;
   }
 
-  return <MenuImage src={src} alt={alt} width={720} height={540} className={`${className} object-cover`} />;
+  return (
+    <MenuImage
+      src={src}
+      alt={alt}
+      width={720}
+      height={540}
+      priority={priority}
+      className={`${className} object-cover`}
+    />
+  );
 }
 
 export function DishCopy({

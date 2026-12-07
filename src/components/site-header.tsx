@@ -1,5 +1,3 @@
-import Link from "next/link";
-
 import { SiteHeaderBar } from "@/components/site-header-bar";
 import { profileAvatarUrl } from "@/lib/auth/avatar-url";
 import { EnvConfigError } from "@/lib/env/error";
@@ -7,29 +5,26 @@ import { getPublicEnv } from "@/lib/env/public";
 import { homepageImageUrl } from "@/lib/homepage/media";
 import { localizedText } from "@/lib/homepage/schema";
 import { getDictionary } from "@/lib/i18n/dictionaries";
-import type { Locale } from "@/lib/i18n/locales";
+import { isPublicMenuPath, type Locale } from "@/lib/i18n/locales";
 import { getAuthenticatedUser, getOwnProfile } from "@/modules/auth";
 import { loadHomepage } from "@/modules/homepage/queries";
+import { requestPathname } from "@/middleware-path";
 
 type SiteHeaderProps = {
   locale: Locale;
 };
 
-export function HeaderFallback({ locale }: SiteHeaderProps) {
-  const dict = getDictionary(locale);
-
-  return (
-    <header className="px-3 py-3 sm:px-6">
-      <div className="mx-auto flex h-16 w-full max-w-7xl items-center rounded-2xl border border-line bg-surface px-4">
-        <Link href={`/${locale}`} className="text-sm font-semibold tracking-tight">
-          {dict.brand}
-        </Link>
-      </div>
-    </header>
-  );
-}
-
 export async function SiteHeader({ locale }: SiteHeaderProps) {
+  const pathname = await requestPathname();
+  // Public menu / account shells hide the chrome — skip homepage + session work.
+  if (
+    isPublicMenuPath(pathname)
+    || (pathname && /\/login(?:\/|$)/.test(pathname))
+    || (pathname && /\/account(?:\/|$)/.test(pathname))
+  ) {
+    return <header className="hidden" />;
+  }
+
   const dict = getDictionary(locale);
   let siteName = dict.brand;
   let logoUrl: string | null = null;

@@ -3,7 +3,6 @@ import type { TableMessageCode } from "@/lib/tables/schema";
 export type TablesCopy = {
   title: string;
   tablesTab: string;
-  tableOrdersTab: string;
   preview: string;
   saveLayout: string;
   saving: string;
@@ -88,7 +87,6 @@ export type TablesCopy = {
   deleteArea: string;
   areaNamePlaceholder: string;
   defaultAreaName: string;
-  confirmDeleteArea: string;
   deleteAreaTitle: string;
   deleteAreaDescription: string;
   deleteAreaTypeHint: string;
@@ -102,7 +100,6 @@ export type TablesCopy = {
 export const tablesCopyEn: TablesCopy = {
   title: "Tables Layout",
   tablesTab: "Tables",
-  tableOrdersTab: "Table Orders",
   preview: "Preview",
   saveLayout: "Save Layout",
   saving: "Saving…",
@@ -187,7 +184,6 @@ export const tablesCopyEn: TablesCopy = {
   deleteArea: "Delete area",
   areaNamePlaceholder: "e.g. Outdoor, Floor 2",
   defaultAreaName: "Main",
-  confirmDeleteArea: "Delete this empty area?",
   deleteAreaTitle: "Delete area",
   deleteAreaDescription:
     "This permanently removes “{name}” and every table and décor in it. Type the area name to confirm.",
@@ -217,7 +213,6 @@ export const tablesCopyEn: TablesCopy = {
 export const tablesCopyAr: TablesCopy = {
   title: "تخطيط الطاولات",
   tablesTab: "الطاولات",
-  tableOrdersTab: "طلبات الطاولات",
   preview: "معاينة",
   saveLayout: "حفظ التخطيط",
   saving: "جارٍ الحفظ…",
@@ -302,7 +297,6 @@ export const tablesCopyAr: TablesCopy = {
   deleteArea: "حذف المنطقة",
   areaNamePlaceholder: "مثال: خارجي، الدور الثاني",
   defaultAreaName: "الرئيسي",
-  confirmDeleteArea: "حذف هذه المنطقة الفارغة؟",
   deleteAreaTitle: "حذف المنطقة",
   deleteAreaDescription:
     "سيُحذف «{name}» نهائياً مع كل الطاولات والعناصر فيها. اكتب اسم المنطقة للتأكيد.",

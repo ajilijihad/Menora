@@ -32,8 +32,6 @@ export type ReviewsCopy = {
   dashboardDescription: string;
   emptyDashboard: string;
   customer: string;
-  rating: string;
-  comment: string;
   date: string;
   pendingReview: string;
   visibleReview: string;
@@ -41,7 +39,6 @@ export type ReviewsCopy = {
   hideFromMenu: string;
   visibleCount: string;
   pendingCount: string;
-  filterAll: string;
   filterVisible: string;
   filterHidden: string;
   tags: Record<ReviewTagId, string>;
@@ -132,8 +129,6 @@ export const reviewsCopyEn: ReviewsCopy = {
   dashboardDescription: "Customer reviews after completed orders. Approve a review to show it on your menu.",
   emptyDashboard: "No ratings yet.",
   customer: "Customer",
-  rating: "Rating",
-  comment: "Comment",
   date: "Date",
   pendingReview: "Pending",
   visibleReview: "Visible on menu",
@@ -141,7 +136,6 @@ export const reviewsCopyEn: ReviewsCopy = {
   hideFromMenu: "Hide from menu",
   visibleCount: "{count} visible",
   pendingCount: "{count} pending",
-  filterAll: "All",
   filterVisible: "Shown",
   filterHidden: "Hidden",
   tags: tagsEn,
@@ -194,8 +188,6 @@ export const reviewsCopyAr: ReviewsCopy = {
   dashboardDescription: "مراجعات العملاء بعد اكتمال الطلبات. وافق على التقييم ليظهر في المنيو.",
   emptyDashboard: "لا توجد تقييمات بعد.",
   customer: "العميل",
-  rating: "التقييم",
-  comment: "التعليق",
   date: "التاريخ",
   pendingReview: "بانتظار الموافقة",
   visibleReview: "ظاهر في المنيو",
@@ -203,7 +195,6 @@ export const reviewsCopyAr: ReviewsCopy = {
   hideFromMenu: "إخفاء من المنيو",
   visibleCount: "{count} ظاهر",
   pendingCount: "{count} بانتظار الموافقة",
-  filterAll: "الكل",
   filterVisible: "ظاهرة",
   filterHidden: "مخفية",
   tags: tagsAr,

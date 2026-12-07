@@ -70,7 +70,3 @@ export function formatReviewCount(count: number): string {
   }
   return `${Math.floor(count / 1000)}000+`;
 }
-
-export function filledStarCount(average: number): number {
-  return Math.max(0, Math.min(5, Math.round(average)));
-}

@@ -7,7 +7,6 @@ export type OrdersCopy = {
   ordersNav: string;
   emptyTitle: string;
   emptyDescription: string;
-  pendingEmpty: string;
   enableOrdering: string;
   enableOrderingHint: string;
   enableDelivery: string;
@@ -38,9 +37,7 @@ export type OrdersCopy = {
   note: string;
   address: string;
   cash: string;
-  updateStatus: string;
   orderCode: string;
-  placedAt: string;
   openOrder: string;
   closeOrder: string;
   previousPage: string;
@@ -55,7 +52,6 @@ export type OrdersCopy = {
   gateOrderHint: string;
   gateReserve: string;
   gateReserveHint: string;
-  gateReserveNoPhone: string;
   gateServiceUnavailable: string;
   checkout: string;
   checkoutSubtitle: string;
@@ -64,7 +60,6 @@ export type OrdersCopy = {
   chooseFulfillment: string;
   fulfillmentDineInHint: string;
   fulfillmentDeliveryHint: string;
-  tableNumberPlaceholder: string;
   selectTable: string;
   selectTablePlaceholder: string;
   noActiveTables: string;
@@ -123,7 +118,6 @@ export type OrdersCopy = {
   completionTime: string;
   languageLabel: string;
   signOut: string;
-  recentRestaurants: string;
   homeEmptyTitle: string;
   homeEmptyBody: string;
   openMenu: string;
@@ -233,7 +227,6 @@ export const ordersCopyEn: OrdersCopy = {
   ordersNav: "Orders",
   emptyTitle: "No orders yet",
   emptyDescription: "When customers place orders from your menu, they appear here.",
-  pendingEmpty: "No pending orders.",
   enableOrdering: "Enable Online Ordering",
   enableOrderingHint: "Let customers place orders from your public menu.",
   enableDelivery: "Allow Delivery",
@@ -264,9 +257,7 @@ export const ordersCopyEn: OrdersCopy = {
   note: "Note",
   address: "Address",
   cash: "Cash",
-  updateStatus: "Update status",
   orderCode: "Order",
-  placedAt: "Placed",
   openOrder: "View",
   closeOrder: "Close",
   previousPage: "Previous",
@@ -281,7 +272,6 @@ export const ordersCopyEn: OrdersCopy = {
   gateOrderHint: "Sign in as a customer to place a cash order.",
   gateReserve: "Reserve a table",
   gateReserveHint: "Sign in as a customer and book a table online.",
-  gateReserveNoPhone: "This restaurant has not added a phone number yet.",
   gateServiceUnavailable: "This service is currently unavailable.",
   checkout: "Checkout",
   checkoutSubtitle: "Complete your order",
@@ -290,7 +280,6 @@ export const ordersCopyEn: OrdersCopy = {
   chooseFulfillment: "Order type",
   fulfillmentDineInHint: "Dine in at the restaurant",
   fulfillmentDeliveryHint: "Deliver to your address",
-  tableNumberPlaceholder: "Enter table number",
   selectTable: "Table",
   selectTablePlaceholder: "Select a table",
   noActiveTables: "No active tables available right now.",
@@ -349,7 +338,6 @@ export const ordersCopyEn: OrdersCopy = {
   completionTime: "Placed",
   languageLabel: "Language",
   signOut: "Sign out",
-  recentRestaurants: "Recent places",
   homeEmptyTitle: "No orders yet",
   homeEmptyBody: "Open a restaurant menu to place your first cash order.",
   openMenu: "Open menu",
@@ -391,7 +379,6 @@ export const ordersCopyAr: OrdersCopy = {
   ordersNav: "الطلبات",
   emptyTitle: "لا توجد طلبات بعد",
   emptyDescription: "عند طلب العملاء من قائمتك ستظهر الطلبات هنا.",
-  pendingEmpty: "لا توجد طلبات قيد الانتظار.",
   enableOrdering: "تفعيل الطلب أونلاين",
   enableOrderingHint: "اسمح للعملاء بطلب من قائمتك العامة.",
   enableDelivery: "السماح بالتوصيل",
@@ -422,9 +409,7 @@ export const ordersCopyAr: OrdersCopy = {
   note: "ملاحظة",
   address: "العنوان",
   cash: "كاش",
-  updateStatus: "تحديث الحالة",
   orderCode: "طلب",
-  placedAt: "وقت الطلب",
   openOrder: "عرض",
   closeOrder: "إغلاق",
   previousPage: "السابق",
@@ -439,7 +424,6 @@ export const ordersCopyAr: OrdersCopy = {
   gateOrderHint: "سجّل دخول الحريف ثم أرسل طلبًا كاش.",
   gateReserve: "حجز طاولة",
   gateReserveHint: "سجّل دخول الحريف واحجز طاولة أونلاين.",
-  gateReserveNoPhone: "هذا المطعم لم يضف رقم هاتف بعد.",
   gateServiceUnavailable: "هذه الخدمة غير متاحة حالياً.",
   checkout: "إتمام الطلب",
   checkoutSubtitle: "أكمل طلبك",
@@ -448,7 +432,6 @@ export const ordersCopyAr: OrdersCopy = {
   chooseFulfillment: "نوع الطلب",
   fulfillmentDineInHint: "تناول الطعام في المطعم",
   fulfillmentDeliveryHint: "توصيل إلى عنوانك",
-  tableNumberPlaceholder: "أدخل رقم الطاولة",
   selectTable: "الطاولة",
   selectTablePlaceholder: "اختر طاولة",
   noActiveTables: "لا توجد طاولات نشطة حالياً.",
@@ -507,7 +490,6 @@ export const ordersCopyAr: OrdersCopy = {
   completionTime: "وقت الطلب",
   languageLabel: "اللغة",
   signOut: "تسجيل الخروج",
-  recentRestaurants: "أماكن حديثة",
   homeEmptyTitle: "لا توجد طلبات بعد",
   homeEmptyBody: "افتح منيو مطعم لترسل أول طلب كاش.",
   openMenu: "فتح المنيو",

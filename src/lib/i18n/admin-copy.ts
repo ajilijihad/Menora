@@ -104,7 +104,6 @@ export type AdminCopy = {
   emailsDescription: string;
   emailsSearch: string;
   copyMessage: string;
-  save: string;
   create: string;
   suspend: string;
   reactivate: string;
@@ -122,9 +121,6 @@ export type AdminCopy = {
   paymentsReasonPlaceholder: string;
   paymentsCopy: string;
   appointmentNote: string;
-  adjustmentNote: string;
-  analyticsNote: string;
-  auditTitle: string;
   metrics: {
     businesses: string;
     suspended: string;
@@ -132,10 +128,8 @@ export type AdminCopy = {
     activeSubscriptions: string;
     pendingSubscriptions: string;
     expiredSubscriptions: string;
-    completedPayments: string;
     failedEmails: string;
     domains: string;
-    menuViews7d: string;
   };
   columns: {
     business: string;
@@ -146,7 +140,6 @@ export type AdminCopy = {
     amount: string;
     reference: string;
     order: string;
-    refundReference: string;
     domain: string;
     template: string;
     provider: string;
@@ -158,12 +151,6 @@ export type AdminCopy = {
     active: string;
     archived: string;
     suspended: string;
-  };
-  analyticsLabels: {
-    menu7: string;
-    product7: string;
-    menu30: string;
-    product30: string;
   };
   analyticsPage: {
     description: string;
@@ -440,7 +427,6 @@ export const adminCopyEn: AdminCopy = {
   emailsDescription: "View and track system emails sent to users.",
   emailsSearch: "Search by email",
   copyMessage: "Copy provider message",
-  save: "Save plan",
   create: "Create plan",
   suspend: "Suspend",
   reactivate: "Reactivate",
@@ -458,9 +444,6 @@ export const adminCopyEn: AdminCopy = {
   paymentsReasonPlaceholder: "Enter the reason for this refund",
   paymentsCopy: "Copy reference",
   appointmentNote: "Administrator access comes from the platform administrator list. Changing a name or profile flag does not appoint anyone.",
-  adjustmentNote: "A manual change requires a reason. It records the operator, the time in UTC, and the values before and after the change. It does not create a payment.",
-  analyticsNote: "Counts of public menu and product views. Visitor identifiers are not shown.",
-  auditTitle: "Recent administrative changes",
   metrics: {
     businesses: "Businesses",
     suspended: "Suspended",
@@ -468,10 +451,8 @@ export const adminCopyEn: AdminCopy = {
     activeSubscriptions: "Active subscriptions",
     pendingSubscriptions: "Pending subscriptions",
     expiredSubscriptions: "Expired subscriptions",
-    completedPayments: "Completed payments",
     failedEmails: "Failed emails",
     domains: "Custom domains",
-    menuViews7d: "Menu views, 7 days",
   },
   columns: {
     business: "Business",
@@ -482,7 +463,6 @@ export const adminCopyEn: AdminCopy = {
     amount: "Amount",
     reference: "Capture reference",
     order: "PayPal order",
-    refundReference: "Refund reference",
     domain: "Domain",
     template: "Template",
     provider: "Provider message",
@@ -494,12 +474,6 @@ export const adminCopyEn: AdminCopy = {
     active: "Active",
     archived: "Archived",
     suspended: "Suspended",
-  },
-  analyticsLabels: {
-    menu7: "Menu views in 7 days",
-    product7: "Product views in 7 days",
-    menu30: "Menu views in 30 days",
-    product30: "Product views in 30 days",
   },
   analyticsPage: {
     description: "Review collected payments, refunds, and revenue by plan.",
@@ -776,7 +750,6 @@ export const adminCopyAr: AdminCopy = {
   emailsDescription: "عرض رسائل النظام المرسلة إلى المستخدمين وتتبعها.",
   emailsSearch: "البحث بالبريد",
   copyMessage: "نسخ رسالة المزوّد",
-  save: "حفظ الخطة",
   create: "إنشاء خطة",
   suspend: "إيقاف",
   reactivate: "إعادة التفعيل",
@@ -794,9 +767,6 @@ export const adminCopyAr: AdminCopy = {
   paymentsReasonPlaceholder: "أدخل سبب الاسترداد",
   paymentsCopy: "نسخ المرجع",
   appointmentNote: "يأتي وصول المسؤول من قائمة مسؤولي المنصة. تغيير الاسم أو علامة الملف الشخصي لا يعيّن أحدًا.",
-  adjustmentNote: "يتطلب التعديل اليدوي سببًا. يُحفظ المشغّل والوقت بتوقيت UTC والقيم قبل التغيير وبعده. لا ينشئ هذا التعديل دفعة.",
-  analyticsNote: "أعداد مشاهدات القائمة والمنتجات العامة. لا تُعرض معرّفات الزوار.",
-  auditTitle: "أحدث التغييرات الإدارية",
   metrics: {
     businesses: "الأعمال",
     suspended: "الموقوفة",
@@ -804,10 +774,8 @@ export const adminCopyAr: AdminCopy = {
     activeSubscriptions: "الاشتراكات النشطة",
     pendingSubscriptions: "الاشتراكات المعلقة",
     expiredSubscriptions: "الاشتراكات المنتهية",
-    completedPayments: "الدفعات المكتملة",
     failedEmails: "رسائل البريد الفاشلة",
     domains: "النطاقات الخاصة",
-    menuViews7d: "مشاهدات القائمة خلال 7 أيام",
   },
   columns: {
     business: "العمل",
@@ -818,7 +786,6 @@ export const adminCopyAr: AdminCopy = {
     amount: "المبلغ",
     reference: "مرجع القبض",
     order: "طلب PayPal",
-    refundReference: "مرجع الاسترداد",
     domain: "النطاق",
     template: "القالب",
     provider: "رسالة المزوّد",
@@ -830,12 +797,6 @@ export const adminCopyAr: AdminCopy = {
     active: "نشط",
     archived: "مؤرشف",
     suspended: "موقوف",
-  },
-  analyticsLabels: {
-    menu7: "مشاهدات القائمة خلال 7 أيام",
-    product7: "مشاهدات المنتجات خلال 7 أيام",
-    menu30: "مشاهدات القائمة خلال 30 يومًا",
-    product30: "مشاهدات المنتجات خلال 30 يومًا",
   },
   analyticsPage: {
     description: "راجع الدفعات المحصّلة والمستردة وإيراد كل خطة.",

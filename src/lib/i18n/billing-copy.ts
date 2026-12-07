@@ -1,7 +1,6 @@
 import type { EmailTemplateName } from "@/lib/email/messages";
 
 export type BillingCopy = {
-  nav: string;
   title: string;
   description: string;
   current: string;
@@ -23,26 +22,18 @@ export type BillingCopy = {
   upgradeTitle: string;
   upgradeDescription: string;
   upgradeAction: string;
-  adminTitle: string;
-  adminDescription: string;
-  savePlan: string;
   activate: string;
   renew: string;
   expire: string;
   cancel: string;
   price: string;
-  limits: string;
   active: string;
   payMonth: string;
   history: string;
   amountLabel: string;
   expiration: string;
   manualRenewal: string;
-  latestPayment: string;
-  noPayments: string;
-  refundTitle: string;
   refundDescription: string;
-  refundAction: string;
   paymentId: string;
   receipt: string;
   receiptNotice: string;
@@ -52,7 +43,6 @@ export type BillingCopy = {
   printReceipt: string;
   pageTitle: string;
   pageDescription: string;
-  breadcrumbSettings: string;
   breadcrumbDashboard: string;
   noPaymentDue: string;
   billingPeriod: string;
@@ -152,7 +142,6 @@ export type BillingCopy = {
 };
 
 export const billingCopyEn: BillingCopy = {
-  nav: "Plan",
   title: "Plan",
   description: "Each payment covers one month. Menor does not bill the next month automatically. Opening the return page does not activate a plan.",
   current: "Current plan",
@@ -174,26 +163,18 @@ export const billingCopyEn: BillingCopy = {
   upgradeTitle: "Plan limit reached",
   upgradeDescription: "This action is above the current plan. Pay for one month of a higher plan on the billing page.",
   upgradeAction: "View plans",
-  adminTitle: "Plans and subscriptions",
-  adminDescription: "Edit prices and limits here. Activating or renewing a plan from this screen does not charge PayPal. A refund uses the stored capture and shortens that paid month.",
-  savePlan: "Save plan",
   activate: "Activate request",
   renew: "Renew one month",
   expire: "Mark expired",
   cancel: "Cancel",
   price: "Price in minor units",
-  limits: "Limits",
   active: "Active in the catalog",
   payMonth: "Pay for one month",
   history: "Payment history",
   amountLabel: "Amount",
   expiration: "Expiration",
   manualRenewal: "Pay again before the expiration date to keep a paid plan.",
-  latestPayment: "Latest payment",
-  noPayments: "No payments yet.",
-  refundTitle: "Refund a captured payment",
   refundDescription: "Refunds the full stored amount for one completed PayPal payment and shortens the month that payment granted.",
-  refundAction: "Refund payment",
   paymentId: "Payment id",
   receipt: "Payment receipt",
   receiptNotice: "This is a payment receipt for your records. It is not a tax invoice.",
@@ -203,7 +184,6 @@ export const billingCopyEn: BillingCopy = {
   printReceipt: "Print receipt",
   pageTitle: "Billing & subscription",
   pageDescription: "One subscription covers your account. Every business you add, up to the plan limit, gets the same features. When the subscription ends or you cancel it, every business returns to Free.",
-  breadcrumbSettings: "Settings",
   breadcrumbDashboard: "Dashboard",
   noPaymentDue: "No payment due",
   billingPeriod: "Billing period",
@@ -312,7 +292,6 @@ export const billingCopyEn: BillingCopy = {
 };
 
 export const billingCopyAr: BillingCopy = {
-  nav: "الخطة",
   title: "الخطة",
   description: "كل دفعة تغطي شهرًا واحدًا. لا يخصم مينور الشهر التالي تلقائيًا. فتح صفحة العودة لا يفعّل الخطة.",
   current: "الخطة الحالية",
@@ -334,26 +313,18 @@ export const billingCopyAr: BillingCopy = {
   upgradeTitle: "تم بلوغ حد الخطة",
   upgradeDescription: "هذا الإجراء أعلى من الخطة الحالية. ادفع شهرًا واحدًا من خطة أعلى في صفحة الفوترة.",
   upgradeAction: "عرض الخطط",
-  adminTitle: "الخطط والاشتراكات",
-  adminDescription: "عدّل الأسعار والحدود هنا. تفعيل خطة أو تجديدها من هذه الشاشة لا يخصم مبلغًا عبر PayPal. الاسترداد يستخدم عملية القبض المحفوظة ويقصّر الشهر الذي منحته تلك الدفعة.",
-  savePlan: "حفظ الخطة",
   activate: "تفعيل الطلب",
   renew: "تجديد شهر واحد",
   expire: "تعليمها منتهية",
   cancel: "إلغاء",
   price: "السعر بالوحدة الصغرى",
-  limits: "الحدود",
   active: "ظاهرة في قائمة الخطط",
   payMonth: "ادفع لشهر واحد",
   history: "سجل الدفعات",
   amountLabel: "المبلغ",
   expiration: "تاريخ الانتهاء",
   manualRenewal: "ادفع مرة أخرى قبل تاريخ الانتهاء للإبقاء على الخطة المدفوعة.",
-  latestPayment: "آخر دفعة",
-  noPayments: "لا توجد دفعات بعد.",
-  refundTitle: "استرداد دفعة مقبوضة",
   refundDescription: "يسترد المبلغ المحفوظ كاملًا لدفعة PayPal مكتملة ويقصّر الشهر الذي منحته تلك الدفعة.",
-  refundAction: "استرداد الدفعة",
   paymentId: "معرّف الدفعة",
   receipt: "إيصال دفع",
   receiptNotice: "هذا إيصال دفع لسجلاتك. ليس فاتورة ضريبية.",
@@ -363,7 +334,6 @@ export const billingCopyAr: BillingCopy = {
   printReceipt: "طباعة الإيصال",
   pageTitle: "الاشتراك والفوترة",
   pageDescription: "اشتراك واحد يغطي حسابك. كل نشاط تضيفه، حتى حد الخطة، يحصل على المميزات نفسها. عند انتهاء الاشتراك أو إلغائه تعود كل النشاطات إلى الخطة المجانية.",
-  breadcrumbSettings: "الإعدادات",
   breadcrumbDashboard: "لوحة الحساب",
   noPaymentDue: "لا توجد دفعة مستحقة",
   billingPeriod: "فترة الفوترة",

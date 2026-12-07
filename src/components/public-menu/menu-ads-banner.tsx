@@ -32,6 +32,9 @@ export function MenuAdsBanner({ ads, label }: Props) {
       src={current.imageUrl}
       alt=""
       className="absolute inset-0 size-full object-cover transition-opacity duration-500"
+      loading={index === 0 ? "eager" : "lazy"}
+      decoding="async"
+      fetchPriority={index === 0 ? "high" : "auto"}
     />
   );
 

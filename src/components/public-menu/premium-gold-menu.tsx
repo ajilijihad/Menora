@@ -24,7 +24,7 @@ export function PremiumGoldMenu({ menu, locale, copy, query, search, language }:
           />
         </div>
         <div className="relative mx-4 min-h-80 overflow-hidden border border-[var(--menu-primary)]/30 sm:mx-6 sm:min-h-[28rem]" style={{ borderRadius: "var(--menu-radius)" }}>
-          <ProductPhoto src={hero} alt="" className="absolute inset-0 h-full w-full" />
+          <ProductPhoto src={hero} alt="" priority className="absolute inset-0 h-full w-full" />
           <div className="absolute inset-0 bg-gradient-to-t from-black via-black/40 to-black/20" />
           <div className="absolute inset-x-0 bottom-0 p-6 text-center sm:p-10">
             <p className="text-xs tracking-[0.35em] text-[var(--menu-primary)]">◆</p>

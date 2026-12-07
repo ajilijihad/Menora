@@ -96,63 +96,78 @@ async function loadPublishedMenu(slug: string): Promise<PublicMenuResult> {
     return { status: "missing" };
   }
 
+  // Theme entitlement needs the stored theme; start theme first so the RPC can
+  // overlap the remaining menu fan-out instead of waiting for every query.
+  const themePromise = supabase
+    .from("business_theme_settings")
+    .select(
+      "menu_theme, primary_color, accent_color, background_color, text_color, font_choice, type_scale, card_layout, image_ratio, radius_px, spacing_step, nav_style, featured_style",
+    )
+    .eq("business_id", business.id)
+    .maybeSingle();
+
+  const menuFanOutPromise = Promise.all([
+    supabase
+      .from("menu_categories")
+      .select(categoryColumns)
+      .eq("business_id", business.id)
+      .eq("is_active", true)
+      .eq("is_published", true)
+      .order("sort_order"),
+    supabase
+      .from("menu_products")
+      .select(productColumns)
+      .eq("business_id", business.id)
+      .eq("is_active", true)
+      .eq("is_published", true)
+      .order("sort_order"),
+    supabase
+      .from("product_variants")
+      .select(optionColumns)
+      .eq("business_id", business.id)
+      .eq("is_active", true)
+      .order("sort_order"),
+    supabase
+      .from("product_addons")
+      .select(optionColumns)
+      .eq("business_id", business.id)
+      .eq("is_active", true)
+      .order("sort_order"),
+    supabase.from("product_images").select(imageColumns).eq("business_id", business.id).order("sort_order"),
+    supabase
+      .from("business_ads")
+      .select("id, image_path, link_url, sort_order")
+      .eq("business_id", business.id)
+      .eq("is_active", true)
+      .order("sort_order")
+      .order("created_at", { ascending: false }),
+    supabase.rpc("published_best_sellers", { target_business_id: business.id }),
+    supabase.rpc("published_ordering_settings", { target_business_id: business.id }),
+    supabase.rpc("published_business_rating_summary", { target_business_id: business.id }),
+  ]);
+
+  const themeResult = await themePromise;
+  const storedTheme = typeof themeResult.data?.menu_theme === "string" ? themeResult.data.menu_theme : "modern-dark";
   const [
-    themeResult,
-    categoriesResult,
-    productsResult,
-    variantsResult,
-    addonsResult,
-    imagesResult,
-    adsResult,
-    bestSellersResult,
-    orderingResult,
-    ratingResult,
+    entitled,
+    [
+      categoriesResult,
+      productsResult,
+      variantsResult,
+      addonsResult,
+      imagesResult,
+      adsResult,
+      bestSellersResult,
+      orderingResult,
+      ratingResult,
+    ],
   ] = await Promise.all([
-      supabase
-        .from("business_theme_settings")
-        .select(
-          "menu_theme, primary_color, accent_color, background_color, text_color, font_choice, type_scale, card_layout, image_ratio, radius_px, spacing_step, nav_style, featured_style",
-        )
-        .eq("business_id", business.id)
-        .maybeSingle(),
-      supabase
-        .from("menu_categories")
-        .select(categoryColumns)
-        .eq("business_id", business.id)
-        .eq("is_active", true)
-        .eq("is_published", true)
-        .order("sort_order"),
-      supabase
-        .from("menu_products")
-        .select(productColumns)
-        .eq("business_id", business.id)
-        .eq("is_active", true)
-        .eq("is_published", true)
-        .order("sort_order"),
-      supabase
-        .from("product_variants")
-        .select(optionColumns)
-        .eq("business_id", business.id)
-        .eq("is_active", true)
-        .order("sort_order"),
-      supabase
-        .from("product_addons")
-        .select(optionColumns)
-        .eq("business_id", business.id)
-        .eq("is_active", true)
-        .order("sort_order"),
-      supabase.from("product_images").select(imageColumns).eq("business_id", business.id).order("sort_order"),
-      supabase
-        .from("business_ads")
-        .select("id, image_path, link_url, sort_order")
-        .eq("business_id", business.id)
-        .eq("is_active", true)
-        .order("sort_order")
-        .order("created_at", { ascending: false }),
-      supabase.rpc("published_best_sellers", { target_business_id: business.id }),
-      supabase.rpc("published_ordering_settings", { target_business_id: business.id }),
-      supabase.rpc("published_business_rating_summary", { target_business_id: business.id }),
-    ]);
+    supabase.rpc("entitled_menu_theme", {
+      target_business_id: business.id,
+      stored_theme: storedTheme,
+    }),
+    menuFanOutPromise,
+  ]);
 
   const failure = [
     themeResult,
@@ -175,11 +190,6 @@ async function loadPublishedMenu(slug: string): Promise<PublicMenuResult> {
     }
   }
 
-  const storedTheme = typeof themeResult.data?.menu_theme === "string" ? themeResult.data.menu_theme : "modern-dark";
-  const entitled = await supabase.rpc("entitled_menu_theme", {
-    target_business_id: business.id,
-    stored_theme: storedTheme,
-  });
   if (entitled.error || !entitled.data) {
     throw entitled.error ?? new Error("menu theme entitlement unavailable");
   }

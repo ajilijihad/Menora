@@ -618,10 +618,9 @@ function groupImages(rows: ImageSource[], supabaseUrl: string, businessId: strin
 
   const result = new Map<string, string[]>();
   for (const [productId, list] of grouped) {
-    result.set(
-      productId,
-      list.sort((left, right) => left.sortOrder - right.sortOrder).map((image) => image.url),
-    );
+    // Public UI only renders the primary image; keep payload small.
+    const primary = list.sort((left, right) => left.sortOrder - right.sortOrder)[0];
+    result.set(productId, primary ? [primary.url] : []);
   }
 
   return result;

@@ -30,7 +30,7 @@ export function TraditionalBeigeMenu({ menu, locale, copy, query, search, langua
             />
           </div>
           <div className="relative mx-3 overflow-hidden border border-[#8a5a32]/40 sm:mx-5" style={{ borderRadius: "var(--menu-radius)" }}>
-            <ProductPhoto src={hero} alt="" className="aspect-[16/10] w-full" />
+            <ProductPhoto src={hero} alt="" priority className="aspect-[16/10] w-full" />
             <div className="absolute inset-0 bg-gradient-to-t from-[#3b2415]/80 via-transparent to-transparent" />
             <div className="absolute inset-x-0 bottom-0 p-4 text-[#f4e7d2]">
               <h1 dir="auto" className="font-serif" style={{ fontSize: "var(--menu-title)" }}>{menu.name}</h1>

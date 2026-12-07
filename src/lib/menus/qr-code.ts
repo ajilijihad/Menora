@@ -3,7 +3,7 @@ import "server-only";
 import { PNG } from "pngjs";
 import QRCode from "qrcode";
 
-import { posterSvg, qrBlack, qrWhite } from "./qr-palette";
+import { qrBlack, qrWhite } from "./qr-palette";
 import { inFinder, moduleOn, paintQrSvg, type QrDrawOptions, type QrMatrix } from "./qr-style";
 import { canonicalMenuUrl } from "./public-url";
 
@@ -50,15 +50,6 @@ export async function menuQrSvg(url: string, palette: QrPalette = { dark: qrBlac
   }
 
   return svg;
-}
-
-export async function menuQrPosterSvg(url: string, title: string, instruction: string): Promise<string | null> {
-  const qr = await menuQrSvg(url);
-  if (!qr) {
-    return null;
-  }
-
-  return posterSvg(qr, title, instruction, url);
 }
 
 function colorOptions(palette: QrPalette) {

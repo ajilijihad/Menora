@@ -340,7 +340,3 @@ export function makeOrderPublicCode(random = Math.random): string {
   }
   return code;
 }
-
-export function isOrderStatus(value: string): value is OrderStatus {
-  return orderStatuses.some((status) => status === value);
-}

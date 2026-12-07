@@ -18,8 +18,6 @@ export type MenuCopy = {
   productsSubtitle: string;
   oneProduct: string;
   manyProducts: string;
-  viewGrid: string;
-  viewList: string;
   moreActions: string;
   copyUrl: string;
   copied: string;
@@ -36,7 +34,6 @@ export type MenuCopy = {
   sort: string;
   sortManual: string;
   sortName: string;
-  viewItem: string;
   filterLabel: string;
   categoryLabel: string;
   allCategories: string;
@@ -121,13 +118,6 @@ export type MenuCopy = {
   create: string;
   pending: string;
   displayStyle: string;
-  themeRestaurant: string;
-  themeCafe: string;
-  themeMinimal: string;
-  themeRestaurantHint: string;
-  themeCafeHint: string;
-  themeMinimalHint: string;
-  publicAddress: string;
   publicHidden: string;
   openPublic: string;
   previous: string;
@@ -271,8 +261,6 @@ export const menuCopyEn: MenuCopy = {
   productsSubtitle: "Manage product names, descriptions, prices, photos, and availability.",
   oneProduct: "1 product",
   manyProducts: "{count} products",
-  viewGrid: "Grid",
-  viewList: "List",
   moreActions: "More actions",
   copyUrl: "Copy",
   copied: "Copied",
@@ -289,7 +277,6 @@ export const menuCopyEn: MenuCopy = {
   sort: "Sort",
   sortManual: "Current order",
   sortName: "Name",
-  viewItem: "View",
   filterLabel: "Show",
   categoryLabel: "Category",
   allCategories: "All categories",
@@ -407,13 +394,6 @@ export const menuCopyEn: MenuCopy = {
   create: "Create",
   pending: "Please wait",
   displayStyle: "Public menu layout",
-  themeRestaurant: "Modern Restaurant",
-  themeCafe: "Premium Cafe",
-  themeMinimal: "Minimal Food Menu",
-  themeRestaurantHint: "A cover, a sticky category bar, and a card grid.",
-  themeCafeHint: "A dark sidebar with a classic list and dotted prices.",
-  themeMinimalHint: "A single column of type, with almost no chrome.",
-  publicAddress: "Public address",
   publicHidden: "The public page stays hidden until this business is active and published.",
   openPublic: "Open public menu",
   previous: "Previous",
@@ -439,8 +419,6 @@ export const menuCopyAr: MenuCopy = {
   productsSubtitle: "أدر أسماء المنتجات والأوصاف والأسعار والصور والتوفر.",
   oneProduct: "منتج واحد",
   manyProducts: "{count} منتجات",
-  viewGrid: "شبكة",
-  viewList: "قائمة",
   moreActions: "المزيد",
   copyUrl: "نسخ",
   copied: "تم النسخ",
@@ -457,7 +435,6 @@ export const menuCopyAr: MenuCopy = {
   sort: "ترتيب",
   sortManual: "الترتيب الحالي",
   sortName: "الاسم",
-  viewItem: "عرض",
   filterLabel: "عرض",
   categoryLabel: "التصنيف",
   allCategories: "كل التصنيفات",
@@ -575,13 +552,6 @@ export const menuCopyAr: MenuCopy = {
   create: "إنشاء",
   pending: "يرجى الانتظار",
   displayStyle: "تخطيط القائمة العامة",
-  themeRestaurant: "مطعم حديث",
-  themeCafe: "مقهى فاخر",
-  themeMinimal: "قائمة طعام بسيطة",
-  themeRestaurantHint: "غلاف، شريط تصنيفات ثابت، وشبكة بطاقات.",
-  themeCafeHint: "شريط جانبي داكن مع قائمة كلاسيكية وأسعار منقّطة.",
-  themeMinimalHint: "عمود واحد من النص، بأقل قدر من الزخرفة.",
-  publicAddress: "العنوان العام",
   publicHidden: "تبقى الصفحة العامة مخفية إلى أن يصبح هذا العمل نشطًا ومنشورًا.",
   openPublic: "فتح القائمة العامة",
   previous: "السابق",

@@ -1,7 +1,6 @@
 import "server-only";
 
 import type {
-  PublicReservationArea,
   PublicReservationFloorElement,
   PublicReservationTable,
   ReservationStatus,
@@ -89,23 +88,6 @@ function mapRow(row: ReservationRow): MenuReservationRecord {
 
 const reservationSelect =
   "id, business_id, customer_user_id, public_code, guest_name, guest_phone, party_size, reserved_at, duration_minutes, status, customer_note, table_id, table_label, created_at, businesses(name, slug), restaurant_tables(label, restaurant_floor_areas(name))";
-
-export async function listPublishedReservationAreas(
-  businessId: string,
-): Promise<PublicReservationArea[]> {
-  const supabase = await createServerSupabaseClient();
-  const { data, error } = await supabase.rpc("published_reservation_areas", {
-    target_business_id: businessId,
-  });
-  if (error || !data) {
-    return [];
-  }
-  return data.map((row) => ({
-    id: row.id,
-    name: row.name,
-    sortOrder: row.sort_order,
-  }));
-}
 
 export async function listPublishedReservationTables(
   businessId: string,
@@ -318,14 +300,6 @@ export async function listBusinessReservationsPaginated(
     totalPages,
     code,
   };
-}
-
-export async function listBusinessReservations(
-  businessId: string,
-  limit = 80,
-): Promise<MenuReservationRecord[]> {
-  const result = await listBusinessReservationsPaginated(businessId, { page: 1, pageSize: limit });
-  return result.reservations;
 }
 
 export async function listCustomerReservations(limit = 40): Promise<MenuReservationRecord[]> {

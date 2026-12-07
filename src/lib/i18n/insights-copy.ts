@@ -85,8 +85,6 @@ export type InsightsCopy = {
   locked: string;
   lockedDescription: string;
   none: string;
-  txtName: string;
-  txtValue: string;
   routingTitle: string;
   routingBody: string;
   certificateTitle: string;
@@ -196,8 +194,6 @@ export const insightsCopyEn: InsightsCopy = {
   locked: "Custom domains are not included",
   lockedDescription: "An active paid plan that includes custom domains is required before a hostname can be submitted.",
   none: "No domain is submitted.",
-  txtName: "TXT name",
-  txtValue: "TXT value",
   routingTitle: "DNS routing",
   routingBody:
     "Point the hostname at this deployment with the records your host shows. On Vercel, add the domain under Project Settings → Domains and copy the records from that screen. Menor does not create those records.",
@@ -326,8 +322,6 @@ export const insightsCopyAr: InsightsCopy = {
   locked: "النطاقات الخاصة غير مشمولة",
   lockedDescription: "يلزم اشتراك مدفوع نشط يشمل النطاقات الخاصة قبل إرسال اسم النطاق.",
   none: "لم يُرسل أي نطاق.",
-  txtName: "اسم TXT",
-  txtValue: "قيمة TXT",
   routingTitle: "توجيه DNS",
   routingBody:
     "وجّه اسم النطاق إلى هذا النشر باستخدام السجلات التي يعرضها المستضيف. على Vercel، أضف النطاق من إعدادات المشروع ثم انسخ السجلات من تلك الشاشة. مينور لا تنشئ هذه السجلات.",

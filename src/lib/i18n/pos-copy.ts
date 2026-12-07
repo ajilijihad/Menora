@@ -27,7 +27,6 @@ export type PosCopy = {
   startPreparing: string;
   markReady: string;
   markCompleted: string;
-  cancelOrder: string;
   emptyCart: string;
   clearCart: string;
   emptyColumn: string;
@@ -85,7 +84,6 @@ export const posCopyEn: PosCopy = {
   startPreparing: "Start Preparing",
   markReady: "Mark Ready",
   markCompleted: "Mark Completed",
-  cancelOrder: "Cancel order",
   emptyCart: "Add products to start a new order.",
   clearCart: "Clear cart",
   emptyColumn: "No orders",
@@ -143,7 +141,6 @@ export const posCopyAr: PosCopy = {
   startPreparing: "بدء التحضير",
   markReady: "تعيين كجاهز",
   markCompleted: "إتمام الطلب",
-  cancelOrder: "إلغاء الطلب",
   emptyCart: "أضف منتجات لبدء طلب جديد.",
   clearCart: "تفريغ السلة",
   emptyColumn: "لا توجد طلبات",

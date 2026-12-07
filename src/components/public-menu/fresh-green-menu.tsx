@@ -33,7 +33,7 @@ export function FreshGreenMenu({ menu, locale, copy, query, search, language }: 
             {menu.ads.length > 0 ? <MenuAdsBanner ads={menu.ads} label={copy.ads} /> : null}
             <MenuPromoOffers menu={menu} locale={locale} copy={copy} />
           </div>
-          <ProductPhoto src={hero} alt="" className="aspect-square w-full rounded-[1.6rem]" />
+          <ProductPhoto src={hero} alt="" priority className="aspect-square w-full rounded-[1.6rem]" />
         </div>
       </header>
       <CategoryScroller

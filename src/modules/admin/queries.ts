@@ -104,22 +104,6 @@ export async function loadAdminMetrics(): Promise<
   };
 }
 
-export async function loadRecentAudits() {
-  const access = await requirePlatformAdmin();
-  if (!access.ok) {
-    return { denied: true as const };
-  }
-  const result = await access.supabase
-    .from("admin_audit_logs")
-    .select("id, action, target_table, target_id, reason, created_at, actor_id")
-    .order("created_at", { ascending: false })
-    .limit(8);
-  if (result.error) {
-    return { failed: true as const };
-  }
-  return { rows: result.data };
-}
-
 export async function loadAdminOverview(input: {
   range?: string;
   from?: string;

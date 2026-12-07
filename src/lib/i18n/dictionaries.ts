@@ -48,7 +48,6 @@ export type Dictionary = {
   };
   auth: {
     loginTitle: string;
-    loginDescription: string;
     registerTitle: string;
     registerDescription: string;
     registerPanelTitle: string;
@@ -64,11 +63,9 @@ export type Dictionary = {
     ruleNumber: string;
     ruleUncommon: string;
     forgotTitle: string;
-    forgotDescription: string;
     resetTitle: string;
     resetDescription: string;
     verifyTitle: string;
-    verifyDescription: string;
     profileDescription: string;
     emailStatus: string;
     verified: string;
@@ -174,7 +171,6 @@ const en = {
   },
   auth: {
     loginTitle: "Log in",
-    loginDescription: "Use the email and password for your Menor account.",
     registerTitle: "Create your account",
     registerDescription: "Enter your name, email, and a password. We will email you a confirmation link.",
     registerPanelTitle: "Create your account to get started",
@@ -190,11 +186,9 @@ const en = {
     ruleNumber: "At least one number",
     ruleUncommon: "No common passwords",
     forgotTitle: "Reset your password",
-    forgotDescription: "Enter your email and we will send a reset link if an account exists.",
     resetTitle: "Choose a new password",
     resetDescription: "This link opened a recovery session. Set a new password to continue.",
     verifyTitle: "Check your email",
-    verifyDescription: "Open the confirmation link to activate your account, then log in.",
     profileDescription: "Update the name on your account. Your email stays tied to sign-in and cannot be changed here.",
     emailStatus: "Email status",
     verified: "Verified",
@@ -326,7 +320,6 @@ const ar = {
   },
   auth: {
     loginTitle: "تسجيل الدخول",
-    loginDescription: "استخدم البريد الإلكتروني وكلمة المرور لحسابك في مينور.",
     registerTitle: "أنشئ حسابك",
     registerDescription: "أدخل اسمك وبريدك وكلمة المرور. سنرسل إليك رابط تأكيد.",
     registerPanelTitle: "أنشئ حسابك للبدء",
@@ -342,11 +335,9 @@ const ar = {
     ruleNumber: "رقم واحد على الأقل",
     ruleUncommon: "ليست كلمة مرور شائعة",
     forgotTitle: "إعادة تعيين كلمة المرور",
-    forgotDescription: "أدخل بريدك وسنرسل رابط إعادة التعيين إذا كان الحساب موجودًا.",
     resetTitle: "اختر كلمة مرور جديدة",
     resetDescription: "فتح هذا الرابط جلسة استعادة. عيّن كلمة مرور جديدة للمتابعة.",
     verifyTitle: "تحقق من بريدك",
-    verifyDescription: "افتح رابط التأكيد لتفعيل الحساب، ثم سجّل الدخول.",
     profileDescription: "حدّث الاسم في حسابك. يبقى البريد مرتبطًا بتسجيل الدخول ولا يمكن تغييره هنا.",
     emailStatus: "حالة البريد",
     verified: "موثّق",

@@ -99,22 +99,3 @@ export function parseCouponForm(
     },
   };
 }
-
-export function computeCouponDiscountCents(input: {
-  discountType: CouponDiscountType;
-  discountValue: number;
-  subtotalCents: number;
-  maxDiscountCents: number | null;
-}): number {
-  if (input.subtotalCents <= 0 || input.discountValue <= 0) {
-    return 0;
-  }
-  let computed =
-    input.discountType === "percent"
-      ? Math.floor((input.subtotalCents * input.discountValue) / 100)
-      : input.discountValue;
-  if (input.maxDiscountCents !== null && computed > input.maxDiscountCents) {
-    computed = input.maxDiscountCents;
-  }
-  return Math.max(0, Math.min(computed, input.subtotalCents));
-}

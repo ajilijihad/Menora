@@ -3,7 +3,6 @@ import "server-only";
 import { connection } from "next/server";
 
 import {
-  analyticsVisibleFrom,
   resolveEntitlement,
   subscriptionStatuses,
   withinLimit,
@@ -240,23 +239,6 @@ export async function themeIsAllowed(businessId: string, theme: string): Promise
   return data;
 }
 
-export async function entitledMenuTheme(businessId: string, storedTheme: string): Promise<string> {
-  const supabase = await createServerSupabaseClient();
-  const { data, error } = await supabase.rpc("entitled_menu_theme", {
-    target_business_id: businessId,
-    stored_theme: storedTheme,
-  });
-  if (error || !data) {
-    throw error ?? new Error("menu theme entitlement unavailable");
-  }
-
-  return data;
-}
-
-export function analyticsStart(retentionDays: number, now = new Date()): Date {
-  return analyticsVisibleFrom(retentionDays, now);
-}
-
 export type PaymentHistoryItem = {
   id: string;
   businessId: string;
@@ -267,10 +249,6 @@ export type PaymentHistoryItem = {
   createdAt: string;
   planName: string | null;
 };
-
-export async function loadPaymentHistory(businessId: string): Promise<PaymentHistoryItem[]> {
-  return loadPaymentRows([businessId]);
-}
 
 export async function loadAccountPayments(ownerId: string): Promise<PaymentHistoryItem[]> {
   const supabase = await createServerSupabaseClient();

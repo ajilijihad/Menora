@@ -32,7 +32,6 @@ export type PublicMenuCopy = {
   emptyTitle: string;
   emptyDescription: string;
   noMatches: string;
-  resultCount: string;
   notFoundTitle: string;
   notFoundDescription: string;
   unavailableTitle: string;
@@ -155,7 +154,6 @@ export const publicMenuCopyEn: PublicMenuCopy = {
   emptyTitle: "This menu is being prepared",
   emptyDescription: "Published dishes will appear here.",
   noMatches: "Nothing on the menu matches that search.",
-  resultCount: "Matching dishes",
   notFoundTitle: "Menu not available",
   notFoundDescription: "This address does not have a published menu.",
   unavailableTitle: "Menu temporarily unavailable",
@@ -225,7 +223,6 @@ export const publicMenuCopyAr: PublicMenuCopy = {
   emptyTitle: "هذه القائمة قيد التجهيز",
   emptyDescription: "ستظهر الأطباق المنشورة هنا.",
   noMatches: "لا يوجد في القائمة ما يطابق هذا البحث.",
-  resultCount: "الأطباق المطابقة",
   notFoundTitle: "القائمة غير متاحة",
   notFoundDescription: "هذا العنوان لا يملك قائمة منشورة.",
   unavailableTitle: "القائمة غير متاحة مؤقتًا",

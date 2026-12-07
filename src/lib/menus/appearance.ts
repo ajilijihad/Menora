@@ -287,31 +287,6 @@ export function featuredItemClass(style: FeaturedStyle): string {
   return style === "row" ? "w-72 shrink-0 snap-start" : "min-w-0";
 }
 
-export function imageFrameClass(ratio: ImageRatio): string {
-  if (ratio === "square") {
-    return "aspect-square w-full object-cover";
-  }
-
-  if (ratio === "portrait") {
-    return "aspect-[3/4] w-full object-cover";
-  }
-
-  return "aspect-[4/3] w-full object-cover";
-}
-
-export function cardFrameClass(layout: CardLayout): string {
-  const radius = "overflow-hidden rounded-[var(--menu-radius)] bg-[var(--menu-bg)]";
-  if (layout === "horizontal") {
-    return `${radius} grid grid-cols-1 sm:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)]`;
-  }
-
-  if (layout === "overlay") {
-    return `${radius} relative min-h-48`;
-  }
-
-  return `${radius} flex h-full flex-col`;
-}
-
 export function navListClass(style: NavStyle): string {
   if (style === "list") {
     return "flex flex-col gap-1";

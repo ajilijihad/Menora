@@ -53,8 +53,3 @@ export async function listBusinessNotifications(
     read: readIds.has(row.id),
   }));
 }
-
-export async function countUnreadBusinessNotifications(businessId: string): Promise<number> {
-  const items = await listBusinessNotifications(businessId, 50);
-  return items.filter((item) => !item.read).length;
-}

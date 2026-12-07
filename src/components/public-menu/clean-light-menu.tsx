@@ -32,7 +32,7 @@ export function CleanLightMenu({ menu, locale, copy, query, search, language }: 
               {menu.ads.length > 0 ? <MenuAdsBanner ads={menu.ads} label={copy.ads} /> : null}
               <MenuPromoOffers menu={menu} locale={locale} copy={copy} />
             </div>
-            <ProductPhoto src={hero} alt="" className="aspect-[4/3] w-full rounded-[1.4rem]" />
+            <ProductPhoto src={hero} alt="" priority className="aspect-[4/3] w-full rounded-[1.4rem]" />
           </div>
         </div>
       </header>
