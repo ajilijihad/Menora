@@ -65,12 +65,12 @@ async function AppearanceContent({ params }: AppearancePageProps) {
   const backHref = `/${locale}/dashboard/businesses/${business.id}/menu`;
 
   return (
-    <main className="flex flex-1 flex-col gap-6 px-4 py-8 sm:px-6">
+    <main className="flex flex-col gap-4 pb-4">
       <div>
         <Link href={backHref} className="text-sm font-medium underline-offset-4 hover:underline">
           {dict.appearance.back}
         </Link>
-        <h1 className="mt-3 text-3xl font-semibold tracking-tight">{dict.appearance.title}</h1>
+        <h1 className="mt-2 text-2xl font-semibold tracking-tight sm:text-3xl">{dict.appearance.title}</h1>
       </div>
       <AppearanceEditor
         locale={locale}
