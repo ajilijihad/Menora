@@ -1,19 +1,26 @@
+"use client";
+
 import { productName } from "./menu-details";
 import { MenuAdsBanner } from "./menu-ads-banner";
 import { MenuDeliveryInfoBar } from "./menu-delivery-info-bar";
+import { MenuOrderingChrome } from "./menu-ordering-chrome";
 import { MenuPromoOffers } from "./menu-promo-offers";
-import { BrandMark, CategoryMark, CategoryScroller, FeaturedDishes, MenuChromeTools, MenuDrawer, MenuProducts, MenuStatus, ProductPhoto, heroSource, themeStyle, type ThemeProps } from "./theme-parts";
+import { BrandMark, CategoryMark, CategoryScroller, FeaturedDishes, MenuChromeTools, MenuDrawer, MenuProducts, MenuStatus, ProductPhoto, brandRatingSubtitle, heroSource, themeStyle, type ThemeProps } from "./theme-parts";
+import { useMenuOrdering } from "./use-menu-ordering";
 
-export function PremiumGoldMenu({ menu, locale, copy, query, search, language }: ThemeProps) {
+export function PremiumGoldMenu(props: ThemeProps) {
+  const { menu, locale, copy, query, search, language } = props;
+  const ordering = useMenuOrdering(props);
   const hero = heroSource(menu);
 
   return (
+    <>
     <div data-public-menu="" className="min-h-dvh" style={themeStyle(menu.appearance, "dark")}>
       <a href="#menu-content" className="sr-only focus:not-sr-only focus:absolute focus:z-20 focus:bg-black focus:px-4 focus:py-2">{copy.skipToMenu}</a>
       <header>
         <div className="flex items-center justify-between gap-3 px-4 py-3 sm:px-6">
           <MenuDrawer copy={copy} menu={menu} search={search} buttonClassName="grid size-10 place-items-center rounded-full border border-[var(--menu-primary)]/40 text-[var(--menu-primary)]" />
-          <BrandMark menu={menu} className="flex min-w-0 items-center gap-2 text-[var(--menu-primary)]" imageClassName="size-9 rounded-full object-cover ring-1 ring-[var(--menu-primary)]" />
+          <BrandMark menu={menu} className="flex min-w-0 items-center gap-2 text-[var(--menu-primary)]" imageClassName="size-9 rounded-full object-cover ring-1 ring-[var(--menu-primary)]" subtitle={brandRatingSubtitle(menu, locale)} />
           <MenuChromeTools
             menu={menu}
             locale={locale}
@@ -45,24 +52,26 @@ export function PremiumGoldMenu({ menu, locale, copy, query, search, language }:
         </div>
       </header>
       <CategoryScroller
-        categories={menu.categories}
+        categories={ordering.navCategories}
         locale={locale}
         copy={copy}
         navStyle={menu.appearance.navStyle}
         className="sticky top-0 z-10 bg-[var(--menu-bg)]/95 backdrop-blur"
         itemClassName={(active) => (active ? "text-black" : "border border-white/15 text-[var(--menu-secondary)]")}
       />
-      <main id="menu-content" className="mx-auto w-full max-w-6xl pb-16">
+      <main id="menu-content" className={`mx-auto w-full max-w-6xl ${ordering.bottomPad}`}>
         <MenuStatus menu={menu} copy={copy} query={query} />
-        <FeaturedDishes menu={menu} locale={locale} copy={copy} cardClassName="border border-[var(--menu-primary)]/25 bg-white/[0.03]" priceClassName="mt-2 text-sm text-[var(--menu-primary)]" />
-        {menu.categories.map((category) => (
+        <FeaturedDishes menu={menu} locale={locale} copy={copy} cardClassName="border border-[var(--menu-primary)]/25 bg-white/[0.03]" priceClassName="mt-2 text-sm text-[var(--menu-primary)]" ordering={ordering.productOrdering} />
+        {ordering.navCategories.map((category) => (
           <section key={category.id} id={`category-${category.id}`} className="scroll-mt-24 px-4 sm:px-6" style={{ paddingBlock: "var(--menu-space)" }}>
             <div className="mb-4 h-px bg-gradient-to-r from-transparent via-[var(--menu-primary)] to-transparent" />
             <h2 dir="auto" className="mb-4 flex items-center justify-center gap-2 text-center font-serif text-xl text-[var(--menu-secondary)]"><CategoryMark category={category} />{productName(locale, category)}</h2>
-            <MenuProducts products={category.products} menu={menu} locale={locale} copy={copy} cardClassName="border border-[var(--menu-primary)]/20" priceClassName="mt-2 text-sm text-[var(--menu-primary)]" />
+            <MenuProducts products={category.products} menu={menu} locale={locale} copy={copy} cardClassName="border border-[var(--menu-primary)]/20" priceClassName="mt-2 text-sm text-[var(--menu-primary)]" ordering={ordering.productOrdering} />
           </section>
         ))}
       </main>
     </div>
+    <MenuOrderingChrome props={props} ordering={ordering} scheme="dark" />
+    </>
   );
 }

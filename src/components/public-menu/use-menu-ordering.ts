@@ -1,0 +1,396 @@
+"use client";
+
+import { useEffect, useMemo, useRef, useState } from "react";
+
+import { formatMoney } from "@/lib/i18n/format";
+import {
+  discountedProducts,
+  promoCategory,
+} from "@/lib/menus/promo-offers";
+import type { PublicProduct } from "@/lib/menus/public-menu";
+import { writePersistedCart } from "@/lib/orders/menu-cart";
+import { discardConsumedReorderMemory } from "@/lib/orders/reorder-cart";
+import { previewCouponAction } from "@/modules/orders/coupons";
+
+import { productName, productSecondary } from "./menu-details";
+import {
+  linePriceMinor,
+  loadInitialCart,
+  toPersistedLines,
+  type AppliedCoupon,
+  type CartLine,
+  type PendingAdd,
+} from "./menu-ordering-utils";
+import type { MenuProductsOrdering, ThemeProps } from "./theme-parts";
+
+export function menuOrderingUi(locale: ThemeProps["locale"]) {
+  return locale === "ar"
+    ? {
+        add: "أضف",
+        cart: "السلة",
+        items: "عناصر",
+        decrease: "أنقص",
+        increase: "زد",
+        share: "مشاركة",
+        shared: "تم نسخ الرابط",
+        shareFailed: "تعذرت المشاركة",
+        search: "بحث",
+        closeSearch: "إغلاق البحث",
+        confirm: "أضف إلى السلة",
+        chooseOptions: "تخصيص الطلب",
+        chooseSize: "اختر الحجم المناسب",
+        addMore: "يمكنك إضافة المزيد",
+        off: "خصم",
+      }
+    : {
+        add: "Add",
+        cart: "Cart",
+        items: "items",
+        decrease: "Decrease",
+        increase: "Increase",
+        share: "Share",
+        shared: "Link copied",
+        shareFailed: "Could not share",
+        search: "Search",
+        closeSearch: "Close search",
+        confirm: "Add to cart",
+        chooseOptions: "Customize order",
+        chooseSize: "Choose a size",
+        addMore: "You can add more",
+        off: "off",
+      };
+}
+
+export type MenuOrderingUi = ReturnType<typeof menuOrderingUi>;
+
+export function useMenuOrdering({
+  menu,
+  locale,
+  copy,
+  ordersCopy,
+  customerSignedIn = false,
+  customerUserId = null,
+  activeOrders = [],
+  menuMode = "browse",
+  onRequestOrder,
+  initialCartLines = [],
+}: ThemeProps) {
+  const orderingEnabled = menu.ordering.enabled;
+  const [lines, setLines] = useState<CartLine[]>([]);
+  const [cartReady, setCartReady] = useState(false);
+  const [cartOpen, setCartOpen] = useState(false);
+  const [checkoutOpen, setCheckoutOpen] = useState(false);
+  const [appliedCoupon, setAppliedCoupon] = useState<AppliedCoupon | null>(
+    null,
+  );
+  const [placedCode, setPlacedCode] = useState<string | null>(null);
+  const [pending, setPending] = useState<PendingAdd | null>(null);
+  const [trackingActive, setTrackingActive] = useState(activeOrders.length > 0);
+  const [trackingCount, setTrackingCount] = useState(activeOrders.length);
+  const [trackingCollapsed, setTrackingCollapsed] = useState(false);
+
+  useEffect(() => {
+    setTrackingActive(activeOrders.length > 0);
+    setTrackingCount(activeOrders.length);
+    if (activeOrders.length === 0) {
+      setTrackingCollapsed(false);
+    }
+  }, [activeOrders]);
+
+  const cartLoadedKeyRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (menuMode !== "order" || !customerSignedIn || !orderingEnabled) {
+      setCartReady(true);
+      return;
+    }
+    const loadKey = `${menu.businessId}:${initialCartLines.length > 0 ? "reorder" : "cart"}`;
+    if (cartLoadedKeyRef.current === loadKey) {
+      setCartReady(true);
+      return;
+    }
+    cartLoadedKeyRef.current = loadKey;
+    setLines(loadInitialCart(menu.businessId, initialCartLines));
+    setCartReady(true);
+  }, [customerSignedIn, initialCartLines, menu.businessId, menuMode, orderingEnabled]);
+
+  useEffect(() => {
+    if (!cartReady || menuMode !== "order" || !customerSignedIn || !orderingEnabled) {
+      return;
+    }
+    writePersistedCart(menu.businessId, toPersistedLines(lines));
+  }, [cartReady, customerSignedIn, lines, menu.businessId, menuMode, orderingEnabled]);
+
+  const promoProducts = useMemo(() => discountedProducts(menu), [menu]);
+  const promoSection = useMemo(
+    () =>
+      promoProducts.length > 0
+        ? promoCategory(promoProducts, copy.promoCategory, copy.promoCategory)
+        : null,
+    [copy.promoCategory, promoProducts],
+  );
+  const navCategories = useMemo(
+    () => (promoSection ? [promoSection, ...menu.categories] : menu.categories),
+    [menu.categories, promoSection],
+  );
+  const canOrder = menuMode === "order" && customerSignedIn && orderingEnabled;
+
+  const ui = useMemo(() => menuOrderingUi(locale), [locale]);
+
+  const count = lines.reduce((sum, line) => sum + line.quantity, 0);
+  const subtotalMinor = lines.reduce(
+    (sum, line) => sum + line.priceMinor * line.quantity,
+    0,
+  );
+  const discountMinor = Math.min(
+    appliedCoupon?.discountCents ?? 0,
+    subtotalMinor,
+  );
+  const totalMinor = Math.max(0, subtotalMinor - discountMinor);
+  const totalLabel = formatMoney(totalMinor, menu.currency, locale);
+
+  useEffect(() => {
+    if (lines.length === 0) {
+      setAppliedCoupon(null);
+      setCartOpen(false);
+      discardConsumedReorderMemory(menu.businessId);
+    }
+  }, [lines.length, menu.businessId]);
+
+  useEffect(() => {
+    if (!appliedCoupon) {
+      return;
+    }
+    let cancelled = false;
+    const timer = window.setTimeout(() => {
+      void previewCouponAction({
+        businessId: menu.businessId,
+        code: appliedCoupon.code,
+        subtotalCents: subtotalMinor,
+      }).then((result) => {
+        if (cancelled) {
+          return;
+        }
+        if (!result.ok) {
+          setAppliedCoupon(null);
+          return;
+        }
+        setAppliedCoupon({
+          code: result.code,
+          discountCents: result.discountCents,
+        });
+      });
+    }, 250);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [appliedCoupon?.code, menu.businessId, subtotalMinor]);
+
+  const quantityByProduct = useMemo(() => {
+    const map = new Map<string, number>();
+    for (const line of lines) {
+      const productId = line.id.split(":")[0] ?? line.id;
+      map.set(productId, (map.get(productId) ?? 0) + line.quantity);
+    }
+    return map;
+  }, [lines]);
+
+  const bottomNotice = menu.address ?? menu.phone ?? null;
+  const showCustomerNav = Boolean(customerSignedIn && ordersCopy);
+  const showBrowseBar =
+    menuMode === "browse" && orderingEnabled && Boolean(ordersCopy) && !showCustomerNav;
+  const showLoginBar =
+    menuMode === "order" && !customerSignedIn && orderingEnabled && Boolean(ordersCopy);
+  const showAddressBar =
+    Boolean(bottomNotice) &&
+    !showCustomerNav &&
+    !showBrowseBar &&
+    !showLoginBar &&
+    !(canOrder && count > 0);
+  const showTrackingBar =
+    trackingActive && !trackingCollapsed && showCustomerNav && Boolean(customerUserId);
+  const showTrackingChip =
+    trackingActive && trackingCollapsed && showCustomerNav && Boolean(customerUserId);
+  const cartRaised = canOrder && count > 0;
+  const bottomPad = showCustomerNav
+    ? cartRaised && showTrackingBar
+      ? "pb-[calc(16.5rem+env(safe-area-inset-bottom))]"
+      : cartRaised
+        ? "pb-[calc(10.5rem+env(safe-area-inset-bottom))]"
+        : showTrackingBar
+          ? "pb-[calc(11.5rem+env(safe-area-inset-bottom))]"
+          : "pb-[calc(5.75rem+env(safe-area-inset-bottom))]"
+    : cartRaised || showBrowseBar || showLoginBar || showAddressBar
+      ? "pb-[calc(5.5rem+env(safe-area-inset-bottom))]"
+      : "pb-8";
+  const trackingBottomClass = showCustomerNav
+    ? "bottom-[calc(4.25rem+env(safe-area-inset-bottom))]"
+    : "bottom-[max(0.75rem,env(safe-area-inset-bottom))]";
+  const cartBottomClass = showCustomerNav
+    ? showTrackingBar
+      ? "bottom-[calc(10.75rem+env(safe-area-inset-bottom))]"
+      : "bottom-[calc(4.25rem+env(safe-area-inset-bottom))]"
+    : "bottom-0 pb-[max(0.75rem,env(safe-area-inset-bottom))]";
+
+  function openDetails(product: PublicProduct) {
+    if (product.unavailable) {
+      return;
+    }
+    if (!canOrder) {
+      onRequestOrder?.();
+      return;
+    }
+    setPending({
+      product,
+      variantId: product.variants[0]?.id ?? null,
+      addonIds: [],
+      quantity: 1,
+    });
+  }
+
+  function commitAdd(
+    product: PublicProduct,
+    variantId: string | null,
+    addonIds: string[],
+    quantity: number,
+  ) {
+    const variant =
+      product.variants.find((option) => option.id === variantId) ?? null;
+    const addons = product.addons.filter((option) =>
+      addonIds.includes(option.id),
+    );
+    // Variants are full size prices (replace base). Add-ons stay additive.
+    const priceMinor = linePriceMinor(product, variantId, addonIds);
+    const suffix = [variant, ...addons]
+      .filter(Boolean)
+      .map((option) => productName(locale, option!))
+      .join(", ");
+    const baseName = productName(locale, product);
+    const name = suffix ? `${baseName} (${suffix})` : baseName;
+    const secondaryBase = productSecondary(locale, product);
+    const nameSecondary = secondaryBase
+      ? suffix
+        ? `${secondaryBase} (${suffix})`
+        : secondaryBase
+      : null;
+    const lineId = [
+      product.id,
+      variant?.id ?? "base",
+      ...addons.map((option) => option.id).sort(),
+    ].join(":");
+    const addQty = Math.max(1, quantity);
+
+    setLines((current) => {
+      const existing = current.find((line) => line.id === lineId);
+      if (!existing) {
+        return [
+          ...current,
+          {
+            id: lineId,
+            productId: product.id,
+            variantId: variant?.id ?? null,
+            addonIds: addons.map((option) => option.id),
+            name,
+            nameSecondary,
+            imageUrl: product.imageUrls[0] ?? null,
+            priceMinor,
+            quantity: addQty,
+          },
+        ];
+      }
+      return current.map((line) =>
+        line.id === lineId
+          ? { ...line, quantity: line.quantity + addQty }
+          : line,
+      );
+    });
+    setPending(null);
+    setCartOpen(false);
+  }
+
+  function quickAdd(product: PublicProduct) {
+    if (product.unavailable) {
+      return;
+    }
+    if (!canOrder) {
+      onRequestOrder?.();
+      return;
+    }
+    const customisable =
+      product.variants.length > 0 || product.addons.length > 0;
+    if (customisable) {
+      openDetails(product);
+      return;
+    }
+    commitAdd(product, null, [], 1);
+  }
+
+  function changeQuantity(id: string, delta: number) {
+    setLines((current) =>
+      current.flatMap((line) => {
+        if (line.id !== id) {
+          return [line];
+        }
+        const quantity = line.quantity + delta;
+        return quantity > 0 ? [{ ...line, quantity }] : [];
+      }),
+    );
+  }
+
+  const productOrdering: MenuProductsOrdering = {
+    canOrder,
+    quantityByProduct,
+    onOpen: openDetails,
+    onQuickAdd: quickAdd,
+    addLabel: ui.add,
+  };
+
+  return {
+    productOrdering,
+    ui,
+    lines,
+    setLines,
+    pending,
+    setPending,
+    cartOpen,
+    setCartOpen,
+    checkoutOpen,
+    setCheckoutOpen,
+    placedCode,
+    setPlacedCode,
+    appliedCoupon,
+    setAppliedCoupon,
+    trackingActive,
+    setTrackingActive,
+    trackingCollapsed,
+    setTrackingCollapsed,
+    trackingCount,
+    setTrackingCount,
+    canOrder,
+    quantityByProduct,
+    count,
+    subtotalMinor,
+    discountMinor,
+    totalMinor,
+    totalLabel,
+    promoSection,
+    navCategories,
+    showCustomerNav,
+    showBrowseBar,
+    showLoginBar,
+    showAddressBar,
+    showTrackingBar,
+    showTrackingChip,
+    cartRaised,
+    bottomPad,
+    cartBottomClass,
+    trackingBottomClass,
+    customerUserId,
+    openDetails,
+    quickAdd,
+    commitAdd,
+    changeQuantity,
+  };
+}
+
+export type MenuOrdering = ReturnType<typeof useMenuOrdering>;

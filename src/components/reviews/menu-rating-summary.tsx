@@ -1,5 +1,6 @@
+"use client";
+
 import Link from "next/link";
-import { ChevronRight, Star } from "lucide-react";
 
 import type { Locale } from "@/lib/i18n/locales";
 import type { PublicRating } from "@/lib/menus/public-menu";
@@ -12,6 +13,31 @@ type Props = {
   rating: PublicRating;
   className?: string;
 };
+
+function RatingStar({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" className={className} aria-hidden="true" focusable="false">
+      <path
+        fill="currentColor"
+        d="M12 2.5l2.72 5.51 6.08.89-4.4 4.29 1.04 6.07L12 16.4l-5.44 2.86 1.04-6.07-4.4-4.29 6.08-.89L12 2.5z"
+      />
+    </svg>
+  );
+}
+
+function Chevron({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" className={className} aria-hidden="true" focusable="false" fill="none">
+      <path
+        d="M9 5l7 7-7 7"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
 
 export function MenuRatingSummary({ locale, slug, typeLabel, rating, className }: Props) {
   const href = `/${locale}/menu/${slug}/reviews`;
@@ -30,10 +56,10 @@ export function MenuRatingSummary({ locale, slug, typeLabel, rating, className }
           href={href}
           className="inline-flex items-center gap-0.5 font-medium text-[#555] transition hover:text-black"
         >
-          <Star className="size-3.5 fill-[#f5c518] text-[#f5c518]" aria-hidden="true" />
+          <RatingStar className="size-3.5 text-[#f5c518]" />
           <span className="tabular-nums text-[#222]">{average}</span>
           <span className="text-[#8a8a8a]">({formatReviewCount(rating.count)})</span>
-          <ChevronRight className="size-3.5 opacity-60 rtl:rotate-180" aria-hidden="true" />
+          <Chevron className="size-3.5 opacity-60 rtl:rotate-180" />
         </Link>
       </p>
     </div>

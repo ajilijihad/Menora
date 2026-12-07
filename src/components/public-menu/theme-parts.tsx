@@ -1,7 +1,7 @@
 "use client";
 
-import { Info, Menu, X } from "lucide-react";
-import { useId, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { Info, Menu, Plus, Tag, X } from "lucide-react";
+import { useId, useRef, useState, type ReactNode } from "react";
 
 import {
   LabelList,
@@ -11,14 +11,13 @@ import {
   productSecondary,
 } from "@/components/public-menu/menu-details";
 import { MenuInfoDialog } from "@/components/public-menu/menu-info-dialog";
-import { CategoryGlyph } from "@/components/menu/category-glyph";
 import { MenuImage } from "@/components/public-menu/menu-image";
+import { CategoryGlyph } from "@/components/menu/category-glyph";
 import type { OrdersCopy } from "@/lib/i18n/orders-copy";
 import type { PublicMenuCopy } from "@/lib/i18n/public-menu-copy";
 import type { Locale } from "@/lib/i18n/locales";
 import type { ActiveCustomerOrder, CustomerAddressRecord } from "@/modules/orders/queries";
 import {
-  appearanceStyle,
   featuredItemClass,
   featuredListClass,
   navLinkClass,
@@ -26,6 +25,8 @@ import {
   navListClass,
   type MenuAppearance,
 } from "@/lib/menus/appearance";
+import { PROMO_CATEGORY_ID } from "@/lib/menus/promo-offers";
+import { MenuRatingSummary } from "@/components/reviews/menu-rating-summary";
 import {
   hasOpenHours,
   menuHasContent,
@@ -35,12 +36,9 @@ import {
   type PublicProduct,
 } from "@/lib/menus/public-menu";
 
-export function themeStyle(appearance: MenuAppearance, scheme: "light" | "dark"): CSSProperties {
-  return {
-    ...appearanceStyle(appearance),
-    colorScheme: scheme,
-  };
-}
+import { ProductPhoto, heroSource, themeStyle } from "./menu-theme-basics";
+
+export { ProductPhoto, heroSource, themeStyle };
 
 export type ThemeProps = {
   menu: PublicMenu;
@@ -67,21 +65,6 @@ export type ThemeProps = {
     quantity: number;
   }>;
 };
-
-export function heroSource(menu: PublicMenu): string | null {
-  if (menu.coverUrl) {
-    return menu.coverUrl;
-  }
-
-  for (const category of menu.categories) {
-    const photo = category.products.find((product) => product.imageUrls[0])?.imageUrls[0];
-    if (photo) {
-      return photo;
-    }
-  }
-
-  return null;
-}
 
 function hasMenuInfo(menu: PublicMenu): boolean {
   return (
@@ -214,12 +197,16 @@ export function CategoryScroller({
                 onClick={() => setPicked(category.id)}
               >
                 {chip && active ? <span aria-hidden="true" className="absolute start-1.5 top-1/2 h-5 w-1 -translate-y-1/2 rounded-full bg-[var(--menu-primary)]" /> : null}
-                <CategoryGlyph
-                  icon={category.icon}
-                  imageUrl={category.imageUrl}
-                  className="size-5 shrink-0"
-                  imageClassName="size-5 shrink-0 rounded-md object-cover"
-                />
+                {category.id === PROMO_CATEGORY_ID ? (
+                  <Tag className="size-4 shrink-0 text-orange-600" aria-hidden="true" />
+                ) : (
+                  <CategoryGlyph
+                    icon={category.icon}
+                    imageUrl={category.imageUrl}
+                    className="size-5 shrink-0"
+                    imageClassName="size-5 shrink-0 rounded-md object-cover"
+                  />
+                )}
                 <span dir="auto">{productName(locale, category)}</span>
               </a>
             </li>
@@ -251,6 +238,94 @@ function imageRatioClass(ratio: MenuAppearance["imageRatio"]) {
   return "aspect-[4/3]";
 }
 
+export type MenuProductsOrdering = {
+  canOrder: boolean;
+  quantityByProduct: Map<string, number>;
+  onOpen: (product: PublicProduct) => void;
+  onQuickAdd: (product: PublicProduct) => void;
+  addLabel: string;
+};
+
+/**
+ * Wraps a product card's content so the whole card opens the product sheet
+ * when ordering is wired in. Sold-out products stay inert.
+ */
+function OrderableCard({
+  product,
+  locale,
+  ordering,
+  className,
+  children,
+}: {
+  product: PublicProduct;
+  locale: Locale;
+  ordering?: MenuProductsOrdering;
+  className: string;
+  children: ReactNode;
+}) {
+  if (!ordering || product.unavailable) {
+    return <div className={`${className}${product.unavailable && ordering ? " opacity-70" : ""}`}>{children}</div>;
+  }
+
+  const open = () => ordering.onOpen(product);
+  return (
+    <div
+      role="button"
+      tabIndex={0}
+      aria-label={productName(locale, product)}
+      onClick={open}
+      onKeyDown={(event) => {
+        if (event.target !== event.currentTarget) {
+          return;
+        }
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault();
+          open();
+        }
+      }}
+      className={`${className} cursor-pointer text-start transition active:scale-[0.99] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--menu-primary)]`}
+    >
+      {children}
+    </div>
+  );
+}
+
+/** Round "+" quick-add button with quantity badge; hidden for sold-out items. */
+export function ProductAddButton({
+  product,
+  locale,
+  ordering,
+  className = "absolute bottom-1.5 end-1.5",
+}: {
+  product: PublicProduct;
+  locale: Locale;
+  ordering?: MenuProductsOrdering;
+  className?: string;
+}) {
+  if (!ordering || product.unavailable) {
+    return null;
+  }
+  const count = ordering.canOrder ? ordering.quantityByProduct.get(product.id) : undefined;
+  return (
+    <button
+      type="button"
+      aria-label={`${ordering.addLabel} ${productName(locale, product)}`}
+      onClick={(event) => {
+        event.stopPropagation();
+        ordering.onQuickAdd(product);
+      }}
+      className={`${className} z-[2] grid size-7 place-items-center rounded-full border border-black/10 bg-white text-neutral-900 shadow-[0_2px_8px_rgba(0,0,0,0.14)] transition active:scale-95`}
+    >
+      <Plus className="size-4" />
+      {count ? (
+        <span className="absolute -top-1.5 -end-1.5 grid min-w-4 place-items-center rounded-full bg-[var(--menu-primary)] px-1 text-[10px] font-bold text-[var(--menu-on-primary)]">
+          {count}
+        </span>
+      ) : null}
+    </button>
+  );
+}
+
 export function MenuProducts({
   products,
   menu,
@@ -258,6 +333,7 @@ export function MenuProducts({
   copy,
   cardClassName,
   priceClassName,
+  ordering,
 }: {
   products: PublicProduct[];
   menu: PublicMenu;
@@ -265,6 +341,7 @@ export function MenuProducts({
   copy: PublicMenuCopy;
   cardClassName: string;
   priceClassName: string;
+  ordering?: MenuProductsOrdering;
 }) {
   const { cardLayout, imageRatio } = menu.appearance;
   const ratio = imageRatioClass(imageRatio);
@@ -277,21 +354,24 @@ export function MenuProducts({
           const customisable = product.variants.length > 0 || product.addons.length > 0;
           const points = productLoyaltyPoints(menu.ordering, product);
           return (
-          <li key={product.id} data-analytics-product={product.id} className={`${frame} flex items-center gap-3 ${cardClassName}`}>
-            <div className="w-24 shrink-0 sm:w-32">
-              <div className="relative overflow-hidden rounded-[var(--menu-radius)]">
-                <ProductPhoto src={product.imageUrls[0] ?? null} alt="" className={`${ratio} w-full object-cover`} />
-                <ProductPointsTag points={points} label={copy.productPointsTag} />
+          <li key={product.id} data-analytics-product={product.id} className={`${frame} ${cardClassName}`}>
+            <OrderableCard product={product} locale={locale} ordering={ordering} className="flex items-center gap-3">
+              <div className="w-24 shrink-0 sm:w-32">
+                <div className="relative overflow-hidden rounded-[var(--menu-radius)]">
+                  <ProductPhoto src={product.imageUrls[0] ?? null} alt="" className={`${ratio} w-full object-cover`} />
+                  <ProductPointsTag points={points} label={copy.productPointsTag} />
+                  <ProductAddButton product={product} locale={locale} ordering={ordering} />
+                </div>
+                {customisable ? (
+                  <p className="mt-1 text-center text-[10px] font-semibold text-[var(--menu-primary)]">
+                    {copy.customisable}
+                  </p>
+                ) : null}
               </div>
-              {customisable ? (
-                <p className="mt-1 text-center text-[10px] font-semibold text-[var(--menu-primary)]">
-                  {copy.customisable}
-                </p>
-              ) : null}
-            </div>
-            <div className="min-w-0 p-3">
-              <DishCopy product={product} locale={locale} copy={copy} currency={menu.currency} priceClassName={priceClassName} />
-            </div>
+              <div className="min-w-0 p-3">
+                <DishCopy product={product} locale={locale} copy={copy} currency={menu.currency} priceClassName={priceClassName} />
+              </div>
+            </OrderableCard>
           </li>
           );
         })}
@@ -307,16 +387,19 @@ export function MenuProducts({
           const points = productLoyaltyPoints(menu.ordering, product);
           return (
           <li key={product.id} data-analytics-product={product.id} className={`${frame} relative min-h-40 ${cardClassName}`}>
-            <ProductPhoto src={product.imageUrls[0] ?? null} alt="" className={`${ratio} w-full object-cover`} />
-            <ProductPointsTag points={points} label={copy.productPointsTag} />
-            <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 to-transparent p-3 text-white">
-              <DishCopy product={product} locale={locale} copy={copy} currency={menu.currency} priceClassName="mt-2 text-sm font-semibold text-white" />
-              {customisable ? (
-                <p className="mt-1 text-[10px] font-semibold text-[var(--menu-secondary)]">
-                  {copy.customisable}
-                </p>
-              ) : null}
-            </div>
+            <OrderableCard product={product} locale={locale} ordering={ordering} className="block">
+              <ProductPhoto src={product.imageUrls[0] ?? null} alt="" className={`${ratio} w-full object-cover`} />
+              <ProductPointsTag points={points} label={copy.productPointsTag} />
+              <ProductAddButton product={product} locale={locale} ordering={ordering} className="absolute start-2 top-2" />
+              <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 to-transparent p-3 text-white">
+                <DishCopy product={product} locale={locale} copy={copy} currency={menu.currency} priceClassName="mt-2 text-sm font-semibold text-white" />
+                {customisable ? (
+                  <p className="mt-1 text-[10px] font-semibold text-[var(--menu-secondary)]">
+                    {copy.customisable}
+                  </p>
+                ) : null}
+              </div>
+            </OrderableCard>
           </li>
           );
         })}
@@ -331,18 +414,21 @@ export function MenuProducts({
         const points = productLoyaltyPoints(menu.ordering, product);
         return (
         <li key={product.id} data-analytics-product={product.id} className={`${frame} flex h-full flex-col ${cardClassName}`}>
-          <div className="relative overflow-hidden">
-            <ProductPhoto src={product.imageUrls[0] ?? null} alt="" className={`${ratio} w-full object-cover`} />
-            <ProductPointsTag points={points} label={copy.productPointsTag} />
-          </div>
-          {customisable ? (
-            <p className="px-3 pt-1.5 text-center text-[10px] font-semibold text-[var(--menu-primary)]">
-              {copy.customisable}
-            </p>
-          ) : null}
-          <div className="p-3">
-            <DishCopy product={product} locale={locale} copy={copy} currency={menu.currency} priceClassName={priceClassName} />
-          </div>
+          <OrderableCard product={product} locale={locale} ordering={ordering} className="flex flex-1 flex-col">
+            <div className="relative overflow-hidden">
+              <ProductPhoto src={product.imageUrls[0] ?? null} alt="" className={`${ratio} w-full object-cover`} />
+              <ProductPointsTag points={points} label={copy.productPointsTag} />
+              <ProductAddButton product={product} locale={locale} ordering={ordering} />
+            </div>
+            {customisable ? (
+              <p className="px-3 pt-1.5 text-center text-[10px] font-semibold text-[var(--menu-primary)]">
+                {copy.customisable}
+              </p>
+            ) : null}
+            <div className="p-3">
+              <DishCopy product={product} locale={locale} copy={copy} currency={menu.currency} priceClassName={priceClassName} />
+            </div>
+          </OrderableCard>
         </li>
         );
       })}
@@ -356,12 +442,14 @@ export function FeaturedDishes({
   copy,
   cardClassName,
   priceClassName,
+  ordering,
 }: {
   menu: PublicMenu;
   locale: Locale;
   copy: PublicMenuCopy;
   cardClassName: string;
   priceClassName: string;
+  ordering?: MenuProductsOrdering;
 }) {
   if (menu.featured.length === 0) {
     return null;
@@ -374,38 +462,11 @@ export function FeaturedDishes({
       <ul className={featuredListClass(style)}>
         {menu.featured.map((product) => (
           <li key={product.id} data-analytics-product={product.id} className={featuredItemClass(style)}>
-            <MenuProducts products={[product]} menu={menu} locale={locale} copy={copy} cardClassName={cardClassName} priceClassName={priceClassName} />
+            <MenuProducts products={[product]} menu={menu} locale={locale} copy={copy} cardClassName={cardClassName} priceClassName={priceClassName} ordering={ordering} />
           </li>
         ))}
       </ul>
     </section>
-  );
-}
-
-export function ProductPhoto({
-  src,
-  alt,
-  className,
-  priority = false,
-}: {
-  src: string | null;
-  alt: string;
-  className: string;
-  priority?: boolean;
-}) {
-  if (!src) {
-    return <div aria-hidden="true" className={`${className} bg-[color-mix(in_srgb,currentColor_12%,transparent)]`} />;
-  }
-
-  return (
-    <MenuImage
-      src={src}
-      alt={alt}
-      width={720}
-      height={540}
-      priority={priority}
-      className={`${className} object-cover`}
-    />
   );
 }
 
@@ -491,6 +552,35 @@ export function MenuStatus({ menu, copy, query }: { menu: PublicMenu; copy: Publ
   }
 
   return null;
+}
+
+export function businessTypeLabel(type: PublicMenu["businessType"], locale: Locale) {
+  if (locale === "ar") {
+    if (type === "restaurant") return "مطعم";
+    if (type === "cafe") return "مقهى";
+    if (type === "bakery") return "مخبز";
+    return null;
+  }
+  if (type === "restaurant") return "Restaurant";
+  if (type === "cafe") return "Cafe";
+  if (type === "bakery") return "Bakery";
+  return null;
+}
+
+/** Rating subtitle for `BrandMark` (same as Modern App); null when unrated. */
+export function brandRatingSubtitle(menu: PublicMenu, locale: Locale, className = "mt-0.5") {
+  if (!menu.rating) {
+    return null;
+  }
+  return (
+    <MenuRatingSummary
+      locale={locale}
+      slug={menu.slug}
+      typeLabel={businessTypeLabel(menu.businessType, locale)}
+      rating={menu.rating}
+      className={className}
+    />
+  );
 }
 
 export function BrandMark({

@@ -1,19 +1,26 @@
+"use client";
+
 import { productName } from "./menu-details";
 import { MenuAdsBanner } from "./menu-ads-banner";
 import { MenuDeliveryInfoBar } from "./menu-delivery-info-bar";
+import { MenuOrderingChrome } from "./menu-ordering-chrome";
 import { MenuPromoOffers } from "./menu-promo-offers";
-import { BrandMark, CategoryMark, CategoryScroller, FeaturedDishes, MenuChromeTools, MenuDrawer, MenuProducts, MenuStatus, ProductPhoto, heroSource, themeStyle, type ThemeProps } from "./theme-parts";
+import { BrandMark, CategoryMark, CategoryScroller, FeaturedDishes, MenuChromeTools, MenuDrawer, MenuProducts, MenuStatus, ProductPhoto, brandRatingSubtitle, heroSource, themeStyle, type ThemeProps } from "./theme-parts";
+import { useMenuOrdering } from "./use-menu-ordering";
 
-export function CleanLightMenu({ menu, locale, copy, query, search, language }: ThemeProps) {
+export function CleanLightMenu(props: ThemeProps) {
+  const { menu, locale, copy, query, search, language } = props;
+  const ordering = useMenuOrdering(props);
   const hero = heroSource(menu);
 
   return (
+    <>
     <div data-public-menu="" className="min-h-dvh" style={themeStyle(menu.appearance, "light")}>
       <a href="#menu-content" className="sr-only focus:not-sr-only focus:absolute focus:z-20 focus:bg-white focus:px-4 focus:py-2">{copy.skipToMenu}</a>
       <header>
         <div className="flex items-center justify-between gap-3 px-4 py-3 sm:px-6">
           <MenuDrawer copy={copy} menu={menu} search={search} buttonClassName="grid size-10 place-items-center rounded-full border border-black/10" />
-          <BrandMark menu={menu} className="flex min-w-0 items-center gap-2" imageClassName="size-10 rounded-full object-cover" />
+          <BrandMark menu={menu} className="flex min-w-0 items-center gap-2" imageClassName="size-10 rounded-full object-cover" subtitle={brandRatingSubtitle(menu, locale)} />
           <MenuChromeTools
             menu={menu}
             locale={locale}
@@ -37,26 +44,28 @@ export function CleanLightMenu({ menu, locale, copy, query, search, language }: 
         </div>
       </header>
       <CategoryScroller
-        categories={menu.categories}
+        categories={ordering.navCategories}
         locale={locale}
         copy={copy}
         navStyle={menu.appearance.navStyle}
         className="sticky top-0 z-10 bg-[var(--menu-bg)]/95 backdrop-blur"
         itemClassName={(active) => (active ? "text-white" : "bg-white text-[var(--menu-text)] shadow-sm")}
       />
-      <main id="menu-content" className="mx-auto w-full max-w-6xl pb-16">
+      <main id="menu-content" className={`mx-auto w-full max-w-6xl ${ordering.bottomPad}`}>
         <MenuStatus menu={menu} copy={copy} query={query} />
-        <FeaturedDishes menu={menu} locale={locale} copy={copy} cardClassName="bg-white shadow-[0_10px_30px_rgba(80,40,10,0.08)]" priceClassName="mt-2 text-sm font-semibold text-[var(--menu-primary)]" />
-        {menu.categories.map((category) => (
+        <FeaturedDishes menu={menu} locale={locale} copy={copy} cardClassName="bg-white shadow-[0_10px_30px_rgba(80,40,10,0.08)]" priceClassName="mt-2 text-sm font-semibold text-[var(--menu-primary)]" ordering={ordering.productOrdering} />
+        {ordering.navCategories.map((category) => (
           <section key={category.id} id={`category-${category.id}`} className="scroll-mt-24 px-4 sm:px-6" style={{ paddingBlock: "var(--menu-space)" }}>
             <div className="mb-4 flex items-end justify-between">
               <h2 dir="auto" className="flex items-center gap-2 text-xl font-semibold"><CategoryMark category={category} />{productName(locale, category)}</h2>
               <a href={`#category-${category.id}`} className="text-xs font-medium text-[var(--menu-primary)]">{copy.viewAll}</a>
             </div>
-            <MenuProducts products={category.products} menu={menu} locale={locale} copy={copy} cardClassName="bg-white shadow-[0_10px_30px_rgba(80,40,10,0.08)]" priceClassName="mt-2 text-sm font-semibold text-[var(--menu-primary)]" />
+            <MenuProducts products={category.products} menu={menu} locale={locale} copy={copy} cardClassName="bg-white shadow-[0_10px_30px_rgba(80,40,10,0.08)]" priceClassName="mt-2 text-sm font-semibold text-[var(--menu-primary)]" ordering={ordering.productOrdering} />
           </section>
         ))}
       </main>
     </div>
+    <MenuOrderingChrome props={props} ordering={ordering} scheme="light" />
+    </>
   );
 }

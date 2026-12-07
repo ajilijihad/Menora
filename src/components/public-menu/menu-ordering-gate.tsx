@@ -9,7 +9,7 @@ import type { Locale } from "@/lib/i18n/locales";
 import { hasOpenHours, isRestaurantOpenNow, type PublicMenu } from "@/lib/menus/public-menu";
 
 import { MenuInfoPanel } from "./menu-info-dialog";
-import { ProductPhoto, heroSource, themeStyle } from "./theme-parts";
+import { ProductPhoto, heroSource, themeStyle } from "./menu-theme-basics";
 
 type Props = {
   menu: PublicMenu;
