@@ -300,48 +300,60 @@ export function DashboardSidebar({ locale, copy, brand, pathname: serverPathname
     [entries],
   );
 
-  const activeGroupIds = useMemo(
+  const activeGroupId = useMemo(() => {
+    for (const entry of visibleEntries) {
+      if (entry.kind === "group" && entry.group.children.some((child) => child.active)) {
+        return entry.group.id;
+      }
+    }
+    return null;
+  }, [visibleEntries]);
+
+  const groupIdsKey = useMemo(
     () =>
       visibleEntries
-        .filter((entry) => entry.kind === "group" && entry.group.children.some((child) => child.active))
-        .map((entry) => (entry.kind === "group" ? entry.group.id : "")),
+        .filter((entry) => entry.kind === "group")
+        .map((entry) => (entry.kind === "group" ? entry.group.id : ""))
+        .join("|"),
     [visibleEntries],
   );
 
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({});
 
   useEffect(() => {
-    if (activeGroupIds.length === 0) return;
+    if (!activeGroupId) return;
+    const ids = groupIdsKey ? groupIdsKey.split("|") : [];
     setOpenGroups((current) => {
-      const next = { ...current };
+      const next: Record<string, boolean> = {};
       let changed = false;
-      for (const id of activeGroupIds) {
-        if (!next[id]) {
-          next[id] = true;
-          changed = true;
-        }
+      for (const id of ids) {
+        const shouldOpen = id === activeGroupId;
+        next[id] = shouldOpen;
+        if (current[id] !== shouldOpen) changed = true;
       }
+      if (!changed && current[activeGroupId] !== true) changed = true;
       return changed ? next : current;
     });
-  }, [activeGroupIds]);
+  }, [activeGroupId, groupIdsKey]);
 
   function isGroupOpen(group: NavGroup) {
     if (collapsed) return false;
     if (openGroups[group.id] !== undefined) return openGroups[group.id];
+    // Only the active section starts open; others stay closed until toggled.
     return group.children.some((child) => child.active);
   }
 
   function toggleGroup(groupId: string) {
-    setOpenGroups((current) => ({
-      ...current,
-      [groupId]: !(current[groupId]
-        ?? visibleEntries.some(
-          (entry) =>
-            entry.kind === "group"
-            && entry.group.id === groupId
-            && entry.group.children.some((child) => child.active),
-        )),
-    }));
+    const ids = groupIdsKey ? groupIdsKey.split("|") : [];
+    setOpenGroups((current) => {
+      const wasOpen = current[groupId] ?? activeGroupId === groupId;
+      // Accordion: opening one section closes the rest.
+      const next: Record<string, boolean> = {};
+      for (const id of ids) {
+        next[id] = id === groupId ? !wasOpen : false;
+      }
+      return next;
+    });
   }
 
   return (
