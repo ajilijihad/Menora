@@ -6,6 +6,7 @@ export type PublicMenuCopy = {
   searchPlaceholder: string;
   categories: string;
   ads: string;
+  closeIntroAd: string;
   featured: string;
   promoCategory: string;
   freeDeliveryTitle: string;
@@ -128,6 +129,7 @@ export const publicMenuCopyEn: PublicMenuCopy = {
   searchPlaceholder: "Search dishes",
   categories: "Categories",
   ads: "Promotions",
+  closeIntroAd: "Close promotion",
   featured: "Featured",
   promoCategory: "Discounts",
   freeDeliveryTitle: "Free delivery",
@@ -197,6 +199,7 @@ export const publicMenuCopyAr: PublicMenuCopy = {
   searchPlaceholder: "ابحث عن طبق",
   categories: "التصنيفات",
   ads: "العروض",
+  closeIntroAd: "إغلاق الإعلان",
   featured: "المميز",
   promoCategory: "الخصومات",
   freeDeliveryTitle: "توصيل مجاني",

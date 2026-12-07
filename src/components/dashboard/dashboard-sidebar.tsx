@@ -172,11 +172,11 @@ export function DashboardSidebar({ locale, copy, brand, pathname: serverPathname
 
   return (
     <aside
-      className={`flex h-full flex-col border-e border-line bg-sidebar py-4 transition-[width,padding] duration-200 ${
+      className={`flex h-full min-h-0 flex-col overflow-hidden border-e border-line bg-sidebar py-4 transition-[width,padding] duration-200 ${
         collapsed ? "px-2 lg:w-[4.5rem]" : "px-3 lg:w-[260px]"
       }`}
     >
-      <div className={`flex items-center gap-2 px-1 ${collapsed ? "flex-col" : "justify-between"}`}>
+      <div className={`flex shrink-0 items-center gap-2 px-1 ${collapsed ? "flex-col" : "justify-between"}`}>
         <Link
           href={`/${locale}/dashboard`}
           className={`flex min-w-0 items-center gap-2 py-1 ${collapsed ? "justify-center" : "px-1"}`}
@@ -204,7 +204,7 @@ export function DashboardSidebar({ locale, copy, brand, pathname: serverPathname
         </button>
       </div>
 
-      <nav className="mt-6 flex flex-1 flex-col gap-1">
+      <nav className="scrollbar-sidebar mt-6 flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto overscroll-contain pe-0.5">
         {items.filter((item) => item.show).map((item) => {
           const Icon = item.icon;
           return (
@@ -232,7 +232,7 @@ export function DashboardSidebar({ locale, copy, brand, pathname: serverPathname
 
       {business ? (
         <div
-          className={`mt-4 rounded-2xl border border-line bg-surface shadow-[var(--shadow-card)] ${
+          className={`mt-4 shrink-0 rounded-2xl border border-line bg-surface shadow-[var(--shadow-card)] ${
             collapsed ? "p-2" : "p-3"
           }`}
         >

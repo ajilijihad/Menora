@@ -4,18 +4,28 @@ export type AdsCopy = {
   emptyTitle: string;
   emptyDescription: string;
   addBanner: string;
+  addIntro: string;
   uploading: string;
   linkLabel: string;
   linkPlaceholder: string;
   optional: string;
+  placementLabel: string;
+  placementBanner: string;
+  placementIntro: string;
+  placementBannerHint: string;
+  placementIntroHint: string;
+  bannersSection: string;
+  introsSection: string;
   active: string;
   inactive: string;
   activate: string;
   deactivate: string;
   delete: string;
   deleteConfirm: string;
-  maxReached: string;
-  showing: string;
+  maxReachedBanners: string;
+  maxReachedIntros: string;
+  showingBanners: string;
+  showingIntros: string;
   messages: {
     saved: string;
     deleted: string;
@@ -32,64 +42,84 @@ export type AdsCopy = {
 
 export const adsCopyEn: AdsCopy = {
   title: "Ads",
-  description: "Upload banners for your public menu. Multiple banners rotate automatically.",
-  emptyTitle: "No banners yet",
-  emptyDescription: "Add your first banner to promote offers on the customer menu.",
+  description: "Upload carousel banners and intro popups for your public menu.",
+  emptyTitle: "No ads yet",
+  emptyDescription: "Add a banner for the menu carousel or an intro popup shown when customers open the menu.",
   addBanner: "Add banner",
+  addIntro: "Add intro ad",
   uploading: "Uploading…",
   linkLabel: "Link (optional)",
   linkPlaceholder: "https://…",
   optional: "Optional",
+  placementLabel: "Ad type",
+  placementBanner: "Banner",
+  placementIntro: "Intro popup",
+  placementBannerHint: "Shows in the menu carousel.",
+  placementIntroHint: "Full-screen popup when opening the menu.",
+  bannersSection: "Menu banners",
+  introsSection: "Intro popups",
   active: "Active",
   inactive: "Hidden",
   activate: "Show on menu",
   deactivate: "Hide from menu",
   delete: "Delete",
-  deleteConfirm: "Delete this banner?",
-  maxReached: "You can add up to 8 banners.",
-  showing: "{count} banners",
+  deleteConfirm: "Delete this ad?",
+  maxReachedBanners: "You can add up to 8 banners.",
+  maxReachedIntros: "You can add up to 3 intro ads.",
+  showingBanners: "{count} banners",
+  showingIntros: "{count} intro ads",
   messages: {
-    saved: "Banner saved.",
-    deleted: "Banner deleted.",
+    saved: "Ad saved.",
+    deleted: "Ad deleted.",
     image_type: "Use a JPG, PNG, or WebP image.",
     image_too_large: "Image is too large (max 1.5 MB).",
     image_failed: "Could not upload the image.",
     link_invalid: "Link must start with https://",
-    limit_reached: "You reached the maximum of 8 banners.",
+    limit_reached: "You reached the maximum for this ad type.",
     forbidden: "You do not have permission to manage ads.",
-    not_found: "Banner not found.",
-    save_failed: "Could not save the banner.",
+    not_found: "Ad not found.",
+    save_failed: "Could not save the ad.",
   },
 };
 
 export const adsCopyAr: AdsCopy = {
   title: "الإعلانات",
-  description: "ارفع بنرات لقائمتك العامة. عند وجود أكثر من بنر يتم تدويرها تلقائياً.",
-  emptyTitle: "لا توجد بنرات بعد",
-  emptyDescription: "أضف أول بنر لعرض العروض في منيو العميل.",
+  description: "ارفع بنرات دوّارة وإعلانات افتتاحية تظهر عند دخول المنيو.",
+  emptyTitle: "لا توجد إعلانات بعد",
+  emptyDescription: "أضف بنراً لشريط العروض أو إعلاناً افتتاحياً يظهر عند فتح القائمة.",
   addBanner: "إضافة بنر",
+  addIntro: "إضافة إعلان افتتاحي",
   uploading: "جارٍ الرفع…",
   linkLabel: "رابط (اختياري)",
   linkPlaceholder: "https://…",
   optional: "اختياري",
+  placementLabel: "نوع الإعلان",
+  placementBanner: "بنر",
+  placementIntro: "إعلان افتتاحي",
+  placementBannerHint: "يظهر في شريط العروض داخل المنيو.",
+  placementIntroHint: "نافذة كاملة عند فتح القائمة.",
+  bannersSection: "بنرات المنيو",
+  introsSection: "الإعلانات الافتتاحية",
   active: "نشط",
   inactive: "مخفي",
   activate: "إظهار في المنيو",
   deactivate: "إخفاء من المنيو",
   delete: "حذف",
-  deleteConfirm: "حذف هذا البنر؟",
-  maxReached: "يمكنك إضافة حتى 8 بنرات.",
-  showing: "{count} بنرات",
+  deleteConfirm: "حذف هذا الإعلان؟",
+  maxReachedBanners: "يمكنك إضافة حتى 8 بنرات.",
+  maxReachedIntros: "يمكنك إضافة حتى 3 إعلانات افتتاحية.",
+  showingBanners: "{count} بنرات",
+  showingIntros: "{count} إعلانات افتتاحية",
   messages: {
-    saved: "تم حفظ البنر.",
-    deleted: "تم حذف البنر.",
+    saved: "تم حفظ الإعلان.",
+    deleted: "تم حذف الإعلان.",
     image_type: "استخدم صورة JPG أو PNG أو WebP.",
     image_too_large: "الصورة كبيرة جداً (الحد 1.5 ميجابايت).",
     image_failed: "تعذر رفع الصورة.",
     link_invalid: "يجب أن يبدأ الرابط بـ https://",
-    limit_reached: "وصلت للحد الأقصى 8 بنرات.",
+    limit_reached: "وصلت للحد الأقصى لهذا النوع.",
     forbidden: "ليس لديك صلاحية إدارة الإعلانات.",
-    not_found: "البنر غير موجود.",
-    save_failed: "تعذر حفظ البنر.",
+    not_found: "الإعلان غير موجود.",
+    save_failed: "تعذر حفظ الإعلان.",
   },
 };

@@ -88,6 +88,8 @@ export type PublicAd = {
   linkUrl: string | null;
 };
 
+export type AdPlacement = "banner" | "intro";
+
 export type PublicMenu = {
   businessId: string;
   slug: string;
@@ -111,10 +113,11 @@ export type PublicMenu = {
   categories: PublicCategory[];
   featured: PublicProduct[];
   ads: PublicAd[];
+  introAds: PublicAd[];
 };
 
 export function publicMenuTag(slug: string) {
-  return `public-menu-v10:${slug}`;
+  return `public-menu-v11:${slug}`;
 }
 
 export const disabledPublicOrdering: PublicOrdering = {
@@ -283,6 +286,7 @@ type AdSource = {
   id?: unknown;
   image_path?: unknown;
   link_url?: unknown;
+  placement?: unknown;
   sort_order?: unknown;
 };
 
@@ -380,16 +384,23 @@ export function assemblePublicMenu(input: {
     defaultLanguage: input.business.default_language === "ar" ? "ar" : "en",
     categories: withProducts.map(stripSort),
     featured: featured.map(stripProductSort),
-    ads: toPublicAds(input.ads ?? [], input.supabaseUrl, input.businessId),
+    ads: toPublicAds(input.ads ?? [], input.supabaseUrl, input.businessId, "banner"),
+    introAds: toPublicAds(input.ads ?? [], input.supabaseUrl, input.businessId, "intro"),
   };
 }
 
-function toPublicAds(rows: AdSource[], supabaseUrl: string, businessId: string): PublicAd[] {
+function toPublicAds(
+  rows: AdSource[],
+  supabaseUrl: string,
+  businessId: string,
+  placement: AdPlacement,
+): PublicAd[] {
   return rows
     .map((row) => {
       const id = textId(row.id);
       const path = typeof row.image_path === "string" ? row.image_path : null;
-      if (!id || !path || !isSafeMediaPath(businessId, path, "ad")) {
+      const rowPlacement = row.placement === "intro" ? "intro" : "banner";
+      if (!id || !path || rowPlacement !== placement || !isSafeMediaPath(businessId, path, "ad")) {
         return null;
       }
       const imageUrl = `${supabaseUrl.replace(/\/$/, "")}/storage/v1/object/public/business-media/${path}`;

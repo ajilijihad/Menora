@@ -136,7 +136,7 @@ async function loadPublishedMenu(slug: string): Promise<PublicMenuResult> {
     supabase.from("product_images").select(imageColumns).eq("business_id", business.id).order("sort_order"),
     supabase
       .from("business_ads")
-      .select("id, image_path, link_url, sort_order")
+      .select("id, image_path, link_url, placement, sort_order")
       .eq("business_id", business.id)
       .eq("is_active", true)
       .order("sort_order")

@@ -46,8 +46,8 @@ function DashboardFrameInner({ menuLabel, sidebar, topbar, children }: Dashboard
         <div
           className={
             open
-              ? "fixed inset-y-0 z-40 w-[260px] start-0 lg:static lg:block lg:h-full lg:w-auto"
-              : "hidden lg:block lg:h-full lg:w-auto"
+              ? "fixed inset-y-0 z-40 w-[260px] start-0 overflow-hidden lg:static lg:block lg:h-full lg:min-h-0 lg:w-auto"
+              : "hidden lg:block lg:h-full lg:min-h-0 lg:w-auto lg:overflow-hidden"
           }
           onClick={(event) => {
             const target = event.target as HTMLElement | null;

@@ -16,6 +16,8 @@ import type {
 import type { ReorderCartLine } from "@/lib/orders/reorder-cart";
 import type { ActiveCustomerOrder, CustomerAddressRecord } from "@/modules/orders/queries";
 
+import { MenuIntroAd } from "./menu-intro-ad";
+
 type MenuViewProps = {
   menu: PublicMenu;
   locale: Locale;
@@ -226,21 +228,27 @@ function MenuViewInner({
     initialCartLines,
   };
 
-  if (menu.theme === "clean-light") {
-    return <CleanLightMenu {...props} />;
-  }
+  const theme =
+    menu.theme === "clean-light" ? (
+      <CleanLightMenu {...props} />
+    ) : menu.theme === "premium-gold" ? (
+      <PremiumGoldMenu {...props} />
+    ) : menu.theme === "fresh-green" ? (
+      <FreshGreenMenu {...props} />
+    ) : menu.theme === "traditional-beige" ? (
+      <TraditionalBeigeMenu {...props} />
+    ) : (
+      <ModernDarkMenu {...props} />
+    );
 
-  if (menu.theme === "premium-gold") {
-    return <PremiumGoldMenu {...props} />;
-  }
-
-  if (menu.theme === "fresh-green") {
-    return <FreshGreenMenu {...props} />;
-  }
-
-  if (menu.theme === "traditional-beige") {
-    return <TraditionalBeigeMenu {...props} />;
-  }
-
-  return <ModernDarkMenu {...props} />;
+  return (
+    <>
+      {theme}
+      <MenuIntroAd
+        businessId={menu.businessId}
+        ads={menu.introAds ?? []}
+        closeLabel={copy.closeIntroAd}
+      />
+    </>
+  );
 }

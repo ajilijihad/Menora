@@ -1016,6 +1016,7 @@ export type Database = {
           business_id: string;
           image_path: string;
           link_url: string | null;
+          placement: "banner" | "intro";
           sort_order: number;
           is_active: boolean;
           created_at: string;
@@ -1026,6 +1027,7 @@ export type Database = {
           business_id: string;
           image_path: string;
           link_url?: string | null;
+          placement?: "banner" | "intro";
           sort_order?: number;
           is_active?: boolean;
           created_at?: string;
@@ -1034,6 +1036,7 @@ export type Database = {
         Update: {
           image_path?: string;
           link_url?: string | null;
+          placement?: "banner" | "intro";
           sort_order?: number;
           is_active?: boolean;
           updated_at?: string;

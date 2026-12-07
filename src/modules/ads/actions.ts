@@ -11,12 +11,14 @@ import {
   maxImageBytes,
 } from "@/lib/businesses/media";
 import { isLocale } from "@/lib/i18n/locales";
+import type { AdPlacement } from "@/lib/menus/public-menu";
 import { refreshPublicMenu } from "@/lib/menus/refresh-public-menu";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { getMyBusiness } from "@/modules/businesses/queries";
 
 const mediaBucket = "business-media";
-const MAX_ADS = 8;
+const MAX_BANNERS = 8;
+const MAX_INTROS = 3;
 
 export type AdMessageCode =
   | "saved"
@@ -33,6 +35,10 @@ export type AdMessageCode =
 function adsPath(locale: string, businessId: string, notice?: AdMessageCode) {
   const base = `/${locale}/dashboard/businesses/${businessId}/ads`;
   return notice ? `${base}?notice=${notice}` : base;
+}
+
+function parsePlacement(raw: FormDataEntryValue | null): AdPlacement {
+  return raw === "intro" ? "intro" : "banner";
 }
 
 function parseLink(raw: FormDataEntryValue | null): { ok: true; value: string | null } | { ok: false } {
@@ -61,6 +67,7 @@ export async function createAdAction(formData: FormData) {
   const localeRaw = String(formData.get("locale") ?? "en");
   const locale = isLocale(localeRaw) ? localeRaw : "en";
   const businessId = String(formData.get("businessId") ?? "");
+  const placement = parsePlacement(formData.get("placement"));
   const business = await getMyBusiness(businessId);
   if (!business || !canEditBusiness(business.role)) {
     redirect(adsPath(locale, businessId, "forbidden"));
@@ -84,11 +91,13 @@ export async function createAdAction(formData: FormData) {
   }
 
   const supabase = await createServerSupabaseClient();
+  const maxAllowed = placement === "intro" ? MAX_INTROS : MAX_BANNERS;
   const { count } = await supabase
     .from("business_ads")
     .select("id", { count: "exact", head: true })
-    .eq("business_id", business.id);
-  if ((count ?? 0) >= MAX_ADS) {
+    .eq("business_id", business.id)
+    .eq("placement", placement);
+  if ((count ?? 0) >= maxAllowed) {
     redirect(adsPath(locale, business.id, "limit_reached"));
   }
 
@@ -115,6 +124,7 @@ export async function createAdAction(formData: FormData) {
     .from("business_ads")
     .select("sort_order")
     .eq("business_id", business.id)
+    .eq("placement", placement)
     .order("sort_order", { ascending: false })
     .limit(1)
     .maybeSingle();
@@ -123,6 +133,7 @@ export async function createAdAction(formData: FormData) {
     business_id: business.id,
     image_path: path,
     link_url: link.value,
+    placement,
     sort_order: (existing?.sort_order ?? -1) + 1,
     is_active: true,
   });
