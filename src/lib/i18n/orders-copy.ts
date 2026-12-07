@@ -36,6 +36,7 @@ export type OrdersCopy = {
   pointsEarnPerCurrency: string;
   pointsEarnPerCurrencyHint: string;
   saveSettings: string;
+  savingSettings: string;
   status: Record<OrderStatus, string>;
   fulfillmentDelivery: string;
   fulfillmentDineIn: string;
@@ -50,6 +51,8 @@ export type OrdersCopy = {
   address: string;
   cash: string;
   orderCode: string;
+  copyOrderCode: string;
+  orderCodeCopied: string;
   openOrder: string;
   printOrder: string;
   printThankYou: string;
@@ -58,6 +61,10 @@ export type OrdersCopy = {
   nextPage: string;
   pageOf: string;
   showingOrders: string;
+  searchOrders: string;
+  searchOrdersPlaceholder: string;
+  searchOrdersEmpty: string;
+  clearSearch: string;
   backToOrders: string;
   gateTitle: string;
   gateBrowse: string;
@@ -317,6 +324,7 @@ export const ordersCopyEn: OrdersCopy = {
   pointsEarnPerCurrency: "Points earned per 1 {currency} of subtotal",
   pointsEarnPerCurrencyHint: "Used when earn mode is order subtotal.",
   saveSettings: "Save Ordering Settings",
+  savingSettings: "Saving…",
   status: statusesEn,
   fulfillmentDelivery: "Delivery",
   fulfillmentDineIn: "Dine in",
@@ -331,6 +339,8 @@ export const ordersCopyEn: OrdersCopy = {
   address: "Address",
   cash: "Cash",
   orderCode: "Order",
+  copyOrderCode: "Copy order code",
+  orderCodeCopied: "Copied",
   openOrder: "View",
   printOrder: "Print",
   printThankYou: "Thank you",
@@ -339,6 +349,10 @@ export const ordersCopyEn: OrdersCopy = {
   nextPage: "Next",
   pageOf: "Page {page} of {total}",
   showingOrders: "Showing {from}–{to} of {total}",
+  searchOrders: "Search",
+  searchOrdersPlaceholder: "Search by order code (e.g. STR57S)",
+  searchOrdersEmpty: "No orders match that code.",
+  clearSearch: "Clear",
   backToOrders: "Back to orders",
   gateTitle: "How do you want to use this menu?",
   gateBrowse: "Browse only",
@@ -526,6 +540,7 @@ export const ordersCopyAr: OrdersCopy = {
   pointsEarnPerCurrency: "نقاط لكل 1 {currency} من المجموع الفرعي",
   pointsEarnPerCurrencyHint: "يُستخدم عندما تكون الطريقة مجموع الطلب.",
   saveSettings: "حفظ إعدادات الطلب",
+  savingSettings: "جاري الحفظ…",
   status: statusesAr,
   fulfillmentDelivery: "توصيل",
   fulfillmentDineIn: "في المطعم",
@@ -540,6 +555,8 @@ export const ordersCopyAr: OrdersCopy = {
   address: "العنوان",
   cash: "كاش",
   orderCode: "طلب",
+  copyOrderCode: "نسخ رمز الطلب",
+  orderCodeCopied: "تم النسخ",
   openOrder: "عرض",
   printOrder: "طباعة",
   printThankYou: "شكراً لزيارتكم",
@@ -548,6 +565,10 @@ export const ordersCopyAr: OrdersCopy = {
   nextPage: "التالي",
   pageOf: "صفحة {page} من {total}",
   showingOrders: "عرض {from}–{to} من {total}",
+  searchOrders: "بحث",
+  searchOrdersPlaceholder: "ابحث برمز الطلب (مثلاً STR57S)",
+  searchOrdersEmpty: "لا توجد طلبات بهذا الرمز.",
+  clearSearch: "مسح",
   backToOrders: "العودة للطلبات",
   gateTitle: "كيف تريد استخدام هذه القائمة؟",
   gateBrowse: "تصفح فقط",

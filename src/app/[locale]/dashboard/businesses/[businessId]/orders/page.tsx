@@ -6,6 +6,7 @@ import { Suspense } from "react";
 import { Notice } from "@/components/auth/notice";
 import { OrderingSettingsForm } from "@/components/orders/ordering-settings-form";
 import { OrdersList } from "@/components/orders/orders-list";
+import { OrdersSearchForm } from "@/components/orders/orders-search-form";
 import { LoadingState } from "@/components/states/loading-state";
 import { canEditBusiness, canEditMenu } from "@/lib/businesses/access";
 import { getDictionary } from "@/lib/i18n/dictionaries";
@@ -63,10 +64,16 @@ async function OrdersContent({ params, searchParams }: PageProps) {
   const requestedPage = Number(typeof query.page === "string" ? query.page : "1");
   const page = Number.isFinite(requestedPage) && requestedPage > 0 ? Math.floor(requestedPage) : 1;
   const openOrderId = typeof query.order === "string" ? query.order : null;
+  const codeQueryRaw = typeof query.q === "string" ? query.q : "";
+  const codeQuery = codeQueryRaw.trim();
 
   const showSettings = canEditBusiness(business.role);
   const [ordersPage, currency, settings] = await Promise.all([
-    listBusinessOrdersPaginated(business.id, { page, pageSize: ORDERS_PAGE_SIZE }),
+    listBusinessOrdersPaginated(business.id, {
+      page,
+      pageSize: ORDERS_PAGE_SIZE,
+      codeQuery,
+    }),
     businessCurrency(business.id),
     showSettings ? getOrderingSettings(business.id) : Promise.resolve(null),
   ]);
@@ -92,6 +99,7 @@ async function OrdersContent({ params, searchParams }: PageProps) {
   const basePath = `/${locale}/dashboard/businesses/${business.id}/orders`;
   const pageHref = (target: number) => {
     const params = new URLSearchParams();
+    if (codeQuery) params.set("q", codeQuery);
     if (target > 1) params.set("page", String(target));
     const qs = params.toString();
     return qs ? `${basePath}?${qs}` : basePath;
@@ -115,6 +123,7 @@ async function OrdersContent({ params, searchParams }: PageProps) {
           deliveryFeeValue={feeValue}
           freeDeliveryMinValue={freeValue}
           currency={currency}
+          defaultOpen={false}
         />
       ) : null}
 
@@ -131,10 +140,21 @@ async function OrdersContent({ params, searchParams }: PageProps) {
           ) : null}
         </div>
 
+        <OrdersSearchForm
+          action={basePath}
+          initialQuery={codeQuery}
+          searchLabel={copy.searchOrders}
+          placeholder={copy.searchOrdersPlaceholder}
+          clearLabel={copy.clearSearch}
+          clearHref={basePath}
+        />
+
         {orders.length === 0 ? (
           <div className="rounded-3xl border border-dashed border-line bg-surface px-5 py-10 text-center">
-            <p className="font-semibold">{copy.emptyTitle}</p>
-            <p className="mt-1 text-sm text-muted">{copy.emptyDescription}</p>
+            <p className="font-semibold">{codeQuery ? copy.searchOrdersEmpty : copy.emptyTitle}</p>
+            <p className="mt-1 text-sm text-muted">
+              {codeQuery ? copy.searchOrdersPlaceholder : copy.emptyDescription}
+            </p>
           </div>
         ) : (
           <>

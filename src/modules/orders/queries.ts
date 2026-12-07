@@ -153,7 +153,7 @@ export async function listBusinessOrders(businessId: string, limit = 50): Promis
 
 export async function listBusinessOrdersPaginated(
   businessId: string,
-  options: { page?: number; pageSize?: number } = {},
+  options: { page?: number; pageSize?: number; codeQuery?: string | null } = {},
 ): Promise<{
   orders: MenuOrderRecord[];
   total: number;
@@ -163,12 +163,18 @@ export async function listBusinessOrdersPaginated(
 }> {
   const pageSize = Math.min(50, Math.max(1, Math.round(options.pageSize ?? 10)));
   const requestedPage = Math.max(1, Math.round(options.page ?? 1));
+  const codeQuery = normalizeOrderCodeQuery(options.codeQuery);
   const supabase = await createServerSupabaseClient();
 
-  const countResult = await supabase
+  let countQuery = supabase
     .from("menu_orders")
     .select("id", { count: "exact", head: true })
     .eq("business_id", businessId);
+  if (codeQuery) {
+    countQuery = countQuery.ilike("public_code", `%${codeQuery}%`);
+  }
+
+  const countResult = await countQuery;
 
   if (countResult.error) {
     throw countResult.error;
@@ -184,7 +190,7 @@ export async function listBusinessOrdersPaginated(
     return { orders: [], total: 0, page: 1, pageSize, totalPages: 1 };
   }
 
-  const { data, error } = await supabase
+  let listQuery = supabase
     .from("menu_orders")
     .select(
       "id, business_id, customer_user_id, public_code, fulfillment, status, payment_method, order_source, table_number, delivery_address_snapshot, currency, subtotal_cents, delivery_fee_cents, discount_cents, tva_cents, tax_cents, tax_snapshot, coupon_code, total_cents, customer_note, customer_name, customer_email, created_at",
@@ -192,6 +198,11 @@ export async function listBusinessOrdersPaginated(
     .eq("business_id", businessId)
     .order("created_at", { ascending: false })
     .range(from, to);
+  if (codeQuery) {
+    listQuery = listQuery.ilike("public_code", `%${codeQuery}%`);
+  }
+
+  const { data, error } = await listQuery;
 
   if (error) {
     throw error;
@@ -206,6 +217,15 @@ export async function listBusinessOrdersPaginated(
     pageSize,
     totalPages,
   };
+}
+
+function normalizeOrderCodeQuery(value: string | null | undefined): string | null {
+  if (!value) return null;
+  const cleaned = value.trim().replace(/^#+/, "").toUpperCase();
+  if (!cleaned) return null;
+  // Keep the pattern safe for PostgREST ilike (no wildcards from user input).
+  const safe = cleaned.replace(/[%_,]/g, "").slice(0, 32);
+  return safe || null;
 }
 
 export async function getBusinessOrder(

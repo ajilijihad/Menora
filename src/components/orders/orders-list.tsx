@@ -45,7 +45,20 @@ export function OrdersList({
   const dialogRef = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   const [activeId, setActiveId] = useState<string | null>(initialOrderId);
+  const [copiedCode, setCopiedCode] = useState<string | null>(null);
   const activeOrder = orders.find((order) => order.id === activeId) ?? null;
+
+  async function copyOrderCode(code: string) {
+    try {
+      await navigator.clipboard.writeText(code);
+      setCopiedCode(code);
+      window.setTimeout(() => {
+        setCopiedCode((current) => (current === code ? null : current));
+      }, 1600);
+    } catch {
+      // Ignore clipboard failures (permissions / insecure context).
+    }
+  }
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -82,26 +95,43 @@ export function OrdersList({
             key={order.id}
             className="flex flex-wrap items-center justify-between gap-3 px-4 py-4 sm:px-5"
           >
-            <button
-              type="button"
-              onClick={() => openOrder(order.id)}
-              className="min-w-0 flex-1 text-start"
-            >
+            <div className="min-w-0 flex-1 text-start">
               <p className="font-semibold">
-                {copy.orderCode} {order.publicCode}
-                <span className="ms-2 text-sm font-medium text-muted">
-                  {copy.status[order.status]}
-                </span>
+                <span className="text-foreground">{copy.orderCode} </span>
+                <button
+                  type="button"
+                  onClick={() => void copyOrderCode(order.publicCode)}
+                  title={copy.copyOrderCode}
+                  aria-label={`${copy.copyOrderCode}: ${order.publicCode}`}
+                  className="rounded-md px-1 py-0.5 font-semibold tracking-wide text-foreground underline-offset-2 transition hover:bg-surface-muted hover:underline"
+                >
+                  {order.publicCode}
+                </button>
+                {copiedCode === order.publicCode ? (
+                  <span className="ms-2 text-xs font-semibold text-emerald-600">
+                    {copy.orderCodeCopied}
+                  </span>
+                ) : (
+                  <span className="ms-2 text-sm font-medium text-muted">
+                    {copy.status[order.status]}
+                  </span>
+                )}
               </p>
-              <p className="mt-1 text-sm text-muted">
+              <button
+                type="button"
+                onClick={() => openOrder(order.id)}
+                className="mt-1 text-sm text-muted hover:text-foreground"
+              >
                 {order.fulfillment === "delivery"
                   ? copy.fulfillmentDelivery
-                  : copy.fulfillmentDineIn}
+                  : order.fulfillment === "takeaway"
+                    ? copy.fulfillmentTakeaway
+                    : copy.fulfillmentDineIn}
                 {order.customerName ? ` · ${order.customerName}` : null}
                 {" · "}
                 {formatWhen(order.createdAt, locale)}
-              </p>
-            </button>
+              </button>
+            </div>
             <div className="flex items-center gap-2 sm:gap-3">
               <p className="text-sm font-semibold tabular-nums">
                 {formatMoney(order.totalCents, currency, locale)}
@@ -148,6 +178,8 @@ export function OrdersList({
             order={activeOrder}
             businessName={businessName}
             titleId={titleId}
+            copied={copiedCode === activeOrder.publicCode}
+            onCopyCode={() => void copyOrderCode(activeOrder.publicCode)}
             onClose={closeOrder}
           />
         ) : null}
@@ -163,6 +195,8 @@ function OrderDialogBody({
   order,
   businessName,
   titleId,
+  copied,
+  onCopyCode,
   onClose,
 }: {
   locale: Locale;
@@ -171,6 +205,8 @@ function OrderDialogBody({
   order: MenuOrderRecord;
   businessName?: string | null;
   titleId: string;
+  copied: boolean;
+  onCopyCode: () => void;
   onClose: () => void;
 }) {
   const [itemsOpen, setItemsOpen] = useState(false);
@@ -201,9 +237,22 @@ function OrderDialogBody({
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
                 <h2 id={titleId} className="text-xl font-bold tracking-tight text-foreground">
-                  {copy.orderCode} #{order.publicCode}
+                  {copy.orderCode}{" "}
+                  <button
+                    type="button"
+                    onClick={onCopyCode}
+                    title={copy.copyOrderCode}
+                    aria-label={`${copy.copyOrderCode}: ${order.publicCode}`}
+                    className="rounded-md px-1 py-0.5 tracking-wide underline-offset-2 transition hover:bg-surface-muted hover:underline"
+                  >
+                    #{order.publicCode}
+                  </button>
                 </h2>
-                <StatusBadge status={order.status} label={copy.status[order.status]} />
+                {copied ? (
+                  <span className="text-xs font-semibold text-emerald-600">{copy.orderCodeCopied}</span>
+                ) : (
+                  <StatusBadge status={order.status} label={copy.status[order.status]} />
+                )}
               </div>
               <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted">
                 <span className="inline-flex items-center gap-1.5">
