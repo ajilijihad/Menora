@@ -106,7 +106,7 @@ export function ModernDarkMenu(props: ThemeProps) {
   return (
     <div
       data-public-menu=""
-      className="min-h-dvh bg-[var(--menu-bg)] text-[var(--menu-text)]"
+      className="@container min-h-dvh bg-[var(--menu-bg)] text-[var(--menu-text)]"
       style={themeStyle(menu.appearance, "light")}
     >
       <a
@@ -118,7 +118,7 @@ export function ModernDarkMenu(props: ThemeProps) {
 
       <div className="mx-auto min-h-dvh w-full max-w-lg">
         <header className="sticky top-0 z-30 border-b border-black/5 bg-[var(--menu-bg)]/95 pt-[env(safe-area-inset-top)] backdrop-blur-md">
-          <div className="flex items-center gap-2 px-3 py-2.5 sm:px-4">
+          <div className="flex items-center gap-2 px-3 py-2.5 @md:px-4">
             <p
               dir="auto"
               className="min-w-0 flex-1 truncate text-[15px] font-bold tracking-tight"
@@ -152,7 +152,7 @@ export function ModernDarkMenu(props: ThemeProps) {
         </header>
 
         {hero ? (
-          <div className="relative aspect-[16/10] w-full overflow-hidden bg-black/5 sm:aspect-[2/1]">
+          <div className="relative aspect-[16/10] w-full overflow-hidden bg-black/5 @xl:aspect-[2/1]">
             <ProductPhoto
               src={hero}
               alt=""
@@ -164,7 +164,7 @@ export function ModernDarkMenu(props: ThemeProps) {
         ) : null}
 
         <section
-          className={`relative z-10 bg-[var(--menu-bg)] px-4 ${hero ? "-mt-5 rounded-t-3xl pt-4 shadow-[0_-8px_24px_rgba(0,0,0,0.06)]" : "pt-3"} sm:px-5`}
+          className={`relative z-10 bg-[var(--menu-bg)] px-4 ${hero ? "-mt-5 rounded-t-3xl pt-4 shadow-[0_-8px_24px_rgba(0,0,0,0.06)]" : "pt-3"} @md:px-5`}
         >
           <div className="flex items-start gap-3">
             <BrandMark
@@ -211,7 +211,7 @@ export function ModernDarkMenu(props: ThemeProps) {
           aria-label={copy.categories}
           className="sticky top-[calc(2.75rem+env(safe-area-inset-top))] z-20 border-b border-black/5 bg-[var(--menu-bg)]/95 backdrop-blur-md"
         >
-          <div className="flex items-stretch gap-1 px-2 sm:px-3">
+          <div className="flex items-stretch gap-1 px-2 @md:px-3">
             <ul className="flex min-w-0 flex-1 gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
               {navCategories.map((category) => {
                 const active = category.id === activeCategory;
@@ -255,7 +255,7 @@ export function ModernDarkMenu(props: ThemeProps) {
 
           {menu.featured.length > 0 ? (
             <section
-              className="border-b border-black/5 px-4 py-4 sm:px-5"
+              className="border-b border-black/5 px-4 py-4 @md:px-5"
               aria-label={copy.featured}
             >
               <h2 className="text-lg font-bold tracking-tight">
@@ -378,7 +378,7 @@ function CategorySection({
   return (
     <section
       id={`category-${category.id}`}
-      className="scroll-mt-28 px-4 sm:px-5"
+      className="scroll-mt-28 px-4 @md:px-5"
       style={{ paddingBlock: "var(--menu-space)" }}
     >
       <h2
@@ -511,7 +511,7 @@ function ProductRow({
           </div>
         </div>
 
-        <div className="w-[4.75rem] shrink-0 sm:w-28">
+        <div className="w-[4.75rem] shrink-0 @xl:w-28">
           <div className="relative aspect-square overflow-hidden rounded-[var(--menu-radius)] ring-1 ring-black/5">
             <ProductPhoto
               src={photo}

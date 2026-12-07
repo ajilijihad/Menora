@@ -32,7 +32,7 @@ export function MenuPromoOffers({ menu, locale, copy, onViewPromos }: Props) {
     : "";
 
   return (
-    <div className="-mx-4 mt-3 flex gap-2 overflow-x-auto px-4 pb-0.5 [scrollbar-width:none] snap-x snap-mandatory sm:-mx-5 sm:px-5 [&::-webkit-scrollbar]:hidden">
+    <div className="-mx-4 mt-3 flex gap-2 overflow-x-auto px-4 pb-0.5 [scrollbar-width:none] snap-x snap-mandatory @md:-mx-5 @md:px-5 [&::-webkit-scrollbar]:hidden">
       {showDelivery ? (
         <div className="flex w-[min(16.5rem,78vw)] shrink-0 snap-start items-center gap-2.5 rounded-2xl border border-emerald-200/80 bg-emerald-50/90 px-3 py-2.5 text-start shadow-sm">
           <span className="grid size-9 shrink-0 place-items-center rounded-full bg-emerald-700 text-white">

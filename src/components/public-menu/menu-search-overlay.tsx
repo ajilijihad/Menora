@@ -213,7 +213,7 @@ function SearchResultRow({
             {formatMoney(product.displayPriceMinor, menu.currency, locale) || product.priceLabel}
           </p>
         </div>
-        <div className="w-[4.75rem] shrink-0 sm:w-28">
+        <div className="w-[4.75rem] shrink-0 @xl:w-28">
           <div className="relative aspect-square overflow-hidden rounded-[var(--menu-radius)] ring-1 ring-black/5">
             <ProductPhoto src={photo} alt="" className="absolute inset-0 size-full object-cover" />
             <ProductPointsTag points={points} label={copy.productPointsTag} />

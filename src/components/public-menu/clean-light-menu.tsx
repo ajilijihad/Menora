@@ -32,12 +32,12 @@ export function CleanLightMenu(props: ThemeProps) {
 
   return (
     <>
-      <div data-public-menu="" className="min-h-dvh" style={themeStyle(menu.appearance, "light")}>
+      <div data-public-menu="" className="@container min-h-dvh" style={themeStyle(menu.appearance, "light")}>
         <a href="#menu-content" className="sr-only focus:not-sr-only focus:absolute focus:z-20 focus:bg-white focus:px-4 focus:py-2">
           {copy.skipToMenu}
         </a>
         <header>
-          <div className="flex items-center justify-between gap-3 px-4 py-3 sm:px-6">
+          <div className="flex items-center justify-between gap-3 px-4 py-3 @xl:px-6">
             <MenuSearchButton
               label={copy.searchLabel}
               onClick={() => setSearchOpen(true)}
@@ -59,10 +59,10 @@ export function CleanLightMenu(props: ThemeProps) {
             />
           </div>
           <div
-            className="relative mx-4 overflow-hidden bg-orange-50 sm:mx-6"
+            className="relative mx-4 overflow-hidden bg-orange-50 @xl:mx-6"
             style={{ borderRadius: "var(--menu-radius)" }}
           >
-            <div className="grid items-center gap-4 p-5 sm:grid-cols-[minmax(0,1fr)_minmax(12rem,42%)] sm:p-8">
+            <div className="grid items-center gap-4 p-5 @xl:grid-cols-[minmax(0,1fr)_minmax(12rem,42%)] @xl:p-8">
               <div>
                 <h1 dir="auto" className="font-semibold leading-tight" style={{ fontSize: "var(--menu-title)" }}>
                   {menu.name}
@@ -102,7 +102,7 @@ export function CleanLightMenu(props: ThemeProps) {
             <section
               key={category.id}
               id={`category-${category.id}`}
-              className="scroll-mt-24 px-4 sm:px-6"
+              className="scroll-mt-24 px-4 @xl:px-6"
               style={{ paddingBlock: "var(--menu-space)" }}
             >
               <div className="mb-4 flex items-end justify-between">

@@ -39,7 +39,7 @@ export function TraditionalBeigeMenu(props: ThemeProps) {
     <>
       <div
         data-public-menu=""
-        className="min-h-dvh px-2 py-3 sm:px-6 sm:py-6"
+        className="@container min-h-dvh px-2 py-3 @xl:px-6 @xl:py-6"
         style={{ backgroundColor: "#e6d0ae", colorScheme: "light" }}
       >
         <div
@@ -53,7 +53,7 @@ export function TraditionalBeigeMenu(props: ThemeProps) {
             {copy.skipToMenu}
           </a>
           <header>
-            <div className="flex items-center justify-between gap-3 px-3 py-3 sm:px-5">
+            <div className="flex items-center justify-between gap-3 px-3 py-3 @xl:px-5">
               <MenuSearchButton
                 label={copy.searchLabel}
                 onClick={() => setSearchOpen(true)}
@@ -75,7 +75,7 @@ export function TraditionalBeigeMenu(props: ThemeProps) {
               />
             </div>
             <div
-              className="relative mx-3 overflow-hidden border border-[#8a5a32]/40 sm:mx-5"
+              className="relative mx-3 overflow-hidden border border-[#8a5a32]/40 @xl:mx-5"
               style={{ borderRadius: "var(--menu-radius)" }}
             >
               <ProductPhoto src={hero} alt="" priority className="aspect-[16/10] w-full" />
@@ -91,15 +91,15 @@ export function TraditionalBeigeMenu(props: ThemeProps) {
                 ) : null}
               </div>
             </div>
-            <div className="mx-3 mt-3 sm:mx-5">
+            <div className="mx-3 mt-3 @xl:mx-5">
               <MenuDeliveryInfoBar menu={menu} locale={locale} copy={copy} />
             </div>
             {menu.ads.length > 0 ? (
-              <div className="mx-3 mt-3 sm:mx-5">
+              <div className="mx-3 mt-3 @xl:mx-5">
                 <MenuAdsBanner ads={menu.ads} label={copy.ads} />
               </div>
             ) : null}
-            <div className="mx-3 mt-3 sm:mx-5">
+            <div className="mx-3 mt-3 @xl:mx-5">
               <MenuPromoOffers menu={menu} locale={locale} copy={copy} />
             </div>
           </header>
@@ -125,7 +125,7 @@ export function TraditionalBeigeMenu(props: ThemeProps) {
               <section
                 key={category.id}
                 id={`category-${category.id}`}
-                className="scroll-mt-20 px-3 sm:px-5"
+                className="scroll-mt-20 px-3 @xl:px-5"
                 style={{ paddingBlock: "var(--menu-space)" }}
               >
                 <h2 dir="auto" className="mb-2 flex items-center gap-3 font-serif text-lg">

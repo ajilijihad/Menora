@@ -32,12 +32,12 @@ export function PremiumGoldMenu(props: ThemeProps) {
 
   return (
     <>
-      <div data-public-menu="" className="min-h-dvh" style={themeStyle(menu.appearance, "dark")}>
+      <div data-public-menu="" className="@container min-h-dvh" style={themeStyle(menu.appearance, "dark")}>
         <a href="#menu-content" className="sr-only focus:not-sr-only focus:absolute focus:z-20 focus:bg-black focus:px-4 focus:py-2">
           {copy.skipToMenu}
         </a>
         <header>
-          <div className="flex items-center justify-between gap-3 px-4 py-3 sm:px-6">
+          <div className="flex items-center justify-between gap-3 px-4 py-3 @xl:px-6">
             <MenuSearchButton
               label={copy.searchLabel}
               onClick={() => setSearchOpen(true)}
@@ -59,12 +59,12 @@ export function PremiumGoldMenu(props: ThemeProps) {
             />
           </div>
           <div
-            className="relative mx-4 min-h-80 overflow-hidden border border-[var(--menu-primary)]/30 sm:mx-6 sm:min-h-[28rem]"
+            className="relative mx-4 min-h-80 overflow-hidden border border-[var(--menu-primary)]/30 @xl:mx-6 @xl:min-h-[28rem]"
             style={{ borderRadius: "var(--menu-radius)" }}
           >
             <ProductPhoto src={hero} alt="" priority className="absolute inset-0 h-full w-full" />
             <div className="absolute inset-0 bg-gradient-to-t from-black via-black/40 to-black/20" />
-            <div className="absolute inset-x-0 bottom-0 p-6 text-center sm:p-10">
+            <div className="absolute inset-x-0 bottom-0 p-6 text-center @xl:p-10">
               <p className="text-xs tracking-[0.35em] text-[var(--menu-primary)]">◆</p>
               <h1 dir="auto" className="mt-2 font-serif text-[var(--menu-secondary)]" style={{ fontSize: "var(--menu-title)" }}>
                 {menu.name}
@@ -76,15 +76,15 @@ export function PremiumGoldMenu(props: ThemeProps) {
               ) : null}
             </div>
           </div>
-          <div className="mx-4 mt-3 sm:mx-6">
+          <div className="mx-4 mt-3 @xl:mx-6">
             <MenuDeliveryInfoBar menu={menu} locale={locale} copy={copy} />
           </div>
           {menu.ads.length > 0 ? (
-            <div className="mx-4 mt-4 sm:mx-6">
+            <div className="mx-4 mt-4 @xl:mx-6">
               <MenuAdsBanner ads={menu.ads} label={copy.ads} />
             </div>
           ) : null}
-          <div className="mx-4 mt-3 sm:mx-6">
+          <div className="mx-4 mt-3 @xl:mx-6">
             <MenuPromoOffers menu={menu} locale={locale} copy={copy} />
           </div>
         </header>
@@ -112,7 +112,7 @@ export function PremiumGoldMenu(props: ThemeProps) {
             <section
               key={category.id}
               id={`category-${category.id}`}
-              className="scroll-mt-24 px-4 sm:px-6"
+              className="scroll-mt-24 px-4 @xl:px-6"
               style={{ paddingBlock: "var(--menu-space)" }}
             >
               <div className="mb-4 h-px bg-gradient-to-r from-transparent via-[var(--menu-primary)] to-transparent" />

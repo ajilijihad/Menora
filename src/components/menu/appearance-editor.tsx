@@ -256,10 +256,49 @@ export function AppearanceEditor({
               </div>
             </div>
             {usingSamples ? <p className="mb-3 shrink-0 text-sm text-zinc-600 dark:text-zinc-400">{copy.sampleNote}</p> : null}
-            <div className="scrollbar-brand min-h-0 flex-1 overflow-y-auto overscroll-contain rounded-xl border border-zinc-200 bg-zinc-100 p-3 dark:border-zinc-800 dark:bg-zinc-950">
-              <div className={previewMode === "mobile" ? "mx-auto w-full max-w-[390px] overflow-hidden rounded-[2rem] border border-zinc-300 bg-white dark:border-zinc-700" : "w-full overflow-hidden"}>
-                <MenuView menu={preview} locale={locale} copy={publicCopy} />
-              </div>
+            <div className="flex min-h-0 flex-1 items-center justify-center overflow-hidden rounded-xl border border-zinc-200 bg-zinc-100 p-4 dark:border-zinc-800 dark:bg-zinc-950">
+              {previewMode === "mobile" ? (
+                <div className="relative flex h-[min(100%,46rem)] w-full max-w-[24.5rem] shrink-0 items-stretch justify-center px-3">
+                  <span aria-hidden="true" className="absolute start-0 top-[7.5rem] h-8 w-1 rounded-s-md bg-zinc-700 dark:bg-zinc-500" />
+                  <span aria-hidden="true" className="absolute start-0 top-[10.5rem] h-14 w-1 rounded-s-md bg-zinc-700 dark:bg-zinc-500" />
+                  <span aria-hidden="true" className="absolute start-0 top-[14.5rem] h-14 w-1 rounded-s-md bg-zinc-700 dark:bg-zinc-500" />
+                  <span aria-hidden="true" className="absolute end-0 top-[11rem] h-20 w-1 rounded-e-md bg-zinc-700 dark:bg-zinc-500" />
+
+                  <div className="relative flex h-full w-full max-w-[390px] flex-col overflow-hidden rounded-[2.75rem] bg-zinc-950 p-[0.65rem] shadow-[0_25px_60px_-20px_rgba(15,23,42,0.55)] ring-1 ring-zinc-800">
+                    <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden rounded-[2.15rem] bg-white dark:bg-zinc-900">
+                      <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-2 z-20 flex justify-center">
+                        <span className="h-7 w-[7.5rem] rounded-full bg-zinc-950 shadow-inner" />
+                      </div>
+                      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain pt-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                        <MenuView menu={preview} locale={locale} copy={publicCopy} />
+                      </div>
+                      <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-2 z-20 flex justify-center">
+                        <span className="h-1 w-28 rounded-full bg-zinc-950/80" />
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              ) : (
+                <div className="flex h-[min(100%,42rem)] w-full max-w-5xl flex-col items-center">
+                  {/* Monitor */}
+                  <div className="flex min-h-0 w-full flex-1 flex-col overflow-hidden rounded-[1.25rem] bg-zinc-950 p-3 shadow-[0_25px_60px_-20px_rgba(15,23,42,0.55)] ring-1 ring-zinc-800">
+                    <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden rounded-[0.7rem] bg-white dark:bg-zinc-900">
+                      <div className="scrollbar-brand min-h-0 flex-1 overflow-y-auto overscroll-contain">
+                        <MenuView menu={preview} locale={locale} copy={publicCopy} />
+                      </div>
+                    </div>
+                    <div aria-hidden="true" className="mt-2 flex shrink-0 justify-center">
+                      <span className="size-1.5 rounded-full bg-zinc-600" />
+                    </div>
+                  </div>
+                  {/* Stand + base */}
+                  <div aria-hidden="true" className="flex w-full flex-col items-center">
+                    <div className="h-8 w-16 bg-gradient-to-b from-zinc-500 to-zinc-700 dark:from-zinc-600 dark:to-zinc-800" />
+                    <div className="h-2 w-40 rounded-full bg-zinc-700 shadow-md dark:bg-zinc-600" />
+                    <div className="h-1.5 w-48 rounded-b-xl bg-zinc-800 dark:bg-zinc-700" />
+                  </div>
+                </div>
+              )}
             </div>
           </section>
         </div>

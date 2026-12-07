@@ -180,7 +180,7 @@ export function CategoryScroller({
 
   return (
     <nav aria-label={copy.categories} className={className}>
-      <ul className={`${navListClass(navStyle)} px-4 py-3 [scrollbar-width:none] sm:px-6 [&::-webkit-scrollbar]:hidden`}>
+      <ul className={`${navListClass(navStyle)} px-4 py-3 [scrollbar-width:none] @xl:px-6 [&::-webkit-scrollbar]:hidden`}>
         {categories.map((category) => {
           const active = activeId === category.id;
           const chip = navStyle !== "underline";
@@ -356,7 +356,7 @@ export function MenuProducts({
           return (
           <li key={product.id} data-analytics-product={product.id} className={`${frame} ${cardClassName}`}>
             <OrderableCard product={product} locale={locale} ordering={ordering} className="flex items-center gap-3">
-              <div className="w-24 shrink-0 sm:w-32">
+              <div className="w-24 shrink-0 @xl:w-32">
                 <div className="relative overflow-hidden rounded-[var(--menu-radius)]">
                   <ProductPhoto src={product.imageUrls[0] ?? null} alt="" className={`${ratio} w-full object-cover`} />
                   <ProductPointsTag points={points} label={copy.productPointsTag} />
@@ -381,7 +381,7 @@ export function MenuProducts({
 
   if (cardLayout === "overlay") {
     return (
-      <ul className="grid grid-cols-2 gap-[var(--menu-space)] md:grid-cols-3">
+      <ul className="grid grid-cols-2 gap-[var(--menu-space)] @2xl:grid-cols-3">
         {products.map((product) => {
           const customisable = product.variants.length > 0 || product.addons.length > 0;
           const points = productLoyaltyPoints(menu.ordering, product);
@@ -408,7 +408,7 @@ export function MenuProducts({
   }
 
   return (
-    <ul className="grid grid-cols-2 gap-[var(--menu-space)] md:grid-cols-3">
+    <ul className="grid grid-cols-2 gap-[var(--menu-space)] @2xl:grid-cols-3">
       {products.map((product) => {
         const customisable = product.variants.length > 0 || product.addons.length > 0;
         const points = productLoyaltyPoints(menu.ordering, product);
@@ -457,7 +457,7 @@ export function FeaturedDishes({
 
   const style = menu.appearance.featuredStyle;
   return (
-    <section className="px-4 sm:px-6" style={{ paddingBlock: "var(--menu-space)" }}>
+    <section className="px-4 @xl:px-6" style={{ paddingBlock: "var(--menu-space)" }}>
       <h2 className="text-lg font-semibold">{copy.featured}</h2>
       <ul className={featuredListClass(style)}>
         {menu.featured.map((product) => (
@@ -539,12 +539,12 @@ export function DishCopy({
 
 export function MenuStatus({ menu, copy, query }: { menu: PublicMenu; copy: PublicMenuCopy; query: string }) {
   if (query && menu.categories.length === 0) {
-    return <p className="px-4 py-8 text-center text-sm opacity-75 sm:px-6">{copy.noMatches}</p>;
+    return <p className="px-4 py-8 text-center text-sm opacity-75 @xl:px-6">{copy.noMatches}</p>;
   }
 
   if (!menuHasContent(menu)) {
     return (
-      <div className="px-4 py-10 text-center sm:px-6">
+      <div className="px-4 py-10 text-center @xl:px-6">
         <h2 className="text-lg font-semibold">{copy.emptyTitle}</h2>
         <p className="mt-2 text-sm opacity-75">{copy.emptyDescription}</p>
       </div>

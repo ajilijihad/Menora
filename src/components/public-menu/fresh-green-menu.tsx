@@ -32,14 +32,14 @@ export function FreshGreenMenu(props: ThemeProps) {
 
   return (
     <>
-      <div data-public-menu="" className="min-h-dvh" style={themeStyle(menu.appearance, "light")}>
+      <div data-public-menu="" className="@container min-h-dvh" style={themeStyle(menu.appearance, "light")}>
         <a href="#menu-content" className="sr-only focus:not-sr-only focus:absolute focus:z-20 focus:bg-[#f6f3ea] focus:px-4 focus:py-2">
           {copy.skipToMenu}
         </a>
         <header className="relative overflow-hidden">
           <div className="pointer-events-none absolute -end-8 top-0 h-40 w-40 rounded-full bg-[var(--menu-secondary)]/20 blur-2xl" />
           <div className="pointer-events-none absolute start-0 top-24 h-24 w-24 rounded-full bg-[var(--menu-primary)]/10 blur-xl" />
-          <div className="relative flex items-center justify-between gap-3 px-4 py-3 sm:px-6">
+          <div className="relative flex items-center justify-between gap-3 px-4 py-3 @xl:px-6">
             <MenuSearchButton
               label={copy.searchLabel}
               onClick={() => setSearchOpen(true)}
@@ -61,7 +61,7 @@ export function FreshGreenMenu(props: ThemeProps) {
             />
           </div>
           <div
-            className="relative mx-4 grid items-center gap-4 overflow-hidden bg-[#e7f0e4] p-5 sm:mx-6 sm:grid-cols-[minmax(0,1fr)_minmax(14rem,46%)] sm:p-8"
+            className="relative mx-4 grid items-center gap-4 overflow-hidden bg-[#e7f0e4] p-5 @xl:mx-6 @xl:grid-cols-[minmax(0,1fr)_minmax(14rem,46%)] @xl:p-8"
             style={{ borderRadius: "var(--menu-radius)" }}
           >
             <div>
@@ -106,7 +106,7 @@ export function FreshGreenMenu(props: ThemeProps) {
             <section
               key={category.id}
               id={`category-${category.id}`}
-              className="scroll-mt-24 px-4 sm:px-6"
+              className="scroll-mt-24 px-4 @xl:px-6"
               style={{ paddingBlock: "var(--menu-space)" }}
             >
               <h2 dir="auto" className="mb-4 flex items-center gap-2 text-lg font-semibold text-[var(--menu-primary)]">
