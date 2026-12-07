@@ -45,7 +45,7 @@ export type ThemeProps = {
   locale: Locale;
   copy: PublicMenuCopy;
   query: string;
-  search: ReactNode;
+  onQueryChange: (value: string) => void;
   language: ReactNode;
   ordersCopy?: OrdersCopy;
   customerSignedIn?: boolean;

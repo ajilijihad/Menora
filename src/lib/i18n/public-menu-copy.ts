@@ -34,6 +34,8 @@ export type PublicMenuCopy = {
   emptyTitle: string;
   emptyDescription: string;
   noMatches: string;
+  noMatchesHint: string;
+  closeSearch: string;
   notFoundTitle: string;
   notFoundDescription: string;
   unavailableTitle: string;
@@ -126,8 +128,8 @@ const labelsAr = {
 } as const;
 
 export const publicMenuCopyEn: PublicMenuCopy = {
-  searchLabel: "Search this menu",
-  searchPlaceholder: "Search dishes",
+  searchLabel: "Search",
+  searchPlaceholder: "Search for a meal or item",
   categories: "Categories",
   ads: "Promotions",
   closeIntroAd: "Close promotion",
@@ -157,7 +159,9 @@ export const publicMenuCopyEn: PublicMenuCopy = {
   map: "Map",
   emptyTitle: "This menu is being prepared",
   emptyDescription: "Published dishes will appear here.",
-  noMatches: "Nothing on the menu matches that search.",
+  noMatches: "No results found",
+  noMatchesHint: "Please try a different search",
+  closeSearch: "Close search",
   notFoundTitle: "Menu not available",
   notFoundDescription: "This address does not have a published menu.",
   unavailableTitle: "Menu temporarily unavailable",
@@ -197,8 +201,8 @@ export const publicMenuCopyEn: PublicMenuCopy = {
 };
 
 export const publicMenuCopyAr: PublicMenuCopy = {
-  searchLabel: "البحث في هذه القائمة",
-  searchPlaceholder: "ابحث عن طبق",
+  searchLabel: "بحث",
+  searchPlaceholder: "ابحث عن وجبة أو منتج",
   categories: "التصنيفات",
   ads: "العروض",
   closeIntroAd: "إغلاق الإعلان",
@@ -228,7 +232,9 @@ export const publicMenuCopyAr: PublicMenuCopy = {
   map: "الخريطة",
   emptyTitle: "هذه القائمة قيد التجهيز",
   emptyDescription: "ستظهر الأطباق المنشورة هنا.",
-  noMatches: "لا يوجد في القائمة ما يطابق هذا البحث.",
+  noMatches: "لا توجد نتائج",
+  noMatchesHint: "جرّب بحثاً مختلفاً",
+  closeSearch: "إغلاق البحث",
   notFoundTitle: "القائمة غير متاحة",
   notFoundDescription: "هذا العنوان لا يملك قائمة منشورة.",
   unavailableTitle: "القائمة غير متاحة مؤقتًا",

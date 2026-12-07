@@ -2,13 +2,13 @@
 
 import dynamic from "next/dynamic";
 import { useSearchParams } from "next/navigation";
-import { Suspense, useDeferredValue, useEffect, useMemo, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 
 import type { OrdersCopy } from "@/lib/i18n/orders-copy";
 import type { PublicMenuCopy } from "@/lib/i18n/public-menu-copy";
 import type { ReservationsCopy } from "@/lib/i18n/reservations-copy";
 import type { Locale } from "@/lib/i18n/locales";
-import { filterPublicMenu, type PublicMenu } from "@/lib/menus/public-menu";
+import type { PublicMenu } from "@/lib/menus/public-menu";
 import type {
   PublicReservationFloorElement,
   PublicReservationTable,
@@ -113,8 +113,6 @@ function MenuViewInner({
     return null;
   });
   const [query, setQuery] = useState("");
-  const deferredQuery = useDeferredValue(query);
-  const visible = useMemo(() => filterPublicMenu(menu, deferredQuery), [menu, deferredQuery]);
   const other = locale === "ar" ? "en" : "ar";
 
   function customerLoginHref(intent: GateIntent) {
@@ -192,31 +190,17 @@ function MenuViewInner({
     );
   }
 
-  const search = (
-    <div role="search">
-      <label className="flex flex-col gap-2 text-sm">
-        <span className="font-medium">{copy.searchLabel}</span>
-        <input
-          type="search"
-          value={query}
-          onChange={(event) => setQuery(event.target.value)}
-          placeholder={copy.searchPlaceholder}
-          className="h-11 w-full rounded-full border border-current/20 bg-transparent px-4 text-inherit focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
-        />
-      </label>
-    </div>
-  );
   const language = (
     <a href={`/menu/${menu.slug}?lang=${other}`} className="font-medium underline-offset-4 hover:underline">
       {copy.switchLanguage}
     </a>
   );
   const props = {
-    menu: visible,
+    menu,
     locale,
     copy,
-    query: deferredQuery.trim(),
-    search,
+    query,
+    onQueryChange: setQuery,
     language,
     ordersCopy,
     customerSignedIn,

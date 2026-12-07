@@ -3,10 +3,8 @@
 import {
   ClipboardList,
   Plus,
-  Search,
   Share2,
   Tag,
-  X,
 } from "lucide-react";
 import {
   useEffect,
@@ -40,10 +38,11 @@ import {
   themeStyle,
   type ThemeProps,
 } from "./theme-parts";
+import { MenuSearchButton, MenuSearchOverlay } from "./menu-search-overlay";
 import { useMenuOrdering } from "./use-menu-ordering";
 
 export function ModernDarkMenu(props: ThemeProps) {
-  const { menu, locale, copy, query, search, language, ordersCopy } = props;
+  const { menu, locale, copy, query, onQueryChange, language, ordersCopy } = props;
   const ordering = useMenuOrdering(props);
   const {
     ui,
@@ -143,9 +142,11 @@ export function ModernDarkMenu(props: ThemeProps) {
               <IconButton label={ui.share} onClick={shareMenu}>
                 <Share2 className="size-4" />
               </IconButton>
-              <IconButton label={ui.search} onClick={() => setSearchOpen(true)}>
-                <Search className="size-4" />
-              </IconButton>
+              <MenuSearchButton
+                label={copy.searchLabel}
+                onClick={() => setSearchOpen(true)}
+                className="grid size-9 place-items-center rounded-full text-[var(--menu-text)] transition hover:bg-black/5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--menu-primary)]"
+              />
             </div>
           </div>
         </header>
@@ -250,7 +251,7 @@ export function ModernDarkMenu(props: ThemeProps) {
         </nav>
 
         <main id="menu-content" className={bottomPad}>
-          <MenuStatus menu={menu} copy={copy} query={query} />
+          <MenuStatus menu={menu} copy={copy} query="" />
 
           {menu.featured.length > 0 ? (
             <section
@@ -319,32 +320,19 @@ export function ModernDarkMenu(props: ThemeProps) {
 
       <MenuOrderingChrome props={props} ordering={ordering} />
 
-      {searchOpen ? (
-        <div className="fixed inset-0 z-50">
-          <button
-            type="button"
-            className="absolute inset-0 bg-black/40"
-            aria-label={ui.closeSearch}
-            onClick={() => setSearchOpen(false)}
-          />
-          <div className="absolute inset-x-0 top-0 bg-[var(--menu-bg)] px-4 pb-4 pt-[max(1rem,env(safe-area-inset-top))] shadow-lg">
-            <div className="mx-auto flex max-w-lg items-center justify-between gap-3">
-              <p className="text-sm font-semibold">{ui.search}</p>
-              <button
-                type="button"
-                aria-label={ui.closeSearch}
-                onClick={() => setSearchOpen(false)}
-                className="grid size-9 place-items-center rounded-full border border-black/10"
-              >
-                <X className="size-4" />
-              </button>
-            </div>
-            <div className="mx-auto mt-3 max-w-lg [&_input]:rounded-xl [&_input]:border-black/10 [&_input]:bg-black/[0.03]">
-              {search}
-            </div>
-          </div>
-        </div>
-      ) : null}
+      <MenuSearchOverlay
+        open={searchOpen}
+        onClose={() => {
+          setSearchOpen(false);
+          onQueryChange("");
+        }}
+        menu={menu}
+        locale={locale}
+        copy={copy}
+        query={query}
+        onQueryChange={onQueryChange}
+        ordering={ordering.productOrdering}
+      />
 
       {shareNote ? (
         <p

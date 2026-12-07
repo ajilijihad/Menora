@@ -1,11 +1,27 @@
 "use client";
 
+import { useState } from "react";
+
 import { productName } from "./menu-details";
 import { MenuAdsBanner } from "./menu-ads-banner";
 import { MenuDeliveryInfoBar } from "./menu-delivery-info-bar";
 import { MenuOrderingChrome } from "./menu-ordering-chrome";
 import { MenuPromoOffers } from "./menu-promo-offers";
-import { BrandMark, CategoryMark, CategoryScroller, FeaturedDishes, MenuChromeTools, MenuDrawer, MenuProducts, MenuStatus, ProductPhoto, brandRatingSubtitle, heroSource, themeStyle, type ThemeProps } from "./theme-parts";
+import { MenuSearchButton, MenuSearchOverlay } from "./menu-search-overlay";
+import {
+  BrandMark,
+  CategoryMark,
+  CategoryScroller,
+  FeaturedDishes,
+  MenuChromeTools,
+  MenuProducts,
+  MenuStatus,
+  ProductPhoto,
+  brandRatingSubtitle,
+  heroSource,
+  themeStyle,
+  type ThemeProps,
+} from "./theme-parts";
 import { useMenuOrdering } from "./use-menu-ordering";
 
 const paper = {
@@ -14,74 +30,138 @@ const paper = {
 };
 
 export function TraditionalBeigeMenu(props: ThemeProps) {
-  const { menu, locale, copy, query, search, language } = props;
+  const { menu, locale, copy, query, onQueryChange, language } = props;
   const ordering = useMenuOrdering(props);
   const hero = heroSource(menu);
+  const [searchOpen, setSearchOpen] = useState(false);
 
   return (
     <>
-    <div data-public-menu="" className="min-h-dvh px-2 py-3 sm:px-6 sm:py-6" style={{ backgroundColor: "#e6d0ae", colorScheme: "light" }}>
-      <div className="mx-auto max-w-3xl border-8 border-[#6b3e26] shadow-[0_0_0_6px_#e6d0ae,0_0_0_8px_#a56b45]" style={{ ...themeStyle(menu.appearance, "light"), ...paper }}>
-        <a href="#menu-content" className="sr-only focus:not-sr-only focus:absolute focus:z-20 focus:bg-[#f4e7d2] focus:px-4 focus:py-2">{copy.skipToMenu}</a>
-        <header>
-          <div className="flex items-center justify-between gap-3 px-3 py-3 sm:px-5">
-            <MenuDrawer copy={copy} menu={menu} search={search} buttonClassName="grid size-10 place-items-center rounded-full border border-[#6b3e26]/30" />
-            <BrandMark menu={menu} className="flex min-w-0 flex-col items-center gap-1 text-center" imageClassName="size-12 rounded-full object-cover" subtitle={brandRatingSubtitle(menu, locale, "mt-0.5 [&>p]:justify-center")} />
-            <MenuChromeTools
+      <div
+        data-public-menu=""
+        className="min-h-dvh px-2 py-3 sm:px-6 sm:py-6"
+        style={{ backgroundColor: "#e6d0ae", colorScheme: "light" }}
+      >
+        <div
+          className="mx-auto max-w-3xl border-8 border-[#6b3e26] shadow-[0_0_0_6px_#e6d0ae,0_0_0_8px_#a56b45]"
+          style={{ ...themeStyle(menu.appearance, "light"), ...paper }}
+        >
+          <a
+            href="#menu-content"
+            className="sr-only focus:not-sr-only focus:absolute focus:z-20 focus:bg-[#f4e7d2] focus:px-4 focus:py-2"
+          >
+            {copy.skipToMenu}
+          </a>
+          <header>
+            <div className="flex items-center justify-between gap-3 px-3 py-3 sm:px-5">
+              <MenuSearchButton
+                label={copy.searchLabel}
+                onClick={() => setSearchOpen(true)}
+                className="grid size-10 place-items-center rounded-full border border-[#6b3e26]/30"
+              />
+              <BrandMark
+                menu={menu}
+                className="flex min-w-0 flex-col items-center gap-1 text-center"
+                imageClassName="size-12 rounded-full object-cover"
+                subtitle={brandRatingSubtitle(menu, locale, "mt-0.5 [&>p]:justify-center")}
+              />
+              <MenuChromeTools
+                menu={menu}
+                locale={locale}
+                copy={copy}
+                language={language}
+                languageClassName="rounded-full border border-[#6b3e26]/30 px-3 py-1 text-xs"
+                infoButtonClassName="grid size-9 place-items-center rounded-full border border-[#6b3e26]/30"
+              />
+            </div>
+            <div
+              className="relative mx-3 overflow-hidden border border-[#8a5a32]/40 sm:mx-5"
+              style={{ borderRadius: "var(--menu-radius)" }}
+            >
+              <ProductPhoto src={hero} alt="" priority className="aspect-[16/10] w-full" />
+              <div className="absolute inset-0 bg-gradient-to-t from-[#3b2415]/80 via-transparent to-transparent" />
+              <div className="absolute inset-x-0 bottom-0 p-4 text-[#f4e7d2]">
+                <h1 dir="auto" className="font-serif" style={{ fontSize: "var(--menu-title)" }}>
+                  {menu.name}
+                </h1>
+                {menu.description ? (
+                  <p dir="auto" className="mt-1 max-w-md text-sm">
+                    {menu.description}
+                  </p>
+                ) : null}
+              </div>
+            </div>
+            <div className="mx-3 mt-3 sm:mx-5">
+              <MenuDeliveryInfoBar menu={menu} locale={locale} copy={copy} />
+            </div>
+            {menu.ads.length > 0 ? (
+              <div className="mx-3 mt-3 sm:mx-5">
+                <MenuAdsBanner ads={menu.ads} label={copy.ads} />
+              </div>
+            ) : null}
+            <div className="mx-3 mt-3 sm:mx-5">
+              <MenuPromoOffers menu={menu} locale={locale} copy={copy} />
+            </div>
+          </header>
+          <CategoryScroller
+            categories={ordering.navCategories}
+            locale={locale}
+            copy={copy}
+            navStyle={menu.appearance.navStyle}
+            className="sticky top-0 z-10 bg-[var(--menu-bg)]/95"
+            itemClassName={(active) => (active ? "text-[#f4e7d2]" : "bg-[#ead7b8] text-[#3b2415]")}
+          />
+          <main id="menu-content" className={ordering.bottomPad}>
+            <MenuStatus menu={menu} copy={copy} query="" />
+            <FeaturedDishes
               menu={menu}
               locale={locale}
               copy={copy}
-              language={language}
-              languageClassName="rounded-full border border-[#6b3e26]/30 px-3 py-1 text-xs"
-              infoButtonClassName="grid size-9 place-items-center rounded-full border border-[#6b3e26]/30"
+              cardClassName="border-b border-[#6b3e26]/20"
+              priceClassName="mt-1 text-sm font-semibold text-[#6b3e26]"
+              ordering={ordering.productOrdering}
             />
-          </div>
-          <div className="relative mx-3 overflow-hidden border border-[#8a5a32]/40 sm:mx-5" style={{ borderRadius: "var(--menu-radius)" }}>
-            <ProductPhoto src={hero} alt="" priority className="aspect-[16/10] w-full" />
-            <div className="absolute inset-0 bg-gradient-to-t from-[#3b2415]/80 via-transparent to-transparent" />
-            <div className="absolute inset-x-0 bottom-0 p-4 text-[#f4e7d2]">
-              <h1 dir="auto" className="font-serif" style={{ fontSize: "var(--menu-title)" }}>{menu.name}</h1>
-              {menu.description ? <p dir="auto" className="mt-1 max-w-md text-sm">{menu.description}</p> : null}
-            </div>
-          </div>
-          <div className="mx-3 mt-3 sm:mx-5">
-            <MenuDeliveryInfoBar menu={menu} locale={locale} copy={copy} />
-          </div>
-          {menu.ads.length > 0 ? (
-            <div className="mx-3 mt-3 sm:mx-5">
-              <MenuAdsBanner ads={menu.ads} label={copy.ads} />
-            </div>
-          ) : null}
-          <div className="mx-3 mt-3 sm:mx-5">
-            <MenuPromoOffers menu={menu} locale={locale} copy={copy} />
-          </div>
-        </header>
-        <CategoryScroller
-          categories={ordering.navCategories}
-          locale={locale}
-          copy={copy}
-          navStyle={menu.appearance.navStyle}
-          className="sticky top-0 z-10 bg-[var(--menu-bg)]/95"
-          itemClassName={(active) => (active ? "text-[#f4e7d2]" : "bg-[#ead7b8] text-[#3b2415]")}
-        />
-        <main id="menu-content" className={ordering.bottomPad}>
-          <MenuStatus menu={menu} copy={copy} query={query} />
-          <FeaturedDishes menu={menu} locale={locale} copy={copy} cardClassName="border-b border-[#6b3e26]/20" priceClassName="mt-1 text-sm font-semibold text-[#6b3e26]" ordering={ordering.productOrdering} />
-          {ordering.navCategories.map((category) => (
-            <section key={category.id} id={`category-${category.id}`} className="scroll-mt-20 px-3 sm:px-5" style={{ paddingBlock: "var(--menu-space)" }}>
-              <h2 dir="auto" className="mb-2 flex items-center gap-3 font-serif text-lg">
-                <span className="h-px flex-1 bg-[#6b3e26]/30" />
-                <CategoryMark category={category} />
-                {productName(locale, category)}
-                <span className="h-px flex-1 bg-[#6b3e26]/30" />
-              </h2>
-              <MenuProducts products={category.products} menu={menu} locale={locale} copy={copy} cardClassName="border-b border-[#6b3e26]/20" priceClassName="mt-1 text-sm font-semibold text-[#6b3e26]" ordering={ordering.productOrdering} />
-            </section>
-          ))}
-        </main>
+            {ordering.navCategories.map((category) => (
+              <section
+                key={category.id}
+                id={`category-${category.id}`}
+                className="scroll-mt-20 px-3 sm:px-5"
+                style={{ paddingBlock: "var(--menu-space)" }}
+              >
+                <h2 dir="auto" className="mb-2 flex items-center gap-3 font-serif text-lg">
+                  <span className="h-px flex-1 bg-[#6b3e26]/30" />
+                  <CategoryMark category={category} />
+                  {productName(locale, category)}
+                  <span className="h-px flex-1 bg-[#6b3e26]/30" />
+                </h2>
+                <MenuProducts
+                  products={category.products}
+                  menu={menu}
+                  locale={locale}
+                  copy={copy}
+                  cardClassName="border-b border-[#6b3e26]/20"
+                  priceClassName="mt-1 text-sm font-semibold text-[#6b3e26]"
+                  ordering={ordering.productOrdering}
+                />
+              </section>
+            ))}
+          </main>
+        </div>
       </div>
-    </div>
-    <MenuOrderingChrome props={props} ordering={ordering} scheme="light" />
+      <MenuOrderingChrome props={props} ordering={ordering} scheme="light" />
+      <MenuSearchOverlay
+        open={searchOpen}
+        onClose={() => {
+          setSearchOpen(false);
+          onQueryChange("");
+        }}
+        menu={menu}
+        locale={locale}
+        copy={copy}
+        query={query}
+        onQueryChange={onQueryChange}
+        ordering={ordering.productOrdering}
+      />
     </>
   );
 }
