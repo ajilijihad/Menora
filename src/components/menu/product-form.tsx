@@ -6,6 +6,7 @@ import { useActionState, useRef, useState, type ComponentType, type ReactNode, t
 import { Notice } from "@/components/auth/notice";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Select } from "@/components/ui/select";
+import { useFormDirty } from "@/hooks/use-form-dirty";
 import { imageExtension } from "@/lib/businesses/media";
 import type { MenuCopy } from "@/lib/i18n/menu-copy";
 import type { Locale } from "@/lib/i18n/locales";
@@ -85,6 +86,9 @@ export function ProductForm(props: ProductFormProps) {
   const shownUrl = previewUrl ?? (removed ? null : existing?.url ?? null);
   const exponent = currencyExponent(props.currency) ?? 2;
   const pricePlaceholder = exponent === 0 ? "0" : `0.${"0".repeat(exponent)}`;
+  const editing = Boolean(props.productId);
+  const formKey = `${props.productId ?? "new"}:${message ?? ""}`;
+  const { dirty, markDirty, formProps } = useFormDirty(formKey);
 
   function replacePreview(next: string | null) {
     if (previewRef.current) {
@@ -106,11 +110,13 @@ export function ProductForm(props: ProductFormProps) {
       }
       return;
     }
+    markDirty();
     setRemoved(false);
     replacePreview(URL.createObjectURL(file));
   }
 
   function clearImage() {
+    markDirty();
     replacePreview(null);
     setRemoved(true);
     setImageError(null);
@@ -120,7 +126,7 @@ export function ProductForm(props: ProductFormProps) {
   }
 
   return (
-    <form action={action} className="rounded-2xl border border-line bg-surface p-4 shadow-[var(--shadow-card)] sm:p-6">
+    <form action={action} className="rounded-2xl border border-line bg-surface p-4 shadow-[var(--shadow-card)] sm:p-6" {...formProps}>
       <input type="hidden" name="locale" value={props.locale} />
       <input type="hidden" name="businessId" value={props.businessId} />
       {props.productId ? <input type="hidden" name="productId" value={props.productId} /> : null}
@@ -142,6 +148,7 @@ export function ProductForm(props: ProductFormProps) {
             name="categoryId"
             required
             defaultValue={props.initial.categoryId}
+            onValueChange={markDirty}
             leading={<Folder className="size-4 text-muted" aria-hidden="true" />}
             options={props.categories.map((category) => ({ value: category.id, label: category.name }))}
             className={`${fieldClassName} h-11 px-3`}
@@ -263,14 +270,14 @@ export function ProductForm(props: ProductFormProps) {
       </fieldset>
 
       <div className="mt-5 flex flex-col gap-3">
-        <OptionEditor copy={props.copy} prefix="variant" legend={props.copy.fields.variants} hint={props.copy.variantsHint} icon={<Box className="size-4" aria-hidden="true" />} initial={props.variants} />
-        <OptionEditor copy={props.copy} prefix="addon" legend={props.copy.fields.addons} hint={props.copy.addonsHint} icon={<Puzzle className="size-4" aria-hidden="true" />} initial={props.addons} />
+        <OptionEditor copy={props.copy} prefix="variant" legend={props.copy.fields.variants} hint={props.copy.variantsHint} icon={<Box className="size-4" aria-hidden="true" />} initial={props.variants} onDirty={markDirty} />
+        <OptionEditor copy={props.copy} prefix="addon" legend={props.copy.fields.addons} hint={props.copy.addonsHint} icon={<Puzzle className="size-4" aria-hidden="true" />} initial={props.addons} onDirty={markDirty} />
       </div>
 
       <button
         type="submit"
-        disabled={pending}
-        className="mt-5 inline-flex h-12 w-full items-center justify-center gap-2 rounded-full bg-brand text-sm font-semibold text-white transition hover:bg-brand-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:cursor-wait disabled:opacity-60"
+        disabled={pending || (editing && !dirty)}
+        className="mt-5 inline-flex h-12 w-full items-center justify-center gap-2 rounded-full bg-brand text-sm font-semibold text-white transition hover:bg-brand-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:cursor-not-allowed disabled:opacity-50"
       >
         {pending ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : null}
         {pending ? props.copy.pending : props.productId ? props.copy.save : props.copy.createProduct}

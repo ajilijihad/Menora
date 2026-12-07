@@ -1,6 +1,10 @@
-import { Armchair, Check, Clock3 } from "lucide-react";
-import type { ReactNode } from "react";
+"use client";
 
+import { Armchair, Check, Clock3, Loader2 } from "lucide-react";
+import type { ReactNode } from "react";
+import { useFormStatus } from "react-dom";
+
+import { useFormDirty } from "@/hooks/use-form-dirty";
 import type { ReservationsCopy } from "@/lib/i18n/reservations-copy";
 import type { Locale } from "@/lib/i18n/locales";
 import { reservationMaxDurationOptions } from "@/lib/orders/schema";
@@ -21,6 +25,9 @@ export function ReservationSettingsForm({
   reservationEnabled,
   reservationMaxDurationMinutes,
 }: Props) {
+  const formKey = `${reservationEnabled}:${reservationMaxDurationMinutes}`;
+  const { dirty, formProps } = useFormDirty(formKey);
+
   return (
     <section className="overflow-hidden rounded-[1.25rem] border border-line bg-surface p-5 shadow-[var(--shadow-card)] sm:p-6">
       <div className="mb-5">
@@ -30,7 +37,7 @@ export function ReservationSettingsForm({
         <p className="mt-1 max-w-2xl text-sm text-muted">{copy.settingsDescription}</p>
       </div>
 
-      <form action={saveReservationSettingsAction} className="space-y-4">
+      <form action={saveReservationSettingsAction} className="space-y-4" {...formProps}>
         <input type="hidden" name="locale" value={locale} />
         <input type="hidden" name="businessId" value={businessId} />
 
@@ -68,16 +75,29 @@ export function ReservationSettingsForm({
             </label>
           </div>
 
-          <button
-            type="submit"
-            className="inline-flex h-12 items-center justify-center gap-2 rounded-full bg-[linear-gradient(180deg,var(--brand)_0%,var(--brand-hover)_100%)] px-6 text-sm font-semibold text-white shadow-[0_8px_20px_-8px_color-mix(in_oklab,var(--brand)_70%,transparent)] transition hover:brightness-[1.03]"
-          >
-            <Check className="size-4" strokeWidth={2.75} />
-            {copy.saveSettings}
-          </button>
+          <SaveReservationButton idleLabel={copy.saveSettings} disabled={!dirty} />
         </div>
       </form>
     </section>
+  );
+}
+
+function SaveReservationButton({ idleLabel, disabled }: { idleLabel: string; disabled: boolean }) {
+  const { pending } = useFormStatus();
+  return (
+    <button
+      type="submit"
+      disabled={pending || disabled}
+      aria-busy={pending}
+      className="inline-flex h-12 items-center justify-center gap-2 rounded-full bg-[linear-gradient(180deg,var(--brand)_0%,var(--brand-hover)_100%)] px-6 text-sm font-semibold text-white shadow-[0_8px_20px_-8px_color-mix(in_oklab,var(--brand)_70%,transparent)] transition hover:brightness-[1.03] disabled:cursor-not-allowed disabled:opacity-50"
+    >
+      {pending ? (
+        <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+      ) : (
+        <Check className="size-4" strokeWidth={2.75} />
+      )}
+      {idleLabel}
+    </button>
   );
 }
 

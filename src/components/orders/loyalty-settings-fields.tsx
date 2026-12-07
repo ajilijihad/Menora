@@ -10,9 +10,12 @@ type Props = {
   currency: string;
   pointsEnabled: boolean;
   pointsEarnMode: PointsEarnMode;
-  pointsPerCurrency: number;
-  pointsEarnPerCurrency: number;
-  onEarnModeChange?: (mode: PointsEarnMode) => void;
+  pointsPerCurrency: string;
+  pointsEarnPerCurrency: string;
+  onPointsEnabledChange: (enabled: boolean) => void;
+  onEarnModeChange: (mode: PointsEarnMode) => void;
+  onPointsPerCurrencyChange: (value: string) => void;
+  onPointsEarnPerCurrencyChange: (value: string) => void;
 };
 
 export function LoyaltySettingsFields({
@@ -22,7 +25,10 @@ export function LoyaltySettingsFields({
   pointsEarnMode,
   pointsPerCurrency,
   pointsEarnPerCurrency,
+  onPointsEnabledChange,
   onEarnModeChange,
+  onPointsPerCurrencyChange,
+  onPointsEarnPerCurrencyChange,
 }: Props) {
   return (
     <div className="space-y-4 rounded-2xl border border-line bg-surface p-4 shadow-[var(--shadow-card)]">
@@ -37,7 +43,13 @@ export function LoyaltySettingsFields({
       </div>
 
       <label className="group relative flex cursor-pointer items-center gap-3 rounded-xl border border-line bg-surface-muted/50 p-3 transition has-[:checked]:border-brand has-[:checked]:bg-[color-mix(in_oklab,var(--brand)_14%,var(--surface))]">
-        <input type="checkbox" name="pointsEnabled" defaultChecked={pointsEnabled} className="sr-only" />
+        <input
+          type="checkbox"
+          name="pointsEnabled"
+          checked={pointsEnabled}
+          onChange={(event) => onPointsEnabledChange(event.target.checked)}
+          className="sr-only"
+        />
         <span
           className="relative h-6 w-11 shrink-0 rounded-full bg-line transition group-has-[:checked]:bg-brand after:absolute after:start-0.5 after:top-0.5 after:size-5 after:rounded-full after:bg-white after:shadow after:transition group-has-[:checked]:after:translate-x-5 rtl:group-has-[:checked]:after:-translate-x-5"
           aria-hidden="true"
@@ -58,7 +70,7 @@ export function LoyaltySettingsFields({
               name="pointsEarnMode"
               value="product"
               checked={pointsEarnMode === "product"}
-              onChange={() => onEarnModeChange?.("product")}
+              onChange={() => onEarnModeChange("product")}
               className="size-4 accent-[var(--brand)]"
             />
             {copy.pointsEarnModeProduct}
@@ -69,7 +81,7 @@ export function LoyaltySettingsFields({
               name="pointsEarnMode"
               value="order_total"
               checked={pointsEarnMode === "order_total"}
-              onChange={() => onEarnModeChange?.("order_total")}
+              onChange={() => onEarnModeChange("order_total")}
               className="size-4 accent-[var(--brand)]"
             />
             {copy.pointsEarnModeOrderTotal}
@@ -89,7 +101,8 @@ export function LoyaltySettingsFields({
             min={1}
             max={100000}
             step={1}
-            defaultValue={pointsPerCurrency}
+            value={pointsPerCurrency}
+            onChange={(event) => onPointsPerCurrencyChange(event.target.value)}
             inputMode="numeric"
             className="mt-1 h-12 w-full rounded-xl border border-line bg-surface-muted/80 px-3 text-sm font-semibold tabular-nums text-foreground outline-none ring-brand/20 transition focus:border-brand focus:bg-surface focus:ring-2"
           />
@@ -106,7 +119,8 @@ export function LoyaltySettingsFields({
               min={0}
               max={100000}
               step={1}
-              defaultValue={pointsEarnPerCurrency}
+              value={pointsEarnPerCurrency}
+              onChange={(event) => onPointsEarnPerCurrencyChange(event.target.value)}
               inputMode="numeric"
               className="mt-1 h-12 w-full rounded-xl border border-line bg-surface-muted/80 px-3 text-sm font-semibold tabular-nums text-foreground outline-none ring-brand/20 transition focus:border-brand focus:bg-surface focus:ring-2"
             />

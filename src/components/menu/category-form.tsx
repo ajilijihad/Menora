@@ -6,6 +6,7 @@ import { useActionState } from "react";
 
 import { Notice } from "@/components/auth/notice";
 import { Checkbox } from "@/components/ui/checkbox";
+import { useFormDirty } from "@/hooks/use-form-dirty";
 import type { MenuCopy } from "@/lib/i18n/menu-copy";
 import type { Locale } from "@/lib/i18n/locales";
 import { categoryIcons, type CategoryIcon } from "@/lib/menus/category-icons";
@@ -79,6 +80,9 @@ export function CategoryForm({ locale, copy, businessId, categoryId, initial }: 
   }
   const fileRef = useRef<HTMLInputElement>(null);
   const blobRef = useRef<string | null>(null);
+  const editing = Boolean(categoryId);
+  const formKey = `${categoryId ?? "new"}:${message ?? ""}:${selectionKey}`;
+  const { dirty, markDirty, formProps } = useFormDirty(formKey);
 
   useEffect(() => {
     return () => {
@@ -99,16 +103,19 @@ export function CategoryForm({ locale, copy, businessId, categoryId, initial }: 
   }
 
   function chooseNone() {
+    markDirty();
     clearFile();
     setPicture({ kind: "none" });
   }
 
   function chooseIcon(icon: CategoryIcon) {
+    markDirty();
     clearFile();
     setPicture({ kind: "icon", icon });
   }
 
   function chooseFile(file: File) {
+    markDirty();
     if (blobRef.current) {
       URL.revokeObjectURL(blobRef.current);
     }
@@ -118,7 +125,7 @@ export function CategoryForm({ locale, copy, businessId, categoryId, initial }: 
   }
 
   return (
-    <form action={action} className="rounded-2xl border border-line bg-surface p-4 shadow-[var(--shadow-card)] sm:p-6">
+    <form action={action} className="rounded-2xl border border-line bg-surface p-4 shadow-[var(--shadow-card)] sm:p-6" {...formProps}>
       <input type="hidden" name="locale" value={locale} />
       <input type="hidden" name="businessId" value={businessId} />
       <input type="hidden" name="icon" value={picture.kind === "icon" ? picture.icon : ""} />
@@ -236,8 +243,8 @@ export function CategoryForm({ locale, copy, businessId, categoryId, initial }: 
 
       <button
         type="submit"
-        disabled={pending}
-        className="mt-5 inline-flex h-12 w-full items-center justify-center gap-2 rounded-full bg-brand text-sm font-semibold text-white transition hover:bg-brand-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:cursor-wait disabled:opacity-60"
+        disabled={pending || (editing && !dirty)}
+        className="mt-5 inline-flex h-12 w-full items-center justify-center gap-2 rounded-full bg-brand text-sm font-semibold text-white transition hover:bg-brand-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:cursor-not-allowed disabled:opacity-50"
       >
         {pending ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : null}
         {pending ? copy.pending : categoryId ? copy.save : copy.createCategory}

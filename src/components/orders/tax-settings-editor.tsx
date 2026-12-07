@@ -84,6 +84,13 @@ export function TaxSettingsEditor({
   const [adding, setAdding] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
 
+  const parsedRate = Number.parseInt(String(tvaRatePercent).trim(), 10);
+  const dirty =
+    tvaEnabled !== initialTvaEnabled
+    || pricesIncludeTva !== initialPricesInclude
+    || !Number.isFinite(parsedRate)
+    || parsedRate !== Math.round(initialRate);
+
   function resetTvaForm() {
     setTvaEnabled(initialTvaEnabled);
     setPricesIncludeTva(initialPricesInclude);
@@ -393,8 +400,8 @@ export function TaxSettingsEditor({
         <button
           type="button"
           onClick={resetTvaForm}
-          disabled={saving}
-          className="inline-flex h-11 items-center justify-center gap-2 rounded-xl border border-line bg-surface px-4 text-sm font-semibold text-foreground transition hover:bg-surface-muted disabled:cursor-not-allowed disabled:opacity-70"
+          disabled={saving || !dirty}
+          className="inline-flex h-11 items-center justify-center gap-2 rounded-xl border border-line bg-surface px-4 text-sm font-semibold text-foreground transition hover:bg-surface-muted disabled:cursor-not-allowed disabled:opacity-50"
         >
           <RefreshCw className="size-3.5" aria-hidden="true" />
           {copy.taxReset}
@@ -402,9 +409,9 @@ export function TaxSettingsEditor({
         <button
           type="submit"
           form={formId}
-          disabled={saving}
+          disabled={saving || !dirty}
           aria-busy={saving}
-          className={primaryButtonClassName}
+          className={`${primaryButtonClassName} disabled:opacity-50`}
         >
           {saving ? (
             <Loader2 className="size-4 animate-spin" aria-hidden="true" />

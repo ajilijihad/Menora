@@ -23,6 +23,7 @@ import { Select } from "@/components/ui/select";
 import { Checkbox } from "@/components/ui/checkbox";
 
 import { Notice } from "@/components/auth/notice";
+import { useFormDirty } from "@/hooks/use-form-dirty";
 import { useSoundPreference } from "@/hooks/use-sound-preference";
 import { useSoundVolume } from "@/hooks/use-sound-volume";
 import { playNotificationSound } from "@/lib/sound/play";
@@ -80,6 +81,7 @@ export function SettingsEditor({
   };
   const menuUrl = `${menuOrigin ?? ""}/menu/${slug || "…"}`;
   const formKey = `${state.status}:${state.message ?? ""}:${Object.values(state.fieldErrors ?? {}).join(",")}`;
+  const { dirty, markDirty, formProps } = useFormDirty(formKey);
   const [trackedKey, setTrackedKey] = useState(formKey);
   if (trackedKey !== formKey) {
     setTrackedKey(formKey);
@@ -114,6 +116,7 @@ export function SettingsEditor({
   }, [visibleSections]);
 
   function copyMondayHours() {
+    markDirty();
     setHours((current) => {
       const source = current.monday;
       const next = { ...current };
@@ -166,6 +169,7 @@ export function SettingsEditor({
       className="flex flex-col gap-5"
       noValidate
       aria-busy={pending}
+      {...formProps}
     >
       <input type="hidden" name="locale" value={locale} />
       {businessId ? <input type="hidden" name="businessId" value={businessId} /> : null}
@@ -176,8 +180,8 @@ export function SettingsEditor({
         </div>
         <button
           type="submit"
-          disabled={pending}
-          className="inline-flex h-11 shrink-0 items-center justify-center rounded-xl bg-brand px-5 text-sm font-semibold text-white transition hover:bg-brand-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:opacity-60"
+          disabled={pending || (!creating && !dirty)}
+          className="inline-flex h-11 shrink-0 items-center justify-center rounded-xl bg-brand px-5 text-sm font-semibold text-white transition hover:bg-brand-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:cursor-not-allowed disabled:opacity-50"
         >
           {pending ? copy.pending : creating ? copy.submitCreate : copy.submitSave}
         </button>
@@ -277,7 +281,16 @@ export function SettingsEditor({
             {fieldError("hours") ? <p className="mb-3 text-sm text-red-600 dark:text-red-300">{fieldError("hours")}</p> : null}
             <div className="flex flex-col gap-2">
               {weekDays.map((day) => (
-                <HourRow key={day} day={day} copy={copy} hours={hours[day]} onChange={(next) => setHours((current) => ({ ...current, [day]: next }))} />
+                <HourRow
+                  key={day}
+                  day={day}
+                  copy={copy}
+                  hours={hours[day]}
+                  onChange={(next) => {
+                    markDirty();
+                    setHours((current) => ({ ...current, [day]: next }));
+                  }}
+                />
               ))}
             </div>
           </Section>

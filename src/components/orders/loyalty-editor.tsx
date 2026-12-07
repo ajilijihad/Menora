@@ -28,21 +28,42 @@ export function LoyaltyEditor({
   businessId,
   currency,
   copy,
-  pointsEnabled,
+  pointsEnabled: initialEnabled,
   pointsEarnMode: initialMode,
-  pointsPerCurrency,
-  pointsEarnPerCurrency,
+  pointsPerCurrency: initialPerCurrency,
+  pointsEarnPerCurrency: initialEarnPerCurrency,
   products,
 }: Props) {
+  const [pointsEnabled, setPointsEnabled] = useState(initialEnabled);
   const [earnMode, setEarnMode] = useState<PointsEarnMode>(initialMode);
+  const [pointsPerCurrency, setPointsPerCurrency] = useState(String(initialPerCurrency));
+  const [pointsEarnPerCurrency, setPointsEarnPerCurrency] = useState(String(initialEarnPerCurrency));
+  const initialPointsByProduct = useMemo(
+    () => Object.fromEntries(products.map((product) => [product.id, String(product.pointsEarn)])),
+    [products],
+  );
   const groups = useMemo(() => groupProductsByCategory(products, locale), [locale, products]);
   const [selectedCategoryId, setSelectedCategoryId] = useState(groups[0]?.id ?? "");
-  const [pointsByProduct, setPointsByProduct] = useState<Record<string, string>>(() =>
-    Object.fromEntries(products.map((product) => [product.id, String(product.pointsEarn)])),
-  );
+  const [pointsByProduct, setPointsByProduct] = useState<Record<string, string>>(initialPointsByProduct);
 
   const activeGroup = groups.find((group) => group.id === selectedCategoryId) ?? groups[0] ?? null;
   const productIds = products.map((product) => product.id).join(",");
+
+  const parsedPerCurrency = Number.parseInt(pointsPerCurrency.trim(), 10);
+  const parsedEarnPerCurrency = Number.parseInt(pointsEarnPerCurrency.trim(), 10);
+  const pointsDirty = products.some((product) => {
+    const current = Number.parseInt((pointsByProduct[product.id] ?? "0").trim(), 10);
+    const initial = Number.parseInt(initialPointsByProduct[product.id] ?? "0", 10);
+    return (Number.isFinite(current) ? current : -1) !== (Number.isFinite(initial) ? initial : 0);
+  });
+  const dirty =
+    pointsEnabled !== initialEnabled
+    || earnMode !== initialMode
+    || !Number.isFinite(parsedPerCurrency)
+    || parsedPerCurrency !== Math.round(initialPerCurrency)
+    || !Number.isFinite(parsedEarnPerCurrency)
+    || parsedEarnPerCurrency !== Math.round(initialEarnPerCurrency)
+    || pointsDirty;
 
   return (
     <form action={saveLoyaltySettingsAction} className="space-y-6">
@@ -61,7 +82,10 @@ export function LoyaltyEditor({
         pointsEarnMode={earnMode}
         pointsPerCurrency={pointsPerCurrency}
         pointsEarnPerCurrency={pointsEarnPerCurrency}
+        onPointsEnabledChange={setPointsEnabled}
         onEarnModeChange={setEarnMode}
+        onPointsPerCurrencyChange={setPointsPerCurrency}
+        onPointsEarnPerCurrencyChange={setPointsEarnPerCurrency}
       />
 
       {earnMode === "product" ? (
@@ -151,20 +175,32 @@ export function LoyaltyEditor({
       ) : null}
 
       <div className="flex justify-end">
-        <SaveLoyaltyButton idleLabel={copy.saveLoyalty} pendingLabel={copy.savingLoyalty} />
+        <SaveLoyaltyButton
+          idleLabel={copy.saveLoyalty}
+          pendingLabel={copy.savingLoyalty}
+          disabled={!dirty}
+        />
       </div>
     </form>
   );
 }
 
-function SaveLoyaltyButton({ idleLabel, pendingLabel }: { idleLabel: string; pendingLabel: string }) {
+function SaveLoyaltyButton({
+  idleLabel,
+  pendingLabel,
+  disabled,
+}: {
+  idleLabel: string;
+  pendingLabel: string;
+  disabled: boolean;
+}) {
   const { pending } = useFormStatus();
   return (
     <button
       type="submit"
-      disabled={pending}
+      disabled={pending || disabled}
       aria-busy={pending}
-      className="inline-flex h-12 items-center justify-center gap-2 rounded-full bg-[linear-gradient(180deg,var(--brand)_0%,var(--brand-hover)_100%)] px-6 text-sm font-semibold text-white shadow-[0_8px_20px_-8px_color-mix(in_oklab,var(--brand)_70%,transparent)] transition hover:brightness-[1.03] disabled:cursor-not-allowed disabled:opacity-70"
+      className="inline-flex h-12 items-center justify-center gap-2 rounded-full bg-[linear-gradient(180deg,var(--brand)_0%,var(--brand-hover)_100%)] px-6 text-sm font-semibold text-white shadow-[0_8px_20px_-8px_color-mix(in_oklab,var(--brand)_70%,transparent)] transition hover:brightness-[1.03] disabled:cursor-not-allowed disabled:opacity-50"
     >
       {pending ? (
         <Loader2 className="size-4 animate-spin" aria-hidden="true" />

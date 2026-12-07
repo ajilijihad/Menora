@@ -3,10 +3,11 @@
 import { Camera, Info, Lock, Mail, Save, UserRound } from "lucide-react";
 import { startTransition, useActionState, useRef, useState } from "react";
 
+import { prepareMenuImage } from "@/components/menu/prepare-image";
+import { useFormDirty } from "@/hooks/use-form-dirty";
 import { idleAuthState } from "@/lib/auth/form-state";
 import type { Dictionary } from "@/lib/i18n/dictionaries";
 import type { Locale } from "@/lib/i18n/locales";
-import { prepareMenuImage } from "@/components/menu/prepare-image";
 import { updateProfileAction } from "@/modules/auth/actions";
 
 import { Notice } from "./notice";
@@ -36,6 +37,8 @@ export function ProfileForm({ locale, copy, name, email, roleLabel, emailConfirm
   const nameError = state.fieldErrors?.name ? copy.messages[state.fieldErrors.name] : undefined;
   const shownPicture = preview ?? (removePicture ? null : avatarUrl);
   const busy = pending || preparing;
+  const formKey = `${state.status}:${state.message ?? ""}:${state.fieldErrors?.name ?? ""}:${name}:${avatarUrl ?? ""}`;
+  const { dirty, markDirty, formProps } = useFormDirty(formKey);
 
   async function submit(formData: FormData) {
     const file = formData.get("avatar");
@@ -54,11 +57,12 @@ export function ProfileForm({ locale, copy, name, email, roleLabel, emailConfirm
 
   return (
     <form
-      key={`${state.status}:${state.message ?? ""}:${state.fieldErrors?.name ?? ""}`}
+      key={formKey}
       action={submit}
       className="overflow-hidden rounded-3xl border border-line bg-surface shadow-[0_1px_2px_rgba(15,23,42,0.04)]"
       noValidate
       aria-busy={busy}
+      {...formProps}
     >
       <input type="hidden" name="locale" value={locale} />
       {state.status === "success" && state.message ? (
@@ -92,6 +96,7 @@ export function ProfileForm({ locale, copy, name, email, roleLabel, emailConfirm
                 className="sr-only"
                 onChange={(event) => {
                   const file = event.target.files?.[0];
+                  markDirty();
                   setRemovePicture(false);
                   setPreview((current) => {
                     if (current) {
@@ -110,6 +115,7 @@ export function ProfileForm({ locale, copy, name, email, roleLabel, emailConfirm
               type="button"
               className="mt-3 text-xs font-medium text-muted underline-offset-2 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
               onClick={() => {
+                markDirty();
                 if (preview) {
                   URL.revokeObjectURL(preview);
                 }
@@ -176,12 +182,12 @@ export function ProfileForm({ locale, copy, name, email, roleLabel, emailConfirm
           <div className="border-t border-line pt-5">
             <button
               type="submit"
-              disabled={busy}
+              disabled={busy || !dirty}
               className="inline-flex h-12 w-full items-center justify-center 
               gap-2 rounded-full bg-brand px-5 text-sm font-medium text-white 
               transition-colors hover:bg-brand-hover focus-visible:outline-none 
               focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2
-               disabled:cursor-wait disabled:opacity-60"
+               disabled:cursor-not-allowed disabled:opacity-50"
             >
             <Save className="size-4" aria-hidden="true" />
             {busy ? copy.auth.pending : copy.auth.submitProfile}

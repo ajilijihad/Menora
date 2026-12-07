@@ -16,6 +16,7 @@ import {
 import { useState, type ReactNode } from "react";
 import { useFormStatus } from "react-dom";
 
+import { useFormDirty } from "@/hooks/use-form-dirty";
 import type { OrdersCopy } from "@/lib/i18n/orders-copy";
 import type { Locale } from "@/lib/i18n/locales";
 import { saveOrderingSettingsAction } from "@/modules/orders/actions";
@@ -43,6 +44,15 @@ export function OrderingSettingsForm({
   defaultOpen = false,
 }: Props) {
   const [open, setOpen] = useState(defaultOpen);
+  const formKey = [
+    settings.orderingEnabled,
+    settings.deliveryEnabled,
+    settings.dineInEnabled,
+    deliveryFeeValue,
+    freeDeliveryMinValue,
+    settings.deliveryEtaMinutes ?? "",
+  ].join(":");
+  const { dirty, formProps } = useFormDirty(formKey);
 
   return (
     <section className="overflow-hidden rounded-[1.25rem] border border-line bg-surface shadow-[var(--shadow-card)]">
@@ -74,7 +84,11 @@ export function OrderingSettingsForm({
       </button>
 
       {open ? (
-        <form action={saveOrderingSettingsAction} className="space-y-5 border-t border-line px-5 pb-5 pt-5 sm:px-6 sm:pb-6">
+        <form
+          action={saveOrderingSettingsAction}
+          className="space-y-5 border-t border-line px-5 pb-5 pt-5 sm:px-6 sm:pb-6"
+          {...formProps}
+        >
           <input type="hidden" name="locale" value={locale} />
           <input type="hidden" name="businessId" value={businessId} />
 
@@ -148,7 +162,11 @@ export function OrderingSettingsForm({
           </div>
 
           <div className="flex justify-end pt-1">
-            <SaveOrderingButton idleLabel={copy.saveSettings} pendingLabel={copy.savingSettings} />
+            <SaveOrderingButton
+              idleLabel={copy.saveSettings}
+              pendingLabel={copy.savingSettings}
+              disabled={!dirty}
+            />
           </div>
         </form>
       ) : null}
@@ -159,17 +177,19 @@ export function OrderingSettingsForm({
 function SaveOrderingButton({
   idleLabel,
   pendingLabel,
+  disabled,
 }: {
   idleLabel: string;
   pendingLabel: string;
+  disabled: boolean;
 }) {
   const { pending } = useFormStatus();
   return (
     <button
       type="submit"
-      disabled={pending}
+      disabled={pending || disabled}
       aria-busy={pending}
-      className="inline-flex h-12 items-center justify-center gap-2 rounded-full bg-[linear-gradient(180deg,var(--brand)_0%,var(--brand-hover)_100%)] px-6 text-sm font-semibold text-white shadow-[0_8px_20px_-8px_color-mix(in_oklab,var(--brand)_70%,transparent)] transition hover:brightness-[1.03] disabled:cursor-not-allowed disabled:opacity-70"
+      className="inline-flex h-12 items-center justify-center gap-2 rounded-full bg-[linear-gradient(180deg,var(--brand)_0%,var(--brand-hover)_100%)] px-6 text-sm font-semibold text-white shadow-[0_8px_20px_-8px_color-mix(in_oklab,var(--brand)_70%,transparent)] transition hover:brightness-[1.03] disabled:cursor-not-allowed disabled:opacity-50"
     >
       {pending ? (
         <Loader2 className="size-4 animate-spin" aria-hidden="true" />

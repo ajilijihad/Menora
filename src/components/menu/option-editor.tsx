@@ -25,17 +25,20 @@ type OptionEditorProps = {
   hint: string;
   icon: ReactNode;
   initial: OptionDraft[];
+  onDirty?: () => void;
 };
 
-export function OptionEditor({ copy, prefix, legend, hint, icon, initial }: OptionEditorProps) {
+export function OptionEditor({ copy, prefix, legend, hint, icon, initial, onDirty }: OptionEditorProps) {
   const [rows, setRows] = useState<OptionDraft[]>(initial);
   const [open, setOpen] = useState(initial.length > 0);
 
   function update(key: string, patch: Partial<OptionDraft>) {
+    onDirty?.();
     setRows((current) => current.map((row) => (row.key === key ? { ...row, ...patch } : row)));
   }
 
   function addRow() {
+    onDirty?.();
     setOpen(true);
     setRows((current) => [
       ...current,

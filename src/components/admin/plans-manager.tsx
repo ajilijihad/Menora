@@ -7,6 +7,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { AdminPager } from "@/components/admin/frame";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Select } from "@/components/ui/select";
+import { useFormDirty } from "@/hooks/use-form-dirty";
 import { adminHref } from "@/lib/admin/list";
 import type { AdminCopy } from "@/lib/i18n/admin-copy";
 import { formatMoney } from "@/lib/i18n/format";
@@ -329,9 +330,11 @@ function PlanEditor({
   const [descriptionCount, setDescriptionCount] = useState(plan?.description?.length ?? 0);
   const [reasonCount, setReasonCount] = useState(0);
   const preview = formatMoney(Number(amount), currency, locale);
+  const editing = Boolean(plan);
+  const { dirty, markDirty, formProps } = useFormDirty(plan?.id ?? "new");
 
   return (
-    <form id="plan-form" action={savePlanFormAction} className="scroll-mt-24 rounded-2xl border border-line bg-surface p-4 shadow-[var(--shadow-card)] sm:p-5">
+    <form id="plan-form" action={savePlanFormAction} className="scroll-mt-24 rounded-2xl border border-line bg-surface p-4 shadow-[var(--shadow-card)] sm:p-5" {...formProps}>
       <input type="hidden" name="locale" value={locale} />
       <input type="hidden" name="planId" value={plan?.id ?? ""} />
       <FilterFields filters={filters} />
@@ -380,7 +383,21 @@ function PlanEditor({
           <legend className="px-1 text-sm font-semibold text-foreground">{copy.pricing}</legend>
           <div className="mt-3 grid gap-3 sm:grid-cols-2">
             <Field label={copy.price} htmlFor="plan-price" required>
-              <input id="plan-price" name="amountCents" required type="number" min={0} max={2000000000} step={1} value={amount} onChange={(event) => setAmount(event.target.value)} className={fieldClassName} />
+              <input
+                id="plan-price"
+                name="amountCents"
+                required
+                type="number"
+                min={0}
+                max={2000000000}
+                step={1}
+                value={amount}
+                onChange={(event) => {
+                  markDirty();
+                  setAmount(event.target.value);
+                }}
+                className={fieldClassName}
+              />
               {preview ? <span className="text-xs text-muted">{preview} {copy.perMonth}</span> : null}
             </Field>
             <Field label={copy.currency} htmlFor="plan-currency" required>
@@ -389,7 +406,10 @@ function PlanEditor({
                 name="currency"
                 required
                 value={currency}
-                onValueChange={setCurrency}
+                onValueChange={(value) => {
+                  markDirty();
+                  setCurrency(value);
+                }}
                 options={currencies.map((item) => ({ value: item.code, label: item.code }))}
                 className={fieldClassName}
               />
@@ -442,7 +462,13 @@ function PlanEditor({
       </div>
       <div className="mt-4 flex justify-end gap-2">
         <button type="button" onClick={onCancel} className={secondaryClassName}>{copy.cancel}</button>
-        <button type="submit" className={primaryClassName}>{plan ? copy.save : createLabel}</button>
+        <button
+          type="submit"
+          disabled={editing && !dirty}
+          className={`${primaryClassName} disabled:cursor-not-allowed disabled:opacity-50`}
+        >
+          {plan ? copy.save : createLabel}
+        </button>
       </div>
     </form>
   );

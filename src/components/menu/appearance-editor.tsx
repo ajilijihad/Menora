@@ -6,7 +6,6 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 
 import { ThemePreview } from "@/components/menu/theme-preview";
-import { Checkbox } from "@/components/ui/checkbox";
 import { Select } from "@/components/ui/select";
 import { MenuView } from "@/components/public-menu/menu-view";
 import type { AppearanceCopy } from "@/lib/i18n/appearance-copy";
@@ -29,8 +28,6 @@ import {
 import { previewMenu, restoredAppearance, withSampleDishes } from "@/lib/menus/preview-menu";
 import type { PublicMenu } from "@/lib/menus/public-menu";
 import { saveAppearanceAction } from "@/modules/menus/appearance-actions";
-
-import { prepareMenuImage } from "./prepare-image";
 
 type AppearanceEditorProps = {
   locale: Locale;
@@ -61,30 +58,10 @@ export function AppearanceEditor({
   const [draft, setDraft] = useState(appearance);
   const [baseMenu, setBaseMenu] = useState(menu);
   const [previewMode, setPreviewMode] = useState<PreviewMode>("desktop");
-  const [logoFile, setLogoFile] = useState<File | null>(null);
-  const [coverFile, setCoverFile] = useState<File | null>(null);
-  const [removeLogo, setRemoveLogo] = useState(false);
-  const [removeCover, setRemoveCover] = useState(false);
   const [confirming, setConfirming] = useState(false);
-  const [logoPreview, setLogoPreview] = useState<string | null>(null);
-  const [coverPreview, setCoverPreview] = useState<string | null>(null);
-  const [fileGeneration, setFileGeneration] = useState(0);
   const router = useRouter();
   const dialogRef = useRef<HTMLDialogElement>(null);
-  const logoInput = useRef<HTMLInputElement>(null);
-  const coverInput = useRef<HTMLInputElement>(null);
-  const [state, formAction, pending] = useActionState(
-    async (previous: Parameters<typeof saveAppearanceAction>[0], formData: FormData) => {
-      for (const field of ["logo", "cover"] as const) {
-        const current = formData.get(field);
-        if (current instanceof File && current.size > 0) {
-          formData.set(field, await prepareMenuImage(current));
-        }
-      }
-      return saveAppearanceAction(previous, formData);
-    },
-    null,
-  );
+  const [state, formAction, pending] = useActionState(saveAppearanceAction, null);
   const [appliedSave, setAppliedSave] = useState<typeof state>(null);
   const titleId = useId();
   if (state && state.appearance && appliedSave !== state) {
@@ -93,25 +70,17 @@ export function AppearanceEditor({
     setDraft(state.appearance);
     if (state.ok) {
       setBaseMenu((current) => ({ ...current, logoUrl: state.logoUrl, coverUrl: state.coverUrl }));
-      setLogoFile(null);
-      setCoverFile(null);
-      setRemoveLogo(false);
-      setRemoveCover(false);
-      setLogoPreview((current) => replaceObjectUrl(current, null));
-      setCoverPreview((current) => replaceObjectUrl(current, null));
-      setFileGeneration((current) => current + 1);
     }
   }
-  const dirty =
-    !sameAppearance(draft, saved) || logoFile !== null || coverFile !== null || removeLogo || removeCover;
+  const dirty = !sameAppearance(draft, saved);
   const usingSamples = baseMenu.categories.length === 0;
   const preview = useMemo(() => {
     const next = previewMenu(baseMenu, draft, {
-      logoUrl: removeLogo ? null : logoPreview ?? baseMenu.logoUrl,
-      coverUrl: removeCover ? null : coverPreview ?? baseMenu.coverUrl,
+      logoUrl: baseMenu.logoUrl,
+      coverUrl: baseMenu.coverUrl,
     });
     return withSampleDishes(next, copy.sampleCategory, copy.sampleDish);
-  }, [baseMenu, coverPreview, copy.sampleCategory, copy.sampleDish, draft, logoPreview, removeCover, removeLogo]);
+  }, [baseMenu, copy.sampleCategory, copy.sampleDish, draft]);
   const lowContrast = contrastRatio(draft.text, draft.background) < 4.5;
 
   useEffect(() => {
@@ -133,19 +102,6 @@ export function AppearanceEditor({
     setDraft((current) => ({ ...current, [key]: value }));
   }
 
-  function clearPickedFiles() {
-    setLogoFile(null);
-    setCoverFile(null);
-    setLogoPreview((current) => replaceObjectUrl(current, null));
-    setCoverPreview((current) => replaceObjectUrl(current, null));
-    if (logoInput.current) {
-      logoInput.current.value = "";
-    }
-    if (coverInput.current) {
-      coverInput.current.value = "";
-    }
-  }
-
   function requestCancel() {
     if (!dirty) {
       router.push(backHref);
@@ -157,9 +113,6 @@ export function AppearanceEditor({
 
   function resetDraft() {
     setDraft(saved);
-    clearPickedFiles();
-    setRemoveLogo(false);
-    setRemoveCover(false);
   }
 
   return (
@@ -236,72 +189,6 @@ export function AppearanceEditor({
           <Choice label={copy.spacing} name="spacing" value={draft.spacing} options={spacingSteps} labels={copy.spaces} onChange={(value) => update("spacing", value)} />
           <Choice label={copy.navStyle} name="navStyle" value={draft.navStyle} options={navStyles} labels={copy.navs} onChange={(value) => update("navStyle", value)} />
           <Choice label={copy.featuredStyle} name="featuredStyle" value={draft.featuredStyle} options={featuredStyles} labels={copy.featured} onChange={(value) => update("featuredStyle", value)} />
-          <label className="flex flex-col gap-1 text-sm">
-            <span className="font-medium">{copy.logo}</span>
-            <input
-              key={`logo-${fileGeneration}`}
-              ref={logoInput}
-              type="file"
-              name="logo"
-              accept="image/jpeg,image/png,image/webp"
-              onChange={(event) => {
-                const file = event.target.files?.[0] ?? null;
-                setLogoFile(file);
-                setLogoPreview((current) => replaceObjectUrl(current, file));
-                setRemoveLogo(false);
-              }}
-            />
-          </label>
-          <label className="flex items-center gap-2 text-sm">
-            <Checkbox
-              name="removeLogo"
-              checked={removeLogo}
-              onCheckedChange={(checked) => {
-                setRemoveLogo(checked);
-                if (checked) {
-                  setLogoFile(null);
-                  setLogoPreview((current) => replaceObjectUrl(current, null));
-                  if (logoInput.current) {
-                    logoInput.current.value = "";
-                  }
-                }
-              }}
-            />
-            {copy.removeLogo}
-          </label>
-          <label className="flex flex-col gap-1 text-sm">
-            <span className="font-medium">{copy.cover}</span>
-            <input
-              key={`cover-${fileGeneration}`}
-              ref={coverInput}
-              type="file"
-              name="cover"
-              accept="image/jpeg,image/png,image/webp"
-              onChange={(event) => {
-                const file = event.target.files?.[0] ?? null;
-                setCoverFile(file);
-                setCoverPreview((current) => replaceObjectUrl(current, file));
-                setRemoveCover(false);
-              }}
-            />
-          </label>
-          <label className="flex items-center gap-2 text-sm">
-            <Checkbox
-              name="removeCover"
-              checked={removeCover}
-              onCheckedChange={(checked) => {
-                setRemoveCover(checked);
-                if (checked) {
-                  setCoverFile(null);
-                  setCoverPreview((current) => replaceObjectUrl(current, null));
-                  if (coverInput.current) {
-                    coverInput.current.value = "";
-                  }
-                }
-              }}
-            />
-            {copy.removeCover}
-          </label>
         </fieldset>
         <div aria-live="polite" role="status" className="text-sm">
           {state?.ok && !dirty ? <p className="text-emerald-800 dark:text-emerald-300">{copy.saved}</p> : null}
@@ -310,21 +197,16 @@ export function AppearanceEditor({
         <div className="flex flex-wrap gap-2">
           {canEdit ? (
             <>
-              <button type="submit" disabled={pending} className="h-10 rounded-full bg-zinc-900 px-4 text-sm font-medium text-white disabled:opacity-60 dark:bg-zinc-100 dark:text-zinc-900">
+              <button type="submit" disabled={pending || !dirty} className="h-10 rounded-full bg-zinc-900 px-4 text-sm font-medium text-white disabled:cursor-not-allowed disabled:opacity-50 dark:bg-zinc-100 dark:text-zinc-900">
                 {pending ? copy.saving : copy.save}
               </button>
-              <button type="button" onClick={resetDraft} disabled={pending} className="h-10 rounded-full border border-zinc-300 px-4 text-sm font-medium dark:border-zinc-700">
+              <button type="button" onClick={resetDraft} disabled={pending || !dirty} className="h-10 rounded-full border border-zinc-300 px-4 text-sm font-medium disabled:cursor-not-allowed disabled:opacity-50 dark:border-zinc-700">
                 {copy.reset}
               </button>
               <button
                 type="button"
                 disabled={pending}
-                onClick={() => {
-                  setDraft(restoredAppearance(draft.theme));
-                  clearPickedFiles();
-                  setRemoveLogo(false);
-                  setRemoveCover(false);
-                }}
+                onClick={() => setDraft(restoredAppearance(draft.theme))}
                 className="h-10 rounded-full border border-zinc-300 px-4 text-sm font-medium dark:border-zinc-700"
               >
                 {copy.restore}
@@ -471,12 +353,4 @@ function Choice<T extends string>({
 
 function sameAppearance(left: MenuAppearance, right: MenuAppearance) {
   return (Object.keys(left) as (keyof MenuAppearance)[]).every((key) => left[key] === right[key]);
-}
-
-function replaceObjectUrl(current: string | null, file: File | null) {
-  if (current) {
-    URL.revokeObjectURL(current);
-  }
-
-  return file ? URL.createObjectURL(file) : null;
 }
