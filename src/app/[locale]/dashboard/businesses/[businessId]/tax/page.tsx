@@ -65,9 +65,17 @@ async function TaxContent({ params, searchParams }: PageProps) {
 
   return (
     <main className="mx-auto flex w-full flex-1 flex-col gap-6 px-4 py-6 sm:px-6">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight">{copy.taxTitle}</h1>
-        <p className="mt-1 text-sm text-muted">{copy.taxDescription}</p>
+      <div className="flex items-start gap-3">
+        <span
+          className="grid size-11 shrink-0 place-items-center rounded-xl bg-[color-mix(in_oklab,var(--brand)_14%,var(--surface))] text-lg font-bold text-brand"
+          aria-hidden="true"
+        >
+          %
+        </span>
+        <div className="min-w-0">
+          <h1 className="text-2xl font-semibold tracking-tight">{copy.taxTitle}</h1>
+          <p className="mt-1 text-sm text-muted">{copy.taxDescription}</p>
+        </div>
       </div>
 
       {noticeText ? (
