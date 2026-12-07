@@ -14,6 +14,7 @@ import {
 } from "@/lib/businesses/schema";
 import { isPublicSlug } from "@/lib/businesses/slug";
 import type { Locale } from "@/lib/i18n/locales";
+import { parsePointsEarnMode, type PointsEarnMode } from "@/lib/orders/loyalty";
 
 import { appearanceFromRow, menuThemes, normalizeMenuTheme, type MenuAppearance, type MenuTheme } from "./appearance";
 import { parseCategoryIcon, type CategoryIcon } from "./category-icons";
@@ -48,6 +49,7 @@ export type PublicProduct = {
   unavailable: boolean;
   featured: boolean;
   freeDelivery: boolean;
+  pointsEarn: number;
   bestSellerRank: number | null;
   labels: DietaryLabel[];
   variants: PublicOption[];
@@ -75,6 +77,10 @@ export type PublicOrdering = {
   freeDeliveryMinCents: number | null;
   deliveryEtaMinutes: number | null;
   showRatings: boolean;
+  pointsEnabled: boolean;
+  pointsEarnMode: PointsEarnMode;
+  pointsPerCurrency: number;
+  pointsEarnPerCurrency: number;
 };
 
 export type PublicRating = {
@@ -117,7 +123,7 @@ export type PublicMenu = {
 };
 
 export function publicMenuTag(slug: string) {
-  return `public-menu-v11:${slug}`;
+  return `public-menu-v12:${slug}`;
 }
 
 export const disabledPublicOrdering: PublicOrdering = {
@@ -130,6 +136,10 @@ export const disabledPublicOrdering: PublicOrdering = {
   freeDeliveryMinCents: null,
   showRatings: false,
   deliveryEtaMinutes: null,
+  pointsEnabled: false,
+  pointsEarnMode: "order_total",
+  pointsPerCurrency: 10,
+  pointsEarnPerCurrency: 1,
 };
 
 export function parseMenuTheme(value: unknown): MenuTheme | null {
@@ -263,6 +273,7 @@ type ProductSource = {
   stock_status?: unknown;
   is_featured?: unknown;
   free_delivery?: unknown;
+  points_earn?: unknown;
   dietary_labels?: unknown;
   sort_order?: unknown;
 };
@@ -492,6 +503,12 @@ function toProduct(
     unavailable: source.stock_status === "out_of_stock",
     featured: source.is_featured === true,
     freeDelivery: source.free_delivery === true,
+    pointsEarn:
+      typeof source.points_earn === "number"
+      && Number.isInteger(source.points_earn)
+      && source.points_earn >= 0
+        ? source.points_earn
+        : 0,
     bestSellerRank:
       typeof bestSellerRanks[id] === "number"
       && bestSellerRanks[id]! >= 1

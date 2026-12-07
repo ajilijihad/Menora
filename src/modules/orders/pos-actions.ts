@@ -17,6 +17,10 @@ import type { Json } from "@/lib/supabase/database.types";
 import { getAuthenticatedUser, getOwnProfile } from "@/modules/auth";
 import { getMyBusiness } from "@/modules/businesses/queries";
 import { getPublishedMenu } from "@/modules/menus/public-query";
+import {
+  awardOrderLoyaltyPoints,
+  refundOrderLoyaltyPoints,
+} from "@/modules/orders/loyalty";
 import { getBusinessOrder, listBusinessOrders, type MenuOrderRecord } from "@/modules/orders/queries";
 import { z } from "zod";
 
@@ -342,6 +346,13 @@ export async function advancePosOrderStatusAction(input: {
     return { ok: false, message: "save_failed" };
   }
 
+  if (toStatus === "completed") {
+    await awardOrderLoyaltyPoints(orderId);
+  }
+  if (toStatus === "cancelled") {
+    await refundOrderLoyaltyPoints(orderId);
+  }
+
   const order = await getBusinessOrder(businessId, orderId);
   if (!order) {
     return { ok: false, message: "not_found" };
@@ -351,6 +362,8 @@ export async function advancePosOrderStatusAction(input: {
   revalidatePath(`/ar/dashboard/businesses/${businessId}/orders`);
   revalidatePath(`/en/dashboard/businesses/${businessId}/pos`);
   revalidatePath(`/ar/dashboard/businesses/${businessId}/pos`);
+  revalidatePath(`/en/account`);
+  revalidatePath(`/ar/account`);
   return { ok: true, order };
 }
 

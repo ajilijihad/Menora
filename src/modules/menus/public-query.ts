@@ -5,6 +5,7 @@ import { cacheLife, cacheTag } from "next/cache";
 import { EnvConfigError } from "@/lib/env/error";
 import { getPublicEnv } from "@/lib/env/public";
 import { isPublicSlug } from "@/lib/businesses/slug";
+import { parsePointsEarnMode } from "@/lib/orders/loyalty";
 import {
   assemblePublicMenu,
   disabledPublicOrdering,
@@ -21,7 +22,7 @@ export type PublicMenuResult =
 
 const categoryColumns = "id, name, name_ar, description, description_ar, icon, image_path, sort_order";
 const productColumns =
-  "id, category_id, name, name_ar, description, description_ar, price_cents, discount_percent, compare_at_cents, stock_status, is_featured, free_delivery, dietary_labels, sort_order";
+  "id, category_id, name, name_ar, description, description_ar, price_cents, discount_percent, compare_at_cents, stock_status, is_featured, free_delivery, points_earn, dietary_labels, sort_order";
 const optionColumns = "id, product_id, name, name_ar, price_cents, sort_order";
 const imageColumns = "product_id, image_path, sort_order";
 
@@ -252,6 +253,10 @@ function toPublicOrdering(row: {
   free_delivery_min_cents?: number | null;
   delivery_eta_minutes?: number | null;
   show_ratings?: boolean;
+  points_enabled?: boolean;
+  points_earn_mode?: string;
+  points_per_currency?: number;
+  points_earn_per_currency?: number;
 } | null): PublicOrdering {
   if (!row) {
     return disabledPublicOrdering;
@@ -279,5 +284,21 @@ function toPublicOrdering(row: {
     deliveryEtaMinutes:
       typeof eta === "number" && Number.isInteger(eta) && eta >= 5 && eta <= 180 ? eta : null,
     showRatings: row.show_ratings !== false,
+    pointsEnabled: row.points_enabled === true,
+    pointsEarnMode: parsePointsEarnMode(row.points_earn_mode),
+    pointsPerCurrency:
+      typeof row.points_per_currency === "number"
+      && Number.isInteger(row.points_per_currency)
+      && row.points_per_currency >= 1
+      && row.points_per_currency <= 100_000
+        ? row.points_per_currency
+        : 10,
+    pointsEarnPerCurrency:
+      typeof row.points_earn_per_currency === "number"
+      && Number.isInteger(row.points_earn_per_currency)
+      && row.points_earn_per_currency >= 0
+      && row.points_earn_per_currency <= 100_000
+        ? row.points_earn_per_currency
+        : 1,
   };
 }

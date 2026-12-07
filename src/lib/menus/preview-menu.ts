@@ -57,6 +57,7 @@ function sampleProduct(id: string, name: string, featured: boolean): PublicProdu
     unavailable: false,
     featured,
     freeDelivery: false,
+    pointsEarn: 0,
     bestSellerRank: null,
     labels: [],
     variants: [],

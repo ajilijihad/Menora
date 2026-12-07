@@ -10,17 +10,29 @@ import { currencyExponent } from "@/lib/menus/money";
 import { refreshPublicMenu } from "@/lib/menus/refresh-public-menu";
 import { getPublishedMenu } from "@/modules/menus/public-query";
 import {
+  earnPointsFromOrderTotal,
+  earnPointsFromProducts,
+  maxRedeemablePoints,
+  pointsToDiscountCents,
+} from "@/lib/orders/loyalty";
+import {
   deliveryFeeForSubtotal,
   makeOrderPublicCode,
   parseCustomerAddressForm,
+  parseLoyaltySettingsForm,
   parseOrderingSettingsForm,
   parsePlaceOrderPayload,
+  parseProductPointsForm,
   type OrderMessageCode,
 } from "@/lib/orders/schema";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { getAuthenticatedUser, getOwnProfile } from "@/modules/auth";
 import { getMyBusiness } from "@/modules/businesses/queries";
 import { businessCurrency } from "@/modules/menus/queries";
+import {
+  getCustomerLoyaltyBalance,
+  redeemLoyaltyPoints,
+} from "@/modules/orders/loyalty";
 import {
   getOrderingSettings,
   listPublishedOrderingTables,
@@ -33,6 +45,11 @@ type MenuOrderInsert = Database["public"]["Tables"]["menu_orders"]["Insert"];
 
 function ordersPath(locale: string, businessId: string, notice?: string) {
   const base = `/${locale}/dashboard/businesses/${businessId}/orders`;
+  return notice ? `${base}?notice=${notice}` : base;
+}
+
+function loyaltyPath(locale: string, businessId: string, notice?: string) {
+  const base = `/${locale}/dashboard/businesses/${businessId}/loyalty`;
   return notice ? `${base}?notice=${notice}` : base;
 }
 
@@ -68,6 +85,10 @@ export async function saveOrderingSettingsAction(formData: FormData): Promise<vo
     free_delivery_min_cents: parsed.data.freeDeliveryMinCents,
     delivery_eta_minutes: parsed.data.deliveryEtaMinutes,
     show_ratings: current.showRatings,
+    points_enabled: current.pointsEnabled,
+    points_earn_mode: current.pointsEarnMode,
+    points_per_currency: current.pointsPerCurrency,
+    points_earn_per_currency: current.pointsEarnPerCurrency,
   };
 
   const updated = await supabase
@@ -98,6 +119,97 @@ export async function saveOrderingSettingsAction(formData: FormData): Promise<vo
   revalidatePath(`/${locale}/dashboard/businesses/${businessId}/orders`);
   revalidatePath(`/${locale}/menu/${business.slug}`);
   redirect(ordersPath(locale, businessId, "saved"));
+}
+
+export async function saveLoyaltySettingsAction(formData: FormData): Promise<void> {
+  const locale = String(formData.get("locale") ?? "en");
+  const businessId = parseBusinessId(formData.get("businessId"));
+  if (!isLocale(locale) || !businessId) {
+    redirect(`/${locale || "en"}/dashboard`);
+  }
+
+  const business = await getMyBusiness(businessId);
+  if (!business || !canEditBusiness(business.role)) {
+    redirect(loyaltyPath(locale, businessId, "forbidden"));
+  }
+
+  const source = readFormLists(formData);
+  const parsed = parseLoyaltySettingsForm(source);
+  if (!parsed.ok) {
+    redirect(loyaltyPath(locale, businessId, parsed.message));
+  }
+
+  const productIds = String(formData.get("productIds") ?? "")
+    .split(",")
+    .map((id) => id.trim())
+    .filter(Boolean)
+    .map((id) => parseBusinessId(id))
+    .filter((id): id is string => Boolean(id));
+
+  const productPoints = parseProductPointsForm(source, productIds);
+  if (!productPoints.ok) {
+    redirect(loyaltyPath(locale, businessId, productPoints.message));
+  }
+
+  const current = await getOrderingSettings(businessId);
+  const supabase = await createServerSupabaseClient();
+  const payload = {
+    business_id: businessId,
+    ordering_enabled: current.orderingEnabled,
+    delivery_enabled: current.deliveryEnabled,
+    dine_in_enabled: current.dineInEnabled,
+    reservation_enabled: current.reservationEnabled,
+    reservation_max_duration_minutes: current.reservationMaxDurationMinutes,
+    delivery_fee_cents: current.deliveryFeeCents,
+    free_delivery_min_cents: current.freeDeliveryMinCents,
+    delivery_eta_minutes: current.deliveryEtaMinutes,
+    show_ratings: current.showRatings,
+    points_enabled: parsed.data.pointsEnabled,
+    points_earn_mode: parsed.data.pointsEarnMode,
+    points_per_currency: parsed.data.pointsPerCurrency,
+    points_earn_per_currency: parsed.data.pointsEarnPerCurrency,
+  };
+
+  const updated = await supabase
+    .from("business_ordering_settings")
+    .update({
+      points_enabled: payload.points_enabled,
+      points_earn_mode: payload.points_earn_mode,
+      points_per_currency: payload.points_per_currency,
+      points_earn_per_currency: payload.points_earn_per_currency,
+    })
+    .eq("business_id", businessId)
+    .select("business_id");
+
+  if (updated.error) {
+    redirect(loyaltyPath(locale, businessId, "save_failed"));
+  }
+
+  if (!updated.data?.length) {
+    const inserted = await supabase.from("business_ordering_settings").insert(payload).select("business_id");
+    if (inserted.error || !inserted.data?.length) {
+      redirect(loyaltyPath(locale, businessId, "save_failed"));
+    }
+  }
+
+  if (parsed.data.pointsEarnMode === "product" && productPoints.data.length > 0) {
+    for (const row of productPoints.data) {
+      const { error } = await supabase
+        .from("menu_products")
+        .update({ points_earn: row.pointsEarn })
+        .eq("business_id", businessId)
+        .eq("id", row.productId);
+      if (error) {
+        redirect(loyaltyPath(locale, businessId, "save_failed"));
+      }
+    }
+  }
+
+  refreshPublicMenu(business.slug);
+  revalidatePath(`/${locale}/dashboard/businesses/${businessId}/loyalty`);
+  revalidatePath(`/${locale}/dashboard/businesses/${businessId}/menu`);
+  revalidatePath(`/${locale}/menu/${business.slug}`);
+  redirect(loyaltyPath(locale, businessId, "saved"));
 }
 
 export async function saveCustomerAddressAction(formData: FormData): Promise<void> {
@@ -209,6 +321,7 @@ export async function placeMenuOrderAction(payload: unknown): Promise<PlaceOrder
     nameAr: string | null;
     unitPriceCents: number;
     quantity: number;
+    pointsEarn: number;
     optionsSnapshot: Json;
   }> = [];
 
@@ -245,6 +358,7 @@ export async function placeMenuOrderAction(payload: unknown): Promise<PlaceOrder
       nameAr: product.nameAr,
       unitPriceCents,
       quantity: line.quantity,
+      pointsEarn: typeof product.pointsEarn === "number" ? product.pointsEarn : 0,
       optionsSnapshot: {
         variantId: variant?.id ?? null,
         variantName: variant?.name ?? null,
@@ -277,7 +391,45 @@ export async function placeMenuOrderAction(payload: unknown): Promise<PlaceOrder
     discountCents = couponRow.discount_cents;
   }
 
-  const totalCents = subtotalCents + deliveryFeeCents - discountCents;
+  const exponent = currencyExponent(menuResult.menu.currency) ?? 2;
+  const pointsEnabled = ordering.pointsEnabled === true;
+  const pointsPerCurrency = ordering.pointsPerCurrency ?? 10;
+  const pointsEarnPerCurrency = ordering.pointsEarnPerCurrency ?? 1;
+  const pointsEarnMode = ordering.pointsEarnMode === "product" ? "product" : "order_total";
+
+  let pointsEarned = 0;
+  if (pointsEnabled) {
+    pointsEarned =
+      pointsEarnMode === "product"
+        ? earnPointsFromProducts(pricedLines)
+        : earnPointsFromOrderTotal(subtotalCents, pointsEarnPerCurrency, exponent);
+  }
+
+  let pointsRedeemed = 0;
+  let pointsDiscountCents = 0;
+  if (pointsEnabled && parsed.data.redeemPoints) {
+    const balance = await getCustomerLoyaltyBalance(menuResult.menu.businessId, user.id);
+    const payableBeforePoints = Math.max(0, subtotalCents + deliveryFeeCents - discountCents);
+    pointsRedeemed = maxRedeemablePoints({
+      balance,
+      payableCents: payableBeforePoints,
+      pointsPerCurrency,
+      exponent,
+    });
+    pointsDiscountCents = pointsToDiscountCents(pointsRedeemed, pointsPerCurrency, exponent);
+    if (pointsRedeemed > 0) {
+      const redeemed = await redeemLoyaltyPoints({
+        businessId: menuResult.menu.businessId,
+        userId: user.id,
+        points: pointsRedeemed,
+      });
+      if (!redeemed.ok) {
+        return { ok: false, message: "points_invalid" };
+      }
+    }
+  }
+
+  const totalCents = Math.max(0, subtotalCents + deliveryFeeCents - discountCents - pointsDiscountCents);
 
   let deliverySnapshot: Json | null = null;
   if (parsed.data.fulfillment === "delivery" && parsed.data.addressId) {
@@ -357,7 +509,7 @@ export async function placeMenuOrderAction(payload: unknown): Promise<PlaceOrder
       currency,
       subtotal_cents: subtotalCents,
       delivery_fee_cents: deliveryFeeCents,
-      discount_cents: discountCents,
+      discount_cents: discountCents + pointsDiscountCents,
       coupon_code: couponCode,
       coupon_id: couponId,
       total_cents: totalCents,
@@ -365,10 +517,29 @@ export async function placeMenuOrderAction(payload: unknown): Promise<PlaceOrder
       customer_note: customerNote,
       customer_name: customerName,
       customer_email: customerEmail,
+      points_earned: pointsEarned,
+      points_redeemed: pointsRedeemed,
+      points_discount_cents: pointsDiscountCents,
+      points_awarded: false,
       ...(includeStay && stayDurationMinutes !== null
         ? { stay_duration_minutes: stayDurationMinutes }
         : {}),
     };
+  }
+
+  async function refundRedeemedPoints() {
+    if (pointsRedeemed <= 0) return;
+    try {
+      const { createAdminSupabaseClient } = await import("@/lib/supabase/admin");
+      const admin = createAdminSupabaseClient();
+      await admin.rpc("adjust_loyalty_balance", {
+        target_business_id: businessId,
+        target_user_id: customerUserId,
+        delta_points: pointsRedeemed,
+      });
+    } catch (error) {
+      console.error("refund redeemed points failed", error);
+    }
   }
 
   function isMissingStayColumn(error: { code?: string; message?: string; details?: string } | null) {
@@ -425,6 +596,7 @@ export async function placeMenuOrderAction(payload: unknown): Promise<PlaceOrder
 
   if (!insertResult.orderId) {
     console.error("placeMenuOrderAction insert failed", insertResult.error);
+    await refundRedeemedPoints();
     return { ok: false, message: "save_failed" };
   }
   orderId = insertResult.orderId;
@@ -444,6 +616,7 @@ export async function placeMenuOrderAction(payload: unknown): Promise<PlaceOrder
 
   if (itemsError) {
     await supabase.from("menu_orders").delete().eq("id", orderId).eq("customer_user_id", user.id);
+    await refundRedeemedPoints();
     return { ok: false, message: "save_failed" };
   }
 
@@ -451,6 +624,7 @@ export async function placeMenuOrderAction(payload: unknown): Promise<PlaceOrder
     const redeemed = await supabase.rpc("redeem_business_coupon", { target_coupon_id: couponId });
     if (redeemed.error || redeemed.data === false) {
       await supabase.from("menu_orders").delete().eq("id", orderId).eq("customer_user_id", user.id);
+      await refundRedeemedPoints();
       return { ok: false, message: "coupon_invalid" };
     }
   }
@@ -470,4 +644,12 @@ export async function listOrderingTablesAction(
   const id = parseBusinessId(businessId);
   if (!id) return [];
   return listPublishedOrderingTables(id);
+}
+
+export async function getLoyaltyBalanceAction(businessId: string): Promise<number> {
+  const id = parseBusinessId(businessId);
+  if (!id) return 0;
+  const user = await getAuthenticatedUser();
+  if (!user) return 0;
+  return getCustomerLoyaltyBalance(id, user.id);
 }

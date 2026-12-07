@@ -83,6 +83,7 @@ async function NewProductContent({ params }: PageProps) {
               isPublished: false,
               isFeatured: false,
               freeDelivery: false,
+              pointsEarn: "0",
               outOfStock: false,
               labels: [],
             }}

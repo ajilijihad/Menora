@@ -6,6 +6,7 @@ import {
   ChevronLeft,
   ClipboardList,
   CreditCard,
+  Gift,
   Globe,
   LayoutDashboard,
   Megaphone,
@@ -139,6 +140,13 @@ export function DashboardSidebar({ locale, copy, brand, pathname: serverPathname
       icon: TicketPercent,
       active: Boolean(business) && pathname.startsWith(`${base}/coupons`),
       show: Boolean(business),
+    },
+    {
+      href: `${base}/loyalty`,
+      label: copy.nav.loyalty,
+      icon: Gift,
+      active: Boolean(business) && pathname.startsWith(`${base}/loyalty`),
+      show: Boolean(business?.canManage),
     },
     {
       href: `${base}/analytics`,

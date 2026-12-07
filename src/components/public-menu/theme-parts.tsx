@@ -275,10 +275,14 @@ export function MenuProducts({
       <ul className="flex flex-col gap-[var(--menu-space)]">
         {products.map((product) => {
           const customisable = product.variants.length > 0 || product.addons.length > 0;
+          const points = productLoyaltyPoints(menu.ordering, product);
           return (
           <li key={product.id} data-analytics-product={product.id} className={`${frame} flex items-center gap-3 ${cardClassName}`}>
             <div className="w-24 shrink-0 sm:w-32">
-              <ProductPhoto src={product.imageUrls[0] ?? null} alt="" className={`${ratio} w-full object-cover`} />
+              <div className="relative overflow-hidden rounded-[var(--menu-radius)]">
+                <ProductPhoto src={product.imageUrls[0] ?? null} alt="" className={`${ratio} w-full object-cover`} />
+                <ProductPointsTag points={points} label={copy.productPointsTag} />
+              </div>
               {customisable ? (
                 <p className="mt-1 text-center text-[10px] font-semibold text-[var(--menu-primary)]">
                   {copy.customisable}
@@ -300,9 +304,11 @@ export function MenuProducts({
       <ul className="grid grid-cols-2 gap-[var(--menu-space)] md:grid-cols-3">
         {products.map((product) => {
           const customisable = product.variants.length > 0 || product.addons.length > 0;
+          const points = productLoyaltyPoints(menu.ordering, product);
           return (
           <li key={product.id} data-analytics-product={product.id} className={`${frame} relative min-h-40 ${cardClassName}`}>
             <ProductPhoto src={product.imageUrls[0] ?? null} alt="" className={`${ratio} w-full object-cover`} />
+            <ProductPointsTag points={points} label={copy.productPointsTag} />
             <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 to-transparent p-3 text-white">
               <DishCopy product={product} locale={locale} copy={copy} currency={menu.currency} priceClassName="mt-2 text-sm font-semibold text-white" />
               {customisable ? (
@@ -322,9 +328,13 @@ export function MenuProducts({
     <ul className="grid grid-cols-2 gap-[var(--menu-space)] md:grid-cols-3">
       {products.map((product) => {
         const customisable = product.variants.length > 0 || product.addons.length > 0;
+        const points = productLoyaltyPoints(menu.ordering, product);
         return (
         <li key={product.id} data-analytics-product={product.id} className={`${frame} flex h-full flex-col ${cardClassName}`}>
-          <ProductPhoto src={product.imageUrls[0] ?? null} alt="" className={`${ratio} w-full object-cover`} />
+          <div className="relative overflow-hidden">
+            <ProductPhoto src={product.imageUrls[0] ?? null} alt="" className={`${ratio} w-full object-cover`} />
+            <ProductPointsTag points={points} label={copy.productPointsTag} />
+          </div>
           {customisable ? (
             <p className="px-3 pt-1.5 text-center text-[10px] font-semibold text-[var(--menu-primary)]">
               {copy.customisable}
@@ -396,6 +406,35 @@ export function ProductPhoto({
       priority={priority}
       className={`${className} object-cover`}
     />
+  );
+}
+
+export function productLoyaltyPoints(
+  ordering: PublicMenu["ordering"] | undefined,
+  product: PublicProduct,
+): number {
+  if (!ordering?.pointsEnabled || ordering.pointsEarnMode !== "product") {
+    return 0;
+  }
+  return Math.max(0, product.pointsEarn ?? 0);
+}
+
+export function ProductPointsTag({
+  points,
+  label,
+  className = "absolute top-1 end-1 z-[1]",
+}: {
+  points: number;
+  label: string;
+  className?: string;
+}) {
+  if (points <= 0) return null;
+  return (
+    <span
+      className={`${className} inline-flex max-w-[4.75rem] items-center truncate rounded-md bg-[color-mix(in_srgb,var(--menu-primary)_92%,black)] px-1.5 py-0.5 text-[10px] font-bold leading-none text-[var(--menu-on-primary)] shadow-[0_1px_4px_rgba(0,0,0,0.28)]`}
+    >
+      {label.replace("{count}", String(points))}
+    </span>
   );
 }
 

@@ -50,6 +50,7 @@ export type MenuProductRecord = {
   isPublished: boolean;
   isFeatured: boolean;
   freeDelivery: boolean;
+  pointsEarn: number;
   stockStatus: "in_stock" | "out_of_stock";
   dietaryLabels: DietaryLabel[];
   images: MenuImageRecord[];
@@ -218,7 +219,7 @@ export async function listProducts(
   let query = supabase
     .from("menu_products")
     .select(
-      "id, category_id, name, name_ar, description, description_ar, price_cents, discount_percent, compare_at_cents, image_path, sort_order, is_active, is_published, is_featured, free_delivery, stock_status, dietary_labels",
+      "id, category_id, name, name_ar, description, description_ar, price_cents, discount_percent, compare_at_cents, image_path, sort_order, is_active, is_published, is_featured, free_delivery, points_earn, stock_status, dietary_labels",
       { count: "exact" },
     )
     .eq("business_id", businessId);
@@ -270,6 +271,7 @@ export async function listProducts(
         isPublished: row.is_published,
         isFeatured: row.is_featured,
         freeDelivery: row.free_delivery === true,
+        pointsEarn: row.points_earn ?? 0,
         stockStatus: row.stock_status,
         dietaryLabels: labels(row.dietary_labels),
         images: [],
@@ -295,7 +297,7 @@ export async function getProduct(
   const { data, error } = await supabase
     .from("menu_products")
     .select(
-      "id, category_id, name, name_ar, description, description_ar, price_cents, discount_percent, compare_at_cents, image_path, sort_order, is_active, is_published, is_featured, free_delivery, stock_status, dietary_labels",
+      "id, category_id, name, name_ar, description, description_ar, price_cents, discount_percent, compare_at_cents, image_path, sort_order, is_active, is_published, is_featured, free_delivery, points_earn, stock_status, dietary_labels",
     )
     .eq("business_id", businessId)
     .eq("id", id)
@@ -350,6 +352,7 @@ export async function getProduct(
     isPublished: data.is_published,
     isFeatured: data.is_featured,
     freeDelivery: data.free_delivery === true,
+    pointsEarn: data.points_earn ?? 0,
     stockStatus: data.stock_status,
     dietaryLabels: labels(data.dietary_labels),
     images: (images.data ?? []).map((image) => ({

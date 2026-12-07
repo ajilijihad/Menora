@@ -23,6 +23,18 @@ export type OrdersCopy = {
   deliveryEta: string;
   deliveryEtaHint: string;
   showRatings: string; 
+  loyaltyTitle: string;
+  loyaltyDescription: string;
+  enablePoints: string;
+  enablePointsHint: string;
+  pointsEarnMode: string;
+  pointsEarnModeProduct: string;
+  pointsEarnModeOrderTotal: string;
+  pointsEarnModeHint: string;
+  pointsPerCurrency: string;
+  pointsPerCurrencyHint: string;
+  pointsEarnPerCurrency: string;
+  pointsEarnPerCurrencyHint: string;
   saveSettings: string;
   status: Record<OrderStatus, string>;
   fulfillmentDelivery: string;
@@ -149,6 +161,22 @@ export type OrdersCopy = {
   couponDisable: string;
   couponEnable: string;
   couponDelete: string;
+  pointsYouWillEarn: string;
+  pointsAmount: string;
+  pointsDiscount: string;
+  pointsRedeemTitle: string;
+  pointsUseBalance: string;
+  pointsBalanceLine: string;
+  pointsRedeemApplied: string;
+  pointsProfileTitle: string;
+  pointsProfileEmpty: string;
+  pointsProfileValue: string;
+  pointsProductsTitle: string;
+  pointsProductsHint: string;
+  pointsProductsEmpty: string;
+  pointsProductColumn: string;
+  pointsPointsColumn: string;
+  saveLoyalty: string;
   messages: Record<OrderMessageCode, string>;
 };
 
@@ -193,6 +221,7 @@ const messagesEn: Record<OrderMessageCode, string> = {
   coupon_invalid: "That coupon code is not valid.",
   coupon_taken: "That coupon code already exists.",
   status_conflict: "That status change is not allowed.",
+  points_invalid: "Not enough loyalty points for this order.",
 };
 
 const messagesAr: Record<OrderMessageCode, string> = {
@@ -218,6 +247,7 @@ const messagesAr: Record<OrderMessageCode, string> = {
   coupon_invalid: "رمز الكوبون غير صالح.",
   coupon_taken: "رمز الكوبون مستخدم مسبقاً.",
   status_conflict: "تغيير الحالة غير مسموح.",
+  points_invalid: "رصيد النقاط غير كافٍ لهذا الطلب.",
 };
 
 export const ordersCopyEn: OrdersCopy = {
@@ -243,6 +273,18 @@ export const ordersCopyEn: OrdersCopy = {
   deliveryEta: "Expected delivery time",
   deliveryEtaHint: "Minutes shown on the public menu (5–180). Leave empty to hide.",
   showRatings: "Show ratings on menu", 
+  loyaltyTitle: "Loyalty points",
+  loyaltyDescription: "Let signed-in customers earn and redeem points on orders.",
+  enablePoints: "Enable loyalty points",
+  enablePointsHint: "Customers can collect points and apply them at checkout.",
+  pointsEarnMode: "How points are earned",
+  pointsEarnModeProduct: "Per product",
+  pointsEarnModeOrderTotal: "Order subtotal",
+  pointsEarnModeHint: "Per product uses each item’s points field; order subtotal uses the rate below.",
+  pointsPerCurrency: "Points equal to 1 {currency}",
+  pointsPerCurrencyHint: "How many points redeem for one unit of currency (e.g. 10 points = 1 SAR).",
+  pointsEarnPerCurrency: "Points earned per 1 {currency} of subtotal",
+  pointsEarnPerCurrencyHint: "Used when earn mode is order subtotal.",
   saveSettings: "Save Ordering Settings",
   status: statusesEn,
   fulfillmentDelivery: "Delivery",
@@ -369,6 +411,22 @@ export const ordersCopyEn: OrdersCopy = {
   couponDisable: "Disable",
   couponEnable: "Enable",
   couponDelete: "Delete",
+  pointsYouWillEarn: "Points you will earn",
+  pointsAmount: "{count} pts",
+  pointsDiscount: "Points discount",
+  pointsRedeemTitle: "Use loyalty points",
+  pointsUseBalance: "Apply my points to this order",
+  pointsBalanceLine: "Balance: {count} pts ≈ {money}",
+  pointsRedeemApplied: "Using {count} pts (−{money})",
+  pointsProfileTitle: "Loyalty points",
+  pointsProfileEmpty: "No points yet. Complete an order to start earning.",
+  pointsProfileValue: "{count} pts ≈ {money}",
+  pointsProductsTitle: "Product points",
+  pointsProductsHint: "Set how many points each product earns when earn mode is per product.",
+  pointsProductsEmpty: "No products yet. Add products in the menu first.",
+  pointsProductColumn: "Product",
+  pointsPointsColumn: "Points",
+  saveLoyalty: "Save loyalty settings",
   messages: messagesEn,
 };
 
@@ -395,6 +453,18 @@ export const ordersCopyAr: OrdersCopy = {
   deliveryEta: "وقت التوصيل المتوقع",
   deliveryEtaHint: "بالدقائق ويظهر في المنيو العام (5–180). اتركه فارغًا للإخفاء.",
   showRatings: "إظهار التقييمات في المنيو", 
+  loyaltyTitle: "نقاط الولاء",
+  loyaltyDescription: "يمكن للعملاء المسجّلين كسب النقاط واستبدالها على الطلبات.",
+  enablePoints: "تفعيل نقاط الولاء",
+  enablePointsHint: "يجمع العملاء النقاط ويطبّقونها عند الدفع.",
+  pointsEarnMode: "طريقة احتساب النقاط",
+  pointsEarnModeProduct: "حسب المنتج",
+  pointsEarnModeOrderTotal: "مجموع الطلب",
+  pointsEarnModeHint: "حسب المنتج يستخدم حقل النقاط لكل صنف؛ مجموع الطلب يستخدم المعدل أدناه.",
+  pointsPerCurrency: "نقاط تساوي 1 {currency}",
+  pointsPerCurrencyHint: "عدد النقاط المطلوبة لاستبدال وحدة واحدة من العملة (مثلاً 10 نقاط = 1 ر.س).",
+  pointsEarnPerCurrency: "نقاط لكل 1 {currency} من المجموع الفرعي",
+  pointsEarnPerCurrencyHint: "يُستخدم عندما تكون الطريقة مجموع الطلب.",
   saveSettings: "حفظ إعدادات الطلب",
   status: statusesAr,
   fulfillmentDelivery: "توصيل",
@@ -521,5 +591,21 @@ export const ordersCopyAr: OrdersCopy = {
   couponDisable: "إيقاف",
   couponEnable: "تفعيل",
   couponDelete: "حذف",
+  pointsYouWillEarn: "النقاط التي ستربحها",
+  pointsAmount: "{count} نقطة",
+  pointsDiscount: "خصم النقاط",
+  pointsRedeemTitle: "استخدام نقاط الولاء",
+  pointsUseBalance: "تطبيق نقاطي على هذا الطلب",
+  pointsBalanceLine: "الرصيد: {count} نقطة ≈ {money}",
+  pointsRedeemApplied: "استخدام {count} نقطة (−{money})",
+  pointsProfileTitle: "نقاط الولاء",
+  pointsProfileEmpty: "لا توجد نقاط بعد. أكمل طلباً لتبدأ بجمع النقاط.",
+  pointsProfileValue: "{count} نقطة ≈ {money}",
+  pointsProductsTitle: "نقاط المنتجات",
+  pointsProductsHint: "حدد عدد النقاط التي يربحها كل منتج عندما تكون طريقة الكسب حسب المنتج.",
+  pointsProductsEmpty: "لا توجد منتجات بعد. أضف منتجات من المنيو أولاً.",
+  pointsProductColumn: "المنتج",
+  pointsPointsColumn: "النقاط",
+  saveLoyalty: "حفظ إعدادات النقاط",
   messages: messagesAr,
 };

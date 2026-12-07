@@ -84,6 +84,7 @@ export type ProductInput = {
   isPublished: boolean;
   isFeatured: boolean;
   freeDelivery: boolean;
+  pointsEarn: number;
   stockStatus: "in_stock" | "out_of_stock";
   dietaryLabels: DietaryLabel[];
   variants: PricedOption[];
@@ -122,6 +123,7 @@ const productSchema = categorySchema.extend({
   discountPercent: z.number().int().min(1).max(90).nullable(),
   isFeatured: z.boolean(),
   freeDelivery: z.boolean(),
+  pointsEarn: z.number().int().min(0).max(1_000_000),
   stockStatus: z.enum(["in_stock", "out_of_stock"]),
   dietaryLabels: z.array(z.enum(dietaryLabels)).max(dietaryLabels.length),
   variants: z.array(optionSchema).max(20),
@@ -282,6 +284,12 @@ export function parseProductForm(
     return { ok: false, message: "addon_invalid" };
   }
 
+  const pointsEarnRaw = Number(text(source.pointsEarn) || "0");
+  const pointsEarn = Number.isInteger(pointsEarnRaw) ? pointsEarnRaw : NaN;
+  if (!Number.isInteger(pointsEarn) || pointsEarn < 0 || pointsEarn > 1_000_000) {
+    return { ok: false, message: "price_invalid" };
+  }
+
   const candidate = {
     categoryId,
     name: text(source.name),
@@ -294,6 +302,7 @@ export function parseProductForm(
     isPublished: checked(source, "isPublished"),
     isFeatured: checked(source, "isFeatured"),
     freeDelivery: checked(source, "freeDelivery"),
+    pointsEarn,
     stockStatus: source.outOfStock === "on" || source.outOfStock === "1" ? "out_of_stock" : "in_stock",
     dietaryLabels: labels,
     variants,

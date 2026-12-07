@@ -261,6 +261,7 @@ export type Database = {
           stock_status: "in_stock" | "out_of_stock";
           is_featured: boolean;
           free_delivery: boolean;
+          points_earn: number;
           dietary_labels: string[];
           created_at: string;
           updated_at: string;
@@ -283,6 +284,7 @@ export type Database = {
           stock_status?: "in_stock" | "out_of_stock";
           is_featured?: boolean;
           free_delivery?: boolean;
+          points_earn?: number;
           dietary_labels?: string[];
           created_at?: string;
           updated_at?: string;
@@ -303,6 +305,7 @@ export type Database = {
           stock_status?: "in_stock" | "out_of_stock";
           is_featured?: boolean;
           free_delivery?: boolean;
+          points_earn?: number;
           dietary_labels?: string[];
           updated_at?: string;
         };
@@ -933,6 +936,10 @@ export type Database = {
           free_delivery_min_cents: number | null;
           delivery_eta_minutes: number | null;
           show_ratings: boolean;
+          points_enabled: boolean;
+          points_earn_mode: "product" | "order_total";
+          points_per_currency: number;
+          points_earn_per_currency: number;
           created_at: string;
           updated_at: string;
         };
@@ -947,6 +954,10 @@ export type Database = {
           free_delivery_min_cents?: number | null;
           delivery_eta_minutes?: number | null;
           show_ratings?: boolean;
+          points_enabled?: boolean;
+          points_earn_mode?: "product" | "order_total";
+          points_per_currency?: number;
+          points_earn_per_currency?: number;
           created_at?: string;
           updated_at?: string;
         };
@@ -960,6 +971,10 @@ export type Database = {
           free_delivery_min_cents?: number | null;
           delivery_eta_minutes?: number | null;
           show_ratings?: boolean;
+          points_enabled?: boolean;
+          points_earn_mode?: "product" | "order_total";
+          points_per_currency?: number;
+          points_earn_per_currency?: number;
           updated_at?: string;
         };
         Relationships: [
@@ -1003,6 +1018,40 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "customer_addresses_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      customer_loyalty_balances: {
+        Row: {
+          business_id: string;
+          user_id: string;
+          balance: number;
+          updated_at: string;
+        };
+        Insert: {
+          business_id: string;
+          user_id: string;
+          balance?: number;
+          updated_at?: string;
+        };
+        Update: {
+          balance?: number;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "customer_loyalty_balances_business_id_fkey";
+            columns: ["business_id"];
+            isOneToOne: false;
+            referencedRelation: "businesses";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "customer_loyalty_balances_user_id_fkey";
             columns: ["user_id"];
             isOneToOne: false;
             referencedRelation: "profiles";
@@ -1497,6 +1546,10 @@ export type Database = {
           customer_note: string | null;
           customer_name: string | null;
           customer_email: string | null;
+          points_earned: number;
+          points_redeemed: number;
+          points_discount_cents: number;
+          points_awarded: boolean;
           created_at: string;
           updated_at: string;
         };
@@ -1523,6 +1576,10 @@ export type Database = {
           customer_note?: string | null;
           customer_name?: string | null;
           customer_email?: string | null;
+          points_earned?: number;
+          points_redeemed?: number;
+          points_discount_cents?: number;
+          points_awarded?: boolean;
           created_at?: string;
           updated_at?: string;
         };
@@ -1531,6 +1588,10 @@ export type Database = {
           table_id?: string | null;
           table_number?: string | null;
           stay_duration_minutes?: number | null;
+          points_earned?: number;
+          points_redeemed?: number;
+          points_discount_cents?: number;
+          points_awarded?: boolean;
           updated_at?: string;
         };
         Relationships: [
@@ -1802,6 +1863,26 @@ export type Database = {
         Args: { target_slug: string };
         Returns: string;
       };
+      adjust_loyalty_balance: {
+        Args: {
+          target_business_id: string;
+          target_user_id: string;
+          delta_points: number;
+        };
+        Returns: number;
+      };
+      award_order_loyalty_points: {
+        Args: { target_order_id: string };
+        Returns: boolean;
+      };
+      get_loyalty_balance: {
+        Args: { target_business_id: string; target_user_id?: string };
+        Returns: number;
+      };
+      refund_order_loyalty_points: {
+        Args: { target_order_id: string };
+        Returns: boolean;
+      };
       entitled_menu_theme: {
         Args: { target_business_id: string; stored_theme: string };
         Returns: string;
@@ -1979,6 +2060,10 @@ export type Database = {
           free_delivery_min_cents: number | null;
           delivery_eta_minutes: number | null;
           show_ratings: boolean;
+          points_enabled: boolean;
+          points_earn_mode: string;
+          points_per_currency: number;
+          points_earn_per_currency: number;
         }[];
       };
       published_business_rating_summary: {

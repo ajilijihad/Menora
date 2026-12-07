@@ -2,6 +2,7 @@ import { z } from "zod";
 
 import { parseBusinessId } from "@/lib/businesses/ids";
 import { minorUnits } from "@/lib/menus/money";
+import type { PointsEarnMode } from "@/lib/orders/loyalty";
 
 export const orderFulfillments = ["delivery", "dine_in", "takeaway"] as const;
 export type OrderFulfillment = (typeof orderFulfillments)[number];
@@ -39,6 +40,7 @@ export const orderMessageCodes = [
   "coupon_invalid",
   "coupon_taken",
   "status_conflict",
+  "points_invalid",
 ] as const;
 
 export type OrderMessageCode = (typeof orderMessageCodes)[number];
@@ -53,6 +55,10 @@ export type OrderingSettingsInput = {
   freeDeliveryMinCents: number | null;
   deliveryEtaMinutes: number | null;
   showRatings: boolean;
+  pointsEnabled: boolean;
+  pointsEarnMode: PointsEarnMode;
+  pointsPerCurrency: number;
+  pointsEarnPerCurrency: number;
 };
 
 export type ReservationSettingsInput = {
@@ -124,6 +130,26 @@ export function parseOrderingSettingsForm(
     return { ok: false, message: "fulfillment_invalid" };
   }
 
+  const pointsPerCurrencyRaw = Number(text(source.pointsPerCurrency) || "10");
+  const pointsEarnPerCurrencyRaw = Number(text(source.pointsEarnPerCurrency) || "1");
+  const pointsPerCurrency = Number.isInteger(pointsPerCurrencyRaw) ? pointsPerCurrencyRaw : NaN;
+  const pointsEarnPerCurrency = Number.isInteger(pointsEarnPerCurrencyRaw)
+    ? pointsEarnPerCurrencyRaw
+    : NaN;
+
+  if (
+    !Number.isInteger(pointsPerCurrency)
+    || pointsPerCurrency < 1
+    || pointsPerCurrency > 100_000
+    || !Number.isInteger(pointsEarnPerCurrency)
+    || pointsEarnPerCurrency < 0
+    || pointsEarnPerCurrency > 100_000
+  ) {
+    return { ok: false, message: "fee_invalid" };
+  }
+
+  const earnModeText = text(source.pointsEarnMode);
+
   return {
     ok: true,
     data: {
@@ -136,8 +162,67 @@ export function parseOrderingSettingsForm(
       freeDeliveryMinCents,
       deliveryEtaMinutes,
       showRatings: checked(source, "showRatings"),
+      pointsEnabled: checked(source, "pointsEnabled"),
+      pointsEarnMode: earnModeText === "product" ? "product" : "order_total",
+      pointsPerCurrency,
+      pointsEarnPerCurrency,
     },
   };
+}
+
+export type LoyaltySettingsFormInput = {
+  pointsEnabled: boolean;
+  pointsEarnMode: PointsEarnMode;
+  pointsPerCurrency: number;
+  pointsEarnPerCurrency: number;
+};
+
+export function parseLoyaltySettingsForm(
+  source: Record<string, unknown>,
+): { ok: true; data: LoyaltySettingsFormInput } | { ok: false; message: OrderMessageCode } {
+  const pointsPerCurrencyRaw = Number(text(source.pointsPerCurrency) || "10");
+  const pointsEarnPerCurrencyRaw = Number(text(source.pointsEarnPerCurrency) || "1");
+  const pointsPerCurrency = Number.isInteger(pointsPerCurrencyRaw) ? pointsPerCurrencyRaw : NaN;
+  const pointsEarnPerCurrency = Number.isInteger(pointsEarnPerCurrencyRaw)
+    ? pointsEarnPerCurrencyRaw
+    : NaN;
+
+  if (
+    !Number.isInteger(pointsPerCurrency)
+    || pointsPerCurrency < 1
+    || pointsPerCurrency > 100_000
+    || !Number.isInteger(pointsEarnPerCurrency)
+    || pointsEarnPerCurrency < 0
+    || pointsEarnPerCurrency > 100_000
+  ) {
+    return { ok: false, message: "fee_invalid" };
+  }
+
+  const earnModeText = text(source.pointsEarnMode);
+  return {
+    ok: true,
+    data: {
+      pointsEnabled: checked(source, "pointsEnabled"),
+      pointsEarnMode: earnModeText === "product" ? "product" : "order_total",
+      pointsPerCurrency,
+      pointsEarnPerCurrency,
+    },
+  };
+}
+
+export function parseProductPointsForm(
+  source: Record<string, unknown>,
+  productIds: string[],
+): { ok: true; data: Array<{ productId: string; pointsEarn: number }> } | { ok: false; message: OrderMessageCode } {
+  const rows: Array<{ productId: string; pointsEarn: number }> = [];
+  for (const productId of productIds) {
+    const raw = Number(text(source[`pointsEarn__${productId}`]) || "0");
+    if (!Number.isInteger(raw) || raw < 0 || raw > 1_000_000) {
+      return { ok: false, message: "fee_invalid" };
+    }
+    rows.push({ productId, pointsEarn: raw });
+  }
+  return { ok: true, data: rows };
 }
 
 export function parseReservationSettingsForm(
@@ -211,6 +296,7 @@ export function parsePlaceOrderPayload(raw: unknown):
         addressId: string | null;
         customerNote: string | null;
         couponCode: string | null;
+        redeemPoints: boolean;
         lines: PlaceOrderLineInput[];
       };
     }
@@ -259,6 +345,12 @@ export function parsePlaceOrderPayload(raw: unknown):
   if (couponCode && !/^[A-Z0-9][A-Z0-9_-]{1,31}$/.test(couponCode)) {
     return { ok: false, message: "coupon_invalid" };
   }
+  const redeemPoints =
+    source.redeemPoints === true
+    || source.redeemPoints === "true"
+    || source.redeemPoints === "1"
+    || source.redeemPoints === "on"
+    || source.redeemPoints === 1;
 
   if (fulfillment === "dine_in") {
     if (!tableId) {
@@ -312,6 +404,7 @@ export function parsePlaceOrderPayload(raw: unknown):
       addressId: fulfillment === "delivery" ? addressId : null,
       customerNote: customerNote.length > 0 ? customerNote : null,
       couponCode,
+      redeemPoints,
       lines,
     },
   };

@@ -49,6 +49,7 @@ type ProductFormProps = {
     isPublished: boolean;
     isFeatured: boolean;
     freeDelivery: boolean;
+    pointsEarn: string;
     outOfStock: boolean;
     labels: string[];
   };
@@ -238,6 +239,7 @@ export function ProductForm(props: ProductFormProps) {
           description={props.copy.productFreeDeliveryHint}
           defaultChecked={props.initial.freeDelivery}
         />
+        <input type="hidden" name="pointsEarn" value={props.initial.pointsEarn} />
       </div>
 
       <fieldset className="mt-5">

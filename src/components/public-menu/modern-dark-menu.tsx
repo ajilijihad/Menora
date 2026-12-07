@@ -72,7 +72,9 @@ import {
   MenuChromeTools,
   MenuStatus,
   ProductPhoto,
+  ProductPointsTag,
   heroSource,
+  productLoyaltyPoints,
   themeStyle,
   type ThemeProps,
 } from "./theme-parts";
@@ -707,6 +709,7 @@ export function ModernDarkMenu({
                     locale={locale}
                     copy={copy}
                     ui={ui}
+                    points={productLoyaltyPoints(menu.ordering, product)}
                     count={quantityByProduct.get(product.id)}
                     canOrder={canOrder}
                     onOpen={() => openDetails(product)}
@@ -725,6 +728,7 @@ export function ModernDarkMenu({
               locale={locale}
               copy={copy}
               ui={ui}
+              ordering={menu.ordering}
               quantityByProduct={quantityByProduct}
               canOrder={canOrder}
               onOpen={openDetails}
@@ -743,6 +747,7 @@ export function ModernDarkMenu({
               locale={locale}
               copy={copy}
               ui={ui}
+              ordering={menu.ordering}
               quantityByProduct={quantityByProduct}
               canOrder={canOrder}
               onOpen={openDetails}
@@ -878,6 +883,7 @@ export function ModernDarkMenu({
           locale={locale}
           copy={copy}
           currency={menu.currency}
+          points={productLoyaltyPoints(menu.ordering, pending.product)}
           confirmLabel={ui.confirm}
           title={ui.chooseOptions}
           chooseSizeHint={ui.chooseSize}
@@ -987,6 +993,7 @@ function CategorySection({
   locale,
   copy,
   ui,
+  ordering,
   quantityByProduct,
   canOrder,
   onOpen,
@@ -998,6 +1005,7 @@ function CategorySection({
   locale: ThemeProps["locale"];
   copy: ThemeProps["copy"];
   ui: { add: string; off: string };
+  ordering: ThemeProps["menu"]["ordering"];
   quantityByProduct: Map<string, number>;
   canOrder: boolean;
   onOpen: (product: PublicProduct) => void;
@@ -1026,6 +1034,7 @@ function CategorySection({
             locale={locale}
             copy={copy}
             ui={ui}
+            points={productLoyaltyPoints(ordering, product)}
             count={quantityByProduct.get(product.id)}
             canOrder={canOrder}
             onOpen={() => onOpen(product)}
@@ -1043,6 +1052,7 @@ function ProductRow({
   locale,
   copy,
   ui,
+  points,
   count,
   canOrder,
   onOpen,
@@ -1053,6 +1063,7 @@ function ProductRow({
   locale: ThemeProps["locale"];
   copy: ThemeProps["copy"];
   ui: { add: string; off: string };
+  points: number;
   count?: number;
   canOrder: boolean;
   onOpen: () => void;
@@ -1144,6 +1155,7 @@ function ProductRow({
               alt=""
               className="absolute inset-0 size-full object-cover"
             />
+            <ProductPointsTag points={points} label={copy.productPointsTag} />
             {!product.unavailable ? (
               <button
                 type="button"
@@ -1444,6 +1456,7 @@ function OptionsSheet({
   locale,
   copy,
   currency,
+  points,
   confirmLabel,
   chooseSizeHint,
   addMoreHint,
@@ -1457,6 +1470,7 @@ function OptionsSheet({
   locale: ThemeProps["locale"];
   copy: ThemeProps["copy"];
   currency: string;
+  points: number;
   confirmLabel: string;
   title: string;
   chooseSizeHint: string;
@@ -1490,11 +1504,16 @@ function OptionsSheet({
       />
       <div className="absolute inset-x-0 bottom-0 mx-auto flex max-h-[94dvh] w-full max-w-lg flex-col overflow-hidden rounded-t-[1.5rem] bg-white text-neutral-900 shadow-2xl">
         <div className="relative shrink-0">
-          <div className="aspect-[5/4] w-full overflow-hidden bg-neutral-100">
+          <div className="relative aspect-[5/4] w-full overflow-hidden bg-neutral-100">
             <ProductPhoto
               src={photo}
               alt={name}
               className="size-full object-cover"
+            />
+            <ProductPointsTag
+              points={points}
+              label={copy.productPointsTag}
+              className="absolute top-3 end-3 z-[1]"
             />
           </div>
           <button

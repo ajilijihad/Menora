@@ -3,6 +3,7 @@ import Link from "next/link";
 import {
   CalendarDays,
   ChevronRight,
+  Gift,
   Globe2,
   LogOut,
   MapPin,
@@ -13,10 +14,14 @@ import { Suspense } from "react";
 
 import { CustomerAppShell } from "@/components/customer/customer-app-shell";
 import { LoadingState } from "@/components/states/loading-state";
+import { formatMoney } from "@/lib/i18n/format";
 import { getDictionary } from "@/lib/i18n/dictionaries";
 import { isLocale } from "@/lib/i18n/locales";
+import { currencyExponent } from "@/lib/menus/money";
+import { moneyValueFromPoints } from "@/lib/orders/loyalty";
 import { getAuthenticatedUser, getOwnProfile } from "@/modules/auth";
 import { signOutAction } from "@/modules/auth/actions";
+import { listCustomerLoyaltyBalances } from "@/modules/orders/loyalty";
 
 type PageProps = { params: Promise<{ locale: string }> };
 
@@ -45,7 +50,10 @@ async function AccountContent({ params }: PageProps) {
 
   const dict = getDictionary(locale);
   const copy = dict.orders;
-  const profile = await getOwnProfile();
+  const [profile, loyaltyBalances] = await Promise.all([
+    getOwnProfile(),
+    listCustomerLoyaltyBalances(user.id),
+  ]);
   const displayId =
     profile?.full_name?.trim()
     || profile?.email?.split("@")[0]
@@ -89,6 +97,45 @@ async function AccountContent({ params }: PageProps) {
           <ChevronRight className="size-5 shrink-0 opacity-40 rtl:rotate-180" />
         </h1>
       </div>
+
+      <section className="mt-6 rounded-2xl bg-[#f5f5f5] px-4 py-4">
+        <div className="flex items-center gap-2">
+          <Gift className="size-5 text-[#222]" strokeWidth={1.7} aria-hidden="true" />
+          <h2 className="text-[15px] font-semibold">{copy.pointsProfileTitle}</h2>
+        </div>
+        {loyaltyBalances.length === 0 ? (
+          <p className="mt-2 text-sm text-[#8a8a8a]">{copy.pointsProfileEmpty}</p>
+        ) : (
+          <ul className="mt-3 space-y-3">
+            {loyaltyBalances.map((row) => {
+              const exponent = currencyExponent(row.currency) ?? 2;
+              const money = formatMoney(
+                moneyValueFromPoints(row.balance, row.pointsPerCurrency, exponent),
+                row.currency,
+                locale,
+              );
+              return (
+                <li key={row.businessId} className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-medium text-[#222]">{row.businessName}</p>
+                    <p className="mt-0.5 text-sm text-[#8a8a8a]">
+                      {copy.pointsProfileValue
+                        .replace("{count}", String(row.balance))
+                        .replace("{money}", money)}
+                    </p>
+                  </div>
+                  <Link
+                    href={`/${locale}/menu/${row.businessSlug}`}
+                    className="shrink-0 text-sm font-medium text-[#222] underline-offset-2 hover:underline"
+                  >
+                    {copy.openMenu}
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </section>
 
       <ul className="mt-8 divide-y divide-black/5">
         {rows.map((row) => {

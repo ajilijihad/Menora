@@ -10,7 +10,7 @@
     "typecheck": "tsc --noEmit",
     "check": "npm run lint && npm run typecheck",
     "db:test": "node scripts/test-database.mjs",
-    "test": "tsx --test src/lib/auth/auth.test.ts src/lib/businesses/business.test.ts src/lib/i18n/format.test.ts src/lib/menus/menu.test.ts src/lib/menus/public-menu.test.ts src/lib/menus/public-url.test.ts src/lib/menus/qr-palette.test.ts src/lib/menus/appearance.test.ts src/lib/billing/paypal.test.ts src/lib/email/email.test.ts src/lib/admin/admin.test.ts src/lib/analytics/analytics.test.ts src/lib/domains/domain.test.ts src/lib/menus/structured-data.test.ts src/lib/dashboard/overview.test.ts src/lib/homepage/homepage.test.ts src/lib/orders/orders.test.ts"
+    "test": "tsx --test src/lib/auth/auth.test.ts src/lib/businesses/business.test.ts src/lib/i18n/format.test.ts src/lib/menus/menu.test.ts src/lib/menus/public-menu.test.ts src/lib/menus/public-url.test.ts src/lib/menus/qr-palette.test.ts src/lib/menus/appearance.test.ts src/lib/billing/paypal.test.ts src/lib/email/email.test.ts src/lib/admin/admin.test.ts src/lib/analytics/analytics.test.ts src/lib/domains/domain.test.ts src/lib/menus/structured-data.test.ts src/lib/dashboard/overview.test.ts src/lib/homepage/homepage.test.ts src/lib/orders/orders.test.ts src/lib/orders/loyalty.test.ts"
   },
   "dependencies": {
     "@supabase/ssr": "0.12.0",

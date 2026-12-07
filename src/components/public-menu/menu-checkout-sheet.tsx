@@ -18,10 +18,18 @@ import {
 import { formatMoney } from "@/lib/i18n/format";
 import type { OrdersCopy } from "@/lib/i18n/orders-copy";
 import type { Locale } from "@/lib/i18n/locales";
-import { deliveryFeeForSubtotal, type OrderFulfillment } from "@/lib/orders/schema";
+import { currencyExponent } from "@/lib/menus/money";
 import type { PublicMenu } from "@/lib/menus/public-menu";
+import {
+  earnPointsFromOrderTotal,
+  earnPointsFromProducts,
+  maxRedeemablePoints,
+  pointsToDiscountCents,
+} from "@/lib/orders/loyalty";
+import { deliveryFeeForSubtotal, type OrderFulfillment } from "@/lib/orders/schema";
 import { reservationDurationOptions } from "@/lib/reservations/schema";
 import {
+  getLoyaltyBalanceAction,
   listOrderingTablesAction,
   placeMenuOrderAction,
 } from "@/modules/orders/actions";
@@ -80,6 +88,24 @@ export function MenuCheckoutSheet({
   const [note, setNote] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
+  const [loyaltyBalance, setLoyaltyBalance] = useState(0);
+  const [usePoints, setUsePoints] = useState(false);
+  const pointsEnabled = ordering.pointsEnabled === true;
+  const pointsPerCurrency = ordering.pointsPerCurrency ?? 10;
+  const pointsEarnPerCurrency = ordering.pointsEarnPerCurrency ?? 1;
+  const pointsEarnMode = ordering.pointsEarnMode === "product" ? "product" : "order_total";
+  const exponent = currencyExponent(menu.currency) ?? 2;
+
+  useEffect(() => {
+    if (!pointsEnabled) return;
+    let cancelled = false;
+    void getLoyaltyBalanceAction(menu.businessId).then((balance) => {
+      if (!cancelled) setLoyaltyBalance(balance);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [menu.businessId, pointsEnabled]);
 
   useEffect(() => {
     if (fulfillment !== "dine_in") return;
@@ -159,7 +185,53 @@ export function MenuCheckoutSheet({
       ? deliveryFeeForSubtotal(subtotal, ordering.deliveryFeeCents, ordering.freeDeliveryMinCents)
       : 0;
   const discount = Math.min(Math.max(0, discountCents), subtotal);
-  const total = subtotal + deliveryFee - discount;
+  const pointsToEarn = useMemo(() => {
+    if (!pointsEnabled) return 0;
+    if (pointsEarnMode === "product") {
+      const byId = new Map(
+        menu.categories.flatMap((category) =>
+          category.products.map((product) => [product.id, product.pointsEarn ?? 0] as const),
+        ),
+      );
+      return earnPointsFromProducts(
+        lines.map((line) => ({
+          pointsEarn: byId.get(line.productId) ?? 0,
+          quantity: line.quantity,
+        })),
+      );
+    }
+    return earnPointsFromOrderTotal(subtotal, pointsEarnPerCurrency, exponent);
+  }, [
+    exponent,
+    lines,
+    menu.categories,
+    pointsEarnMode,
+    pointsEarnPerCurrency,
+    pointsEnabled,
+    subtotal,
+  ]);
+
+  const redeemablePoints = useMemo(() => {
+    if (!pointsEnabled || !usePoints) return 0;
+    return maxRedeemablePoints({
+      balance: loyaltyBalance,
+      payableCents: Math.max(0, subtotal + deliveryFee - discount),
+      pointsPerCurrency,
+      exponent,
+    });
+  }, [
+    deliveryFee,
+    discount,
+    exponent,
+    loyaltyBalance,
+    pointsEnabled,
+    pointsPerCurrency,
+    subtotal,
+    usePoints,
+  ]);
+
+  const pointsDiscount = pointsToDiscountCents(redeemablePoints, pointsPerCurrency, exponent);
+  const total = Math.max(0, subtotal + deliveryFee - discount - pointsDiscount);
   const bothFulfillments = ordering.dineInEnabled && ordering.deliveryEnabled;
   const dineInReady =
     fulfillment !== "dine_in"
@@ -378,6 +450,48 @@ export function MenuCheckoutSheet({
             </label>
           </SectionIcon>
 
+          {pointsEnabled && loyaltyBalance > 0 ? (
+            <SectionIcon
+              icon={<Banknote className="size-4" aria-hidden="true" />}
+              title={copy.pointsRedeemTitle}
+              className="mt-5"
+            >
+              <label className="flex cursor-pointer items-start gap-3 rounded-2xl border border-neutral-200 bg-white px-3 py-3 shadow-sm">
+                <input
+                  type="checkbox"
+                  checked={usePoints}
+                  onChange={(event) => setUsePoints(event.target.checked)}
+                  className="mt-1 size-4 accent-[var(--menu-primary)]"
+                />
+                <span className="min-w-0 text-sm">
+                  <span className="block font-semibold text-neutral-900">{copy.pointsUseBalance}</span>
+                  <span className="mt-0.5 block text-neutral-600">
+                    {copy.pointsBalanceLine
+                      .replace("{count}", String(loyaltyBalance))
+                      .replace(
+                        "{money}",
+                        formatMoney(
+                          pointsToDiscountCents(loyaltyBalance, pointsPerCurrency, exponent),
+                          menu.currency,
+                          locale,
+                        ),
+                      )}
+                  </span>
+                  {usePoints && redeemablePoints > 0 ? (
+                    <span className="mt-1 block font-medium text-[var(--menu-primary)]">
+                      {copy.pointsRedeemApplied
+                        .replace("{count}", String(redeemablePoints))
+                        .replace(
+                          "{money}",
+                          formatMoney(pointsDiscount, menu.currency, locale),
+                        )}
+                    </span>
+                  ) : null}
+                </span>
+              </label>
+            </SectionIcon>
+          ) : null}
+
           <SectionIcon
             icon={<ClipboardList className="size-4" aria-hidden="true" />}
             title={copy.orderSummary}
@@ -407,6 +521,22 @@ export function MenuCheckoutSheet({
                     </dt>
                     <dd className="font-medium tabular-nums">
                       {formatMoney(deliveryFee, menu.currency, locale)}
+                    </dd>
+                  </div>
+                ) : null}
+                {pointsEnabled && pointsToEarn > 0 ? (
+                  <div className="flex justify-between gap-3 text-emerald-700">
+                    <dt>{copy.pointsYouWillEarn}</dt>
+                    <dd className="font-semibold tabular-nums">
+                      {copy.pointsAmount.replace("{count}", String(pointsToEarn))}
+                    </dd>
+                  </div>
+                ) : null}
+                {pointsDiscount > 0 ? (
+                  <div className="flex justify-between gap-3 text-[var(--menu-primary)]">
+                    <dt>{copy.pointsDiscount}</dt>
+                    <dd className="font-semibold tabular-nums">
+                      -{formatMoney(pointsDiscount, menu.currency, locale)}
                     </dd>
                   </div>
                 ) : null}
@@ -458,6 +588,7 @@ export function MenuCheckoutSheet({
                   addressId: fulfillment === "delivery" ? addressId : null,
                   customerNote: note.trim() || null,
                   couponCode,
+                  redeemPoints: usePoints,
                   lines: lines.map((line) => ({
                     productId: line.productId,
                     variantId: line.variantId,

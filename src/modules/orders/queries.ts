@@ -2,6 +2,7 @@ import "server-only";
 
 import { getPublicEnv } from "@/lib/env/public";
 import { menuImageUrl } from "@/lib/menus/media";
+import { parsePointsEarnMode } from "@/lib/orders/loyalty";
 import type { OrderFulfillment, OrderStatus, OrderingSettingsInput } from "@/lib/orders/schema";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import type { Json } from "@/lib/supabase/database.types";
@@ -71,7 +72,7 @@ export async function getOrderingSettings(businessId: string): Promise<OrderingS
   const { data, error } = await supabase
     .from("business_ordering_settings")
     .select(
-      "ordering_enabled, delivery_enabled, dine_in_enabled, reservation_enabled, reservation_max_duration_minutes, delivery_fee_cents, free_delivery_min_cents, delivery_eta_minutes, show_ratings",
+      "ordering_enabled, delivery_enabled, dine_in_enabled, reservation_enabled, reservation_max_duration_minutes, delivery_fee_cents, free_delivery_min_cents, delivery_eta_minutes, show_ratings, points_enabled, points_earn_mode, points_per_currency, points_earn_per_currency",
     )
     .eq("business_id", businessId)
     .maybeSingle();
@@ -91,6 +92,10 @@ export async function getOrderingSettings(businessId: string): Promise<OrderingS
       freeDeliveryMinCents: null,
       deliveryEtaMinutes: null,
       showRatings: true,
+      pointsEnabled: false,
+      pointsEarnMode: "order_total",
+      pointsPerCurrency: 10,
+      pointsEarnPerCurrency: 1,
     };
   }
 
@@ -104,6 +109,10 @@ export async function getOrderingSettings(businessId: string): Promise<OrderingS
     freeDeliveryMinCents: data.free_delivery_min_cents,
     deliveryEtaMinutes: data.delivery_eta_minutes,
     showRatings: data.show_ratings !== false,
+    pointsEnabled: data.points_enabled === true,
+    pointsEarnMode: parsePointsEarnMode(data.points_earn_mode),
+    pointsPerCurrency: data.points_per_currency,
+    pointsEarnPerCurrency: data.points_earn_per_currency,
   };
 }
 

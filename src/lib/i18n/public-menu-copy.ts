@@ -19,6 +19,7 @@ export type PublicMenuCopy = {
   deliveryFeeFree: string;
   deliveryByRestaurant: string;
   productFreeDelivery: string;
+  productPointsTag: string;
   bestSeller: string;
   soldOut: string;
   variants: string;
@@ -142,6 +143,7 @@ export const publicMenuCopyEn: PublicMenuCopy = {
   deliveryFeeFree: "Free",
   deliveryByRestaurant: "Delivery",
   productFreeDelivery: "Free delivery",
+  productPointsTag: "+{count} pts",
   bestSeller: "#{rank} Best seller",
   soldOut: "Sold out",
   variants: "Sizes",
@@ -212,6 +214,7 @@ export const publicMenuCopyAr: PublicMenuCopy = {
   deliveryFeeFree: "مجاني",
   deliveryByRestaurant: "توصيل",
   productFreeDelivery: "توصيل مجاني",
+  productPointsTag: "+{count} نقطة",
   bestSeller: "#{rank} الأكثر مبيعاً",
   soldOut: "نفد",
   variants: "الأحجام",
