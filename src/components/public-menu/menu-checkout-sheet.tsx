@@ -245,32 +245,32 @@ export function MenuCheckoutSheet({
     subtotal,
   ]);
 
+  const productsPayable =
+    tvaEnabled && pricesIncludeTva ? grossSubtotal : subtotal + tvaMinor;
+  const payableBeforePoints = Math.max(
+    0,
+    productsPayable + deliveryFee + taxMinor - discount,
+  );
   const redeemablePoints = useMemo(() => {
     if (!pointsEnabled || !usePoints) return 0;
     return maxRedeemablePoints({
       balance: loyaltyBalance,
-      // Points land in discount_cents on the order, which may not exceed the subtotal.
-      payableCents: Math.max(0, subtotal - discount),
+      // Points may cover the full payable (products + TVA + taxes + delivery − coupon).
+      payableCents: payableBeforePoints,
       pointsPerCurrency,
       exponent,
     });
   }, [
-    discount,
     exponent,
     loyaltyBalance,
+    payableBeforePoints,
     pointsEnabled,
     pointsPerCurrency,
-    subtotal,
     usePoints,
   ]);
 
   const pointsDiscount = pointsToDiscountCents(redeemablePoints, pointsPerCurrency, exponent);
-  const productsPayable =
-    tvaEnabled && pricesIncludeTva ? grossSubtotal : subtotal + tvaMinor;
-  const total = Math.max(
-    0,
-    productsPayable + deliveryFee + taxMinor - discount - pointsDiscount,
-  );
+  const total = Math.max(0, payableBeforePoints - pointsDiscount);
   const bothFulfillments = ordering.dineInEnabled && ordering.deliveryEnabled;
   const dineInSelectionReady =
     fulfillment !== "dine_in"

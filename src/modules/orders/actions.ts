@@ -443,8 +443,11 @@ export async function placeMenuOrderAction(payload: unknown): Promise<PlaceOrder
   let pointsDiscountCents = 0;
   if (pointsEnabled && parsed.data.redeemPoints) {
     const balance = await getCustomerLoyaltyBalance(menuResult.menu.businessId, user.id);
-    // Points land in discount_cents, which may not exceed the subtotal.
-    const payableBeforePoints = Math.max(0, subtotalCents - discountCents);
+    // Points may cover the full payable (subtotal + TVA + taxes + delivery − coupon).
+    const payableBeforePoints = Math.max(
+      0,
+      subtotalCents + deliveryFeeCents + tvaCents + taxCents - discountCents,
+    );
     pointsRedeemed = maxRedeemablePoints({
       balance,
       payableCents: payableBeforePoints,
