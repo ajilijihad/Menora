@@ -152,6 +152,7 @@ export function PosApp({
         <PosOnline
           locale={locale}
           businessId={businessId}
+          businessName={businessName}
           currency={currency}
           orders={orders}
           copy={copy}

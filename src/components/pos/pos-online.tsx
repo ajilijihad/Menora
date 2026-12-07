@@ -9,6 +9,7 @@ import {
   ClipboardList,
   Clock3,
   Package,
+  Printer,
   Search,
   ShoppingBag,
   Store,
@@ -29,6 +30,7 @@ import {
   relativeTimeLabel,
   type PosBoardColumn,
 } from "@/lib/orders/pos";
+import { printOrderReceipt } from "@/lib/orders/print-receipt";
 import type { OrderFulfillment, OrderStatus } from "@/lib/orders/schema";
 import type { MenuOrderRecord } from "@/modules/orders/queries";
 import { advancePosOrderStatusAction } from "@/modules/orders/pos-actions";
@@ -36,6 +38,7 @@ import { advancePosOrderStatusAction } from "@/modules/orders/pos-actions";
 type Props = {
   locale: Locale;
   businessId: string;
+  businessName: string;
   currency: string;
   orders: MenuOrderRecord[];
   copy: PosCopy;
@@ -82,6 +85,7 @@ function defaultPeriodRange(): { from: string; to: string } {
 export function PosOnline({
   locale,
   businessId,
+  businessName,
   currency,
   orders,
   copy,
@@ -531,8 +535,42 @@ export function PosOnline({
 
             {error ? <p className="px-4 text-sm font-medium text-red-600">{error}</p> : null}
 
-            {primaryActionLabel(selected.status) ? (
-              <div className="px-4 pb-4">
+            <div className="space-y-2 px-4 pb-4">
+              <button
+                type="button"
+                onClick={() =>
+                  printOrderReceipt({
+                    order: selected,
+                    locale,
+                    currency: selected.currency || currency,
+                    businessName,
+                    labels: {
+                      orderCode: ordersCopy.orderCode,
+                      cash: ordersCopy.cash,
+                      customer: ordersCopy.customer,
+                      tableNumber: ordersCopy.tableNumber,
+                      note: ordersCopy.note,
+                      address: ordersCopy.address,
+                      items: ordersCopy.items,
+                      subtotal: ordersCopy.subtotal,
+                      discount: ordersCopy.discount,
+                      delivery: ordersCopy.delivery,
+                      tvaLine: ordersCopy.tvaLine,
+                      taxesLine: ordersCopy.taxesLine,
+                      total: ordersCopy.total,
+                      thankYou: ordersCopy.printThankYou,
+                      fulfillmentDelivery: ordersCopy.fulfillmentDelivery,
+                      fulfillmentDineIn: ordersCopy.fulfillmentDineIn,
+                      fulfillmentTakeaway: ordersCopy.fulfillmentTakeaway,
+                    },
+                  })
+                }
+                className="flex h-11 w-full items-center justify-center gap-2 rounded-2xl border border-line bg-surface text-sm font-bold text-foreground hover:bg-surface-muted"
+              >
+                <Printer className="size-4" aria-hidden="true" />
+                {copy.printOrder}
+              </button>
+              {primaryActionLabel(selected.status) ? (
                 <button
                   type="button"
                   disabled={pending}
@@ -558,14 +596,12 @@ export function PosOnline({
                   {primaryActionLabel(selected.status)}
                   <ArrowRight className="size-4 rtl:rotate-180" aria-hidden="true" />
                 </button>
-              </div>
-            ) : (
-              <div className="px-4 pb-4">
+              ) : (
                 <p className="rounded-2xl bg-emerald-50 px-3 py-3 text-center text-sm font-semibold text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300">
                   {copy.completed}
                 </p>
-              </div>
-            )}
+              )}
+            </div>
           </>
         )}
       </aside>

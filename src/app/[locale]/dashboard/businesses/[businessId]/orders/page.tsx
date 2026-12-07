@@ -143,6 +143,7 @@ async function OrdersContent({ params, searchParams }: PageProps) {
               currency={currency}
               copy={copy}
               orders={orders}
+              businessName={business.name}
               initialOrderId={openOrderId}
               returnPage={currentPage}
             />

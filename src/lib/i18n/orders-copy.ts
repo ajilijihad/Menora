@@ -51,6 +51,8 @@ export type OrdersCopy = {
   cash: string;
   orderCode: string;
   openOrder: string;
+  printOrder: string;
+  printThankYou: string;
   closeOrder: string;
   previousPage: string;
   nextPage: string;
@@ -330,6 +332,8 @@ export const ordersCopyEn: OrdersCopy = {
   cash: "Cash",
   orderCode: "Order",
   openOrder: "View",
+  printOrder: "Print",
+  printThankYou: "Thank you",
   closeOrder: "Close",
   previousPage: "Previous",
   nextPage: "Next",
@@ -537,6 +541,8 @@ export const ordersCopyAr: OrdersCopy = {
   cash: "كاش",
   orderCode: "طلب",
   openOrder: "عرض",
+  printOrder: "طباعة",
+  printThankYou: "شكراً لزيارتكم",
   closeOrder: "إغلاق",
   previousPage: "السابق",
   nextPage: "التالي",

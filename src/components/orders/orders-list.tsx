@@ -5,6 +5,7 @@ import {
   CalendarDays,
   Check,
   ChevronDown,
+  Printer,
   ReceiptText,
   ShoppingBasket,
   Truck,
@@ -18,6 +19,7 @@ import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import type { OrdersCopy } from "@/lib/i18n/orders-copy";
 import { formatMoney } from "@/lib/i18n/format";
 import type { Locale } from "@/lib/i18n/locales";
+import { printOrderReceipt, type ReceiptPrintLabels } from "@/lib/orders/print-receipt";
 import type { OrderStatus } from "@/lib/orders/schema";
 import type { MenuOrderItemRecord, MenuOrderRecord } from "@/modules/orders/queries";
 
@@ -26,6 +28,7 @@ type Props = {
   currency: string;
   copy: OrdersCopy;
   orders: MenuOrderRecord[];
+  businessName?: string | null;
   initialOrderId?: string | null;
   returnPage?: number;
 };
@@ -35,6 +38,7 @@ export function OrdersList({
   currency,
   copy,
   orders,
+  businessName = null,
   initialOrderId = null,
   returnPage = 1,
 }: Props) {
@@ -98,10 +102,26 @@ export function OrdersList({
                 {formatWhen(order.createdAt, locale)}
               </p>
             </button>
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-2 sm:gap-3">
               <p className="text-sm font-semibold tabular-nums">
                 {formatMoney(order.totalCents, currency, locale)}
               </p>
+              <button
+                type="button"
+                onClick={() =>
+                  printOrderReceipt({
+                    order,
+                    locale,
+                    currency,
+                    businessName: businessName ?? order.businessName,
+                    labels: receiptLabelsFromCopy(copy),
+                  })
+                }
+                className="inline-flex items-center gap-1.5 rounded-xl border border-line px-3 py-2 text-sm font-medium hover:bg-surface-muted"
+              >
+                <Printer className="size-3.5" aria-hidden="true" />
+                {copy.printOrder}
+              </button>
               <button
                 type="button"
                 onClick={() => openOrder(order.id)}
@@ -126,6 +146,7 @@ export function OrdersList({
             currency={currency}
             copy={copy}
             order={activeOrder}
+            businessName={businessName}
             titleId={titleId}
             onClose={closeOrder}
           />
@@ -140,6 +161,7 @@ function OrderDialogBody({
   currency,
   copy,
   order,
+  businessName,
   titleId,
   onClose,
 }: {
@@ -147,6 +169,7 @@ function OrderDialogBody({
   currency: string;
   copy: OrdersCopy;
   order: MenuOrderRecord;
+  businessName?: string | null;
   titleId: string;
   onClose: () => void;
 }) {
@@ -328,7 +351,23 @@ function OrderDialogBody({
         </section>
       </div>
 
-      <footer className="flex shrink-0 justify-end border-t border-line bg-surface px-5 py-4 sm:px-6">
+      <footer className="flex shrink-0 flex-wrap justify-end gap-2 border-t border-line bg-surface px-5 py-4 sm:px-6">
+        <button
+          type="button"
+          onClick={() =>
+            printOrderReceipt({
+              order,
+              locale,
+              currency,
+              businessName: businessName ?? order.businessName,
+              labels: receiptLabelsFromCopy(copy),
+            })
+          }
+          className="inline-flex h-11 items-center justify-center gap-2 rounded-full border border-line bg-surface px-5 text-sm font-semibold text-foreground hover:bg-surface-muted"
+        >
+          <Printer className="size-4" aria-hidden="true" />
+          {copy.printOrder}
+        </button>
         <button
           type="button"
           onClick={onClose}
@@ -467,4 +506,26 @@ function formatWhen(value: string, locale: Locale): string {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return value;
   return new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" }).format(date);
+}
+
+function receiptLabelsFromCopy(copy: OrdersCopy): ReceiptPrintLabels {
+  return {
+    orderCode: copy.orderCode,
+    cash: copy.cash,
+    customer: copy.customer,
+    tableNumber: copy.tableNumber,
+    note: copy.note,
+    address: copy.address,
+    items: copy.items,
+    subtotal: copy.subtotal,
+    discount: copy.discount,
+    delivery: copy.delivery,
+    tvaLine: copy.tvaLine,
+    taxesLine: copy.taxesLine,
+    total: copy.total,
+    thankYou: copy.printThankYou,
+    fulfillmentDelivery: copy.fulfillmentDelivery,
+    fulfillmentDineIn: copy.fulfillmentDineIn,
+    fulfillmentTakeaway: copy.fulfillmentTakeaway,
+  };
 }
