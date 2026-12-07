@@ -6,6 +6,7 @@ import {
   Check,
   ClipboardList,
   Clock3,
+  Loader2,
   MapPin,
   Pencil,
   ShoppingBag,
@@ -35,6 +36,8 @@ import {
 } from "@/modules/orders/actions";
 import type { CustomerAddressRecord, PublicOrderingTable } from "@/modules/orders/queries";
 import { getReservedTableIdsAction } from "@/modules/reservations/actions";
+
+import { cartTaxBreakdown } from "./menu-ordering-utils";
 
 export type CheckoutLine = {
   productId: string;
@@ -82,25 +85,35 @@ export function MenuCheckoutSheet({
   const [tableId, setTableId] = useState("");
   const [stayDurationMinutes, setStayDurationMinutes] = useState(defaultDuration);
   const [tables, setTables] = useState<PublicOrderingTable[]>([]);
-  const [tablesLoading, setTablesLoading] = useState(false);
+  const [tablesLoading, setTablesLoading] = useState(defaultFulfillment === "dine_in");
+  const [reservedLoading, setReservedLoading] = useState(defaultFulfillment === "dine_in");
   const [reservedIds, setReservedIds] = useState<string[]>([]);
   const [addressId, setAddressId] = useState(addresses.find((a) => a.isDefault)?.id ?? addresses[0]?.id ?? "");
   const [note, setNote] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
   const [loyaltyBalance, setLoyaltyBalance] = useState(0);
+  const [loyaltyLoading, setLoyaltyLoading] = useState(ordering.pointsEnabled === true);
   const [usePoints, setUsePoints] = useState(false);
   const pointsEnabled = ordering.pointsEnabled === true;
   const pointsPerCurrency = ordering.pointsPerCurrency ?? 10;
   const pointsEarnPerCurrency = ordering.pointsEarnPerCurrency ?? 1;
   const pointsEarnMode = ordering.pointsEarnMode === "product" ? "product" : "order_total";
   const exponent = currencyExponent(menu.currency) ?? 2;
+  const dineInReady = fulfillment !== "dine_in" || (!tablesLoading && !reservedLoading);
+  const checkoutReady = dineInReady && (!pointsEnabled || !loyaltyLoading);
 
   useEffect(() => {
-    if (!pointsEnabled) return;
+    if (!pointsEnabled) {
+      setLoyaltyLoading(false);
+      return;
+    }
     let cancelled = false;
+    setLoyaltyLoading(true);
     void getLoyaltyBalanceAction(menu.businessId).then((balance) => {
-      if (!cancelled) setLoyaltyBalance(balance);
+      if (cancelled) return;
+      setLoyaltyBalance(balance);
+      setLoyaltyLoading(false);
     });
     return () => {
       cancelled = true;
@@ -108,14 +121,20 @@ export function MenuCheckoutSheet({
   }, [menu.businessId, pointsEnabled]);
 
   useEffect(() => {
-    if (fulfillment !== "dine_in") return;
+    if (fulfillment !== "dine_in") {
+      setTablesLoading(false);
+      return;
+    }
     let cancelled = false;
     setTablesLoading(true);
     void (async () => {
-      const next = await listOrderingTablesAction(menu.businessId);
-      if (cancelled) return;
-      setTables(next);
-      setTablesLoading(false);
+      try {
+        const next = await listOrderingTablesAction(menu.businessId);
+        if (cancelled) return;
+        setTables(next);
+      } finally {
+        if (!cancelled) setTablesLoading(false);
+      }
     })();
     return () => {
       cancelled = true;
@@ -125,16 +144,23 @@ export function MenuCheckoutSheet({
   useEffect(() => {
     if (fulfillment !== "dine_in") {
       setReservedIds([]);
+      setReservedLoading(false);
       return;
     }
     let cancelled = false;
+    setReservedLoading(true);
     void (async () => {
-      const next = await getReservedTableIdsAction({
-        businessId: menu.businessId,
-        reservedAt: new Date().toISOString(),
-        durationMinutes: stayDurationMinutes,
-      });
-      if (!cancelled) setReservedIds(next);
+      try {
+        const next = await getReservedTableIdsAction({
+          businessId: menu.businessId,
+          reservedAt: new Date().toISOString(),
+          durationMinutes: stayDurationMinutes,
+        });
+        if (cancelled) return;
+        setReservedIds(next);
+      } finally {
+        if (!cancelled) setReservedLoading(false);
+      }
     })();
     return () => {
       cancelled = true;
@@ -176,13 +202,21 @@ export function MenuCheckoutSheet({
     }
   }, [availableTables, tableId]);
 
-  const subtotal = useMemo(
+  const grossSubtotal = useMemo(
     () => lines.reduce((sum, line) => sum + line.priceMinor * line.quantity, 0),
     [lines],
   );
+  const {
+    netSubtotalMinor: subtotal,
+    tvaMinor,
+    taxMinor,
+    taxes: appliedTaxes,
+    pricesIncludeTva,
+    tvaEnabled,
+  } = useMemo(() => cartTaxBreakdown(menu, lines), [lines, menu]);
   const deliveryFee =
     fulfillment === "delivery"
-      ? deliveryFeeForSubtotal(subtotal, ordering.deliveryFeeCents, ordering.freeDeliveryMinCents)
+      ? deliveryFeeForSubtotal(grossSubtotal, ordering.deliveryFeeCents, ordering.freeDeliveryMinCents)
       : 0;
   const discount = Math.min(Math.max(0, discountCents), subtotal);
   const pointsToEarn = useMemo(() => {
@@ -215,12 +249,12 @@ export function MenuCheckoutSheet({
     if (!pointsEnabled || !usePoints) return 0;
     return maxRedeemablePoints({
       balance: loyaltyBalance,
-      payableCents: Math.max(0, subtotal + deliveryFee - discount),
+      // Points land in discount_cents on the order, which may not exceed the subtotal.
+      payableCents: Math.max(0, subtotal - discount),
       pointsPerCurrency,
       exponent,
     });
   }, [
-    deliveryFee,
     discount,
     exponent,
     loyaltyBalance,
@@ -231,9 +265,14 @@ export function MenuCheckoutSheet({
   ]);
 
   const pointsDiscount = pointsToDiscountCents(redeemablePoints, pointsPerCurrency, exponent);
-  const total = Math.max(0, subtotal + deliveryFee - discount - pointsDiscount);
+  const productsPayable =
+    tvaEnabled && pricesIncludeTva ? grossSubtotal : subtotal + tvaMinor;
+  const total = Math.max(
+    0,
+    productsPayable + deliveryFee + taxMinor - discount - pointsDiscount,
+  );
   const bothFulfillments = ordering.dineInEnabled && ordering.deliveryEnabled;
-  const dineInReady =
+  const dineInSelectionReady =
     fulfillment !== "dine_in"
     || (Boolean(tableId) && availableTables.some((table) => table.id === tableId && !table.blocked));
 
@@ -304,7 +343,18 @@ export function MenuCheckoutSheet({
             </div>
           </SectionIcon>
 
-          {fulfillment === "dine_in" ? (
+          {!checkoutReady ? (
+            <div
+              className="mt-8 flex items-center justify-center py-16"
+              role="status"
+              aria-label={copy.checkoutLoading}
+            >
+              <Loader2
+                className="size-8 animate-spin text-[var(--menu-primary)]"
+                aria-hidden="true"
+              />
+            </div>
+          ) : fulfillment === "dine_in" ? (
             <>
               <SectionIcon
                 icon={<Clock3 className="size-4" aria-hidden="true" />}
@@ -332,11 +382,7 @@ export function MenuCheckoutSheet({
                 title={copy.selectTable}
                 className="mt-5"
               >
-                {tablesLoading ? (
-                  <p className="rounded-2xl border border-dashed border-neutral-200 px-3 py-3 text-sm text-neutral-500">
-                    …
-                  </p>
-                ) : availableTables.length === 0 ? (
+                {availableTables.length === 0 ? (
                   <p className="rounded-2xl border border-dashed border-amber-200 bg-amber-50 px-3 py-3 text-sm text-amber-900">
                     {copy.noActiveTables}
                   </p>
@@ -430,6 +476,8 @@ export function MenuCheckoutSheet({
             </SectionIcon>
           )}
 
+          {checkoutReady ? (
+            <>
           <SectionIcon
             icon={<Pencil className="size-4" aria-hidden="true" />}
             title={copy.noteOptional}
@@ -512,6 +560,27 @@ export function MenuCheckoutSheet({
                     <dd className="font-semibold tabular-nums">-{formatMoney(discount, menu.currency, locale)}</dd>
                   </div>
                 ) : null}
+                {tvaEnabled && tvaMinor > 0 ? (
+                  <div className="flex justify-between gap-3 text-neutral-700">
+                    <dt>
+                      {copy.tvaLineWithRate.replace(
+                        "{rate}",
+                        String(ordering.tvaRatePercent),
+                      )}
+                    </dt>
+                    <dd className="font-medium tabular-nums">
+                      +{formatMoney(tvaMinor, menu.currency, locale)}
+                    </dd>
+                  </div>
+                ) : null}
+                {appliedTaxes.map((tax) => (
+                  <div key={tax.id} className="flex justify-between gap-3 text-neutral-700">
+                    <dt dir="auto">{tax.name}</dt>
+                    <dd className="font-medium tabular-nums">
+                      +{formatMoney(tax.amountCents, menu.currency, locale)}
+                    </dd>
+                  </div>
+                ))}
                 {fulfillment === "delivery" ? (
                   <div className="flex justify-between gap-3 text-neutral-700">
                     <dt>
@@ -564,61 +633,69 @@ export function MenuCheckoutSheet({
           </SectionIcon>
 
           {error ? <p className="mt-4 text-sm font-medium text-red-600">{error}</p> : null}
+            </>
+          ) : null}
         </div>
 
-        <div className="shrink-0 border-t border-neutral-100 bg-white px-4 pb-[max(0.85rem,env(safe-area-inset-bottom))] pt-3">
-          <button
-            type="button"
-            disabled={pending || lines.length === 0 || !dineInReady}
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-[var(--menu-primary)] px-4 text-sm font-bold text-[var(--menu-on-primary)] shadow-md disabled:opacity-60"
-            onClick={() => {
-              setError(null);
-              const selectedTable =
-                fulfillment === "dine_in"
-                  ? availableTables.find((table) => table.id === tableId) ?? null
-                  : null;
-              startTransition(async () => {
-                const result = await placeMenuOrderAction({
-                  businessId: menu.businessId,
-                  slug: menu.slug,
-                  fulfillment,
-                  tableId: selectedTable?.id ?? null,
-                  tableNumber: selectedTable?.label ?? null,
-                  stayDurationMinutes: fulfillment === "dine_in" ? stayDurationMinutes : null,
-                  addressId: fulfillment === "delivery" ? addressId : null,
-                  customerNote: note.trim() || null,
-                  couponCode,
-                  redeemPoints: usePoints,
-                  lines: lines.map((line) => ({
-                    productId: line.productId,
-                    variantId: line.variantId,
-                    addonIds: line.addonIds,
-                    quantity: line.quantity,
-                    name: line.name,
-                    unitPriceCents: line.priceMinor,
-                  })),
-                });
-                if (!result.ok) {
-                  setError(copy.messages[result.message]);
-                  if (result.message === "table_occupied" || result.message === "table_inactive") {
-                    const next = await listOrderingTablesAction(menu.businessId);
-                    setTables(next);
-                    setTableId("");
+        {checkoutReady ? (
+          <div className="shrink-0 border-t border-neutral-100 bg-white px-4 pb-[max(0.85rem,env(safe-area-inset-bottom))] pt-3">
+            <button
+              type="button"
+              disabled={pending || lines.length === 0 || !dineInSelectionReady}
+              className="flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-[var(--menu-primary)] px-4 text-sm font-bold text-[var(--menu-on-primary)] shadow-md disabled:opacity-60"
+              onClick={() => {
+                setError(null);
+                const selectedTable =
+                  fulfillment === "dine_in"
+                    ? availableTables.find((table) => table.id === tableId) ?? null
+                    : null;
+                startTransition(async () => {
+                  const result = await placeMenuOrderAction({
+                    businessId: menu.businessId,
+                    slug: menu.slug,
+                    fulfillment,
+                    tableId: selectedTable?.id ?? null,
+                    tableNumber: selectedTable?.label ?? null,
+                    stayDurationMinutes: fulfillment === "dine_in" ? stayDurationMinutes : null,
+                    addressId: fulfillment === "delivery" ? addressId : null,
+                    customerNote: note.trim() || null,
+                    couponCode,
+                    redeemPoints: usePoints,
+                    lines: lines.map((line) => ({
+                      productId: line.productId,
+                      variantId: line.variantId,
+                      addonIds: line.addonIds,
+                      quantity: line.quantity,
+                      name: line.name,
+                      unitPriceCents: line.priceMinor,
+                    })),
+                  });
+                  if (!result.ok) {
+                    setError(copy.messages[result.message]);
+                    if (result.message === "table_occupied" || result.message === "table_inactive") {
+                      const next = await listOrderingTablesAction(menu.businessId);
+                      setTables(next);
+                      setTableId("");
+                    }
+                    return;
                   }
-                  return;
-                }
-                onPlaced(result.publicCode);
-              });
-            }}
-          >
-            <ShoppingBag className="size-4 shrink-0" aria-hidden="true" />
-            <span>
-              {pending
-                ? copy.placing
-                : `${copy.placeOrder} · ${formatMoney(total, menu.currency, locale)}`}
-            </span>
-          </button>
-        </div>
+                  onPlaced(result.publicCode);
+                });
+              }}
+            >
+              {pending ? (
+                <Loader2 className="size-4 shrink-0 animate-spin" aria-hidden="true" />
+              ) : (
+                <ShoppingBag className="size-4 shrink-0" aria-hidden="true" />
+              )}
+              <span>
+                {pending
+                  ? copy.placing
+                  : `${copy.placeOrder} · ${formatMoney(total, menu.currency, locale)}`}
+              </span>
+            </button>
+          </div>
+        ) : null}
       </div>
     </div>
   );

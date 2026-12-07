@@ -59,8 +59,33 @@ describe("business profile validation", () => {
     }
 
     assert.equal(parsed.data.openingHours.monday.closed, false);
+    assert.equal(parsed.data.openingHours.monday.open24, false);
     assert.equal(parsed.data.openingHours.sunday.closed, true);
     assert.equal(parsed.data.socialLinks.instagram, "https://instagram.com/north");
+
+    const openAllDay = parseBusinessForm({
+      name: "All Day Cafe",
+      slug: "all-day-cafe",
+      businessType: "cafe",
+      defaultLanguage: "en",
+      timeZone: "Asia/Riyadh",
+      mondayOpen24: "on",
+      mondayOpens: "00:00",
+      mondayCloses: "23:59",
+      tuesdayClosed: "on",
+      wednesdayClosed: "on",
+      thursdayClosed: "on",
+      fridayClosed: "on",
+      saturdayClosed: "on",
+      sundayClosed: "on",
+    });
+    assert.equal(openAllDay.ok, true);
+    if (openAllDay.ok) {
+      assert.equal(openAllDay.data.openingHours.monday.open24, true);
+      assert.equal(openAllDay.data.openingHours.monday.closed, false);
+      assert.equal(openAllDay.data.openingHours.monday.opens, "00:00");
+      assert.equal(openAllDay.data.openingHours.monday.closes, "23:59");
+    }
 
     const unsafe = parseBusinessForm({
       name: "North Cafe",
@@ -121,7 +146,7 @@ describe("business authorization and setup", () => {
 
   it("tracks unfinished profile steps", () => {
     const hours = emptyOpeningHours();
-    hours.monday = { closed: false, opens: "08:00", closes: "18:00" };
+    hours.monday = { closed: false, open24: false, opens: "08:00", closes: "18:00" };
     const steps = setupProgress({
       description: "Coffee",
       phone: null,

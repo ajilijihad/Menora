@@ -500,6 +500,25 @@ export function PosOnline({
                   <span className="tabular-nums">{formatMoney(selected.deliveryFeeCents, selected.currency || currency, locale)}</span>
                 </div>
               ) : null}
+              {selected.tvaCents > 0 ? (
+                <div className="flex justify-between text-muted">
+                  <span>{ordersCopy.tvaLine}</span>
+                  <span className="tabular-nums">{formatMoney(selected.tvaCents, selected.currency || currency, locale)}</span>
+                </div>
+              ) : null}
+              {selected.taxes.length > 0
+                ? selected.taxes.map((tax) => (
+                    <div key={tax.id || tax.name} className="flex justify-between text-muted">
+                      <span dir="auto">{tax.name}</span>
+                      <span className="tabular-nums">{formatMoney(tax.amountCents, selected.currency || currency, locale)}</span>
+                    </div>
+                  ))
+                : selected.taxCents > 0 ? (
+                    <div className="flex justify-between text-muted">
+                      <span>{ordersCopy.taxesLine}</span>
+                      <span className="tabular-nums">{formatMoney(selected.taxCents, selected.currency || currency, locale)}</span>
+                    </div>
+                  ) : null}
               <div className="flex items-end justify-between pt-1">
                 <span className="font-bold">{copy.total}</span>
                 <span className="text-2xl font-extrabold tabular-nums text-brand">

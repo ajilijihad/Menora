@@ -1,7 +1,8 @@
 "use client";
 
-import { Check } from "lucide-react";
+import { Check, Loader2 } from "lucide-react";
 import { useMemo, useState } from "react";
+import { useFormStatus } from "react-dom";
 
 import { LoyaltySettingsFields } from "@/components/orders/loyalty-settings-fields";
 import type { OrdersCopy } from "@/lib/i18n/orders-copy";
@@ -150,15 +151,28 @@ export function LoyaltyEditor({
       ) : null}
 
       <div className="flex justify-end">
-        <button
-          type="submit"
-          className="inline-flex h-12 items-center justify-center gap-2 rounded-full bg-[linear-gradient(180deg,var(--brand)_0%,var(--brand-hover)_100%)] px-6 text-sm font-semibold text-white shadow-[0_8px_20px_-8px_color-mix(in_oklab,var(--brand)_70%,transparent)] transition hover:brightness-[1.03]"
-        >
-          <Check className="size-4" strokeWidth={2.75} />
-          {copy.saveLoyalty}
-        </button>
+        <SaveLoyaltyButton idleLabel={copy.saveLoyalty} pendingLabel={copy.savingLoyalty} />
       </div>
     </form>
+  );
+}
+
+function SaveLoyaltyButton({ idleLabel, pendingLabel }: { idleLabel: string; pendingLabel: string }) {
+  const { pending } = useFormStatus();
+  return (
+    <button
+      type="submit"
+      disabled={pending}
+      aria-busy={pending}
+      className="inline-flex h-12 items-center justify-center gap-2 rounded-full bg-[linear-gradient(180deg,var(--brand)_0%,var(--brand-hover)_100%)] px-6 text-sm font-semibold text-white shadow-[0_8px_20px_-8px_color-mix(in_oklab,var(--brand)_70%,transparent)] transition hover:brightness-[1.03] disabled:cursor-not-allowed disabled:opacity-70"
+    >
+      {pending ? (
+        <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+      ) : (
+        <Check className="size-4" strokeWidth={2.75} aria-hidden="true" />
+      )}
+      {pending ? pendingLabel : idleLabel}
+    </button>
   );
 }
 

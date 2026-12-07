@@ -292,6 +292,29 @@ function OrderDialogBody({
               label={copy.delivery}
               value={formatMoney(order.deliveryFeeCents, currency, locale)}
             />
+            {order.tvaCents > 0 ? (
+              <SummaryRow
+                icon={<ReceiptText className="size-4" />}
+                label={copy.tvaLine}
+                value={formatMoney(order.tvaCents, currency, locale)}
+              />
+            ) : null}
+            {order.taxes.length > 0
+              ? order.taxes.map((tax) => (
+                  <SummaryRow
+                    key={tax.id || tax.name}
+                    icon={<ReceiptText className="size-4" />}
+                    label={tax.name}
+                    value={formatMoney(tax.amountCents, currency, locale)}
+                  />
+                ))
+              : order.taxCents > 0 ? (
+                  <SummaryRow
+                    icon={<ReceiptText className="size-4" />}
+                    label={copy.taxesLine}
+                    value={formatMoney(order.taxCents, currency, locale)}
+                  />
+                ) : null}
           </div>
           <div className="flex items-center justify-between gap-3 bg-[color-mix(in_oklab,var(--brand)_14%,var(--surface))] px-4 py-3.5">
             <span className="inline-flex items-center gap-2 text-sm font-bold text-foreground">

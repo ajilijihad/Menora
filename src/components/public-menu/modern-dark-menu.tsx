@@ -490,14 +490,14 @@ function ProductRow({
           <div className="mt-2 flex flex-wrap items-center gap-1.5">
             <p className="text-sm font-bold text-[var(--menu-primary)]">
               <span className="tabular-nums">
-                {formatMoney(product.priceMinor, menuCurrency, locale) ||
+                {formatMoney(product.displayPriceMinor, menuCurrency, locale) ||
                   product.priceLabel}
               </span>
-              {product.compareMinor !== null ? (
+              {product.displayCompareMinor !== null ? (
                 <span className="ms-1.5 text-xs font-medium text-[var(--menu-text)]/40 line-through">
                   <span className="sr-only">{copy.was} </span>
                   <span className="tabular-nums">
-                    {formatMoney(product.compareMinor, menuCurrency, locale) ||
+                    {formatMoney(product.displayCompareMinor, menuCurrency, locale) ||
                       product.compareAtLabel}
                   </span>
                 </span>

@@ -67,6 +67,7 @@ export type OrdersCopy = {
   gateServiceUnavailable: string;
   checkout: string;
   checkoutSubtitle: string;
+  checkoutLoading: string;
   placeOrder: string;
   placing: string;
   chooseFulfillment: string;
@@ -177,6 +178,32 @@ export type OrdersCopy = {
   pointsProductColumn: string;
   pointsPointsColumn: string;
   saveLoyalty: string;
+  savingLoyalty: string;
+  taxTitle: string;
+  taxDescription: string;
+  tvaEnable: string;
+  tvaEnableHint: string;
+  pricesIncludeTva: string;
+  pricesIncludeTvaHint: string;
+  tvaRate: string;
+  tvaRateHint: string;
+  saveTva: string;
+  savingTva: string;
+  tvaLine: string;
+  tvaLineWithRate: string;
+  taxExtraTitle: string;
+  taxExtraHint: string;
+  taxName: string;
+  taxNamePlaceholder: string;
+  taxAmount: string;
+  taxActive: string;
+  addTax: string;
+  saveTax: string;
+  emptyTaxes: string;
+  taxEnable: string;
+  taxDisable: string;
+  taxDelete: string;
+  taxesLine: string;
   messages: Record<OrderMessageCode, string>;
 };
 
@@ -222,6 +249,7 @@ const messagesEn: Record<OrderMessageCode, string> = {
   coupon_taken: "That coupon code already exists.",
   status_conflict: "That status change is not allowed.",
   points_invalid: "Not enough loyalty points for this order.",
+  tax_invalid: "Check the TVA rate or tax name and amount.",
 };
 
 const messagesAr: Record<OrderMessageCode, string> = {
@@ -248,6 +276,7 @@ const messagesAr: Record<OrderMessageCode, string> = {
   coupon_taken: "رمز الكوبون مستخدم مسبقاً.",
   status_conflict: "تغيير الحالة غير مسموح.",
   points_invalid: "رصيد النقاط غير كافٍ لهذا الطلب.",
+  tax_invalid: "راجع نسبة TVA أو اسم الضريبة ومبلغها.",
 };
 
 export const ordersCopyEn: OrdersCopy = {
@@ -317,6 +346,7 @@ export const ordersCopyEn: OrdersCopy = {
   gateServiceUnavailable: "This service is currently unavailable.",
   checkout: "Checkout",
   checkoutSubtitle: "Complete your order",
+  checkoutLoading: "Loading tables…",
   placeOrder: "Place order",
   placing: "Placing order…",
   chooseFulfillment: "Order type",
@@ -427,6 +457,32 @@ export const ordersCopyEn: OrdersCopy = {
   pointsProductColumn: "Product",
   pointsPointsColumn: "Points",
   saveLoyalty: "Save loyalty settings",
+  savingLoyalty: "Saving…",
+  taxTitle: "Tax & TVA",
+  taxDescription: "Configure TVA (VAT) and extra fixed taxes added to customer orders.",
+  tvaEnable: "Enable TVA",
+  tvaEnableHint: "Turn on TVA for this business. Combined with “Product prices include TVA” it controls whether tax is added on the menu, POS, and orders.",
+  pricesIncludeTva: "Product prices include TVA",
+  pricesIncludeTvaHint: "On: product prices already include TVA — cart/orders show net subtotal + TVA (they add up to the product price). Off: TVA is added on top of the entered prices.",
+  tvaRate: "TVA rate (%)",
+  tvaRateHint: "Whole percent from 0 to 100, e.g. 15 for 15%.",
+  saveTva: "Save TVA settings",
+  savingTva: "Saving…",
+  tvaLine: "TVA",
+  tvaLineWithRate: "TVA ({rate}%)",
+  taxExtraTitle: "Extra taxes",
+  taxExtraHint: "Fixed amounts added to every order total while active.",
+  taxName: "Tax name",
+  taxNamePlaceholder: "e.g. Service fee",
+  taxAmount: "Amount",
+  taxActive: "Active",
+  addTax: "Add tax",
+  saveTax: "Save tax",
+  emptyTaxes: "No extra taxes yet.",
+  taxEnable: "Enable",
+  taxDisable: "Disable",
+  taxDelete: "Delete",
+  taxesLine: "Taxes",
   messages: messagesEn,
 };
 
@@ -497,6 +553,7 @@ export const ordersCopyAr: OrdersCopy = {
   gateServiceUnavailable: "هذه الخدمة غير متاحة حالياً.",
   checkout: "إتمام الطلب",
   checkoutSubtitle: "أكمل طلبك",
+  checkoutLoading: "جاري تحميل الطاولات…",
   placeOrder: "تأكيد الطلب",
   placing: "جارٍ إرسال الطلب…",
   chooseFulfillment: "نوع الطلب",
@@ -607,5 +664,31 @@ export const ordersCopyAr: OrdersCopy = {
   pointsProductColumn: "المنتج",
   pointsPointsColumn: "النقاط",
   saveLoyalty: "حفظ إعدادات النقاط",
+  savingLoyalty: "جاري الحفظ…",
+  taxTitle: "الضريبة و TVA",
+  taxDescription: "اضبط ضريبة القيمة المضافة (TVA) وضرائب ثابتة إضافية تُضاف إلى طلبات العملاء.",
+  tvaEnable: "تفعيل TVA",
+  tvaEnableHint: "تفعيل ضريبة TVA لهذا العمل. مع خيار «أسعار المنتجات تشمل TVA» يحدّد إن كانت الضريبة تُضاف في المنيو والـ POS والطلبات.",
+  pricesIncludeTva: "أسعار المنتجات تشمل TVA",
+  pricesIncludeTvaHint: "مفعّل: أسعار المنتجات تشمل TVA — تظهر السلة/الطلب المجموع بدون ضريبة ثم سطر TVA (ومجموعهما = سعر المنتج). معطّل: تُضاف نسبة TVA فوق الأسعار المدخلة.",
+  tvaRate: "نسبة TVA (%)",
+  tvaRateHint: "نسبة مئوية صحيحة من 0 إلى 100، مثل 15 تعني 15%.",
+  saveTva: "حفظ إعدادات TVA",
+  savingTva: "جاري الحفظ…",
+  tvaLine: "TVA",
+  tvaLineWithRate: "TVA ({rate}%)",
+  taxExtraTitle: "ضرائب إضافية",
+  taxExtraHint: "مبالغ ثابتة تُضاف إلى إجمالي كل طلب ما دامت مفعّلة.",
+  taxName: "اسم الضريبة",
+  taxNamePlaceholder: "مثل: رسوم الخدمة",
+  taxAmount: "المبلغ",
+  taxActive: "مفعّلة",
+  addTax: "إضافة ضريبة",
+  saveTax: "حفظ الضريبة",
+  emptyTaxes: "لا توجد ضرائب إضافية بعد.",
+  taxEnable: "تفعيل",
+  taxDisable: "تعطيل",
+  taxDelete: "حذف",
+  taxesLine: "الضرائب",
   messages: messagesAr,
 };

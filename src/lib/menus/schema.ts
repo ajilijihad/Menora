@@ -84,6 +84,7 @@ export type ProductInput = {
   isPublished: boolean;
   isFeatured: boolean;
   freeDelivery: boolean;
+  priceIncludesTva: boolean;
   pointsEarn: number;
   stockStatus: "in_stock" | "out_of_stock";
   dietaryLabels: DietaryLabel[];
@@ -123,6 +124,7 @@ const productSchema = categorySchema.extend({
   discountPercent: z.number().int().min(1).max(90).nullable(),
   isFeatured: z.boolean(),
   freeDelivery: z.boolean(),
+  priceIncludesTva: z.boolean(),
   pointsEarn: z.number().int().min(0).max(1_000_000),
   stockStatus: z.enum(["in_stock", "out_of_stock"]),
   dietaryLabels: z.array(z.enum(dietaryLabels)).max(dietaryLabels.length),
@@ -302,6 +304,7 @@ export function parseProductForm(
     isPublished: checked(source, "isPublished"),
     isFeatured: checked(source, "isFeatured"),
     freeDelivery: checked(source, "freeDelivery"),
+    priceIncludesTva: checked(source, "priceIncludesTva"),
     pointsEarn,
     stockStatus: source.outOfStock === "on" || source.outOfStock === "1" ? "out_of_stock" : "in_stock",
     dietaryLabels: labels,

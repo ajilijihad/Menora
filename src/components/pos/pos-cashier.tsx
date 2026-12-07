@@ -24,8 +24,9 @@ import { formatMoney } from "@/lib/i18n/format";
 import type { OrdersCopy } from "@/lib/i18n/orders-copy";
 import type { PosCopy } from "@/lib/i18n/pos-copy";
 import type { Locale } from "@/lib/i18n/locales";
-import type { OrderFulfillment } from "@/lib/orders/schema";
-import type { PublicCategory, PublicProduct } from "@/lib/menus/public-menu";
+import { deliveryFeeForSubtotal, type OrderFulfillment } from "@/lib/orders/schema";
+import type { PublicCategory, PublicProduct, PublicTax } from "@/lib/menus/public-menu";
+import { netSubtotalMinor, sumActiveTaxes, sumLineTva } from "@/lib/orders/tax";
 import { CategoryGlyph } from "@/components/menu/category-glyph";
 import { productName, productSecondary } from "@/components/public-menu/menu-details";
 import { playPosAddSound } from "@/lib/sound/play";
@@ -41,6 +42,7 @@ type CartLine = {
   optionLabel: string | null;
   imageUrl: string | null;
   priceMinor: number;
+  priceIncludesTva: boolean;
   quantity: number;
 };
 
@@ -58,6 +60,10 @@ type Props = {
     dineInEnabled: boolean;
     deliveryFeeCents: number;
     freeDeliveryMinCents: number | null;
+    tvaEnabled: boolean;
+    tvaRatePercent: number;
+    pricesIncludeTva: boolean;
+    taxes: PublicTax[];
   };
   copy: PosCopy;
   ordersCopy: OrdersCopy;
@@ -155,8 +161,35 @@ export function PosCashier({
     return () => observer.disconnect();
   }, [hasMoreProducts, products.length, visibleProducts.length]);
 
-  const subtotal = lines.reduce((sum, line) => sum + line.priceMinor * line.quantity, 0);
-  const total = subtotal;
+  const grossSubtotal = lines.reduce((sum, line) => sum + line.priceMinor * line.quantity, 0);
+  const tvaAmount = sumLineTva(
+    lines.map((line) => ({
+      priceCents: line.priceMinor,
+      quantity: line.quantity,
+    })),
+    ordering.tvaRatePercent,
+    ordering.tvaEnabled,
+    ordering.pricesIncludeTva,
+  );
+  const subtotal = netSubtotalMinor(
+    grossSubtotal,
+    tvaAmount,
+    ordering.tvaEnabled,
+    ordering.pricesIncludeTva,
+  );
+  const deliveryFee =
+    fulfillment === "delivery" && lines.length > 0
+      ? deliveryFeeForSubtotal(grossSubtotal, ordering.deliveryFeeCents, ordering.freeDeliveryMinCents)
+      : 0;
+  const activeTaxes = lines.length > 0 ? ordering.taxes : [];
+  const taxAmount = sumActiveTaxes(
+    activeTaxes.map((tax) => ({ amountCents: tax.amountCents })),
+  );
+  const productsPayable =
+    ordering.tvaEnabled && ordering.pricesIncludeTva
+      ? grossSubtotal
+      : subtotal + tvaAmount;
+  const total = productsPayable + deliveryFee + taxAmount;
 
   function openProduct(product: PublicProduct) {
     if (product.variants.length > 0 || product.addons.length > 0) {
@@ -197,6 +230,7 @@ export function PosCashier({
           optionLabel,
           imageUrl: product.imageUrls[0] ?? null,
           priceMinor,
+          priceIncludesTva: ordering.pricesIncludeTva,
           quantity: 1,
         },
       ];
@@ -328,7 +362,7 @@ export function PosCashier({
                           {productName(locale, product)}
                         </h3>
                         <p className="text-[8px] tabular-nums font-bold text-brand">
-                          {formatMoney(product.priceMinor, currency, locale) || product.priceLabel}
+                          {formatMoney(product.displayPriceMinor, currency, locale) || product.priceLabel}
                         </p>
                       </div>
                     </button>
@@ -493,6 +527,24 @@ export function PosCashier({
             <span>{copy.subtotal}</span>
             <span className="tabular-nums">{formatMoney(subtotal, currency, locale)}</span>
           </div>
+          {ordering.tvaEnabled && tvaAmount > 0 ? (
+            <div className="flex justify-between text-sm text-muted">
+              <span>{ordersCopy.tvaLineWithRate.replace("{rate}", String(ordering.tvaRatePercent))}</span>
+              <span className="tabular-nums">+{formatMoney(tvaAmount, currency, locale)}</span>
+            </div>
+          ) : null}
+          {activeTaxes.map((tax) => (
+            <div key={tax.id} className="flex justify-between text-sm text-muted">
+              <span dir="auto">{tax.name}</span>
+              <span className="tabular-nums">+{formatMoney(tax.amountCents, currency, locale)}</span>
+            </div>
+          ))}
+          {deliveryFee > 0 ? (
+            <div className="flex justify-between text-sm text-muted">
+              <span>{ordersCopy.delivery}</span>
+              <span className="tabular-nums">{formatMoney(deliveryFee, currency, locale)}</span>
+            </div>
+          ) : null}
           <div className="flex items-center justify-between rounded-2xl bg-brand/10 px-3 py-3">
             <span className="font-bold">{copy.total}</span>
             <span className="text-xl font-extrabold tabular-nums text-brand">
@@ -582,7 +634,7 @@ export function PosCashier({
                       >
                         <span dir="auto">{productName(locale, option)}</span>
                         <span className="tabular-nums text-brand">
-                          {formatMoney(option.priceMinor, currency, locale)}
+                          {formatMoney(option.displayPriceMinor, currency, locale)}
                         </span>
                       </button>
                     </li>
@@ -613,7 +665,7 @@ export function PosCashier({
                         >
                           <span dir="auto">{productName(locale, option)}</span>
                           <span className="tabular-nums text-brand">
-                            +{formatMoney(option.priceMinor, currency, locale)}
+                            +{formatMoney(option.displayPriceMinor, currency, locale)}
                           </span>
                         </button>
                       </li>

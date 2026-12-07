@@ -261,6 +261,7 @@ export type Database = {
           stock_status: "in_stock" | "out_of_stock";
           is_featured: boolean;
           free_delivery: boolean;
+          price_includes_tva: boolean;
           points_earn: number;
           dietary_labels: string[];
           created_at: string;
@@ -284,6 +285,7 @@ export type Database = {
           stock_status?: "in_stock" | "out_of_stock";
           is_featured?: boolean;
           free_delivery?: boolean;
+          price_includes_tva?: boolean;
           points_earn?: number;
           dietary_labels?: string[];
           created_at?: string;
@@ -305,6 +307,7 @@ export type Database = {
           stock_status?: "in_stock" | "out_of_stock";
           is_featured?: boolean;
           free_delivery?: boolean;
+          price_includes_tva?: boolean;
           points_earn?: number;
           dietary_labels?: string[];
           updated_at?: string;
@@ -940,6 +943,9 @@ export type Database = {
           points_earn_mode: "product" | "order_total";
           points_per_currency: number;
           points_earn_per_currency: number;
+          tva_enabled: boolean;
+          tva_rate_percent: number;
+          prices_include_tva: boolean;
           created_at: string;
           updated_at: string;
         };
@@ -958,6 +964,9 @@ export type Database = {
           points_earn_mode?: "product" | "order_total";
           points_per_currency?: number;
           points_earn_per_currency?: number;
+          tva_enabled?: boolean;
+          tva_rate_percent?: number;
+          prices_include_tva?: boolean;
           created_at?: string;
           updated_at?: string;
         };
@@ -975,6 +984,9 @@ export type Database = {
           points_earn_mode?: "product" | "order_total";
           points_per_currency?: number;
           points_earn_per_currency?: number;
+          tva_enabled?: boolean;
+          tva_rate_percent?: number;
+          prices_include_tva?: boolean;
           updated_at?: string;
         };
         Relationships: [
@@ -1149,6 +1161,44 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "business_coupons_business_id_fkey";
+            columns: ["business_id"];
+            isOneToOne: false;
+            referencedRelation: "businesses";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      business_taxes: {
+        Row: {
+          id: string;
+          business_id: string;
+          name: string;
+          amount_cents: number;
+          is_active: boolean;
+          sort_order: number;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          business_id: string;
+          name: string;
+          amount_cents: number;
+          is_active?: boolean;
+          sort_order?: number;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          name?: string;
+          amount_cents?: number;
+          is_active?: boolean;
+          sort_order?: number;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "business_taxes_business_id_fkey";
             columns: ["business_id"];
             isOneToOne: false;
             referencedRelation: "businesses";
@@ -1539,6 +1589,9 @@ export type Database = {
           currency: string;
           subtotal_cents: number;
           delivery_fee_cents: number;
+          tva_cents: number;
+          tax_cents: number;
+          tax_snapshot: Json | null;
           discount_cents: number;
           coupon_code: string | null;
           coupon_id: string | null;
@@ -1569,6 +1622,9 @@ export type Database = {
           currency: string;
           subtotal_cents: number;
           delivery_fee_cents?: number;
+          tva_cents?: number;
+          tax_cents?: number;
+          tax_snapshot?: Json | null;
           discount_cents?: number;
           coupon_code?: string | null;
           coupon_id?: string | null;
@@ -2064,6 +2120,17 @@ export type Database = {
           points_earn_mode: string;
           points_per_currency: number;
           points_earn_per_currency: number;
+          tva_enabled: boolean;
+          tva_rate_percent: number;
+          prices_include_tva: boolean;
+        }[];
+      };
+      published_business_taxes: {
+        Args: { target_business_id: string };
+        Returns: {
+          id: string;
+          name: string;
+          amount_cents: number;
         }[];
       };
       published_business_rating_summary: {

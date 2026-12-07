@@ -99,7 +99,18 @@ export function menuStructuredData(menu: PublicMenu, locale: Locale, canonicalUr
 
   const hours = weekDays.flatMap((day) => {
     const entry = menu.hours[day];
-    if (!entry || entry.closed || !timeValue(entry.opens) || !timeValue(entry.closes) || entry.opens >= entry.closes) {
+    if (!entry || entry.closed) {
+      return [];
+    }
+    if (entry.open24) {
+      return [{
+        "@type": "OpeningHoursSpecification",
+        dayOfWeek: schemaDays[day],
+        opens: "00:00",
+        closes: "23:59",
+      }];
+    }
+    if (!timeValue(entry.opens) || !timeValue(entry.closes) || entry.opens >= entry.closes) {
       return [];
     }
 

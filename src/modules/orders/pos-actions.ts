@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 
 import { parseBusinessId } from "@/lib/businesses/ids";
 import { canEditMenu } from "@/lib/businesses/access";
+import { chargedUnitMinor, sumActiveTaxes, sumLineTva, taxSnapshotJson } from "@/lib/orders/tax";
 import { canTransitionOrderStatus, nextStatusForWorkflow, parsePosFulfillment } from "@/lib/orders/pos";
 import {
   deliveryFeeForSubtotal,
@@ -165,6 +166,7 @@ export async function placePosOrderAction(payload: unknown): Promise<PosActionRe
     name: string;
     nameAr: string | null;
     unitPriceCents: number;
+    grossUnitPriceCents: number;
     quantity: number;
     optionsSnapshot: Json;
   }> = [];
@@ -192,15 +194,22 @@ export async function placePosOrderAction(payload: unknown): Promise<PosActionRe
       return { ok: false, message: "cart_invalid" };
     }
 
-    const unitPriceCents =
+    const grossUnitPriceCents =
       (variant ? variant.priceMinor : product.priceMinor)
       + addons.reduce((sum, option) => sum + option.priceMinor, 0);
+    const unitPriceCents = chargedUnitMinor(
+      grossUnitPriceCents,
+      ordering.pricesIncludeTva,
+      ordering.tvaEnabled,
+      ordering.tvaRatePercent,
+    );
 
     pricedLines.push({
       productId: product.id,
       name: line.name.slice(0, 200),
       nameAr: product.nameAr,
       unitPriceCents,
+      grossUnitPriceCents,
       quantity: line.quantity,
       optionsSnapshot: {
         variantId: variant?.id ?? null,
@@ -210,12 +219,31 @@ export async function placePosOrderAction(payload: unknown): Promise<PosActionRe
     });
   }
 
+  const grossSubtotalCents = pricedLines.reduce(
+    (sum, line) => sum + line.grossUnitPriceCents * line.quantity,
+    0,
+  );
   const subtotalCents = pricedLines.reduce((sum, line) => sum + line.unitPriceCents * line.quantity, 0);
   const deliveryFeeCents =
     parsed.data.fulfillment === "delivery"
-      ? deliveryFeeForSubtotal(subtotalCents, ordering.deliveryFeeCents, ordering.freeDeliveryMinCents)
+      ? deliveryFeeForSubtotal(grossSubtotalCents, ordering.deliveryFeeCents, ordering.freeDeliveryMinCents)
       : 0;
-  const totalCents = subtotalCents + deliveryFeeCents;
+  const tvaCents = sumLineTva(
+    pricedLines.map((line) => ({
+      priceCents: line.grossUnitPriceCents,
+      quantity: line.quantity,
+    })),
+    ordering.tvaRatePercent,
+    ordering.tvaEnabled,
+    ordering.pricesIncludeTva,
+  );
+  const appliedTaxes = ordering.taxes.map((tax) => ({
+    id: tax.id,
+    name: tax.name,
+    amountCents: tax.amountCents,
+  }));
+  const taxCents = sumActiveTaxes(appliedTaxes);
+  const totalCents = subtotalCents + deliveryFeeCents + tvaCents + taxCents;
 
   const deliverySnapshot: Json | null =
     parsed.data.fulfillment === "delivery"
@@ -243,6 +271,9 @@ export async function placePosOrderAction(payload: unknown): Promise<PosActionRe
         currency: menuResult.menu.currency,
         subtotal_cents: subtotalCents,
         delivery_fee_cents: deliveryFeeCents,
+        tva_cents: tvaCents,
+        tax_cents: taxCents,
+        tax_snapshot: appliedTaxes.length > 0 ? taxSnapshotJson(appliedTaxes) : null,
         discount_cents: 0,
         coupon_code: null,
         coupon_id: null,

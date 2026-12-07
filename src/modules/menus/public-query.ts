@@ -6,12 +6,14 @@ import { EnvConfigError } from "@/lib/env/error";
 import { getPublicEnv } from "@/lib/env/public";
 import { isPublicSlug } from "@/lib/businesses/slug";
 import { parsePointsEarnMode } from "@/lib/orders/loyalty";
+import { parseTvaRatePercent } from "@/lib/orders/tax";
 import {
   assemblePublicMenu,
   disabledPublicOrdering,
   publicMenuTag,
   type PublicMenu,
   type PublicOrdering,
+  type PublicTax,
 } from "@/lib/menus/public-menu";
 import { createPublicSupabaseClient } from "@/lib/supabase/public";
 
@@ -22,7 +24,7 @@ export type PublicMenuResult =
 
 const categoryColumns = "id, name, name_ar, description, description_ar, icon, image_path, sort_order";
 const productColumns =
-  "id, category_id, name, name_ar, description, description_ar, price_cents, discount_percent, compare_at_cents, stock_status, is_featured, free_delivery, points_earn, dietary_labels, sort_order";
+  "id, category_id, name, name_ar, description, description_ar, price_cents, discount_percent, compare_at_cents, stock_status, is_featured, free_delivery, price_includes_tva, points_earn, dietary_labels, sort_order";
 const optionColumns = "id, product_id, name, name_ar, price_cents, sort_order";
 const imageColumns = "product_id, image_path, sort_order";
 
@@ -145,6 +147,7 @@ async function loadPublishedMenu(slug: string): Promise<PublicMenuResult> {
     supabase.rpc("published_best_sellers", { target_business_id: business.id }),
     supabase.rpc("published_ordering_settings", { target_business_id: business.id }),
     supabase.rpc("published_business_rating_summary", { target_business_id: business.id }),
+    supabase.rpc("published_business_taxes", { target_business_id: business.id }),
   ]);
 
   const themeResult = await themePromise;
@@ -161,6 +164,7 @@ async function loadPublishedMenu(slug: string): Promise<PublicMenuResult> {
       bestSellersResult,
       orderingResult,
       ratingResult,
+      taxesResult,
     ],
   ] = await Promise.all([
     supabase.rpc("entitled_menu_theme", {
@@ -195,8 +199,17 @@ async function loadPublishedMenu(slug: string): Promise<PublicMenuResult> {
     throw entitled.error ?? new Error("menu theme entitlement unavailable");
   }
 
+  if (orderingResult.error) {
+    console.error("published_ordering_settings failed", orderingResult.error);
+  }
+  const orderingRow = orderingResult.error
+    ? null
+    : Array.isArray(orderingResult.data)
+      ? orderingResult.data[0] ?? null
+      : orderingResult.data ?? null;
   const ordering = toPublicOrdering(
-    orderingResult.error ? null : orderingResult.data?.[0] ?? null,
+    orderingRow,
+    taxesResult.error ? [] : taxesResult.data ?? [],
   );
   const ratingRow = ratingResult.error
     ? null
@@ -257,10 +270,24 @@ function toPublicOrdering(row: {
   points_earn_mode?: string;
   points_per_currency?: number;
   points_earn_per_currency?: number;
-} | null): PublicOrdering {
+  tva_enabled?: boolean;
+  tva_rate_percent?: number;
+  prices_include_tva?: boolean;
+} | null, taxRows: Array<{ id: string; name: string; amount_cents: number }> = []): PublicOrdering {
   if (!row) {
     return disabledPublicOrdering;
   }
+
+  const taxes: PublicTax[] = taxRows
+    .filter(
+      (tax) =>
+        typeof tax.id === "string"
+        && typeof tax.name === "string"
+        && tax.name.length > 0
+        && Number.isSafeInteger(tax.amount_cents)
+        && tax.amount_cents > 0,
+    )
+    .map((tax) => ({ id: tax.id, name: tax.name, amountCents: tax.amount_cents }));
 
   const maxDuration = row.reservation_max_duration_minutes;
   const eta = row.delivery_eta_minutes;
@@ -300,5 +327,9 @@ function toPublicOrdering(row: {
       && row.points_earn_per_currency <= 100_000
         ? row.points_earn_per_currency
         : 1,
+    tvaEnabled: row.tva_enabled === true,
+    tvaRatePercent: parseTvaRatePercent(row.tva_rate_percent),
+    pricesIncludeTva: row.prices_include_tva === true,
+    taxes,
   };
 }

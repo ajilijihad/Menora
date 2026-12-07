@@ -3,6 +3,7 @@ import { z } from "zod";
 import { parseBusinessId } from "@/lib/businesses/ids";
 import { minorUnits } from "@/lib/menus/money";
 import type { PointsEarnMode } from "@/lib/orders/loyalty";
+import { defaultTvaRatePercent } from "@/lib/orders/tax";
 
 export const orderFulfillments = ["delivery", "dine_in", "takeaway"] as const;
 export type OrderFulfillment = (typeof orderFulfillments)[number];
@@ -41,6 +42,7 @@ export const orderMessageCodes = [
   "coupon_taken",
   "status_conflict",
   "points_invalid",
+  "tax_invalid",
 ] as const;
 
 export type OrderMessageCode = (typeof orderMessageCodes)[number];
@@ -59,6 +61,9 @@ export type OrderingSettingsInput = {
   pointsEarnMode: PointsEarnMode;
   pointsPerCurrency: number;
   pointsEarnPerCurrency: number;
+  tvaEnabled: boolean;
+  tvaRatePercent: number;
+  pricesIncludeTva: boolean;
 };
 
 export type ReservationSettingsInput = {
@@ -166,8 +171,54 @@ export function parseOrderingSettingsForm(
       pointsEarnMode: earnModeText === "product" ? "product" : "order_total",
       pointsPerCurrency,
       pointsEarnPerCurrency,
+      // TVA is managed on its own page; callers keep the stored values.
+      tvaEnabled: false,
+      tvaRatePercent: defaultTvaRatePercent,
+      pricesIncludeTva: false,
     },
   };
+}
+
+export type TvaSettingsFormInput = {
+  tvaEnabled: boolean;
+  tvaRatePercent: number;
+  pricesIncludeTva: boolean;
+};
+
+export function parseTvaSettingsForm(
+  source: Record<string, unknown>,
+): { ok: true; data: TvaSettingsFormInput } | { ok: false; message: OrderMessageCode } {
+  const rateText = text(source.tvaRatePercent) || String(defaultTvaRatePercent);
+  const rate = /^\d{1,3}$/.test(rateText) ? Number(rateText) : NaN;
+  if (!Number.isInteger(rate) || rate < 0 || rate > 100) {
+    return { ok: false, message: "tax_invalid" };
+  }
+  return {
+    ok: true,
+    data: {
+      tvaEnabled: checked(source, "tvaEnabled"),
+      tvaRatePercent: rate,
+      pricesIncludeTva: checked(source, "pricesIncludeTva"),
+    },
+  };
+}
+
+export type TaxFormInput = {
+  name: string;
+  amountCents: number;
+  isActive: boolean;
+};
+
+export function parseTaxForm(
+  source: Record<string, unknown>,
+  exponent: number,
+): { ok: true; data: TaxFormInput } | { ok: false; message: OrderMessageCode } {
+  const name = text(source.name);
+  const amountCents = minorUnits(text(source.amount), exponent);
+  if (name.length < 1 || name.length > 80 || amountCents === null || amountCents <= 0) {
+    return { ok: false, message: "tax_invalid" };
+  }
+  return { ok: true, data: { name, amountCents, isActive: checked(source, "isActive") } };
 }
 
 export type LoyaltySettingsFormInput = {

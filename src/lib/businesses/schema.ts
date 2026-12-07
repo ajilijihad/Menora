@@ -39,8 +39,15 @@ export const timeZones = [
 
 export type DayHours = {
   closed: boolean;
+  /** When true the day is open all day; opens/closes stay 00:00–23:59 for storage. */
+  open24: boolean;
   opens: string;
   closes: string;
+};
+
+export const open24Hours: Pick<DayHours, "opens" | "closes"> = {
+  opens: "00:00",
+  closes: "23:59",
 };
 
 export type OpeningHours = Record<WeekDay, DayHours>;
@@ -115,13 +122,13 @@ const phonePattern = /^\+?[0-9][0-9 ()-]{6,31}$/;
 
 export function emptyOpeningHours(): OpeningHours {
   return {
-    monday: { closed: true, opens: "09:00", closes: "17:00" },
-    tuesday: { closed: true, opens: "09:00", closes: "17:00" },
-    wednesday: { closed: true, opens: "09:00", closes: "17:00" },
-    thursday: { closed: true, opens: "09:00", closes: "17:00" },
-    friday: { closed: true, opens: "09:00", closes: "17:00" },
-    saturday: { closed: true, opens: "09:00", closes: "17:00" },
-    sunday: { closed: true, opens: "09:00", closes: "17:00" },
+    monday: { closed: true, open24: false, opens: "09:00", closes: "17:00" },
+    tuesday: { closed: true, open24: false, opens: "09:00", closes: "17:00" },
+    wednesday: { closed: true, open24: false, opens: "09:00", closes: "17:00" },
+    thursday: { closed: true, open24: false, opens: "09:00", closes: "17:00" },
+    friday: { closed: true, open24: false, opens: "09:00", closes: "17:00" },
+    saturday: { closed: true, open24: false, opens: "09:00", closes: "17:00" },
+    sunday: { closed: true, open24: false, opens: "09:00", closes: "17:00" },
   };
 }
 
@@ -152,10 +159,24 @@ const httpsLink = (minLength: number) =>
 const dayHoursSchema = z
   .object({
     closed: z.boolean(),
+    open24: z.boolean(),
     opens: z.string().regex(timePattern),
     closes: z.string().regex(timePattern),
   })
-  .refine((day) => day.closed || day.opens < day.closes);
+  .superRefine((day, ctx) => {
+    if (day.closed) {
+      return;
+    }
+    if (day.open24) {
+      if (day.opens !== open24Hours.opens || day.closes !== open24Hours.closes) {
+        ctx.addIssue({ code: z.ZodIssueCode.custom, message: "open24_times" });
+      }
+      return;
+    }
+    if (!(day.opens < day.closes)) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, message: "hours_range" });
+    }
+  });
 
 export const descriptionLimit = 2000;
 
@@ -187,12 +208,24 @@ const businessProfileSchema = z.object({
   timeZone: z.enum(timeZones),
 });
 
-function storedHours(hours: OpeningHours): Record<string, { closed: boolean; opens?: string; closes?: string }> {
-  const stored: Record<string, { closed: boolean; opens?: string; closes?: string }> = {};
+function storedHours(
+  hours: OpeningHours,
+): Record<string, { closed: boolean; open24?: boolean; opens?: string; closes?: string }> {
+  const stored: Record<string, { closed: boolean; open24?: boolean; opens?: string; closes?: string }> = {};
 
   for (const day of weekDays) {
     const value = hours[day];
     if (value.closed) {
+      continue;
+    }
+
+    if (value.open24) {
+      stored[day] = {
+        closed: false,
+        open24: true,
+        opens: open24Hours.opens,
+        closes: open24Hours.closes,
+      };
       continue;
     }
 
@@ -216,14 +249,25 @@ export function parseOpeningHours(value: unknown): OpeningHours {
     }
 
     const dayRecord = entry as Record<string, unknown>;
-    const opens = typeof dayRecord.opens === "string" ? dayRecord.opens : hours[day].opens;
-    const closes = typeof dayRecord.closes === "string" ? dayRecord.closes : hours[day].closes;
+    const closed = dayRecord.closed === true;
+    const open24 = !closed && dayRecord.open24 === true;
+    const opens = open24
+      ? open24Hours.opens
+      : typeof dayRecord.opens === "string"
+        ? dayRecord.opens
+        : hours[day].opens;
+    const closes = open24
+      ? open24Hours.closes
+      : typeof dayRecord.closes === "string"
+        ? dayRecord.closes
+        : hours[day].closes;
     if (!timePattern.test(opens) || !timePattern.test(closes)) {
       continue;
     }
 
     hours[day] = {
-      closed: dayRecord.closed === true,
+      closed,
+      open24,
       opens,
       closes,
     };
@@ -267,10 +311,14 @@ function displayHours(source: Record<string, unknown>): OpeningHours {
   const hours = emptyOpeningHours();
 
   for (const day of weekDays) {
+    const closed = source[`${day}Closed`] === "on" || source[`${day}Closed`] === "true";
+    const open24 =
+      !closed && (source[`${day}Open24`] === "on" || source[`${day}Open24`] === "true");
     hours[day] = {
-      closed: source[`${day}Closed`] === "on" || source[`${day}Closed`] === "true",
-      opens: text(source[`${day}Opens`]) || hours[day].opens,
-      closes: text(source[`${day}Closes`]) || hours[day].closes,
+      closed,
+      open24,
+      opens: open24 ? open24Hours.opens : text(source[`${day}Opens`]) || hours[day].opens,
+      closes: open24 ? open24Hours.closes : text(source[`${day}Closes`]) || hours[day].closes,
     };
   }
 

@@ -1,4 +1,5 @@
-import type { PublicProduct } from "@/lib/menus/public-menu";
+import type { PublicMenu, PublicProduct } from "@/lib/menus/public-menu";
+import { netSubtotalMinor, sumActiveTaxes, sumLineTva, type AppliedTax } from "@/lib/orders/tax";
 import { writePersistedCart, readPersistedCart } from "@/lib/orders/menu-cart";
 import {
   cartLineId,
@@ -130,3 +131,66 @@ export function linePriceMinor(
   const base = variant ? variant.priceMinor : product.priceMinor;
   return base + addonsTotal;
 }
+
+/** Customer-facing unit price (includes TVA when it applies to the product). */
+export function lineDisplayPriceMinor(
+  product: PublicProduct,
+  variantId: string | null,
+  addonIds: string[],
+) {
+  const variant =
+    product.variants.find((option) => option.id === variantId) ?? null;
+  const addonsTotal = product.addons
+    .filter((option) => addonIds.includes(option.id))
+    .reduce((sum, option) => sum + option.displayPriceMinor, 0);
+  const base = variant ? variant.displayPriceMinor : product.displayPriceMinor;
+  return base + addonsTotal;
+}
+
+export type CartTaxBreakdown = {
+  /** Net of TVA when prices include tax; otherwise the entered line sum. */
+  netSubtotalMinor: number;
+  tvaMinor: number;
+  taxMinor: number;
+  taxes: AppliedTax[];
+  pricesIncludeTva: boolean;
+  tvaEnabled: boolean;
+};
+
+/** TVA and extra taxes for cart/checkout lines (mirrors what the server records on the order). */
+export function cartTaxBreakdown(
+  menu: Pick<PublicMenu, "categories" | "ordering">,
+  lines: Array<{ productId: string; priceMinor: number; quantity: number }>,
+): CartTaxBreakdown {
+  const tvaEnabled = menu.ordering.tvaEnabled === true;
+  const pricesIncludeTva = menu.ordering.pricesIncludeTva === true;
+  const tvaRatePercent = menu.ordering.tvaRatePercent;
+  const taxes = menu.ordering.taxes ?? [];
+  const grossSubtotal = lines.reduce(
+    (sum, line) => sum + line.priceMinor * line.quantity,
+    0,
+  );
+  const tvaMinor = sumLineTva(
+    lines.map((line) => ({
+      priceCents: line.priceMinor,
+      quantity: line.quantity,
+    })),
+    tvaRatePercent,
+    tvaEnabled,
+    pricesIncludeTva,
+  );
+  const applied = taxes.map((tax) => ({
+    id: tax.id,
+    name: tax.name,
+    amountCents: tax.amountCents,
+  }));
+  return {
+    netSubtotalMinor: netSubtotalMinor(grossSubtotal, tvaMinor, tvaEnabled, pricesIncludeTva),
+    tvaMinor,
+    taxMinor: sumActiveTaxes(applied),
+    taxes: applied,
+    pricesIncludeTva,
+    tvaEnabled,
+  };
+}
+

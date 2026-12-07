@@ -157,14 +157,16 @@ describe("public menu assembly", () => {
 
   it("evaluates open-now status in the restaurant timezone", () => {
     const hours = emptyOpeningHours();
-    hours.monday = { closed: false, opens: "09:00", closes: "17:00" };
+    hours.monday = { closed: false, open24: false, opens: "09:00", closes: "17:00" };
     // Monday 12:00 in Riyadh
     const midday = new Date("2026-03-02T09:00:00.000Z");
     assert.equal(isRestaurantOpenNow(hours, "Asia/Riyadh", midday), true);
     // Monday 20:00 in Riyadh
     const evening = new Date("2026-03-02T17:00:00.000Z");
     assert.equal(isRestaurantOpenNow(hours, "Asia/Riyadh", evening), false);
-    hours.monday = { closed: true, opens: "09:00", closes: "17:00" };
+    hours.monday = { closed: false, open24: true, opens: "00:00", closes: "23:59" };
+    assert.equal(isRestaurantOpenNow(hours, "Asia/Riyadh", evening), true);
+    hours.monday = { closed: true, open24: false, opens: "09:00", closes: "17:00" };
     assert.equal(isRestaurantOpenNow(hours, "Asia/Riyadh", midday), false);
   });
 });

@@ -64,7 +64,8 @@ export function PricePair({
   className?: string;
   compareClassName?: string;
 }) {
-  const compare = product.compareMinor === null ? "" : formatMoney(product.compareMinor, currency, locale);
+  const compare =
+    product.displayCompareMinor === null ? "" : formatMoney(product.displayCompareMinor, currency, locale);
   return (
     <p className={className}>
       {compare ? (
@@ -73,7 +74,7 @@ export function PricePair({
           {compare}
         </span>
       ) : null}
-      <span className="tabular-nums">{formatMoney(product.priceMinor, currency, locale) || product.priceLabel}</span>
+      <span className="tabular-nums">{formatMoney(product.displayPriceMinor, currency, locale) || product.priceLabel}</span>
     </p>
   );
 }

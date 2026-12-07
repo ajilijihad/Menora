@@ -210,7 +210,7 @@ function SearchResultRow({
             <p className="mt-1 text-xs font-medium">{copy.soldOut}</p>
           ) : null}
           <p className="mt-2 text-sm font-bold text-[var(--menu-primary)] tabular-nums">
-            {formatMoney(product.priceMinor, menu.currency, locale) || product.priceLabel}
+            {formatMoney(product.displayPriceMinor, menu.currency, locale) || product.priceLabel}
           </p>
         </div>
         <div className="w-[4.75rem] shrink-0 sm:w-28">

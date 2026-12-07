@@ -26,7 +26,7 @@ import { Notice } from "@/components/auth/notice";
 import { useSoundPreference } from "@/hooks/use-sound-preference";
 import { useSoundVolume } from "@/hooks/use-sound-volume";
 import { playNotificationSound } from "@/lib/sound/play";
-import { descriptionLimit, socialNetworks, timeZones, weekDays, type BusinessField, type BusinessFormValues, type BusinessMessageCode, type OpeningHours, type SocialNetwork, type WeekDay } from "@/lib/businesses/schema";
+import { descriptionLimit, open24Hours, socialNetworks, timeZones, weekDays, type BusinessField, type BusinessFormValues, type BusinessMessageCode, type OpeningHours, type SocialNetwork, type WeekDay } from "@/lib/businesses/schema";
 import { idleBusinessState } from "@/lib/businesses/form-state";
 import type { BusinessCopy } from "@/lib/i18n/business-copy";
 import type { Locale } from "@/lib/i18n/locales";
@@ -69,7 +69,7 @@ export function SettingsEditor({
   const visibleSections = creating ? createSections : sections;
   const [state, action, pending] = useActionState(saveBusinessAction, idleBusinessState);
   const values = state.values ?? initial;
-  const [hours, setHours] = useState<OpeningHours>(values.hours);
+  const [hours, setHours] = useState<OpeningHours>(() => normalizeOpeningHours(values.hours));
   const [slug, setSlug] = useState(values.slug);
   const [descriptionCount, setDescriptionCount] = useState(values.description.length);
   const [active, setActive] = useState<(typeof sections)[number]>("business-info");
@@ -83,7 +83,7 @@ export function SettingsEditor({
   const [trackedKey, setTrackedKey] = useState(formKey);
   if (trackedKey !== formKey) {
     setTrackedKey(formKey);
-    setHours(values.hours);
+    setHours(normalizeOpeningHours(values.hours));
     setSlug(values.slug);
     setDescriptionCount(values.description.length);
   }
@@ -121,7 +121,12 @@ export function SettingsEditor({
         if (day === "monday") {
           continue;
         }
-        next[day] = { ...current[day], opens: source.opens, closes: source.closes };
+        next[day] = {
+          closed: source.closed === true,
+          open24: source.open24 === true,
+          opens: source.open24 ? open24Hours.opens : source.opens,
+          closes: source.open24 ? open24Hours.closes : source.closes,
+        };
       }
       return next;
     });
@@ -482,6 +487,21 @@ function Field({
   );
 }
 
+function normalizeOpeningHours(hours: OpeningHours): OpeningHours {
+  const next = { ...hours };
+  for (const day of weekDays) {
+    const value = hours[day];
+    const open24 = value?.open24 === true;
+    next[day] = {
+      closed: value?.closed === true,
+      open24,
+      opens: open24 ? open24Hours.opens : value?.opens || "09:00",
+      closes: open24 ? open24Hours.closes : value?.closes || "17:00",
+    };
+  }
+  return next;
+}
+
 function HourRow({
   day,
   copy,
@@ -493,26 +513,119 @@ function HourRow({
   hours: OpeningHours[WeekDay];
   onChange: (next: OpeningHours[WeekDay]) => void;
 }) {
+  const open24 = hours.open24 === true;
+  const closed = hours.closed === true;
+  const timesDisabled = closed || open24;
+
+  function setOpen24(next: boolean) {
+    if (closed) return;
+    onChange(
+      next
+        ? {
+            closed: false,
+            open24: true,
+            opens: open24Hours.opens,
+            closes: open24Hours.closes,
+          }
+        : {
+            closed: false,
+            open24: false,
+            opens: hours.opens === open24Hours.opens ? "09:00" : hours.opens,
+            closes: hours.closes === open24Hours.closes ? "17:00" : hours.closes,
+          },
+    );
+  }
+
   return (
-    <div className={`grid items-center gap-3 rounded-xl border border-line px-3 py-2 sm:grid-cols-[auto_minmax(6rem,1fr)_5.5rem] lg:grid-cols-[auto_7rem_5.5rem_minmax(0,1fr)_minmax(0,1fr)] ${hours.closed ? "bg-surface-muted/70" : "bg-surface"}`}>
+    <div
+      className={`grid items-center gap-3 rounded-xl border border-line px-3 py-2 sm:grid-cols-[auto_minmax(6rem,1fr)_5.5rem] lg:grid-cols-[auto_7rem_5.5rem_auto_minmax(0,1fr)_minmax(0,1fr)] ${
+        closed ? "bg-surface-muted/70" : "bg-surface"
+      }`}
+    >
       <Checkbox
-        checked={!hours.closed}
-        onCheckedChange={(checked) => onChange({ ...hours, closed: !checked })}
+        checked={!closed}
+        onCheckedChange={(checked) =>
+          onChange(
+            checked
+              ? { ...hours, closed: false, open24 }
+              : { ...hours, closed: true, open24: false },
+          )
+        }
         ariaLabel={copy.days[day]}
       />
-      {hours.closed ? <input type="hidden" name={`${day}Closed`} value="on" /> : null}
+      {closed ? <input type="hidden" name={`${day}Closed`} value="on" /> : null}
+      {open24 && !closed ? <input type="hidden" name={`${day}Open24`} value="on" /> : null}
+      <input type="hidden" name={`${day}Opens`} value={open24 ? open24Hours.opens : hours.opens} />
+      <input type="hidden" name={`${day}Closes`} value={open24 ? open24Hours.closes : hours.closes} />
       <span className="text-sm font-medium text-foreground">{copy.days[day]}</span>
-      <span className={`inline-flex h-7 w-fit items-center rounded-full px-2 text-xs font-semibold ${hours.closed ? "bg-rose-500/10 text-rose-600 dark:text-rose-300" : "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"}`}>
-        {hours.closed ? copy.closed : copy.open}
+      <span
+        className={`inline-flex h-7 w-fit items-center rounded-full px-2 text-xs font-semibold ${
+          closed
+            ? "bg-rose-500/10 text-rose-600 dark:text-rose-300"
+            : open24
+              ? "bg-sky-500/10 text-sky-700 dark:text-sky-300"
+              : "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
+        }`}
+      >
+        {closed ? copy.closed : open24 ? copy.open24 : copy.open}
       </span>
-      <label className="flex items-center gap-2 text-xs text-muted">
+      <button
+        type="button"
+        disabled={closed}
+        aria-pressed={open24}
+        onClick={() => setOpen24(!open24)}
+        className={`inline-flex h-9 items-center gap-2 rounded-xl border px-2.5 text-xs font-semibold transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:cursor-not-allowed disabled:opacity-50 ${
+          open24
+            ? "border-brand bg-brand text-white"
+            : "border-line bg-surface text-muted hover:bg-surface-muted hover:text-foreground"
+        }`}
+      >
+        <span
+          className={`grid size-4 place-items-center rounded border ${
+            open24 ? "border-white/80 bg-white/20" : "border-line bg-surface"
+          }`}
+          aria-hidden="true"
+        >
+          {open24 ? <Check className="size-3" strokeWidth={3} /> : null}
+        </span>
+        {copy.open24}
+      </button>
+      <div className={`flex items-center gap-2 text-xs ${timesDisabled ? "text-muted/70" : "text-muted"}`}>
         <span className="w-12">{copy.opens}</span>
-        <input type="time" name={`${day}Opens`} value={hours.opens} disabled={hours.closed} onChange={(event) => onChange({ ...hours, opens: event.target.value })} className={fieldClassName} />
-      </label>
-      <label className="flex items-center gap-2 text-xs text-muted">
+        <input
+          type="time"
+          value={open24 ? open24Hours.opens : hours.opens}
+          disabled={timesDisabled}
+          tabIndex={timesDisabled ? -1 : undefined}
+          onChange={(event) =>
+            onChange({
+              closed: false,
+              open24: false,
+              opens: event.target.value,
+              closes: hours.closes,
+            })
+          }
+          className={`${fieldClassName} ${timesDisabled ? "pointer-events-none opacity-50" : ""}`}
+        />
+      </div>
+      <div className={`flex items-center gap-2 text-xs ${timesDisabled ? "text-muted/70" : "text-muted"}`}>
         <span className="w-12">{copy.closes}</span>
-        <input type="time" name={`${day}Closes`} value={hours.closes} disabled={hours.closed} onChange={(event) => onChange({ ...hours, closes: event.target.value })} className={fieldClassName} />
-      </label>
+        <input
+          type="time"
+          value={open24 ? open24Hours.closes : hours.closes}
+          disabled={timesDisabled}
+          tabIndex={timesDisabled ? -1 : undefined}
+          onChange={(event) =>
+            onChange({
+              closed: false,
+              open24: false,
+              opens: hours.opens,
+              closes: event.target.value,
+            })
+          }
+          className={`${fieldClassName} ${timesDisabled ? "pointer-events-none opacity-50" : ""}`}
+        />
+      </div>
     </div>
   );
 }

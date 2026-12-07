@@ -15,6 +15,7 @@ import {
 import { isPublicSlug } from "@/lib/businesses/slug";
 import type { Locale } from "@/lib/i18n/locales";
 import { parsePointsEarnMode, type PointsEarnMode } from "@/lib/orders/loyalty";
+import { defaultTvaRatePercent, displayUnitMinor } from "@/lib/orders/tax";
 
 import { appearanceFromRow, menuThemes, normalizeMenuTheme, type MenuAppearance, type MenuTheme } from "./appearance";
 import { parseCategoryIcon, type CategoryIcon } from "./category-icons";
@@ -28,7 +29,10 @@ export type PublicOption = {
   id: string;
   name: string;
   nameAr: string | null;
+  /** Base sale price (what the order is charged before TVA). */
   priceMinor: number;
+  /** Price shown to customers: base price plus TVA when TVA applies to the product. */
+  displayPriceMinor: number;
   listMinor: number | null;
   priceLabel: string;
 };
@@ -40,8 +44,14 @@ export type PublicProduct = {
   nameAr: string | null;
   description: string | null;
   descriptionAr: string | null;
+  /** Base sale price (what the order is charged before TVA). */
   priceMinor: number;
   compareMinor: number | null;
+  /** True when the stored price already includes TVA. */
+  priceIncludesTva: boolean;
+  /** Price shown to customers (base price plus TVA when it applies). */
+  displayPriceMinor: number;
+  displayCompareMinor: number | null;
   discountPercent: number | null;
   priceLabel: string;
   compareAtLabel: string | null;
@@ -81,6 +91,16 @@ export type PublicOrdering = {
   pointsEarnMode: PointsEarnMode;
   pointsPerCurrency: number;
   pointsEarnPerCurrency: number;
+  tvaEnabled: boolean;
+  tvaRatePercent: number;
+  pricesIncludeTva: boolean;
+  taxes: PublicTax[];
+};
+
+export type PublicTax = {
+  id: string;
+  name: string;
+  amountCents: number;
 };
 
 export type PublicRating = {
@@ -123,7 +143,7 @@ export type PublicMenu = {
 };
 
 export function publicMenuTag(slug: string) {
-  return `public-menu-v12:${slug}`;
+  return `public-menu-v14:${slug}`;
 }
 
 export const disabledPublicOrdering: PublicOrdering = {
@@ -140,6 +160,10 @@ export const disabledPublicOrdering: PublicOrdering = {
   pointsEarnMode: "order_total",
   pointsPerCurrency: 10,
   pointsEarnPerCurrency: 1,
+  tvaEnabled: false,
+  tvaRatePercent: defaultTvaRatePercent,
+  pricesIncludeTva: false,
+  taxes: [],
 };
 
 export function parseMenuTheme(value: unknown): MenuTheme | null {
@@ -273,6 +297,7 @@ type ProductSource = {
   stock_status?: unknown;
   is_featured?: unknown;
   free_delivery?: unknown;
+  price_includes_tva?: unknown;
   points_earn?: unknown;
   dietary_labels?: unknown;
   sort_order?: unknown;
@@ -345,6 +370,11 @@ export function assemblePublicMenu(input: {
   const imagesByProduct = groupImages(input.images, input.supabaseUrl, input.businessId);
 
   const bestSellerRanks = input.bestSellerRanks ?? {};
+  const tva: TvaDisplay = {
+    enabled: input.ordering?.tvaEnabled === true,
+    ratePercent: input.ordering?.tvaRatePercent ?? defaultTvaRatePercent,
+    pricesIncludeTva: input.ordering?.pricesIncludeTva === true,
+  };
   const products = input.products
     .map((product) =>
       toProduct(
@@ -356,6 +386,7 @@ export function assemblePublicMenu(input: {
         addonsByProduct,
         imagesByProduct,
         bestSellerRanks,
+        tva,
       ),
     )
     .filter((product): product is SortableProduct => product !== null)
@@ -462,6 +493,7 @@ function toProduct(
   addonsByProduct: Map<string, PublicOption[]>,
   imagesByProduct: Map<string, string[]>,
   bestSellerRanks: Record<string, number>,
+  tva: TvaDisplay,
 ): SortableProduct | null {
   const id = textId(source.id);
   const categoryId = textId(source.category_id);
@@ -486,6 +518,10 @@ function toProduct(
   const variants = priced.pricesAreList
     ? discountOptions(variantsByProduct.get(id) ?? [], priced.discountPercent, exponent)
     : scaleLegacyVariantLists(variantsByProduct.get(id) ?? [], salePrice, compareMinor, exponent);
+  // Business TVA page controls this for every product — not a per-item flag.
+  const priceIncludesTva = tva.pricesIncludeTva;
+  const display = (amount: number) =>
+    displayUnitMinor(amount, priceIncludesTva, tva.enabled, tva.ratePercent);
 
   return {
     id,
@@ -496,6 +532,9 @@ function toProduct(
     descriptionAr: optionalText(source.description_ar),
     priceMinor: salePrice,
     compareMinor,
+    priceIncludesTva,
+    displayPriceMinor: display(salePrice),
+    displayCompareMinor: compareMinor !== null ? display(compareMinor) : null,
     discountPercent: priced.discountPercent,
     priceLabel,
     compareAtLabel,
@@ -516,11 +555,16 @@ function toProduct(
         ? bestSellerRanks[id]!
         : null,
     labels: labelsFrom(source.dietary_labels),
-    variants,
-    addons: addonsByProduct.get(id) ?? [],
+    variants: variants.map((option) => ({ ...option, displayPriceMinor: display(option.priceMinor) })),
+    addons: (addonsByProduct.get(id) ?? []).map((option) => ({
+      ...option,
+      displayPriceMinor: display(option.priceMinor),
+    })),
     sortOrder: numberOrZero(source.sort_order),
   };
 }
+
+type TvaDisplay = { enabled: boolean; ratePercent: number; pricesIncludeTva: boolean };
 
 function discountOptions(
   options: PublicOption[],
@@ -609,6 +653,7 @@ function groupOptions(rows: OptionSource[], exponent: number): Map<string, Publi
       name,
       nameAr: optionalText(row.name_ar),
       priceMinor: price,
+      displayPriceMinor: price,
       listMinor: null,
       priceLabel,
       sortOrder: numberOrZero(row.sort_order),
@@ -811,6 +856,9 @@ export function isRestaurantOpenNow(
   const today = hours[day];
   if (today.closed) {
     return false;
+  }
+  if (today.open24) {
+    return true;
   }
 
   const opens = clockToMinutes(today.opens);

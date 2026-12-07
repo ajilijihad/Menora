@@ -16,11 +16,12 @@ import { useState, useTransition } from "react";
 
 import { formatMoney } from "@/lib/i18n/format";
 import type { OrdersCopy } from "@/lib/i18n/orders-copy";
+import type { AppliedTax } from "@/lib/orders/tax";
 import { previewCouponAction } from "@/modules/orders/coupons";
 
 import { LabelList, productDescription, productName } from "./menu-details";
 import {
-  linePriceMinor,
+  lineDisplayPriceMinor,
   type AppliedCoupon,
   type CartLine,
   type PendingAdd,
@@ -37,7 +38,13 @@ export function CartSheet({
   increaseLabel,
   subtotalMinor,
   discountMinor,
+  tvaMinor,
+  taxes,
+  tvaEnabled,
+  tvaRatePercent,
+  pricesIncludeTva,
   totalMinor,
+  pointsToEarn,
   appliedCoupon,
   onClose,
   onClearCart,
@@ -54,7 +61,13 @@ export function CartSheet({
   increaseLabel: string;
   subtotalMinor: number;
   discountMinor: number;
+  tvaMinor: number;
+  taxes: AppliedTax[];
+  tvaEnabled: boolean;
+  tvaRatePercent: number;
+  pricesIncludeTva: boolean;
   totalMinor: number;
+  pointsToEarn: number;
   appliedCoupon: AppliedCoupon | null;
   onClose: () => void;
   onClearCart: () => void;
@@ -62,6 +75,7 @@ export function CartSheet({
   onCouponApplied: (coupon: AppliedCoupon | null) => void;
   onCheckout: () => void;
 }) {
+  const showTva = tvaEnabled && tvaMinor > 0;
   const itemCount = lines.reduce((sum, line) => sum + line.quantity, 0);
   const [couponOpen, setCouponOpen] = useState(false);
   const [couponInput, setCouponInput] = useState(appliedCoupon?.code ?? "");
@@ -259,19 +273,56 @@ export function CartSheet({
             )}
           </div>
 
-          <div className="mb-3 flex items-center justify-between gap-3 rounded-2xl bg-[color-mix(in_srgb,var(--menu-primary)_10%,white)] px-4 py-3">
-            <div>
-              <p className="text-sm font-bold text-neutral-900">{copy.total}</p>
-              {discountMinor > 0 ? (
-                <p className="mt-0.5 text-[11px] font-medium text-neutral-500">
-                  {copy.discount}: -
-                  {formatMoney(discountMinor, currency, locale)}
-                </p>
-              ) : null}
+          <div className="mb-3 space-y-2 rounded-2xl bg-[color-mix(in_srgb,var(--menu-primary)_10%,white)] px-4 py-3">
+            <div className="flex items-center justify-between gap-3 text-sm text-neutral-600">
+              <span>{copy.subtotal}</span>
+              <span className="font-medium tabular-nums text-neutral-800">
+                {formatMoney(subtotalMinor, currency, locale)}
+              </span>
             </div>
-            <p className="text-lg font-extrabold tabular-nums text-[var(--menu-primary)]">
-              {formatMoney(totalMinor, currency, locale)}
-            </p>
+            {discountMinor > 0 ? (
+              <div className="flex items-center justify-between gap-3 text-sm text-[var(--menu-primary)]">
+                <span>{copy.discount}</span>
+                <span className="font-semibold tabular-nums">
+                  -{formatMoney(discountMinor, currency, locale)}
+                </span>
+              </div>
+            ) : null}
+            {showTva ? (
+              <div className="flex items-center justify-between gap-3 text-sm text-neutral-600">
+                <span>
+                  {copy.tvaLineWithRate.replace("{rate}", String(tvaRatePercent))}
+                </span>
+                <span className="font-medium tabular-nums text-neutral-800">
+                  +{formatMoney(tvaMinor, currency, locale)}
+                </span>
+              </div>
+            ) : null}
+            {taxes.map((tax) => (
+              <div
+                key={tax.id}
+                className="flex items-center justify-between gap-3 text-sm text-neutral-600"
+              >
+                <span dir="auto">{tax.name}</span>
+                <span className="font-medium tabular-nums text-neutral-800">
+                  +{formatMoney(tax.amountCents, currency, locale)}
+                </span>
+              </div>
+            ))}
+            {pointsToEarn > 0 ? (
+              <div className="flex items-center justify-between gap-3 text-sm text-emerald-700">
+                <span>{copy.pointsYouWillEarn}</span>
+                <span className="font-semibold tabular-nums">
+                  {copy.pointsAmount.replace("{count}", String(pointsToEarn))}
+                </span>
+              </div>
+            ) : null}
+            <div className="flex items-center justify-between gap-3 border-t border-[color-mix(in_srgb,var(--menu-primary)_18%,transparent)] pt-2">
+              <span className="text-sm font-bold text-neutral-900">{copy.total}</span>
+              <span className="text-lg font-extrabold tabular-nums text-[var(--menu-primary)]">
+                {formatMoney(totalMinor, currency, locale)}
+              </span>
+            </div>
           </div>
 
           <button
@@ -324,7 +375,7 @@ export function OptionsSheet({
 }) {
   const { product } = pending;
   const [descriptionOpen, setDescriptionOpen] = useState(false);
-  const unitMinor = linePriceMinor(
+  const unitMinor = lineDisplayPriceMinor(
     product,
     pending.variantId,
     pending.addonIds,
@@ -436,7 +487,7 @@ export function OptionsSheet({
                             {productName(locale, option)}
                           </span>
                           <span className="shrink-0 text-sm font-semibold tabular-nums text-neutral-900">
-                            {formatMoney(option.priceMinor, currency, locale) ||
+                            {formatMoney(option.displayPriceMinor, currency, locale) ||
                               option.priceLabel}
                           </span>
                           <span
@@ -463,7 +514,7 @@ export function OptionsSheet({
                   {name}
                 </span>
                 <span className="shrink-0 text-sm font-semibold tabular-nums">
-                  {formatMoney(product.priceMinor, currency, locale) ||
+                  {formatMoney(product.displayPriceMinor, currency, locale) ||
                     product.priceLabel}
                 </span>
                 <span
@@ -510,7 +561,7 @@ export function OptionsSheet({
                           </span>
                           <span className="shrink-0 text-sm font-semibold tabular-nums text-neutral-900">
                             +
-                            {formatMoney(option.priceMinor, currency, locale) ||
+                            {formatMoney(option.displayPriceMinor, currency, locale) ||
                               option.priceLabel}
                           </span>
                           <span

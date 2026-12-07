@@ -4,7 +4,12 @@ import { ArrowRight, ShoppingBag } from "lucide-react";
 import dynamic from "next/dynamic";
 
 import { CustomerBottomNav } from "@/components/customer/customer-bottom-nav";
+import { currencyExponent } from "@/lib/menus/money";
 import { clearPersistedCart } from "@/lib/orders/menu-cart";
+import {
+  earnPointsFromOrderTotal,
+  earnPointsFromProducts,
+} from "@/lib/orders/loyalty";
 import { discardConsumedReorderMemory } from "@/lib/orders/reorder-cart";
 
 import { MenuActiveOrderBar } from "./menu-active-order-bar";
@@ -58,6 +63,10 @@ export function MenuOrderingChrome({
     count,
     subtotalMinor,
     discountMinor,
+    tvaMinor,
+    cartTaxes,
+    tvaEnabled,
+    pricesIncludeTva,
     totalMinor,
     totalLabel,
     showCustomerNav,
@@ -69,6 +78,29 @@ export function MenuOrderingChrome({
     commitAdd,
     changeQuantity,
   } = ordering;
+
+  const pointsToEarn = (() => {
+    const settings = menu.ordering;
+    if (!settings.pointsEnabled) return 0;
+    if (settings.pointsEarnMode === "product") {
+      const byId = new Map(
+        menu.categories.flatMap((category) =>
+          category.products.map((product) => [product.id, product.pointsEarn ?? 0] as const),
+        ),
+      );
+      return earnPointsFromProducts(
+        lines.map((line) => ({
+          pointsEarn: byId.get(line.productId) ?? 0,
+          quantity: line.quantity,
+        })),
+      );
+    }
+    return earnPointsFromOrderTotal(
+      subtotalMinor,
+      settings.pointsEarnPerCurrency ?? 1,
+      currencyExponent(menu.currency) ?? 2,
+    );
+  })();
 
   return (
     // `contents` keeps the wrapper out of layout while exposing the theme CSS
@@ -204,7 +236,13 @@ export function MenuOrderingChrome({
           increaseLabel={ui.increase}
           subtotalMinor={subtotalMinor}
           discountMinor={discountMinor}
+          tvaMinor={tvaMinor}
+          taxes={cartTaxes}
+          tvaEnabled={tvaEnabled}
+          tvaRatePercent={menu.ordering.tvaRatePercent}
+          pricesIncludeTva={pricesIncludeTva}
           totalMinor={totalMinor}
+          pointsToEarn={pointsToEarn}
           appliedCoupon={appliedCoupon}
           onClose={() => setCartOpen(false)}
           onClearCart={() => {

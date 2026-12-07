@@ -74,6 +74,7 @@ export type MenuCopy = {
   productPublishedHint: string;
   productFeaturedHint: string;
   productFreeDeliveryHint: string;
+  productPriceIncludesTvaHint: string;
   productPointsEarnHint: string;
   variantsHint: string;
   addonsHint: string;
@@ -93,6 +94,7 @@ export type MenuCopy = {
     outOfStock: string;
     featured: string;
     freeDelivery: string;
+    priceIncludesTva: string;
     pointsEarn: string;
     labels: string;
     variants: string;
@@ -352,6 +354,7 @@ export const menuCopyEn: MenuCopy = {
   productPublishedHint: "Make this product visible to customers.",
   productFeaturedHint: "Highlight this product in your menu.",
   productFreeDeliveryHint: "Show a Free delivery tag on this product in the public menu.",
+  productPriceIncludesTvaHint: "On: the price already includes TVA. Off: TVA is added on top at checkout when TVA is enabled.",
   productPointsEarnHint: "Points earned per unit when loyalty earn mode is per product (0 to disable for this item).",
   variantsHint: "Add different sizes with their regular prices. Product discount applies to every size.",
   addonsHint: "Add optional items that customers can choose with this product.",
@@ -371,6 +374,7 @@ export const menuCopyEn: MenuCopy = {
     outOfStock: "Out of stock",
     featured: "Featured",
     freeDelivery: "Free delivery",
+    priceIncludesTva: "Price includes TVA",
     pointsEarn: "Loyalty points (per item)",
     labels: "Dietary labels",
     variants: "Sizes and variants",
@@ -512,6 +516,7 @@ export const menuCopyAr: MenuCopy = {
   productPublishedHint: "اجعل هذا المنتج ظاهرًا للزبائن.",
   productFeaturedHint: "أبرز هذا المنتج في قائمتك.",
   productFreeDeliveryHint: "أظهر تاج توصيل مجاني على هذا المنتج في المنيو العام.",
+  productPriceIncludesTvaHint: "مفعّل: السعر يشمل TVA مسبقاً. معطّل: تُضاف TVA فوق السعر عند الدفع إذا كانت TVA مفعّلة.",
   productPointsEarnHint: "النقاط المكتسبة لكل وحدة عندما يكون احتساب النقاط حسب المنتج (0 لتعطيل هذا الصنف).",
   variantsHint: "أضف أحجامًا بأسعارها العادية. خصم المنتج يُطبَّق على كل الأحجام.",
   addonsHint: "أضف أصنافًا اختيارية يمكن للزبائن اختيارها مع هذا المنتج.",
@@ -531,6 +536,7 @@ export const menuCopyAr: MenuCopy = {
     outOfStock: "غير متوفر",
     featured: "مميز",
     freeDelivery: "توصيل مجاني",
+    priceIncludesTva: "السعر يشمل TVA",
     pointsEarn: "نقاط الولاء (لكل وحدة)",
     labels: "التصنيفات الغذائية",
     variants: "الأحجام والأنواع",

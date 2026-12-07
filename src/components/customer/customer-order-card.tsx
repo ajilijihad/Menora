@@ -212,6 +212,31 @@ export function CustomerOrderCard({
                         </dd>
                       </div>
                     ) : null}
+                    {order.tvaCents > 0 ? (
+                      <div className="flex justify-between gap-3 text-[#666]">
+                        <dt>{copy.tvaLine}</dt>
+                        <dd className="tabular-nums">
+                          {formatMoney(order.tvaCents, order.currency, locale)}
+                        </dd>
+                      </div>
+                    ) : null}
+                    {order.taxes.length > 0
+                      ? order.taxes.map((tax) => (
+                          <div key={tax.id || tax.name} className="flex justify-between gap-3 text-[#666]">
+                            <dt dir="auto">{tax.name}</dt>
+                            <dd className="tabular-nums">
+                              {formatMoney(tax.amountCents, order.currency, locale)}
+                            </dd>
+                          </div>
+                        ))
+                      : order.taxCents > 0 ? (
+                          <div className="flex justify-between gap-3 text-[#666]">
+                            <dt>{copy.taxesLine}</dt>
+                            <dd className="tabular-nums">
+                              {formatMoney(order.taxCents, order.currency, locale)}
+                            </dd>
+                          </div>
+                        ) : null}
                     <div className="flex items-end justify-between gap-3 border-t border-black/5 pt-2">
                       <dt className="font-bold">{copy.total}</dt>
                       <dd className="text-base font-extrabold tabular-nums">

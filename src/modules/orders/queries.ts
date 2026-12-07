@@ -3,6 +3,12 @@ import "server-only";
 import { getPublicEnv } from "@/lib/env/public";
 import { menuImageUrl } from "@/lib/menus/media";
 import { parsePointsEarnMode } from "@/lib/orders/loyalty";
+import {
+  defaultTvaRatePercent,
+  parseTaxSnapshot,
+  parseTvaRatePercent,
+  type AppliedTax,
+} from "@/lib/orders/tax";
 import type { OrderFulfillment, OrderStatus, OrderingSettingsInput } from "@/lib/orders/schema";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import type { Json } from "@/lib/supabase/database.types";
@@ -55,6 +61,9 @@ export type MenuOrderRecord = {
   subtotalCents: number;
   deliveryFeeCents: number;
   discountCents: number;
+  tvaCents: number;
+  taxCents: number;
+  taxes: AppliedTax[];
   couponCode: string | null;
   totalCents: number;
   customerNote: string | null;
@@ -72,7 +81,7 @@ export async function getOrderingSettings(businessId: string): Promise<OrderingS
   const { data, error } = await supabase
     .from("business_ordering_settings")
     .select(
-      "ordering_enabled, delivery_enabled, dine_in_enabled, reservation_enabled, reservation_max_duration_minutes, delivery_fee_cents, free_delivery_min_cents, delivery_eta_minutes, show_ratings, points_enabled, points_earn_mode, points_per_currency, points_earn_per_currency",
+      "ordering_enabled, delivery_enabled, dine_in_enabled, reservation_enabled, reservation_max_duration_minutes, delivery_fee_cents, free_delivery_min_cents, delivery_eta_minutes, show_ratings, points_enabled, points_earn_mode, points_per_currency, points_earn_per_currency, tva_enabled, tva_rate_percent, prices_include_tva",
     )
     .eq("business_id", businessId)
     .maybeSingle();
@@ -96,6 +105,9 @@ export async function getOrderingSettings(businessId: string): Promise<OrderingS
       pointsEarnMode: "order_total",
       pointsPerCurrency: 10,
       pointsEarnPerCurrency: 1,
+      tvaEnabled: false,
+      tvaRatePercent: defaultTvaRatePercent,
+      pricesIncludeTva: false,
     };
   }
 
@@ -113,6 +125,9 @@ export async function getOrderingSettings(businessId: string): Promise<OrderingS
     pointsEarnMode: parsePointsEarnMode(data.points_earn_mode),
     pointsPerCurrency: data.points_per_currency,
     pointsEarnPerCurrency: data.points_earn_per_currency,
+    tvaEnabled: data.tva_enabled === true,
+    tvaRatePercent: parseTvaRatePercent(data.tva_rate_percent),
+    pricesIncludeTva: data.prices_include_tva === true,
   };
 }
 
@@ -121,7 +136,7 @@ export async function listBusinessOrders(businessId: string, limit = 50): Promis
   const { data, error } = await supabase
     .from("menu_orders")
     .select(
-      "id, business_id, customer_user_id, public_code, fulfillment, status, payment_method, order_source, table_number, delivery_address_snapshot, currency, subtotal_cents, delivery_fee_cents, discount_cents, coupon_code, total_cents, customer_note, customer_name, customer_email, created_at",
+      "id, business_id, customer_user_id, public_code, fulfillment, status, payment_method, order_source, table_number, delivery_address_snapshot, currency, subtotal_cents, delivery_fee_cents, discount_cents, tva_cents, tax_cents, tax_snapshot, coupon_code, total_cents, customer_note, customer_name, customer_email, created_at",
     )
     .eq("business_id", businessId)
     .order("created_at", { ascending: false })
@@ -172,7 +187,7 @@ export async function listBusinessOrdersPaginated(
   const { data, error } = await supabase
     .from("menu_orders")
     .select(
-      "id, business_id, customer_user_id, public_code, fulfillment, status, payment_method, order_source, table_number, delivery_address_snapshot, currency, subtotal_cents, delivery_fee_cents, discount_cents, coupon_code, total_cents, customer_note, customer_name, customer_email, created_at",
+      "id, business_id, customer_user_id, public_code, fulfillment, status, payment_method, order_source, table_number, delivery_address_snapshot, currency, subtotal_cents, delivery_fee_cents, discount_cents, tva_cents, tax_cents, tax_snapshot, coupon_code, total_cents, customer_note, customer_name, customer_email, created_at",
     )
     .eq("business_id", businessId)
     .order("created_at", { ascending: false })
@@ -201,7 +216,7 @@ export async function getBusinessOrder(
   const { data, error } = await supabase
     .from("menu_orders")
     .select(
-      "id, business_id, customer_user_id, public_code, fulfillment, status, payment_method, order_source, table_number, delivery_address_snapshot, currency, subtotal_cents, delivery_fee_cents, discount_cents, coupon_code, total_cents, customer_note, customer_name, customer_email, created_at",
+      "id, business_id, customer_user_id, public_code, fulfillment, status, payment_method, order_source, table_number, delivery_address_snapshot, currency, subtotal_cents, delivery_fee_cents, discount_cents, tva_cents, tax_cents, tax_snapshot, coupon_code, total_cents, customer_note, customer_name, customer_email, created_at",
     )
     .eq("business_id", businessId)
     .eq("id", orderId)
@@ -277,7 +292,7 @@ export async function getOwnedOrderForReorder(
   const { data, error } = await supabase
     .from("menu_orders")
     .select(
-      "id, business_id, customer_user_id, public_code, fulfillment, status, payment_method, order_source, table_number, delivery_address_snapshot, currency, subtotal_cents, delivery_fee_cents, discount_cents, coupon_code, total_cents, customer_note, customer_name, customer_email, created_at",
+      "id, business_id, customer_user_id, public_code, fulfillment, status, payment_method, order_source, table_number, delivery_address_snapshot, currency, subtotal_cents, delivery_fee_cents, discount_cents, tva_cents, tax_cents, tax_snapshot, coupon_code, total_cents, customer_note, customer_name, customer_email, created_at",
     )
     .eq("id", orderId)
     .eq("business_id", businessId)
@@ -305,7 +320,7 @@ export async function listCustomerOrders(limit = 40): Promise<MenuOrderRecord[]>
   const { data, error } = await supabase
     .from("menu_orders")
     .select(
-      "id, business_id, customer_user_id, public_code, fulfillment, status, payment_method, order_source, table_number, delivery_address_snapshot, currency, subtotal_cents, delivery_fee_cents, discount_cents, coupon_code, total_cents, customer_note, customer_name, customer_email, created_at, businesses(name, slug, logo_path)",
+      "id, business_id, customer_user_id, public_code, fulfillment, status, payment_method, order_source, table_number, delivery_address_snapshot, currency, subtotal_cents, delivery_fee_cents, discount_cents, tva_cents, tax_cents, tax_snapshot, coupon_code, total_cents, customer_note, customer_name, customer_email, created_at, businesses(name, slug, logo_path)",
     )
     .eq("customer_user_id", user.id)
     .order("created_at", { ascending: false })
@@ -334,7 +349,7 @@ export async function getCustomerOrder(orderId: string): Promise<MenuOrderRecord
   const { data, error } = await supabase
     .from("menu_orders")
     .select(
-      "id, business_id, customer_user_id, public_code, fulfillment, status, payment_method, order_source, table_number, delivery_address_snapshot, currency, subtotal_cents, delivery_fee_cents, discount_cents, coupon_code, total_cents, customer_note, customer_name, customer_email, created_at, businesses(name, slug, logo_path)",
+      "id, business_id, customer_user_id, public_code, fulfillment, status, payment_method, order_source, table_number, delivery_address_snapshot, currency, subtotal_cents, delivery_fee_cents, discount_cents, tva_cents, tax_cents, tax_snapshot, coupon_code, total_cents, customer_note, customer_name, customer_email, created_at, businesses(name, slug, logo_path)",
     )
     .eq("id", orderId)
     .eq("customer_user_id", user.id)
@@ -471,6 +486,9 @@ function toOrderRecord(
     subtotal_cents: number;
     delivery_fee_cents: number;
     discount_cents: number;
+    tva_cents?: number | null;
+    tax_cents?: number | null;
+    tax_snapshot?: Json | null;
     coupon_code: string | null;
     total_cents: number;
     customer_note: string | null;
@@ -506,6 +524,9 @@ function toOrderRecord(
     subtotalCents: order.subtotal_cents,
     deliveryFeeCents: order.delivery_fee_cents,
     discountCents: order.discount_cents,
+    tvaCents: order.tva_cents ?? 0,
+    taxCents: order.tax_cents ?? 0,
+    taxes: parseTaxSnapshot(order.tax_snapshot),
     couponCode: order.coupon_code,
     totalCents: order.total_cents,
     customerNote: order.customer_note,

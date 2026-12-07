@@ -48,6 +48,7 @@ export type BusinessCopy = {
   closed: string;
   opens: string;
   closes: string;
+  open24: string;
   hoursTitle: string;
   hoursHint: string;
   copyHours: string;
@@ -160,8 +161,9 @@ export const businessCopyEn: BusinessCopy = {
   closed: "Closed",
   opens: "Opens",
   closes: "Closes",
+  open24: "24/24",
   hoursTitle: "Opening hours",
-  hoursHint: "Set your business hours for each day. You can mark days as closed.",
+  hoursHint: "Set your business hours for each day. You can mark days as closed or open 24 hours.",
   copyHours: "Copy hours to all days",
   open: "Open",
   infoTitle: "Business information",
@@ -314,8 +316,9 @@ export const businessCopyAr: BusinessCopy = {
   closed: "مغلق",
   opens: "يفتح",
   closes: "يغلق",
+  open24: "24/24",
   hoursTitle: "ساعات العمل",
-  hoursHint: "حدّد ساعات العمل لكل يوم. يمكنك تعليم الأيام كمغلقة.",
+  hoursHint: "حدّد ساعات العمل لكل يوم. يمكنك تعليم الأيام كمغلقة أو مفتوحة 24 ساعة.",
   copyHours: "نسخ الساعات إلى كل الأيام",
   open: "مفتوح",
   infoTitle: "معلومات العمل",

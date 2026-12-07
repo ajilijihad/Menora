@@ -14,6 +14,7 @@ import { previewCouponAction } from "@/modules/orders/coupons";
 
 import { productName, productSecondary } from "./menu-details";
 import {
+  cartTaxBreakdown,
   linePriceMinor,
   loadInitialCart,
   toPersistedLines,
@@ -137,16 +138,29 @@ export function useMenuOrdering({
   const ui = useMemo(() => menuOrderingUi(locale), [locale]);
 
   const count = lines.reduce((sum, line) => sum + line.quantity, 0);
-  const subtotalMinor = lines.reduce(
+  const grossSubtotalMinor = lines.reduce(
     (sum, line) => sum + line.priceMinor * line.quantity,
     0,
   );
+  const {
+    netSubtotalMinor,
+    tvaMinor,
+    taxMinor,
+    taxes: cartTaxes,
+    pricesIncludeTva,
+    tvaEnabled,
+  } = useMemo(() => cartTaxBreakdown(menu, lines), [lines, menu]);
   const discountMinor = Math.min(
     appliedCoupon?.discountCents ?? 0,
-    subtotalMinor,
+    netSubtotalMinor,
   );
-  const totalMinor = Math.max(0, subtotalMinor - discountMinor);
+  // Inclusive prices already contain TVA; exclusive prices need TVA added.
+  const productsPayable = pricesIncludeTva && tvaEnabled
+    ? grossSubtotalMinor
+    : netSubtotalMinor + tvaMinor;
+  const totalMinor = Math.max(0, productsPayable - discountMinor) + taxMinor;
   const totalLabel = formatMoney(totalMinor, menu.currency, locale);
+  const subtotalMinor = netSubtotalMinor;
 
   useEffect(() => {
     if (lines.length === 0) {
@@ -371,6 +385,11 @@ export function useMenuOrdering({
     count,
     subtotalMinor,
     discountMinor,
+    tvaMinor,
+    taxMinor,
+    cartTaxes,
+    tvaEnabled,
+    pricesIncludeTva,
     totalMinor,
     totalLabel,
     promoSection,

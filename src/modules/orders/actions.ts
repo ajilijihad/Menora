@@ -27,6 +27,7 @@ import {
 } from "@/lib/orders/schema";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { getAuthenticatedUser, getOwnProfile } from "@/modules/auth";
+import { chargedUnitMinor, sumActiveTaxes, sumLineTva, taxSnapshotJson } from "@/lib/orders/tax";
 import { getMyBusiness } from "@/modules/businesses/queries";
 import { businessCurrency } from "@/modules/menus/queries";
 import {
@@ -89,6 +90,9 @@ export async function saveOrderingSettingsAction(formData: FormData): Promise<vo
     points_earn_mode: current.pointsEarnMode,
     points_per_currency: current.pointsPerCurrency,
     points_earn_per_currency: current.pointsEarnPerCurrency,
+    tva_enabled: current.tvaEnabled,
+    tva_rate_percent: current.tvaRatePercent,
+    prices_include_tva: current.pricesIncludeTva,
   };
 
   const updated = await supabase
@@ -168,6 +172,9 @@ export async function saveLoyaltySettingsAction(formData: FormData): Promise<voi
     points_earn_mode: parsed.data.pointsEarnMode,
     points_per_currency: parsed.data.pointsPerCurrency,
     points_earn_per_currency: parsed.data.pointsEarnPerCurrency,
+    tva_enabled: current.tvaEnabled,
+    tva_rate_percent: current.tvaRatePercent,
+    prices_include_tva: current.pricesIncludeTva,
   };
 
   const updated = await supabase
@@ -320,6 +327,7 @@ export async function placeMenuOrderAction(payload: unknown): Promise<PlaceOrder
     name: string;
     nameAr: string | null;
     unitPriceCents: number;
+    grossUnitPriceCents: number;
     quantity: number;
     pointsEarn: number;
     optionsSnapshot: Json;
@@ -348,15 +356,22 @@ export async function placeMenuOrderAction(payload: unknown): Promise<PlaceOrder
       return { ok: false, message: "cart_invalid" };
     }
 
-    const unitPriceCents =
+    const grossUnitPriceCents =
       (variant ? variant.priceMinor : product.priceMinor)
       + addons.reduce((sum, option) => sum + option.priceMinor, 0);
+    const unitPriceCents = chargedUnitMinor(
+      grossUnitPriceCents,
+      ordering.pricesIncludeTva,
+      ordering.tvaEnabled,
+      ordering.tvaRatePercent,
+    );
 
     pricedLines.push({
       productId: product.id,
       name: line.name.slice(0, 200),
       nameAr: product.nameAr,
       unitPriceCents,
+      grossUnitPriceCents,
       quantity: line.quantity,
       pointsEarn: typeof product.pointsEarn === "number" ? product.pointsEarn : 0,
       optionsSnapshot: {
@@ -367,11 +382,30 @@ export async function placeMenuOrderAction(payload: unknown): Promise<PlaceOrder
     });
   }
 
+  const grossSubtotalCents = pricedLines.reduce(
+    (sum, line) => sum + line.grossUnitPriceCents * line.quantity,
+    0,
+  );
   const subtotalCents = pricedLines.reduce((sum, line) => sum + line.unitPriceCents * line.quantity, 0);
   const deliveryFeeCents =
     parsed.data.fulfillment === "delivery"
-      ? deliveryFeeForSubtotal(subtotalCents, ordering.deliveryFeeCents, ordering.freeDeliveryMinCents)
+      ? deliveryFeeForSubtotal(grossSubtotalCents, ordering.deliveryFeeCents, ordering.freeDeliveryMinCents)
       : 0;
+  const tvaCents = sumLineTva(
+    pricedLines.map((line) => ({
+      priceCents: line.grossUnitPriceCents,
+      quantity: line.quantity,
+    })),
+    ordering.tvaRatePercent,
+    ordering.tvaEnabled,
+    ordering.pricesIncludeTva,
+  );
+  const appliedTaxes = ordering.taxes.map((tax) => ({
+    id: tax.id,
+    name: tax.name,
+    amountCents: tax.amountCents,
+  }));
+  const taxCents = sumActiveTaxes(appliedTaxes);
 
   let discountCents = 0;
   let couponId: string | null = null;
@@ -409,7 +443,8 @@ export async function placeMenuOrderAction(payload: unknown): Promise<PlaceOrder
   let pointsDiscountCents = 0;
   if (pointsEnabled && parsed.data.redeemPoints) {
     const balance = await getCustomerLoyaltyBalance(menuResult.menu.businessId, user.id);
-    const payableBeforePoints = Math.max(0, subtotalCents + deliveryFeeCents - discountCents);
+    // Points land in discount_cents, which may not exceed the subtotal.
+    const payableBeforePoints = Math.max(0, subtotalCents - discountCents);
     pointsRedeemed = maxRedeemablePoints({
       balance,
       payableCents: payableBeforePoints,
@@ -429,7 +464,10 @@ export async function placeMenuOrderAction(payload: unknown): Promise<PlaceOrder
     }
   }
 
-  const totalCents = Math.max(0, subtotalCents + deliveryFeeCents - discountCents - pointsDiscountCents);
+  const totalCents = Math.max(
+    0,
+    subtotalCents + deliveryFeeCents + tvaCents + taxCents - discountCents - pointsDiscountCents,
+  );
 
   let deliverySnapshot: Json | null = null;
   if (parsed.data.fulfillment === "delivery" && parsed.data.addressId) {
@@ -509,6 +547,9 @@ export async function placeMenuOrderAction(payload: unknown): Promise<PlaceOrder
       currency,
       subtotal_cents: subtotalCents,
       delivery_fee_cents: deliveryFeeCents,
+      tva_cents: tvaCents,
+      tax_cents: taxCents,
+      tax_snapshot: appliedTaxes.length > 0 ? taxSnapshotJson(appliedTaxes) : null,
       discount_cents: discountCents + pointsDiscountCents,
       coupon_code: couponCode,
       coupon_id: couponId,

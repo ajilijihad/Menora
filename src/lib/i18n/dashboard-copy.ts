@@ -97,10 +97,16 @@ export type DashboardCopy = {
     reviews: string;
     coupons: string;
     loyalty: string;
+    tax: string;
     analytics: string;
     domain: string;
     billing: string;
     settings: string;
+    groupMenu: string;
+    groupOrders: string;
+    groupFloor: string;
+    groupMarketing: string;
+    groupBusiness: string;
   };
 };
 
@@ -203,10 +209,16 @@ export const dashboardCopyEn: DashboardCopy = {
     reviews: "Ratings",
     coupons: "Coupons",
     loyalty: "Loyalty points",
+    tax: "Tax & TVA",
     analytics: "Analytics",
     domain: "Custom domain",
     billing: "Subscription and billing",
     settings: "Settings",
+    groupMenu: "Menu",
+    groupOrders: "Orders",
+    groupFloor: "Tables & reservations",
+    groupMarketing: "Marketing",
+    groupBusiness: "Business",
   },
 };
 
@@ -309,9 +321,15 @@ export const dashboardCopyAr: DashboardCopy = {
     reviews: "التقييمات",
     coupons: "الكوبونات",
     loyalty: "نقاط الولاء",
+    tax: "الضريبة و TVA",
     analytics: "الإحصائيات",
     domain: "النطاق الخاص",
     billing: "الاشتراك والفوترة",
     settings: "الإعدادات",
+    groupMenu: "المنيو",
+    groupOrders: "الطلبات",
+    groupFloor: "الطاولات والحجوزات",
+    groupMarketing: "التسويق",
+    groupBusiness: "العمل",
   },
 };

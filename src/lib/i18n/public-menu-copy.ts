@@ -28,6 +28,7 @@ export type PublicMenuCopy = {
   contact: string;
   hours: string;
   closed: string;
+  open24: string;
   address: string;
   phone: string;
   map: string;
@@ -154,6 +155,7 @@ export const publicMenuCopyEn: PublicMenuCopy = {
   contact: "Visit",
   hours: "Hours",
   closed: "Closed",
+  open24: "24/24",
   address: "Address",
   phone: "Phone",
   map: "Map",
@@ -227,6 +229,7 @@ export const publicMenuCopyAr: PublicMenuCopy = {
   contact: "الزيارة",
   hours: "الساعات",
   closed: "مغلق",
+  open24: "24/24",
   address: "العنوان",
   phone: "الهاتف",
   map: "الخريطة",

@@ -28,7 +28,7 @@ export type SetupSnapshot = {
 export function hoursAreSet(hours: OpeningHours): boolean {
   return weekDays.some((day) => {
     const value = hours[day];
-    return !value.closed && value.opens < value.closes;
+    return !value.closed && (value.open24 || value.opens < value.closes);
   });
 }
 

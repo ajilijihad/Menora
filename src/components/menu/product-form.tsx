@@ -49,6 +49,7 @@ type ProductFormProps = {
     isPublished: boolean;
     isFeatured: boolean;
     freeDelivery: boolean;
+    priceIncludesTva: boolean;
     pointsEarn: string;
     outOfStock: boolean;
     labels: string[];

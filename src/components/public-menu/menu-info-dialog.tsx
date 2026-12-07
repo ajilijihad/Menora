@@ -168,7 +168,9 @@ export function MenuInfoPanel({
                       <Clock3 className="size-3.5 shrink-0 opacity-70" style={{ color: primary }} aria-hidden="true" />
                       {hours.closed
                         ? copy.closed
-                        : `${formatClock(hours.opens, locale)} – ${formatClock(hours.closes, locale)}`}
+                        : hours.open24
+                          ? copy.open24
+                          : `${formatClock(hours.opens, locale)} – ${formatClock(hours.closes, locale)}`}
                     </span>
                   </li>
                 );
