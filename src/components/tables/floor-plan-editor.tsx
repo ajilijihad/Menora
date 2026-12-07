@@ -1962,11 +1962,8 @@ export function FloorPlanEditor({
           <div className="inline-flex items-center gap-2">
             <h1 className="text-base font-bold tracking-tight">{copy.title}</h1>
           </div>
-          <div className="mx-auto flex rounded-full border border-line bg-surface-muted p-1">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-brand bg-surface px-3 py-1.5 text-sm font-semibold text-brand">
-              <Armchair className="size-3.5" />
-              {copy.tablesTab}
-            </span>
+          <div className="mx-auto flex p-1">
+            
           </div>
           <div className="flex items-center gap-2">
             <button
