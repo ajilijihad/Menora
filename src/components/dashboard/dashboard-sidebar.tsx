@@ -14,6 +14,7 @@ import {
   Palette,
   Percent,
   QrCode,
+  Receipt,
   Settings,
   SquareStack,
   Star,
@@ -183,6 +184,13 @@ export function DashboardSidebar({ locale, copy, brand, pathname: serverPathname
         copy.nav.hr,
         UserCog,
         Boolean(business) && pathname.startsWith(`${base}/hr`),
+        Boolean(business?.canManage),
+      ),
+      link(
+        `${base}/expenses`,
+        copy.nav.expenses,
+        Receipt,
+        Boolean(business) && pathname.startsWith(`${base}/expenses`),
         Boolean(business?.canManage),
       ),
       link(

@@ -30,6 +30,7 @@ import {
 } from "./reservations-copy";
 import { tablesCopyAr, tablesCopyEn, type TablesCopy } from "./tables-copy";
 import { hrCopyAr, hrCopyEn, type HrCopy } from "./hr-copy";
+import { expensesCopyAr, expensesCopyEn, type ExpensesCopy } from "./expenses-copy";
 import type { Locale } from "./locales";
 
 export type Dictionary = {
@@ -146,6 +147,7 @@ export type Dictionary = {
   ads: AdsCopy;
   reviews: ReviewsCopy;
   hr: HrCopy;
+  expenses: ExpensesCopy;
   calendar: {
     clear: string;
     today: string;
@@ -296,6 +298,7 @@ const en = {
   ads: adsCopyEn,
   reviews: reviewsCopyEn,
   hr: hrCopyEn,
+  expenses: expensesCopyEn,
   calendar: {
     clear: "Clear",
     today: "Today",
@@ -446,6 +449,7 @@ const ar = {
   ads: adsCopyAr,
   reviews: reviewsCopyAr,
   hr: hrCopyAr,
+  expenses: expensesCopyAr,
   calendar: {
     clear: "مسح",
     today: "اليوم",

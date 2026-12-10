@@ -2056,6 +2056,127 @@ export type Database = {
           },
         ];
       };
+      business_fixed_expenses: {
+        Row: {
+          id: string;
+          business_id: string;
+          name: string;
+          category: string;
+          amount_cents: number;
+          frequency: string;
+          start_date: string;
+          end_date: string | null;
+          due_day: number | null;
+          vendor: string | null;
+          notes: string | null;
+          is_active: boolean;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          business_id: string;
+          name: string;
+          category?: string;
+          amount_cents: number;
+          frequency?: string;
+          start_date?: string;
+          end_date?: string | null;
+          due_day?: number | null;
+          vendor?: string | null;
+          notes?: string | null;
+          is_active?: boolean;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          name?: string;
+          category?: string;
+          amount_cents?: number;
+          frequency?: string;
+          start_date?: string;
+          end_date?: string | null;
+          due_day?: number | null;
+          vendor?: string | null;
+          notes?: string | null;
+          is_active?: boolean;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "business_fixed_expenses_business_id_fkey";
+            columns: ["business_id"];
+            isOneToOne: false;
+            referencedRelation: "businesses";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      business_invoices: {
+        Row: {
+          id: string;
+          business_id: string;
+          name: string;
+          vendor: string | null;
+          invoice_number: string | null;
+          category: string;
+          invoice_date: string;
+          due_date: string | null;
+          amount_cents: number;
+          tax_cents: number;
+          paid_amount_cents: number;
+          payment_status: string;
+          payment_method: string | null;
+          notes: string | null;
+          image_path: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          business_id: string;
+          name: string;
+          vendor?: string | null;
+          invoice_number?: string | null;
+          category?: string;
+          invoice_date?: string;
+          due_date?: string | null;
+          amount_cents: number;
+          tax_cents?: number;
+          paid_amount_cents?: number;
+          payment_status?: string;
+          payment_method?: string | null;
+          notes?: string | null;
+          image_path?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          name?: string;
+          vendor?: string | null;
+          invoice_number?: string | null;
+          category?: string;
+          invoice_date?: string;
+          due_date?: string | null;
+          amount_cents?: number;
+          tax_cents?: number;
+          paid_amount_cents?: number;
+          payment_status?: string;
+          payment_method?: string | null;
+          notes?: string | null;
+          image_path?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "business_invoices_business_id_fkey";
+            columns: ["business_id"];
+            isOneToOne: false;
+            referencedRelation: "businesses";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       menu_order_items: {
         Row: {
           id: string;
