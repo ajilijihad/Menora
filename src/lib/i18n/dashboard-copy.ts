@@ -100,6 +100,7 @@ export type DashboardCopy = {
     tax: string;
     hr: string;
     expenses: string;
+    profit: string;
     analytics: string;
     domain: string;
     billing: string;
@@ -214,6 +215,7 @@ export const dashboardCopyEn: DashboardCopy = {
     tax: "Tax & VAT",
     hr: "Human resources",
     expenses: "Invoices and expenses",
+    profit: "Profit report",
     analytics: "Analytics",
     domain: "Custom domain",
     billing: "Subscription and billing",
@@ -328,6 +330,7 @@ export const dashboardCopyAr: DashboardCopy = {
     tax: "الضريبة و VAT",
     hr: "الموارد البشرية",
     expenses: "الفواتير والمصاريف",
+    profit: "تقرير الأرباح",
     analytics: "الإحصائيات",
     domain: "النطاق الخاص",
     billing: "الاشتراك والفوترة",

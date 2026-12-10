@@ -19,6 +19,7 @@ import {
   SquareStack,
   Star,
   TicketPercent,
+  TrendingUp,
   Users,
   UserCog,
   UtensilsCrossed,
@@ -191,6 +192,13 @@ export function DashboardSidebar({ locale, copy, brand, pathname: serverPathname
         copy.nav.expenses,
         Receipt,
         Boolean(business) && pathname.startsWith(`${base}/expenses`),
+        Boolean(business?.canManage),
+      ),
+      link(
+        `${base}/profit`,
+        copy.nav.profit,
+        TrendingUp,
+        Boolean(business) && pathname.startsWith(`${base}/profit`),
         Boolean(business?.canManage),
       ),
       link(
