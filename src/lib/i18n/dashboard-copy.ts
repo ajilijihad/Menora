@@ -98,6 +98,7 @@ export type DashboardCopy = {
     coupons: string;
     loyalty: string;
     tax: string;
+    hr: string;
     analytics: string;
     domain: string;
     billing: string;
@@ -210,6 +211,7 @@ export const dashboardCopyEn: DashboardCopy = {
     coupons: "Coupons",
     loyalty: "Loyalty points",
     tax: "Tax & VAT",
+    hr: "Human resources",
     analytics: "Analytics",
     domain: "Custom domain",
     billing: "Subscription and billing",
@@ -322,6 +324,7 @@ export const dashboardCopyAr: DashboardCopy = {
     coupons: "الكوبونات",
     loyalty: "نقاط الولاء",
     tax: "الضريبة و VAT",
+    hr: "الموارد البشرية",
     analytics: "الإحصائيات",
     domain: "النطاق الخاص",
     billing: "الاشتراك والفوترة",

@@ -19,6 +19,7 @@ import {
   Star,
   TicketPercent,
   Users,
+  UserCog,
   UtensilsCrossed,
 } from "lucide-react";
 import Link from "next/link";
@@ -175,6 +176,13 @@ export function DashboardSidebar({ locale, copy, brand, pathname: serverPathname
         copy.nav.tax,
         Percent,
         Boolean(business) && pathname.startsWith(`${base}/tax`),
+        Boolean(business?.canManage),
+      ),
+      link(
+        `${base}/hr`,
+        copy.nav.hr,
+        UserCog,
+        Boolean(business) && pathname.startsWith(`${base}/hr`),
         Boolean(business?.canManage),
       ),
       link(

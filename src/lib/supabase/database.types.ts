@@ -1745,6 +1745,317 @@ export type Database = {
           },
         ];
       };
+      hr_employees: {
+        Row: {
+          id: string;
+          business_id: string;
+          employee_code: string | null;
+          full_name: string;
+          full_name_ar: string | null;
+          phone: string | null;
+          email: string | null;
+          national_id: string | null;
+          job_title: string;
+          department: string;
+          employment_type: string;
+          status: string;
+          hire_date: string;
+          end_date: string | null;
+          salary_cents: number;
+          salary_period: string;
+          annual_leave_days: number;
+          bank_name: string | null;
+          bank_account: string | null;
+          emergency_name: string | null;
+          emergency_phone: string | null;
+          address: string | null;
+          notes: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          business_id: string;
+          employee_code?: string | null;
+          full_name: string;
+          full_name_ar?: string | null;
+          phone?: string | null;
+          email?: string | null;
+          national_id?: string | null;
+          job_title: string;
+          department?: string;
+          employment_type?: string;
+          status?: string;
+          hire_date?: string;
+          end_date?: string | null;
+          salary_cents?: number;
+          salary_period?: string;
+          annual_leave_days?: number;
+          bank_name?: string | null;
+          bank_account?: string | null;
+          emergency_name?: string | null;
+          emergency_phone?: string | null;
+          address?: string | null;
+          notes?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          employee_code?: string | null;
+          full_name?: string;
+          full_name_ar?: string | null;
+          phone?: string | null;
+          email?: string | null;
+          national_id?: string | null;
+          job_title?: string;
+          department?: string;
+          employment_type?: string;
+          status?: string;
+          hire_date?: string;
+          end_date?: string | null;
+          salary_cents?: number;
+          salary_period?: string;
+          annual_leave_days?: number;
+          bank_name?: string | null;
+          bank_account?: string | null;
+          emergency_name?: string | null;
+          emergency_phone?: string | null;
+          address?: string | null;
+          notes?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "hr_employees_business_id_fkey";
+            columns: ["business_id"];
+            isOneToOne: false;
+            referencedRelation: "businesses";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      hr_leave_requests: {
+        Row: {
+          id: string;
+          business_id: string;
+          employee_id: string;
+          leave_type: string;
+          start_date: string;
+          end_date: string;
+          days: number;
+          reason: string | null;
+          status: string;
+          review_note: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          business_id: string;
+          employee_id: string;
+          leave_type: string;
+          start_date: string;
+          end_date: string;
+          days: number;
+          reason?: string | null;
+          status?: string;
+          review_note?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          leave_type?: string;
+          start_date?: string;
+          end_date?: string;
+          days?: number;
+          reason?: string | null;
+          status?: string;
+          review_note?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "hr_leave_requests_business_id_fkey";
+            columns: ["business_id"];
+            isOneToOne: false;
+            referencedRelation: "businesses";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "hr_leave_requests_employee_id_fkey";
+            columns: ["employee_id"];
+            isOneToOne: false;
+            referencedRelation: "hr_employees";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      hr_attendance: {
+        Row: {
+          id: string;
+          business_id: string;
+          employee_id: string;
+          work_date: string;
+          status: string;
+          check_in: string | null;
+          check_out: string | null;
+          overtime_minutes: number;
+          notes: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          business_id: string;
+          employee_id: string;
+          work_date: string;
+          status?: string;
+          check_in?: string | null;
+          check_out?: string | null;
+          overtime_minutes?: number;
+          notes?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          status?: string;
+          check_in?: string | null;
+          check_out?: string | null;
+          overtime_minutes?: number;
+          notes?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "hr_attendance_business_id_fkey";
+            columns: ["business_id"];
+            isOneToOne: false;
+            referencedRelation: "businesses";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "hr_attendance_employee_id_fkey";
+            columns: ["employee_id"];
+            isOneToOne: false;
+            referencedRelation: "hr_employees";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      hr_adjustments: {
+        Row: {
+          id: string;
+          business_id: string;
+          employee_id: string;
+          kind: string;
+          amount_cents: number;
+          reason: string | null;
+          effective_month: string;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          business_id: string;
+          employee_id: string;
+          kind: string;
+          amount_cents: number;
+          reason?: string | null;
+          effective_month: string;
+          created_at?: string;
+        };
+        Update: {
+          kind?: string;
+          amount_cents?: number;
+          reason?: string | null;
+          effective_month?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "hr_adjustments_business_id_fkey";
+            columns: ["business_id"];
+            isOneToOne: false;
+            referencedRelation: "businesses";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "hr_adjustments_employee_id_fkey";
+            columns: ["employee_id"];
+            isOneToOne: false;
+            referencedRelation: "hr_employees";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      hr_payslips: {
+        Row: {
+          id: string;
+          business_id: string;
+          employee_id: string;
+          period_month: string;
+          base_salary_cents: number;
+          allowances_cents: number;
+          bonuses_cents: number;
+          overtime_cents: number;
+          deductions_cents: number;
+          advances_cents: number;
+          unpaid_leave_cents: number;
+          net_cents: number;
+          status: string;
+          paid_at: string | null;
+          notes: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          business_id: string;
+          employee_id: string;
+          period_month: string;
+          base_salary_cents: number;
+          allowances_cents?: number;
+          bonuses_cents?: number;
+          overtime_cents?: number;
+          deductions_cents?: number;
+          advances_cents?: number;
+          unpaid_leave_cents?: number;
+          net_cents: number;
+          status?: string;
+          paid_at?: string | null;
+          notes?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          base_salary_cents?: number;
+          allowances_cents?: number;
+          bonuses_cents?: number;
+          overtime_cents?: number;
+          deductions_cents?: number;
+          advances_cents?: number;
+          unpaid_leave_cents?: number;
+          net_cents?: number;
+          status?: string;
+          paid_at?: string | null;
+          notes?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "hr_payslips_business_id_fkey";
+            columns: ["business_id"];
+            isOneToOne: false;
+            referencedRelation: "businesses";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "hr_payslips_employee_id_fkey";
+            columns: ["employee_id"];
+            isOneToOne: false;
+            referencedRelation: "hr_employees";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       menu_order_items: {
         Row: {
           id: string;
