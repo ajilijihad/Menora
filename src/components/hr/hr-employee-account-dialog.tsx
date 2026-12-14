@@ -19,12 +19,18 @@ export function HrEmployeeAccountDialog({
   employee,
   copy,
   returnTo = "/employees",
+  teamRoles = [],
+  teamRoleLabel,
+  noRoleLabel,
 }: {
   locale: Locale;
   businessId: string;
   employee: HrEmployeeRecord;
   copy: HrCopy;
   returnTo?: string;
+  teamRoles?: { id: string; name: string }[];
+  teamRoleLabel?: string;
+  noRoleLabel?: string;
 }) {
   const titleId = useId();
   const [open, setOpen] = useState(false);
@@ -162,6 +168,25 @@ export function HrEmployeeAccountDialog({
                   />
                   <span className="mt-1 block text-xs text-muted">{copy.passwordHint}</span>
                 </label>
+                {teamRoles.length > 0 ? (
+                  <label className="block">
+                    <span className="mb-1.5 block text-sm font-medium">
+                      {teamRoleLabel ?? "Team role"}
+                    </span>
+                    <select
+                      name="teamRoleId"
+                      defaultValue={employee.teamRoleId ?? "none"}
+                      className="h-11 w-full rounded-xl border border-line bg-surface px-3 text-sm"
+                    >
+                      <option value="none">{noRoleLabel ?? "No role"}</option>
+                      {teamRoles.map((role) => (
+                        <option key={role.id} value={role.id}>
+                          {role.name}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                ) : null}
                 <HrSubmitButton idleLabel={copy.createAccountSubmit} pendingLabel={copy.creatingAccount} />
               </form>
             )}

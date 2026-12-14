@@ -19,6 +19,7 @@ import {
   SquareStack,
   Star,
   TicketPercent,
+  Shield,
   TrendingUp,
   Users,
   UserCog,
@@ -31,6 +32,7 @@ import type { BusinessRole } from "@/lib/businesses/access";
 import { businessIdFromPath } from "@/lib/businesses/ids";
 import type { DashboardCopy } from "@/lib/i18n/dashboard-copy";
 import type { Locale } from "@/lib/i18n/locales";
+import type { TeamFeature } from "@/lib/team/features";
 
 import { useSidebarCollapse } from "./sidebar-collapse";
 import { useSyncedPathname } from "./use-synced-pathname";
@@ -42,6 +44,8 @@ export type SidebarBusiness = {
   logoUrl: string | null;
   canManage: boolean;
   role: BusinessRole;
+  /** Features the current user may view. Null = unrestricted (owner/manager defaults). */
+  viewFeatures: TeamFeature[] | null;
 };
 
 type DashboardSidebarProps = {
@@ -70,6 +74,14 @@ export function DashboardSidebar({ locale, copy, brand, pathname: serverPathname
   const base = business ? `/${locale}/dashboard/businesses/${business.id}` : `/${locale}/dashboard`;
 
   const items = useMemo(() => {
+    const allowed = business?.viewFeatures ? new Set(business.viewFeatures) : null;
+    const canView = (feature: TeamFeature, fallback: boolean) => {
+      if (!business) return fallback;
+      if (business.canManage && allowed === null) return fallback;
+      if (allowed) return allowed.has(feature);
+      return fallback;
+    };
+
     const link = (
       href: string,
       label: string,
@@ -78,13 +90,17 @@ export function DashboardSidebar({ locale, copy, brand, pathname: serverPathname
       show: boolean,
     ): NavLink => ({ href, label, icon, active, show });
 
+    const canSeeDashboard = canView("dashboard", true);
+    const isStaffNav = Boolean(business && !business.canManage && allowed);
+    const homeLabel = canSeeDashboard ? copy.nav.dashboard : copy.nav.home;
+
     return [
       link(
         base,
-        copy.nav.dashboard,
+        homeLabel,
         LayoutDashboard,
         pathname === `/${locale}/dashboard` || pathname === base,
-        true,
+        Boolean(business) && (canSeeDashboard || isStaffNav),
       ),
       link(
         `${base}/menu`,
@@ -94,126 +110,133 @@ export function DashboardSidebar({ locale, copy, brand, pathname: serverPathname
           && pathname.startsWith(`${base}/menu`)
           && !pathname.includes("/appearance")
           && !pathname.includes("/qr"),
-        Boolean(business),
+        canView("menu", Boolean(business)),
       ),
       link(
         `${base}/menu/appearance`,
         copy.nav.design,
         Palette,
         Boolean(business) && pathname.includes("/menu/appearance"),
-        Boolean(business),
+        canView("design", Boolean(business)),
       ),
       link(
         `${base}/menu/qr`,
         copy.nav.qr,
         QrCode,
         Boolean(business) && pathname.includes("/menu/qr"),
-        Boolean(business),
+        canView("qr", Boolean(business)),
       ),
       link(
         `${base}/orders`,
         copy.nav.orders,
         ClipboardList,
         Boolean(business) && pathname.startsWith(`${base}/orders`) && !pathname.includes("/pos"),
-        Boolean(business),
+        canView("orders", Boolean(business)),
       ),
       link(
         `${base}/pos`,
         copy.nav.pos,
         MonitorSmartphone,
         Boolean(business) && pathname.startsWith(`${base}/pos`),
-        Boolean(business),
+        canView("pos", Boolean(business)),
       ),
       link(
         `${base}/tables`,
         copy.nav.tables,
         SquareStack,
         Boolean(business) && pathname.startsWith(`${base}/tables`),
-        Boolean(business),
+        canView("tables", Boolean(business)),
       ),
       link(
         `${base}/reservations`,
         copy.nav.reservations,
         Armchair,
         Boolean(business) && pathname.startsWith(`${base}/reservations`),
-        Boolean(business),
+        canView("reservations", Boolean(business)),
       ),
       link(
         `${base}/customers`,
         copy.nav.customers,
         Users,
         Boolean(business) && pathname.startsWith(`${base}/customers`),
-        Boolean(business),
+        canView("customers", Boolean(business)),
       ),
       link(
         `${base}/ads`,
         copy.nav.ads,
         Megaphone,
         Boolean(business) && pathname.startsWith(`${base}/ads`),
-        Boolean(business?.canManage),
+        canView("ads", Boolean(business?.canManage)),
       ),
       link(
         `${base}/reviews`,
         copy.nav.reviews,
         Star,
         Boolean(business) && pathname.startsWith(`${base}/reviews`),
-        Boolean(business),
+        canView("reviews", Boolean(business)),
       ),
       link(
         `${base}/coupons`,
         copy.nav.coupons,
         TicketPercent,
         Boolean(business) && pathname.startsWith(`${base}/coupons`),
-        Boolean(business),
+        canView("coupons", Boolean(business)),
       ),
       link(
         `${base}/loyalty`,
         copy.nav.loyalty,
         Gift,
         Boolean(business) && pathname.startsWith(`${base}/loyalty`),
-        Boolean(business?.canManage),
+        canView("loyalty", Boolean(business?.canManage)),
       ),
       link(
         `${base}/tax`,
         copy.nav.tax,
         Percent,
         Boolean(business) && pathname.startsWith(`${base}/tax`),
-        Boolean(business?.canManage),
+        canView("tax", Boolean(business?.canManage)),
       ),
       link(
         `${base}/hr`,
         copy.nav.hr,
         UserCog,
         Boolean(business) && pathname.startsWith(`${base}/hr`),
-        Boolean(business?.canManage),
+        canView("hr", Boolean(business?.canManage)),
       ),
       link(
         `${base}/expenses`,
         copy.nav.expenses,
         Receipt,
         Boolean(business) && pathname.startsWith(`${base}/expenses`),
-        Boolean(business?.canManage),
+        canView("expenses", Boolean(business?.canManage)),
       ),
       link(
         `${base}/profit`,
         copy.nav.profit,
         TrendingUp,
         Boolean(business) && pathname.startsWith(`${base}/profit`),
-        Boolean(business?.canManage),
+        canView("profit", Boolean(business?.canManage)),
+      ),
+      link(
+        `${base}/team`,
+        copy.nav.team,
+        Shield,
+        Boolean(business) && pathname.startsWith(`${base}/team`),
+        canView("team", Boolean(business?.canManage)),
       ),
       link(
         `${base}/analytics`,
         copy.nav.analytics,
         BarChart3,
         Boolean(business) && pathname.startsWith(`${base}/analytics`),
-        Boolean(business),
+        canView("analytics", Boolean(business)),
       ),
       link(
         `${base}/domain`,
         copy.nav.domain,
         Globe,
         Boolean(business) && pathname.startsWith(`${base}/domain`),
-        Boolean(business?.canManage),
+        canView("domain", Boolean(business?.canManage)),
       ),
       link(
         `${base}/settings`,
@@ -221,7 +244,7 @@ export function DashboardSidebar({ locale, copy, brand, pathname: serverPathname
         Settings,
         Boolean(business)
           && (pathname.startsWith(`${base}/settings`) || pathname.startsWith(`${base}/delete`)),
-        Boolean(business?.canManage),
+        canView("settings", Boolean(business?.canManage)),
       ),
       link(
         `/${locale}/dashboard/billing`,

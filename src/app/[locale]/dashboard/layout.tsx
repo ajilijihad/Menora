@@ -12,6 +12,7 @@ import { isLocale, type Locale } from "@/lib/i18n/locales";
 import { getAuthenticatedUser, getOwnProfile } from "@/modules/auth";
 import { listMyBusinesses } from "@/modules/businesses/queries";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { getBusinessFeatureAccess, viewableFeatures } from "@/modules/team/queries";
 
 export default function DashboardLayout({
   children,
@@ -62,19 +63,34 @@ const loadDashboardChrome = cache(async function loadDashboardChrome(locale: Loc
     }
   }
 
+  const businessesWithAccess = await Promise.all(
+    businesses.map(async (business) => {
+      const canManage = canEditBusiness(business.role);
+      let viewFeatures: import("@/lib/team/features").TeamFeature[] | null = null;
+      if (!canManage) {
+        const access = await getBusinessFeatureAccess(business.id);
+        if (access?.isStaffRole) {
+          viewFeatures = [...viewableFeatures(access)];
+        }
+      }
+      return {
+        id: business.id,
+        name: business.name,
+        slug: business.slug,
+        logoUrl: businessMediaUrl(business.logoPath),
+        canManage,
+        role: business.role,
+        viewFeatures,
+      };
+    }),
+  );
+
   return {
     dict,
     displayName,
     avatarUrl: profileAvatarUrl(profile?.avatar_path ?? null),
     isAdmin,
-    businesses: businesses.map((business) => ({
-      id: business.id,
-      name: business.name,
-      slug: business.slug,
-      logoUrl: businessMediaUrl(business.logoPath),
-      canManage: canEditBusiness(business.role),
-      role: business.role,
-    })),
+    businesses: businessesWithAccess,
   };
 });
 

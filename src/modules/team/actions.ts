@@ -1,0 +1,184 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+
+import { canEditBusiness } from "@/lib/businesses/access";
+import { isLocale } from "@/lib/i18n/locales";
+import {
+  isTeamAction,
+  isTeamFeature,
+  permissionKey,
+  type TeamPermissionKey,
+} from "@/lib/team/features";
+import type { TeamMessageCode } from "@/lib/team/schema";
+import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { getMyBusiness } from "@/modules/businesses/queries";
+
+function teamPath(locale: string, businessId: string, suffix = "", notice?: TeamMessageCode) {
+  const base = `/${locale}/dashboard/businesses/${businessId}/team${suffix}`;
+  return notice ? `${base}?notice=${notice}` : base;
+}
+
+function text(formData: FormData, key: string, max: number): string | null {
+  const value = formData.get(key);
+  if (typeof value !== "string") return null;
+  const trimmed = value.trim();
+  if (!trimmed) return null;
+  return trimmed.slice(0, max);
+}
+
+async function requireTeamManager(formData: FormData) {
+  const localeRaw = String(formData.get("locale") ?? "en");
+  const locale = isLocale(localeRaw) ? localeRaw : "en";
+  const businessId = String(formData.get("businessId") ?? "");
+  const business = await getMyBusiness(businessId);
+  if (!business || !canEditBusiness(business.role)) {
+    redirect(teamPath(locale, businessId, "", "forbidden"));
+  }
+  return { locale, business };
+}
+
+function refreshTeam(locale: string, businessId: string) {
+  revalidatePath(`/${locale}/dashboard/businesses/${businessId}/team`);
+  revalidatePath(`/${locale}/dashboard/businesses/${businessId}/hr`);
+}
+
+function parsePermissions(formData: FormData): TeamPermissionKey[] {
+  const raw = formData.getAll("permission");
+  const keys: TeamPermissionKey[] = [];
+  const seen = new Set<string>();
+  for (const entry of raw) {
+    if (typeof entry !== "string") continue;
+    const [feature, action] = entry.split(":");
+    if (!feature || !action || !isTeamFeature(feature) || !isTeamAction(action)) continue;
+    const key = permissionKey(feature, action);
+    if (seen.has(key)) continue;
+    seen.add(key);
+    keys.push(key);
+  }
+  return keys;
+}
+
+async function replacePermissions(roleId: string, keys: TeamPermissionKey[]) {
+  const supabase = await createServerSupabaseClient();
+  const { error: delError } = await supabase.from("team_role_permissions").delete().eq("role_id", roleId);
+  if (delError) throw delError;
+  if (keys.length === 0) return;
+  const rows = keys.map((key) => {
+    const [feature, action] = key.split(":") as [string, string];
+    return { role_id: roleId, feature, action };
+  });
+  const { error: insError } = await supabase.from("team_role_permissions").insert(rows);
+  if (insError) throw insError;
+}
+
+export async function saveTeamRoleAction(formData: FormData) {
+  const { locale, business } = await requireTeamManager(formData);
+  const roleId = text(formData, "roleId", 36);
+  const name = text(formData, "name", 80);
+  const description = text(formData, "description", 400);
+  const permissions = parsePermissions(formData);
+
+  if (!name) redirect(teamPath(locale, business.id, roleId ? `/${roleId}` : "/new", "name_required"));
+
+  const supabase = await createServerSupabaseClient();
+
+  if (roleId) {
+    const { data: existing } = await supabase
+      .from("team_roles")
+      .select("id")
+      .eq("id", roleId)
+      .eq("business_id", business.id)
+      .maybeSingle();
+    if (!existing) redirect(teamPath(locale, business.id, "", "not_found"));
+
+    const { error } = await supabase
+      .from("team_roles")
+      .update({ name, description })
+      .eq("id", roleId)
+      .eq("business_id", business.id);
+    if (error) {
+      redirect(
+        teamPath(
+          locale,
+          business.id,
+          `/${roleId}`,
+          error.code === "23505" ? "name_taken" : "invalid",
+        ),
+      );
+    }
+    await replacePermissions(roleId, permissions);
+    refreshTeam(locale, business.id);
+    redirect(teamPath(locale, business.id, `/${roleId}`, "updated"));
+  }
+
+  const { data: created, error } = await supabase
+    .from("team_roles")
+    .insert({
+      business_id: business.id,
+      name,
+      description,
+    })
+    .select("id")
+    .single();
+  if (error || !created) {
+    redirect(
+      teamPath(locale, business.id, "/new", error?.code === "23505" ? "name_taken" : "invalid"),
+    );
+  }
+  await replacePermissions(created.id, permissions);
+  refreshTeam(locale, business.id);
+  redirect(teamPath(locale, business.id, `/${created.id}`, "created"));
+}
+
+export async function deleteTeamRoleAction(formData: FormData) {
+  const { locale, business } = await requireTeamManager(formData);
+  const roleId = text(formData, "roleId", 36);
+  if (!roleId) redirect(teamPath(locale, business.id, "", "invalid"));
+
+  const supabase = await createServerSupabaseClient();
+  const { error } = await supabase
+    .from("team_roles")
+    .delete()
+    .eq("id", roleId)
+    .eq("business_id", business.id);
+  if (error) redirect(teamPath(locale, business.id, "", "invalid"));
+
+  refreshTeam(locale, business.id);
+  redirect(teamPath(locale, business.id, "", "deleted"));
+}
+
+export async function assignEmployeeTeamRoleAction(formData: FormData) {
+  const { locale, business } = await requireTeamManager(formData);
+  const employeeId = text(formData, "employeeId", 36);
+  const roleIdRaw = String(formData.get("teamRoleId") ?? "").trim();
+  const roleId = roleIdRaw && roleIdRaw !== "none" ? roleIdRaw.slice(0, 36) : null;
+  const returnTo = text(formData, "returnTo", 120) ?? "/employees";
+  const hrBase = `/${locale}/dashboard/businesses/${business.id}/hr`;
+  const suffix = employeeId && returnTo.includes(employeeId) ? `/employees/${employeeId}` : "/employees";
+
+  if (!employeeId) redirect(`${hrBase}${suffix}?notice=invalid`);
+
+  const supabase = await createServerSupabaseClient();
+  if (roleId) {
+    const { data: role } = await supabase
+      .from("team_roles")
+      .select("id")
+      .eq("id", roleId)
+      .eq("business_id", business.id)
+      .maybeSingle();
+    if (!role) redirect(`${hrBase}${suffix}?notice=invalid`);
+  }
+
+  const { error } = await supabase
+    .from("hr_employees")
+    .update({ team_role_id: roleId })
+    .eq("id", employeeId)
+    .eq("business_id", business.id);
+  if (error) redirect(`${hrBase}${suffix}?notice=invalid`);
+
+  refreshTeam(locale, business.id);
+  revalidatePath(`${hrBase}`);
+  redirect(`${hrBase}${suffix}?notice=account_updated`);
+}

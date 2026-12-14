@@ -1773,6 +1773,7 @@ export type Database = {
           login_username: string | null;
           auth_user_id: string | null;
           account_created_at: string | null;
+          team_role_id: string | null;
           created_at: string;
           updated_at: string;
         };
@@ -1803,6 +1804,7 @@ export type Database = {
           login_username?: string | null;
           auth_user_id?: string | null;
           account_created_at?: string | null;
+          team_role_id?: string | null;
           created_at?: string;
           updated_at?: string;
         };
@@ -1831,6 +1833,7 @@ export type Database = {
           login_username?: string | null;
           auth_user_id?: string | null;
           account_created_at?: string | null;
+          team_role_id?: string | null;
           updated_at?: string;
         };
         Relationships: [
@@ -1839,6 +1842,72 @@ export type Database = {
             columns: ["business_id"];
             isOneToOne: false;
             referencedRelation: "businesses";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "hr_employees_team_role_id_fkey";
+            columns: ["team_role_id"];
+            isOneToOne: false;
+            referencedRelation: "team_roles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      team_roles: {
+        Row: {
+          id: string;
+          business_id: string;
+          name: string;
+          description: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          business_id: string;
+          name: string;
+          description?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          name?: string;
+          description?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "team_roles_business_id_fkey";
+            columns: ["business_id"];
+            isOneToOne: false;
+            referencedRelation: "businesses";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      team_role_permissions: {
+        Row: {
+          role_id: string;
+          feature: string;
+          action: string;
+          created_at: string;
+        };
+        Insert: {
+          role_id: string;
+          feature: string;
+          action: string;
+          created_at?: string;
+        };
+        Update: {
+          feature?: string;
+          action?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "team_role_permissions_role_id_fkey";
+            columns: ["role_id"];
+            isOneToOne: false;
+            referencedRelation: "team_roles";
             referencedColumns: ["id"];
           },
         ];

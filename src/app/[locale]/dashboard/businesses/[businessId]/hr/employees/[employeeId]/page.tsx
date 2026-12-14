@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import { Notice } from "@/components/auth/notice";
 import { HrEmployeeAccountDialog } from "@/components/hr/hr-employee-account-dialog";
 import { HrEmployeeForm } from "@/components/hr/hr-employee-form";
+import { HrEmployeeTeamRole } from "@/components/hr/hr-employee-team-role";
 import { HrNav } from "@/components/hr/hr-nav";
 import { HrSubmitButton } from "@/components/hr/hr-submit-button";
 import { ConfirmForm } from "@/components/menu/confirm-form";
@@ -20,6 +21,7 @@ import { getMyBusiness } from "@/modules/businesses/queries";
 import { deleteHrAdjustmentAction, deleteHrEmployeeAction, saveHrAdjustmentAction } from "@/modules/hr/actions";
 import { getHrEmployee, listHrAdjustments, listHrLeaves } from "@/modules/hr/queries";
 import { businessCurrency } from "@/modules/menus/queries";
+import { listTeamRoleOptions } from "@/modules/team/queries";
 import { hrAdjustmentKinds } from "@/lib/hr/schema";
 
 type PageProps = {
@@ -56,16 +58,19 @@ async function HrEmployeeContent({ params, searchParams }: PageProps) {
   const employee = await getHrEmployee(business.id, employeeId);
   if (!employee) notFound();
 
-  const copy = getDictionary(locale).hr;
+  const dict = getDictionary(locale);
+  const copy = dict.hr;
+  const teamCopy = dict.team;
   const query = await searchParams;
   const notice = hrNotice(copy, typeof query.notice === "string" ? query.notice : null);
   const month = currentMonthStart();
   const yearStart = `${month.slice(0, 4)}-01-01`;
   const yearEnd = `${month.slice(0, 4)}-12-31`;
-  const [currency, leaves, adjustments] = await Promise.all([
+  const [currency, leaves, adjustments, teamRoles] = await Promise.all([
     businessCurrency(business.id),
     listHrLeaves(business.id, employee.id),
     listHrAdjustments(business.id, { employeeId: employee.id }),
+    listTeamRoleOptions(business.id),
   ]);
   const usedAnnual = leaves
     .filter((leave) => leave.leaveType === "annual" && leave.status === "approved")
@@ -115,9 +120,23 @@ async function HrEmployeeContent({ params, searchParams }: PageProps) {
             employee={employee}
             copy={copy}
             returnTo={`/employees/${employee.id}`}
+            teamRoles={teamRoles}
+            teamRoleLabel={teamCopy.assignRole}
+            noRoleLabel={teamCopy.noRole}
           />
         </div>
       </section>
+
+      <HrEmployeeTeamRole
+        locale={locale}
+        businessId={business.id}
+        employeeId={employee.id}
+        teamRoleId={employee.teamRoleId}
+        roles={teamRoles}
+        hrCopy={copy}
+        teamCopy={teamCopy}
+        returnTo={returnTo}
+      />
 
       <HrEmployeeForm
         locale={locale}

@@ -234,12 +234,28 @@ export async function createHrEmployeeAccountAction(formData: FormData) {
     redirect(hrPath(locale, business.id, suffix, "account_failed"));
   }
 
+  const teamRoleRaw = String(formData.get("teamRoleId") ?? "").trim();
+  const teamRoleId = teamRoleRaw && teamRoleRaw !== "none" ? teamRoleRaw.slice(0, 36) : null;
+  if (teamRoleId) {
+    const { data: role } = await supabase
+      .from("team_roles")
+      .select("id")
+      .eq("id", teamRoleId)
+      .eq("business_id", business.id)
+      .maybeSingle();
+    if (!role) {
+      await admin.auth.admin.deleteUser(created.data.user.id);
+      redirect(hrPath(locale, business.id, suffix, "invalid"));
+    }
+  }
+
   const linked = await supabase
     .from("hr_employees")
     .update({
       login_username: username,
       auth_user_id: created.data.user.id,
       account_created_at: new Date().toISOString(),
+      team_role_id: teamRoleId,
     })
     .eq("id", employee.id)
     .eq("business_id", business.id)
@@ -254,6 +270,24 @@ export async function createHrEmployeeAccountAction(formData: FormData) {
         linked.error.code === "23505" ? "username_taken" : "account_failed",
       ),
     );
+  }
+
+  // Give staff dashboard membership so RLS and listMyBusinesses work; fine access is via team role.
+  const { error: memberError } = await admin.from("business_members").upsert(
+    {
+      business_id: business.id,
+      user_id: created.data.user.id,
+      role: "editor",
+    },
+    { onConflict: "business_id,user_id" },
+  );
+  if (memberError) {
+    await supabase
+      .from("hr_employees")
+      .update({ login_username: null, auth_user_id: null, account_created_at: null, team_role_id: null })
+      .eq("id", employee.id);
+    await admin.auth.admin.deleteUser(created.data.user.id);
+    redirect(hrPath(locale, business.id, suffix, "account_failed"));
   }
 
   refreshHr(locale, business.id);
@@ -308,6 +342,12 @@ export async function removeHrEmployeeAccountAction(formData: FormData) {
 
   if (employee.auth_user_id) {
     const admin = createAdminSupabaseClient();
+    await admin
+      .from("business_members")
+      .delete()
+      .eq("business_id", business.id)
+      .eq("user_id", employee.auth_user_id)
+      .eq("role", "editor");
     const removed = await admin.auth.admin.deleteUser(employee.auth_user_id);
     if (removed.error) redirect(hrPath(locale, business.id, suffix, "account_failed"));
   }
@@ -318,6 +358,7 @@ export async function removeHrEmployeeAccountAction(formData: FormData) {
       login_username: null,
       auth_user_id: null,
       account_created_at: null,
+      team_role_id: null,
     })
     .eq("id", employeeId)
     .eq("business_id", business.id);

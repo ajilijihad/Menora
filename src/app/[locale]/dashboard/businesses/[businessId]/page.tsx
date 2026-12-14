@@ -11,6 +11,7 @@ import { RecentProducts } from "@/components/dashboard/recent-products";
 import { RestaurantHero } from "@/components/dashboard/restaurant-hero";
 import { SetupCard } from "@/components/dashboard/setup-card";
 import { LoadingState } from "@/components/states/loading-state";
+import { StaffWelcome } from "@/components/team/staff-welcome";
 import { canEditBusiness, canEditMenu } from "@/lib/businesses/access";
 import { businessMediaUrl } from "@/lib/businesses/media-url";
 import { hoursAreSet } from "@/lib/businesses/progress";
@@ -28,6 +29,11 @@ import { loadBusinessBilling } from "@/modules/billing/queries";
 import { getMyBusiness } from "@/modules/businesses/queries";
 import { businessCurrency, listRecentProducts } from "@/modules/menus/queries";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
+import {
+  canAccessFeature,
+  getBusinessFeatureAccess,
+  viewableFeatures,
+} from "@/modules/team/queries";
 
 type BusinessPageProps = {
   params: Promise<{ locale: string; businessId: string }>;
@@ -83,9 +89,25 @@ async function BusinessContent({
 
   const query = await searchParams;
   const dict = getDictionary(locale);
+  const noticeCode = Array.isArray(query.notice) ? query.notice[0] : query.notice;
+  const access = await getBusinessFeatureAccess(business.id);
+  if (access?.isStaffRole && !canAccessFeature(access, "dashboard", "view")) {
+    const features = [...viewableFeatures(access)];
+    return (
+      <StaffWelcome
+        locale={locale}
+        businessId={business.id}
+        businessName={business.name}
+        copy={dict.team}
+        features={features}
+        denied={noticeCode === "no_access"}
+      />
+    );
+  }
+
   const copy = dict.dashboard;
   const notice = messageFromBusinessQuery(query.notice);
-  const publishedNotice = (Array.isArray(query.notice) ? query.notice[0] : query.notice) === "published";
+  const publishedNotice = noticeCode === "published";
   const supabase = await createServerSupabaseClient();
   const user = await getAuthenticatedUser();
   const billingPromise =

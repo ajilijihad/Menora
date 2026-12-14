@@ -15,12 +15,18 @@ export function HrEmployeesList({
   copy,
   employees,
   currency,
+  teamRoles = [],
+  teamRoleLabel,
+  noRoleLabel,
 }: {
   locale: Locale;
   businessId: string;
   copy: HrCopy;
   employees: HrEmployeeRecord[];
   currency: string;
+  teamRoles?: { id: string; name: string }[];
+  teamRoleLabel?: string;
+  noRoleLabel?: string;
 }) {
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState("all");
@@ -112,6 +118,9 @@ export function HrEmployeesList({
                         employee={employee}
                         copy={copy}
                         returnTo="/employees"
+                        teamRoles={teamRoles}
+                        teamRoleLabel={teamRoleLabel}
+                        noRoleLabel={noRoleLabel}
                       />
                       <p className="text-xs text-muted">
                         {employee.hasAccount

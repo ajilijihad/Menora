@@ -14,6 +14,7 @@ import { isLocale } from "@/lib/i18n/locales";
 import { getMyBusiness } from "@/modules/businesses/queries";
 import { listHrEmployees } from "@/modules/hr/queries";
 import { businessCurrency } from "@/modules/menus/queries";
+import { listTeamRoleOptions } from "@/modules/team/queries";
 
 type PageProps = {
   params: Promise<{ locale: string; businessId: string }>;
@@ -46,10 +47,15 @@ async function HrEmployeesContent({ params, searchParams }: PageProps) {
   const business = await getMyBusiness(businessId);
   if (!business || !canEditBusiness(business.role)) notFound();
 
-  const copy = getDictionary(locale).hr;
+  const dict = getDictionary(locale);
+  const copy = dict.hr;
   const query = await searchParams;
   const notice = hrNotice(copy, typeof query.notice === "string" ? query.notice : null);
-  const [employees, currency] = await Promise.all([listHrEmployees(business.id), businessCurrency(business.id)]);
+  const [employees, currency, teamRoles] = await Promise.all([
+    listHrEmployees(business.id),
+    businessCurrency(business.id),
+    listTeamRoleOptions(business.id),
+  ]);
 
   return (
     <main className="mx-auto flex w-full flex-1 flex-col gap-6 px-4 py-6 sm:px-6">
@@ -73,6 +79,9 @@ async function HrEmployeesContent({ params, searchParams }: PageProps) {
         copy={copy}
         employees={employees}
         currency={currency}
+        teamRoles={teamRoles}
+        teamRoleLabel={dict.team.assignRole}
+        noRoleLabel={dict.team.noRole}
       />
     </main>
   );

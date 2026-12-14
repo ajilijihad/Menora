@@ -85,6 +85,7 @@ export type DashboardCopy = {
   };
   nav: {
     dashboard: string;
+    home: string;
     menu: string;
     design: string;
     qr: string;
@@ -101,6 +102,7 @@ export type DashboardCopy = {
     hr: string;
     expenses: string;
     profit: string;
+    team: string;
     analytics: string;
     domain: string;
     billing: string;
@@ -200,6 +202,7 @@ export const dashboardCopyEn: DashboardCopy = {
   },
   nav: {
     dashboard: "Dashboard",
+    home: "Home",
     menu: "Menu",
     design: "Design and appearance",
     qr: "QR code",
@@ -216,6 +219,7 @@ export const dashboardCopyEn: DashboardCopy = {
     hr: "Human resources",
     expenses: "Invoices and expenses",
     profit: "Profit report",
+    team: "Team roles",
     analytics: "Analytics",
     domain: "Custom domain",
     billing: "Subscription and billing",
@@ -315,6 +319,7 @@ export const dashboardCopyAr: DashboardCopy = {
   },
   nav: {
     dashboard: "لوحة التحكم",
+    home: "الرئيسية",
     menu: "المنيو",
     design: "التصميم والمظهر",
     qr: "رمز QR",
@@ -331,6 +336,7 @@ export const dashboardCopyAr: DashboardCopy = {
     hr: "الموارد البشرية",
     expenses: "الفواتير والمصاريف",
     profit: "تقرير الأرباح",
+    team: "أدوار الفريق",
     analytics: "الإحصائيات",
     domain: "النطاق الخاص",
     billing: "الاشتراك والفوترة",
