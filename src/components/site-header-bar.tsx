@@ -2,9 +2,9 @@
 
 import { ChevronDown, Globe, Home, LogOut, Menu, Shield, User, X } from "lucide-react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { BrandLockup } from "@/components/brand-lockup";
+import { useSyncedPathname } from "@/components/dashboard/use-synced-pathname";
 import { isPublicMenuPath, localeFromPathname, type Locale } from "@/lib/i18n/locales";
 import { signOutAction } from "@/modules/auth/actions";
 
@@ -23,6 +23,7 @@ export type HeaderAccount = {
 
 type SiteHeaderBarProps = {
   locale: Locale;
+  pathname: string;
   siteName: string;
   logoUrl: string | null;
   languageLabel: string;
@@ -35,13 +36,14 @@ const itemClassName =
 
 export function SiteHeaderBar({
   locale,
+  pathname: serverPathname,
   siteName,
   logoUrl,
   languageLabel,
   links,
   logoutLabel,
 }: SiteHeaderBarProps) {
-  const pathname = usePathname() || `/${locale}`;
+  const pathname = useSyncedPathname(serverPathname);
   const [openPath, setOpenPath] = useState<string | null>(null);
   const open = openPath === pathname;
 

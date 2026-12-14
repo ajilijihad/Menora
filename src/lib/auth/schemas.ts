@@ -140,12 +140,22 @@ export function parseRegister(input: {
 export function parseLogin(input: {
   email: unknown;
   password: unknown;
-}): ParseResult<{ email: string; password: string }> {
+}): ParseResult<{ email: string; password: string; staffUsername: string | null }> {
   const fieldErrors: FieldErrors = {};
-  const emailError = validateEmail(input.email);
+  const identifier = text(input.email).trim();
+  const staffUsername = identifier.includes("@") ? null : identifier.toLowerCase();
 
-  if (emailError) {
-    fieldErrors.email = emailError;
+  if (!identifier) {
+    fieldErrors.email = "email_invalid";
+  } else if (staffUsername) {
+    if (!/^[a-z0-9][a-z0-9._-]{2,39}$/.test(staffUsername)) {
+      fieldErrors.email = "email_invalid";
+    }
+  } else {
+    const emailError = validateEmail(identifier);
+    if (emailError) {
+      fieldErrors.email = emailError;
+    }
   }
 
   if (typeof input.password !== "string" || input.password.length === 0) {
@@ -161,8 +171,9 @@ export function parseLogin(input: {
   return {
     ok: true,
     data: {
-      email: text(input.email).trim(),
+      email: identifier,
       password: text(input.password),
+      staffUsername,
     },
   };
 }

@@ -108,7 +108,9 @@ export type Dictionary = {
     loginHeading: string;
     loginSubtitle: string;
     emailAddress: string;
+    loginIdentifier: string;
     emailPlaceholder: string;
+    loginIdentifierPlaceholder: string;
     passwordPlaceholder: string;
     rememberMe: string;
     showPassword: string;
@@ -234,7 +236,9 @@ const en = {
     loginHeading: "Log in to your account",
     loginSubtitle: "Welcome back! Please enter your details to continue.",
     emailAddress: "Email address",
+    loginIdentifier: "Email or staff ID",
     emailPlaceholder: "Enter your email address",
+    loginIdentifierPlaceholder: "Email or staff ID",
     passwordPlaceholder: "Enter your password",
     rememberMe: "Remember me",
     showPassword: "Show password",
@@ -386,7 +390,9 @@ const ar = {
     loginHeading: "سجّل الدخول إلى حسابك",
     loginSubtitle: "مرحبًا بعودتك! أدخل بياناتك للمتابعة.",
     emailAddress: "البريد الإلكتروني",
+    loginIdentifier: "البريد أو معرف الموظف",
     emailPlaceholder: "أدخل بريدك الإلكتروني",
+    loginIdentifierPlaceholder: "البريد أو معرف الموظف",
     passwordPlaceholder: "أدخل كلمة المرور",
     rememberMe: "تذكرني",
     showPassword: "إظهار كلمة المرور",

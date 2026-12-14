@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
 import { Notice } from "@/components/auth/notice";
+import { HrEmployeeAccountDialog } from "@/components/hr/hr-employee-account-dialog";
 import { HrEmployeeForm } from "@/components/hr/hr-employee-form";
 import { HrNav } from "@/components/hr/hr-nav";
 import { HrSubmitButton } from "@/components/hr/hr-submit-button";
@@ -96,6 +97,27 @@ async function HrEmployeeContent({ params, searchParams }: PageProps) {
       </div>
       <HrNav locale={locale} businessId={business.id} copy={copy} current="employees" />
       {notice ? <Notice tone={notice.tone}>{notice.text}</Notice> : null}
+
+      <section className="rounded-3xl border border-line bg-surface p-5 shadow-[var(--shadow-card)]">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h2 className="text-base font-semibold">{copy.accountTitle}</h2>
+            <p className="mt-1 text-sm text-muted">{copy.accountDescription}</p>
+            <p className="mt-2 text-sm">
+              {employee.hasAccount
+                ? `${copy.hasAccount}: ${employee.loginUsername}`
+                : copy.noAccount}
+            </p>
+          </div>
+          <HrEmployeeAccountDialog
+            locale={locale}
+            businessId={business.id}
+            employee={employee}
+            copy={copy}
+            returnTo={`/employees/${employee.id}`}
+          />
+        </div>
+      </section>
 
       <HrEmployeeForm
         locale={locale}

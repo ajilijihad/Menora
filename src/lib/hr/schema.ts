@@ -48,7 +48,15 @@ export type HrMessageCode =
   | "adjustment_saved"
   | "adjustment_deleted"
   | "payroll_generated"
-  | "payroll_paid";
+  | "payroll_paid"
+  | "account_created"
+  | "account_updated"
+  | "account_removed"
+  | "account_exists"
+  | "username_taken"
+  | "username_invalid"
+  | "password_invalid"
+  | "account_failed";
 
 export function isHrDepartment(value: string): value is HrDepartment {
   return (hrDepartments as readonly string[]).includes(value);

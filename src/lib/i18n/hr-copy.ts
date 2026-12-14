@@ -110,6 +110,26 @@ export type HrCopy = {
   actions: string;
   allStatuses: string;
   filter: string;
+  createAccount: string;
+  manageAccount: string;
+  accountTitle: string;
+  accountDescription: string;
+  accountReady: string;
+  loginUsername: string;
+  loginUsernameHint: string;
+  loginPassword: string;
+  confirmPassword: string;
+  passwordHint: string;
+  createAccountSubmit: string;
+  creatingAccount: string;
+  resetPassword: string;
+  resettingPassword: string;
+  removeAccount: string;
+  removingAccount: string;
+  removeAccountTitle: string;
+  removeAccountBody: string;
+  hasAccount: string;
+  noAccount: string;
   messages: Record<HrMessageCode, string>;
 };
 
@@ -273,6 +293,26 @@ export const hrCopyEn: HrCopy = {
   actions: "Actions",
   allStatuses: "All statuses",
   filter: "Filter",
+  createAccount: "Create account",
+  manageAccount: "Manage account",
+  accountTitle: "Staff login account",
+  accountDescription: "Give this staff member a login ID and password. The account is ready immediately with no activation email.",
+  accountReady: "This staff member can already sign in with their ID.",
+  loginUsername: "Login ID",
+  loginUsernameHint: "3–40 characters. Letters, numbers, dots, dashes, or underscores.",
+  loginPassword: "Password",
+  confirmPassword: "Confirm password",
+  passwordHint: "At least 8 characters, with a letter and a number.",
+  createAccountSubmit: "Create account",
+  creatingAccount: "Creating account…",
+  resetPassword: "Reset password",
+  resettingPassword: "Updating password…",
+  removeAccount: "Remove account",
+  removingAccount: "Removing…",
+  removeAccountTitle: "Remove this login account?",
+  removeAccountBody: "The staff member will no longer be able to sign in. Their employee record stays.",
+  hasAccount: "Has account",
+  noAccount: "No account",
   messages: {
     saved: "Employee saved.",
     deleted: "Employee deleted.",
@@ -289,6 +329,14 @@ export const hrCopyEn: HrCopy = {
     adjustment_deleted: "Adjustment removed.",
     payroll_generated: "Payroll generated.",
     payroll_paid: "Payroll marked as paid.",
+    account_created: "Staff account created. They can sign in now.",
+    account_updated: "Staff password updated.",
+    account_removed: "Staff login account removed.",
+    account_exists: "This employee already has a login account.",
+    username_taken: "That login ID is already used.",
+    username_invalid: "Use a valid login ID of 3–40 characters.",
+    password_invalid: "Check the password rules and confirmation.",
+    account_failed: "Could not manage the staff account. Try again.",
   },
 };
 
@@ -452,6 +500,26 @@ export const hrCopyAr: HrCopy = {
   actions: "إجراءات",
   allStatuses: "كل الحالات",
   filter: "تصفية",
+  createAccount: "إنشاء الحساب",
+  manageAccount: "إدارة الحساب",
+  accountTitle: "حساب دخول الموظف",
+  accountDescription: "أعطِ هذا الموظف معرف دخول وكلمة مرور. الحساب يعمل مباشرة بدون رسالة تفعيل.",
+  accountReady: "هذا الموظف يستطيع الدخول الآن بمعرفه.",
+  loginUsername: "معرف الدخول",
+  loginUsernameHint: "من 3 إلى 40 حرفًا. أحرف وأرقام ونقاط وشرطات فقط.",
+  loginPassword: "كلمة المرور",
+  confirmPassword: "تأكيد كلمة المرور",
+  passwordHint: "8 أحرف على الأقل مع حرف ورقم.",
+  createAccountSubmit: "إنشاء الحساب",
+  creatingAccount: "جارٍ إنشاء الحساب…",
+  resetPassword: "إعادة تعيين كلمة المرور",
+  resettingPassword: "جارٍ تحديث كلمة المرور…",
+  removeAccount: "إزالة الحساب",
+  removingAccount: "جارٍ الإزالة…",
+  removeAccountTitle: "إزالة حساب الدخول؟",
+  removeAccountBody: "لن يتمكن الموظف من تسجيل الدخول. سجل الموظف يبقى كما هو.",
+  hasAccount: "لديه حساب",
+  noAccount: "بدون حساب",
   messages: {
     saved: "تم حفظ العامل.",
     deleted: "تم حذف العامل.",
@@ -468,6 +536,14 @@ export const hrCopyAr: HrCopy = {
     adjustment_deleted: "تم حذف التعديل.",
     payroll_generated: "تم إنشاء مسير الرواتب.",
     payroll_paid: "تم تعليم الرواتب كمدفوعة.",
+    account_created: "تم إنشاء حساب الموظف. يمكنه تسجيل الدخول الآن.",
+    account_updated: "تم تحديث كلمة مرور الموظف.",
+    account_removed: "تم إزالة حساب دخول الموظف.",
+    account_exists: "هذا الموظف لديه حساب دخول مسبقًا.",
+    username_taken: "معرف الدخول مستخدم مسبقًا.",
+    username_invalid: "استخدم معرف دخول صالحًا من 3 إلى 40 حرفًا.",
+    password_invalid: "تحقق من قواعد كلمة المرور والتأكيد.",
+    account_failed: "تعذر إدارة حساب الموظف. حاول مرة أخرى.",
   },
 };
 
@@ -482,4 +558,7 @@ export const hrSuccessNotices = new Set<HrMessageCode>([
   "adjustment_deleted",
   "payroll_generated",
   "payroll_paid",
+  "account_created",
+  "account_updated",
+  "account_removed",
 ]);

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 
+import { HrEmployeeAccountDialog } from "@/components/hr/hr-employee-account-dialog";
 import type { HrCopy } from "@/lib/i18n/hr-copy";
 import { formatMoney } from "@/lib/i18n/format";
 import type { Locale } from "@/lib/i18n/locales";
@@ -98,12 +99,26 @@ export function HrEmployeesList({
                     </span>
                   </td>
                   <td className="px-4 py-3">
-                    <Link
-                      href={`/${locale}/dashboard/businesses/${businessId}/hr/employees/${employee.id}`}
-                      className="font-medium text-brand hover:underline"
-                    >
-                      {copy.view}
-                    </Link>
+                    <div className="flex flex-col items-start gap-2">
+                      <Link
+                        href={`/${locale}/dashboard/businesses/${businessId}/hr/employees/${employee.id}`}
+                        className="font-medium text-brand hover:underline"
+                      >
+                        {copy.view}
+                      </Link>
+                      <HrEmployeeAccountDialog
+                        locale={locale}
+                        businessId={businessId}
+                        employee={employee}
+                        copy={copy}
+                        returnTo="/employees"
+                      />
+                      <p className="text-xs text-muted">
+                        {employee.hasAccount
+                          ? `${copy.hasAccount}: ${employee.loginUsername}`
+                          : copy.noAccount}
+                      </p>
+                    </div>
                   </td>
                 </tr>
               ))}

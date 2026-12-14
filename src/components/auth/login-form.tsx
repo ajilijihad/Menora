@@ -47,15 +47,15 @@ export function LoginForm({ locale, copy, nextPath, notice }: LoginFormProps) {
       ) : null}
       {state.status === "error" && message ? <Notice tone="error">{message}</Notice> : null}
       <div className="flex flex-col gap-2">
-        <label htmlFor="email" className="text-sm font-medium text-[#0B1736] dark:text-foreground">{copy.auth.emailAddress}</label>
+        <label htmlFor="email" className="text-sm font-medium text-[#0B1736] dark:text-foreground">{copy.auth.loginIdentifier}</label>
         <div className="relative">
           <Mail className="pointer-events-none absolute start-3.5 top-1/2 size-4 -translate-y-1/2 text-[#7f93ab]" aria-hidden="true" />
           <input
             id="email"
             name="email"
-            type="email"
-            autoComplete="email"
-            placeholder={copy.auth.emailPlaceholder}
+            type="text"
+            autoComplete="username"
+            placeholder={copy.auth.loginIdentifierPlaceholder}
             defaultValue={state.values?.email ?? ""}
             aria-invalid={emailError ? true : undefined}
             aria-describedby={emailError ? "email-error" : undefined}

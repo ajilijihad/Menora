@@ -1770,6 +1770,9 @@ export type Database = {
           emergency_phone: string | null;
           address: string | null;
           notes: string | null;
+          login_username: string | null;
+          auth_user_id: string | null;
+          account_created_at: string | null;
           created_at: string;
           updated_at: string;
         };
@@ -1797,6 +1800,9 @@ export type Database = {
           emergency_phone?: string | null;
           address?: string | null;
           notes?: string | null;
+          login_username?: string | null;
+          auth_user_id?: string | null;
+          account_created_at?: string | null;
           created_at?: string;
           updated_at?: string;
         };
@@ -1822,6 +1828,9 @@ export type Database = {
           emergency_phone?: string | null;
           address?: string | null;
           notes?: string | null;
+          login_username?: string | null;
+          auth_user_id?: string | null;
+          account_created_at?: string | null;
           updated_at?: string;
         };
         Relationships: [

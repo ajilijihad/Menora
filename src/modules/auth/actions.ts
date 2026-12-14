@@ -294,8 +294,13 @@ export async function loginAction(
     return failure("unconfigured", values);
   }
 
+  const { staffAuthEmail } = await import("@/lib/hr/staff-account");
+  const email = parsed.data.staffUsername
+    ? staffAuthEmail(parsed.data.staffUsername)
+    : parsed.data.email;
+
   const { error } = await supabase.auth.signInWithPassword({
-    email: parsed.data.email,
+    email,
     password: parsed.data.password,
   });
 

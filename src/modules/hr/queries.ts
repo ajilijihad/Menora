@@ -45,6 +45,10 @@ export type HrEmployeeRecord = {
   emergencyPhone: string | null;
   address: string | null;
   notes: string | null;
+  loginUsername: string | null;
+  authUserId: string | null;
+  accountCreatedAt: string | null;
+  hasAccount: boolean;
   createdAt: string;
 };
 
@@ -126,6 +130,9 @@ function mapEmployee(row: {
   emergency_phone: string | null;
   address: string | null;
   notes: string | null;
+  login_username: string | null;
+  auth_user_id: string | null;
+  account_created_at: string | null;
   created_at: string;
 }): HrEmployeeRecord {
   return {
@@ -152,12 +159,16 @@ function mapEmployee(row: {
     emergencyPhone: row.emergency_phone,
     address: row.address,
     notes: row.notes,
+    loginUsername: row.login_username,
+    authUserId: row.auth_user_id,
+    accountCreatedAt: row.account_created_at,
+    hasAccount: Boolean(row.login_username && row.auth_user_id),
     createdAt: row.created_at,
   };
 }
 
 const employeeColumns =
-  "id, business_id, employee_code, full_name, full_name_ar, phone, email, national_id, job_title, department, employment_type, status, hire_date, end_date, salary_cents, salary_period, annual_leave_days, bank_name, bank_account, emergency_name, emergency_phone, address, notes, created_at";
+  "id, business_id, employee_code, full_name, full_name_ar, phone, email, national_id, job_title, department, employment_type, status, hire_date, end_date, salary_cents, salary_period, annual_leave_days, bank_name, bank_account, emergency_name, emergency_phone, address, notes, login_username, auth_user_id, account_created_at, created_at";
 
 export async function listHrEmployees(businessId: string): Promise<HrEmployeeRecord[]> {
   const supabase = await createServerSupabaseClient();

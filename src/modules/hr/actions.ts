@@ -18,8 +18,15 @@ import {
   todayIso,
   type HrMessageCode,
 } from "@/lib/hr/schema";
+import {
+  isValidStaffUsername,
+  normalizeStaffUsername,
+  staffAuthEmail,
+  staffPasswordError,
+} from "@/lib/hr/staff-account";
 import { isLocale } from "@/lib/i18n/locales";
 import { currencyExponent, minorUnits } from "@/lib/menus/money";
+import { createAdminSupabaseClient } from "@/lib/supabase/admin";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { getMyBusiness } from "@/modules/businesses/queries";
 import { businessCurrency } from "@/modules/menus/queries";
@@ -156,10 +163,168 @@ export async function deleteHrEmployeeAction(formData: FormData) {
   const employeeId = text(formData, "employeeId", 36);
   if (!employeeId) redirect(hrPath(locale, business.id, "/employees", "invalid"));
   const supabase = await createServerSupabaseClient();
+  const { data: employee } = await supabase
+    .from("hr_employees")
+    .select("auth_user_id")
+    .eq("id", employeeId)
+    .eq("business_id", business.id)
+    .maybeSingle();
+  if (employee?.auth_user_id) {
+    const admin = createAdminSupabaseClient();
+    await admin.auth.admin.deleteUser(employee.auth_user_id);
+  }
   const { error } = await supabase.from("hr_employees").delete().eq("id", employeeId).eq("business_id", business.id);
   if (error) redirect(hrPath(locale, business.id, `/employees/${employeeId}`, "save_failed"));
   refreshHr(locale, business.id);
   redirect(hrPath(locale, business.id, "/employees", "deleted"));
+}
+
+export async function createHrEmployeeAccountAction(formData: FormData) {
+  const { locale, business } = await requireHrBusiness(formData);
+  const employeeId = text(formData, "employeeId", 36);
+  const returnTo = text(formData, "returnTo", 120) ?? "/employees";
+  const suffix = employeeId && returnTo.includes(employeeId) ? `/employees/${employeeId}` : "/employees";
+  if (!employeeId) redirect(hrPath(locale, business.id, suffix, "invalid"));
+
+  const username = normalizeStaffUsername(String(formData.get("username") ?? ""));
+  const password = String(formData.get("password") ?? "");
+  const confirmPassword = String(formData.get("confirmPassword") ?? "");
+  if (!isValidStaffUsername(username)) {
+    redirect(hrPath(locale, business.id, suffix, "username_invalid"));
+  }
+  if (staffPasswordError(password) || password !== confirmPassword) {
+    redirect(hrPath(locale, business.id, suffix, "password_invalid"));
+  }
+
+  const supabase = await createServerSupabaseClient();
+  const { data: employee } = await supabase
+    .from("hr_employees")
+    .select("id, full_name, login_username, auth_user_id")
+    .eq("id", employeeId)
+    .eq("business_id", business.id)
+    .maybeSingle();
+  if (!employee) redirect(hrPath(locale, business.id, "/employees", "not_found"));
+  if (employee.auth_user_id || employee.login_username) {
+    redirect(hrPath(locale, business.id, suffix, "account_exists"));
+  }
+
+  const { data: taken } = await supabase
+    .from("hr_employees")
+    .select("id")
+    .eq("login_username", username)
+    .maybeSingle();
+  if (taken) redirect(hrPath(locale, business.id, suffix, "username_taken"));
+
+  const admin = createAdminSupabaseClient();
+  const email = staffAuthEmail(username);
+  const created = await admin.auth.admin.createUser({
+    email,
+    password,
+    email_confirm: true,
+    user_metadata: {
+      full_name: employee.full_name,
+      account_kind: "business",
+      hr_staff: true,
+      business_id: business.id,
+      employee_id: employee.id,
+      login_username: username,
+    },
+  });
+  if (created.error || !created.data.user) {
+    redirect(hrPath(locale, business.id, suffix, "account_failed"));
+  }
+
+  const linked = await supabase
+    .from("hr_employees")
+    .update({
+      login_username: username,
+      auth_user_id: created.data.user.id,
+      account_created_at: new Date().toISOString(),
+    })
+    .eq("id", employee.id)
+    .eq("business_id", business.id)
+    .is("auth_user_id", null);
+  if (linked.error) {
+    await admin.auth.admin.deleteUser(created.data.user.id);
+    redirect(
+      hrPath(
+        locale,
+        business.id,
+        suffix,
+        linked.error.code === "23505" ? "username_taken" : "account_failed",
+      ),
+    );
+  }
+
+  refreshHr(locale, business.id);
+  redirect(hrPath(locale, business.id, suffix, "account_created"));
+}
+
+export async function resetHrEmployeePasswordAction(formData: FormData) {
+  const { locale, business } = await requireHrBusiness(formData);
+  const employeeId = text(formData, "employeeId", 36);
+  const returnTo = text(formData, "returnTo", 120) ?? "/employees";
+  const suffix = employeeId && returnTo.includes(employeeId) ? `/employees/${employeeId}` : "/employees";
+  if (!employeeId) redirect(hrPath(locale, business.id, suffix, "invalid"));
+
+  const password = String(formData.get("password") ?? "");
+  const confirmPassword = String(formData.get("confirmPassword") ?? "");
+  if (staffPasswordError(password) || password !== confirmPassword) {
+    redirect(hrPath(locale, business.id, suffix, "password_invalid"));
+  }
+
+  const supabase = await createServerSupabaseClient();
+  const { data: employee } = await supabase
+    .from("hr_employees")
+    .select("auth_user_id")
+    .eq("id", employeeId)
+    .eq("business_id", business.id)
+    .maybeSingle();
+  if (!employee?.auth_user_id) redirect(hrPath(locale, business.id, suffix, "not_found"));
+
+  const admin = createAdminSupabaseClient();
+  const updated = await admin.auth.admin.updateUserById(employee.auth_user_id, { password });
+  if (updated.error) redirect(hrPath(locale, business.id, suffix, "account_failed"));
+
+  refreshHr(locale, business.id);
+  redirect(hrPath(locale, business.id, suffix, "account_updated"));
+}
+
+export async function removeHrEmployeeAccountAction(formData: FormData) {
+  const { locale, business } = await requireHrBusiness(formData);
+  const employeeId = text(formData, "employeeId", 36);
+  const returnTo = text(formData, "returnTo", 120) ?? "/employees";
+  const suffix = employeeId && returnTo.includes(employeeId) ? `/employees/${employeeId}` : "/employees";
+  if (!employeeId) redirect(hrPath(locale, business.id, suffix, "invalid"));
+
+  const supabase = await createServerSupabaseClient();
+  const { data: employee } = await supabase
+    .from("hr_employees")
+    .select("auth_user_id")
+    .eq("id", employeeId)
+    .eq("business_id", business.id)
+    .maybeSingle();
+  if (!employee) redirect(hrPath(locale, business.id, "/employees", "not_found"));
+
+  if (employee.auth_user_id) {
+    const admin = createAdminSupabaseClient();
+    const removed = await admin.auth.admin.deleteUser(employee.auth_user_id);
+    if (removed.error) redirect(hrPath(locale, business.id, suffix, "account_failed"));
+  }
+
+  const { error } = await supabase
+    .from("hr_employees")
+    .update({
+      login_username: null,
+      auth_user_id: null,
+      account_created_at: null,
+    })
+    .eq("id", employeeId)
+    .eq("business_id", business.id);
+  if (error) redirect(hrPath(locale, business.id, suffix, "account_failed"));
+
+  refreshHr(locale, business.id);
+  redirect(hrPath(locale, business.id, suffix, "account_removed"));
 }
 
 export async function saveHrLeaveAction(formData: FormData) {

@@ -45,6 +45,7 @@ export async function SiteHeader({ locale }: SiteHeaderProps) {
   return (
     <SiteHeaderBar
       locale={locale}
+      pathname={pathname ?? `/${locale}`}
       siteName={siteName}
       logoUrl={logoUrl}
       languageLabel={dict.language.switchTo}
