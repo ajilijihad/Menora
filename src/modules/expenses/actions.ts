@@ -3,7 +3,6 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
-import { canEditBusiness } from "@/lib/businesses/access";
 import { maxImageBytes } from "@/lib/businesses/media";
 import {
   invoiceImageExtension,
@@ -18,7 +17,6 @@ import {
 import { isLocale } from "@/lib/i18n/locales";
 import { currencyExponent, minorUnits } from "@/lib/menus/money";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
-import { getMyBusiness } from "@/modules/businesses/queries";
 import { businessCurrency } from "@/modules/menus/queries";
 
 const imageBucket = "invoice-media";
@@ -54,15 +52,19 @@ async function moneyCents(businessId: string, raw: FormDataEntryValue | null, al
   return amount;
 }
 
-async function requireExpenseBusiness(formData: FormData) {
+async function requireExpenseBusiness(
+  formData: FormData,
+  action: "view" | "create" | "edit" | "delete" = "edit",
+) {
   const localeRaw = String(formData.get("locale") ?? "en");
   const locale = isLocale(localeRaw) ? localeRaw : "en";
   const businessId = String(formData.get("businessId") ?? "");
-  const business = await getMyBusiness(businessId);
-  if (!business || !canEditBusiness(business.role)) {
+  const { requireFeaturePermission } = await import("@/modules/team/permissions");
+  const gate = await requireFeaturePermission(businessId, "expenses", action);
+  if (!gate.ok) {
     redirect(expensePath(locale, businessId, "", "forbidden"));
   }
-  return { locale, business };
+  return { locale, business: gate.business };
 }
 
 function refreshExpenses(locale: string, businessId: string) {
@@ -128,7 +130,8 @@ function paymentFields(
 }
 
 export async function saveFixedExpenseAction(formData: FormData) {
-  const { locale, business } = await requireExpenseBusiness(formData);
+  const expenseHint = String(formData.get("expenseId") ?? "").trim();
+  const { locale, business } = await requireExpenseBusiness(formData, expenseHint ? "edit" : "create");
   const expenseId = text(formData, "expenseId", 36);
   const name = text(formData, "name", 120);
   const category = String(formData.get("category") ?? "");
@@ -187,7 +190,7 @@ export async function saveFixedExpenseAction(formData: FormData) {
 }
 
 export async function deleteFixedExpenseAction(formData: FormData) {
-  const { locale, business } = await requireExpenseBusiness(formData);
+  const { locale, business } = await requireExpenseBusiness(formData, "delete");
   const expenseId = text(formData, "expenseId", 36);
   if (!expenseId) redirect(expensePath(locale, business.id, "/fixed", "invalid"));
   const supabase = await createServerSupabaseClient();
@@ -202,7 +205,8 @@ export async function deleteFixedExpenseAction(formData: FormData) {
 }
 
 export async function saveInvoiceAction(formData: FormData) {
-  const { locale, business } = await requireExpenseBusiness(formData);
+  const invoiceHint = String(formData.get("invoiceId") ?? "").trim();
+  const { locale, business } = await requireExpenseBusiness(formData, invoiceHint ? "edit" : "create");
   const invoiceId = text(formData, "invoiceId", 36);
   const name = text(formData, "name", 120);
   const category = String(formData.get("category") ?? "");
@@ -318,7 +322,7 @@ export async function saveInvoiceAction(formData: FormData) {
 }
 
 export async function deleteInvoiceAction(formData: FormData) {
-  const { locale, business } = await requireExpenseBusiness(formData);
+  const { locale, business } = await requireExpenseBusiness(formData, "delete");
   const invoiceId = text(formData, "invoiceId", 36);
   if (!invoiceId) redirect(expensePath(locale, business.id, "/invoices", "invalid"));
   const supabase = await createServerSupabaseClient();
@@ -336,7 +340,7 @@ export async function deleteInvoiceAction(formData: FormData) {
 }
 
 export async function setInvoicePaymentAction(formData: FormData) {
-  const { locale, business } = await requireExpenseBusiness(formData);
+  const { locale, business } = await requireExpenseBusiness(formData, "edit");
   const invoiceId = text(formData, "invoiceId", 36);
   const status = String(formData.get("paymentStatus") ?? "");
   const month = text(formData, "month", 7) ?? "";

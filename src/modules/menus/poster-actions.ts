@@ -17,7 +17,7 @@ const mediaBucket = "business-media";
 
 export async function saveMenuPosterAction(_state: PosterSaveState, formData: FormData): Promise<PosterSaveState> {
   const locale = parseLocale(formData.get("locale"));
-  const access = await requireMenu(String(formData.get("businessId") ?? ""));
+  const access = await requireMenu(String(formData.get("businessId") ?? ""), "edit", "qr");
   if (!locale || !access) {
     return { ok: false, message: "not_found" };
   }

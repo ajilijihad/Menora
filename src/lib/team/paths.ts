@@ -1,4 +1,4 @@
-import { TEAM_FEATURES, type TeamFeature } from "@/lib/team/features";
+import type { TeamFeature } from "@/lib/team/features";
 
 const SEGMENT_FEATURE: Record<string, TeamFeature> = {
   menu: "menu",
@@ -48,44 +48,14 @@ export function businessHomePath(locale: string, businessId: string, notice?: st
   return notice ? `${base}?notice=${notice}` : base;
 }
 
-/** Preferred landing path: dashboard if allowed, else first viewable feature, else home welcome. */
+/**
+ * Staff post-login landing: always the business home (welcome + role feature links).
+ * Never auto-open the first permitted feature (e.g. POS).
+ */
 export function staffLandingPath(
   locale: string,
   businessId: string,
-  viewFeatures: ReadonlySet<TeamFeature>,
+  _viewFeatures?: ReadonlySet<TeamFeature>,
 ): string {
-  if (viewFeatures.has("dashboard")) {
-    return businessHomePath(locale, businessId);
-  }
-  const order: TeamFeature[] = [
-    "pos",
-    "orders",
-    "reservations",
-    "tables",
-    "menu",
-    "customers",
-    "reviews",
-    "coupons",
-    "analytics",
-    "design",
-    "qr",
-    "ads",
-    "loyalty",
-    "tax",
-    "hr",
-    "expenses",
-    "profit",
-    "team",
-    "domain",
-    "settings",
-  ];
-  for (const feature of order) {
-    if (!viewFeatures.has(feature)) continue;
-    if (feature === "design") return `/${locale}/dashboard/businesses/${businessId}/menu/appearance`;
-    if (feature === "qr") return `/${locale}/dashboard/businesses/${businessId}/menu/qr`;
-    if ((TEAM_FEATURES as readonly string[]).includes(feature) && feature !== "dashboard") {
-      return `/${locale}/dashboard/businesses/${businessId}/${feature}`;
-    }
-  }
   return businessHomePath(locale, businessId);
 }

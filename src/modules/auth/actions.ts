@@ -310,7 +310,19 @@ export async function loginAction(
 
   const profile = await getOwnProfile();
   const accountKind = parseAccountKind(profile?.account_kind ?? formData.get("intent"));
-  redirect(postAuthPath(locale, accountKind, safeNextPath(formData.get("next"))));
+  const next = safeNextPath(formData.get("next"));
+  if (accountKind === "business") {
+    const { resolveStaffLandingPath } = await import("@/modules/team/queries");
+    const staffHome = await resolveStaffLandingPath(locale);
+    if (staffHome) {
+      // Deep-link into a business dashboard is fine; owner /dashboard is not.
+      if (next?.includes("/dashboard/businesses/")) {
+        redirect(next);
+      }
+      redirect(staffHome);
+    }
+  }
+  redirect(postAuthPath(locale, accountKind, next));
 }
 
 export async function forgotPasswordAction(

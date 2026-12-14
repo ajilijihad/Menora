@@ -3,7 +3,6 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
-import { canEditBusiness } from "@/lib/businesses/access";
 import { isLocale } from "@/lib/i18n/locales";
 import {
   isTeamAction,
@@ -13,7 +12,6 @@ import {
 } from "@/lib/team/features";
 import type { TeamMessageCode } from "@/lib/team/schema";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
-import { getMyBusiness } from "@/modules/businesses/queries";
 
 function teamPath(locale: string, businessId: string, suffix = "", notice?: TeamMessageCode) {
   const base = `/${locale}/dashboard/businesses/${businessId}/team${suffix}`;
@@ -28,15 +26,19 @@ function text(formData: FormData, key: string, max: number): string | null {
   return trimmed.slice(0, max);
 }
 
-async function requireTeamManager(formData: FormData) {
+async function requireTeamManager(
+  formData: FormData,
+  action: "view" | "create" | "edit" | "delete" = "edit",
+) {
   const localeRaw = String(formData.get("locale") ?? "en");
   const locale = isLocale(localeRaw) ? localeRaw : "en";
   const businessId = String(formData.get("businessId") ?? "");
-  const business = await getMyBusiness(businessId);
-  if (!business || !canEditBusiness(business.role)) {
+  const { requireFeaturePermission } = await import("@/modules/team/permissions");
+  const gate = await requireFeaturePermission(businessId, "team", action);
+  if (!gate.ok) {
     redirect(teamPath(locale, businessId, "", "forbidden"));
   }
-  return { locale, business };
+  return { locale, business: gate.business };
 }
 
 function refreshTeam(locale: string, businessId: string) {
@@ -74,8 +76,9 @@ async function replacePermissions(roleId: string, keys: TeamPermissionKey[]) {
 }
 
 export async function saveTeamRoleAction(formData: FormData) {
-  const { locale, business } = await requireTeamManager(formData);
-  const roleId = text(formData, "roleId", 36);
+  const roleIdHint = text(formData, "roleId", 36);
+  const { locale, business } = await requireTeamManager(formData, roleIdHint ? "edit" : "create");
+  const roleId = roleIdHint;
   const name = text(formData, "name", 80);
   const description = text(formData, "description", 400);
   const permissions = parsePermissions(formData);
@@ -133,7 +136,7 @@ export async function saveTeamRoleAction(formData: FormData) {
 }
 
 export async function deleteTeamRoleAction(formData: FormData) {
-  const { locale, business } = await requireTeamManager(formData);
+  const { locale, business } = await requireTeamManager(formData, "delete");
   const roleId = text(formData, "roleId", 36);
   if (!roleId) redirect(teamPath(locale, business.id, "", "invalid"));
 
@@ -150,7 +153,7 @@ export async function deleteTeamRoleAction(formData: FormData) {
 }
 
 export async function assignEmployeeTeamRoleAction(formData: FormData) {
-  const { locale, business } = await requireTeamManager(formData);
+  const { locale, business } = await requireTeamManager(formData, "edit");
   const employeeId = text(formData, "employeeId", 36);
   const roleIdRaw = String(formData.get("teamRoleId") ?? "").trim();
   const roleId = roleIdRaw && roleIdRaw !== "none" ? roleIdRaw.slice(0, 36) : null;

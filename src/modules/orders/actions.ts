@@ -61,10 +61,12 @@ export async function saveOrderingSettingsAction(formData: FormData): Promise<vo
     redirect(`/${locale || "en"}/dashboard`);
   }
 
-  const business = await getMyBusiness(businessId);
-  if (!business || !canEditBusiness(business.role)) {
+  const { requireFeaturePermission } = await import("@/modules/team/permissions");
+  const gate = await requireFeaturePermission(businessId, "orders", "edit");
+  if (!gate.ok) {
     redirect(ordersPath(locale, businessId, "forbidden"));
   }
+  const business = gate.business;
 
   const currency = await businessCurrency(businessId);
   const exponent = currencyExponent(currency) ?? 2;
@@ -132,10 +134,12 @@ export async function saveLoyaltySettingsAction(formData: FormData): Promise<voi
     redirect(`/${locale || "en"}/dashboard`);
   }
 
-  const business = await getMyBusiness(businessId);
-  if (!business || !canEditBusiness(business.role)) {
+  const { requireFeaturePermission } = await import("@/modules/team/permissions");
+  const gate = await requireFeaturePermission(businessId, "loyalty", "edit");
+  if (!gate.ok) {
     redirect(loyaltyPath(locale, businessId, "forbidden"));
   }
+  const business = gate.business;
 
   const source = readFormLists(formData);
   const parsed = parseLoyaltySettingsForm(source);

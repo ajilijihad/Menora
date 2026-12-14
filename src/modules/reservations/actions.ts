@@ -3,7 +3,6 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
-import { canEditBusiness, canEditMenu } from "@/lib/businesses/access";
 import { parseBusinessId } from "@/lib/businesses/ids";
 import { isLocale } from "@/lib/i18n/locales";
 import { refreshPublicMenu } from "@/lib/menus/refresh-public-menu";
@@ -17,7 +16,6 @@ import {
 } from "@/lib/reservations/schema";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { getAuthenticatedUser, getOwnProfile } from "@/modules/auth";
-import { getMyBusiness } from "@/modules/businesses/queries";
 import { getPublishedMenu } from "@/modules/menus/public-query";
 import { getOrderingSettings } from "@/modules/orders/queries";
 import { listReservedTableIdsAt } from "@/modules/reservations/queries";
@@ -52,10 +50,12 @@ export async function saveReservationSettingsAction(formData: FormData): Promise
     redirect(`/${locale || "en"}/dashboard`);
   }
 
-  const business = await getMyBusiness(businessId);
-  if (!business || !canEditBusiness(business.role)) {
+  const { requireFeaturePermission } = await import("@/modules/team/permissions");
+  const gate = await requireFeaturePermission(businessId, "reservations", "edit");
+  if (!gate.ok) {
     redirect(reservationsPath(locale, businessId, "forbidden"));
   }
+  const business = gate.business;
 
   const parsed = parseReservationSettingsForm(readFormLists(formData));
   if (!parsed.ok) {
@@ -198,10 +198,12 @@ export async function updateReservationStatusAction(input: {
     return { ok: false, message: "invalid" };
   }
 
-  const business = await getMyBusiness(businessId);
-  if (!business || !canEditMenu(business.role)) {
+  const { requireFeaturePermission } = await import("@/modules/team/permissions");
+  const gate = await requireFeaturePermission(businessId, "reservations", "edit");
+  if (!gate.ok) {
     return { ok: false, message: "forbidden" };
   }
+  const business = gate.business;
 
   const supabase = await createServerSupabaseClient();
   const { error } = await supabase

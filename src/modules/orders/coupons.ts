@@ -4,14 +4,12 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
 import { parseBusinessId } from "@/lib/businesses/ids";
-import { canEditBusiness } from "@/lib/businesses/access";
 import { isLocale } from "@/lib/i18n/locales";
 import { currencyExponent } from "@/lib/menus/money";
 import { normalizeCouponCode, parseCouponForm } from "@/lib/orders/coupons";
 import type { OrderMessageCode } from "@/lib/orders/schema";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { getAuthenticatedUser } from "@/modules/auth";
-import { getMyBusiness } from "@/modules/businesses/queries";
 import { businessCurrency } from "@/modules/menus/queries";
 
 export type BusinessCouponRecord = {
@@ -112,10 +110,12 @@ export async function saveCouponAction(formData: FormData): Promise<void> {
     redirect(`/${locale || "en"}/dashboard`);
   }
 
-  const business = await getMyBusiness(businessId);
-  if (!business || !canEditBusiness(business.role)) {
+  const { requireFeaturePermission } = await import("@/modules/team/permissions");
+  const gate = await requireFeaturePermission(businessId, "coupons", "create");
+  if (!gate.ok) {
     redirect(couponsPath(locale, businessId, "forbidden"));
   }
+  const business = gate.business;
 
   const currency = await businessCurrency(businessId);
   const exponent = currencyExponent(currency) ?? 2;
@@ -153,10 +153,12 @@ export async function toggleCouponAction(formData: FormData): Promise<void> {
     redirect(`/${locale || "en"}/dashboard`);
   }
 
-  const business = await getMyBusiness(businessId);
-  if (!business || !canEditBusiness(business.role)) {
+  const { requireFeaturePermission } = await import("@/modules/team/permissions");
+  const gate = await requireFeaturePermission(businessId, "coupons", "edit");
+  if (!gate.ok) {
     redirect(couponsPath(locale, businessId, "forbidden"));
   }
+  const business = gate.business;
 
   const supabase = await createServerSupabaseClient();
   const { error } = await supabase
@@ -181,10 +183,12 @@ export async function deleteCouponAction(formData: FormData): Promise<void> {
     redirect(`/${locale || "en"}/dashboard`);
   }
 
-  const business = await getMyBusiness(businessId);
-  if (!business || !canEditBusiness(business.role)) {
+  const { requireFeaturePermission } = await import("@/modules/team/permissions");
+  const gate = await requireFeaturePermission(businessId, "coupons", "delete");
+  if (!gate.ok) {
     redirect(couponsPath(locale, businessId, "forbidden"));
   }
+  const business = gate.business;
 
   const supabase = await createServerSupabaseClient();
   const { error } = await supabase

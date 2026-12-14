@@ -3,14 +3,12 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
-import { canEditBusiness } from "@/lib/businesses/access";
 import { parseBusinessId } from "@/lib/businesses/ids";
 import { isLocale } from "@/lib/i18n/locales";
 import { refreshPublicMenu } from "@/lib/menus/refresh-public-menu";
 import { isReviewTagId } from "@/lib/reviews/tags";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { getAuthenticatedUser, getOwnProfile } from "@/modules/auth";
-import { getMyBusiness } from "@/modules/businesses/queries";
 import { getCustomerOrder, getOrderingSettings } from "@/modules/orders/queries";
 
 const minBodyLength = 6;
@@ -152,10 +150,12 @@ export async function setReviewVisibilityAction(formData: FormData): Promise<voi
     redirect(`/${locale || "en"}/dashboard`);
   }
 
-  const business = await getMyBusiness(businessId);
-  if (!business || !canEditBusiness(business.role)) {
+  const { requireFeaturePermission } = await import("@/modules/team/permissions");
+  const gate = await requireFeaturePermission(businessId, "reviews", "edit");
+  if (!gate.ok) {
     redirect(dashboardReviewsPath(locale, businessId, "forbidden"));
   }
+  const business = gate.business;
 
   const supabase = await createServerSupabaseClient();
   const updated = await supabase
@@ -189,10 +189,12 @@ export async function saveShowRatingsAction(formData: FormData): Promise<void> {
     redirect(`/${locale || "en"}/dashboard`);
   }
 
-  const business = await getMyBusiness(businessId);
-  if (!business || !canEditBusiness(business.role)) {
+  const { requireFeaturePermission } = await import("@/modules/team/permissions");
+  const gate = await requireFeaturePermission(businessId, "reviews", "edit");
+  if (!gate.ok) {
     redirect(dashboardReviewsPath(locale, businessId, "forbidden"));
   }
+  const business = gate.business;
 
   const current = await getOrderingSettings(businessId);
   const supabase = await createServerSupabaseClient();

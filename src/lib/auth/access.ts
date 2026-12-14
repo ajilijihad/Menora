@@ -63,10 +63,13 @@ export function sessionGate(pathname: string, isAuthenticated: boolean, search =
     const fallback = isCustomerAuthPath(rest)
       ? `/${locale}/account`
       : `/${locale}/dashboard`;
+    // safeNextPath may keep ?query — never put that into URL.pathname (it becomes %3F).
+    const target = next ?? fallback;
+    const queryAt = target.indexOf("?");
     return {
       type: "redirect",
-      pathname: next ?? fallback,
-      search: "",
+      pathname: queryAt >= 0 ? target.slice(0, queryAt) : target,
+      search: queryAt >= 0 ? target.slice(queryAt) : "",
     };
   }
 

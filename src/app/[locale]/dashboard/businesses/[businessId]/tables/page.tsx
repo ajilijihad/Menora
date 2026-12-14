@@ -4,11 +4,10 @@ import { Suspense } from "react";
 
 import { FloorPlanEditor } from "@/components/tables/floor-plan-editor";
 import { LoadingState } from "@/components/states/loading-state";
-import { canEditMenu } from "@/lib/businesses/access";
 import { getDictionary } from "@/lib/i18n/dictionaries";
 import { isLocale } from "@/lib/i18n/locales";
 import type { TableMessageCode } from "@/lib/tables/schema";
-import { getMyBusiness } from "@/modules/businesses/queries";
+import { getFeatureCapabilities } from "@/modules/team/permissions";
 import { listFloorAreas, listFloorElements, listRestaurantTables } from "@/modules/tables/queries";
 
 type PageProps = {
@@ -40,8 +39,8 @@ async function TablesContent({ params, searchParams }: PageProps) {
   const { locale, businessId } = await params;
   if (!isLocale(locale)) notFound();
 
-  const business = await getMyBusiness(businessId);
-  if (!business || !canEditMenu(business.role)) notFound();
+  const caps = await getFeatureCapabilities(businessId, "tables");
+  if (!caps.business || !caps.canView) notFound();
 
   const dict = getDictionary(locale);
   const query = await searchParams;
@@ -50,9 +49,9 @@ async function TablesContent({ params, searchParams }: PageProps) {
     notice && notice in dict.tables.messages ? (notice as TableMessageCode) : null;
 
   const [areas, tables, elements] = await Promise.all([
-    listFloorAreas(business.id),
-    listRestaurantTables(business.id),
-    listFloorElements(business.id),
+    listFloorAreas(caps.business.id),
+    listRestaurantTables(caps.business.id),
+    listFloorElements(caps.business.id),
   ]);
 
   return (
@@ -63,12 +62,15 @@ async function TablesContent({ params, searchParams }: PageProps) {
           tables.map((table) => `${table.id}:${table.occupied}:${table.reservedNow}:${table.hasReservations}`).join("|"),
         ].join("::")}
         locale={locale}
-        businessId={business.id}
+        businessId={caps.business.id}
         copy={dict.tables}
         initialAreas={areas}
         initialTables={tables}
         initialElements={elements}
         notice={noticeCode}
+        canCreate={caps.canCreate}
+        canEdit={caps.canEdit}
+        canDelete={caps.canDelete}
       />
     </main>
   );

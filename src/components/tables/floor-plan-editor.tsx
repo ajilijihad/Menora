@@ -151,6 +151,9 @@ type Props = {
   initialTables: RestaurantTableRecord[];
   initialElements: FloorElementRecord[];
   notice?: string | null;
+  canCreate?: boolean;
+  canEdit?: boolean;
+  canDelete?: boolean;
 };
 
 function newId() {
@@ -244,7 +247,11 @@ export function FloorPlanEditor({
   initialTables,
   initialElements,
   notice,
+  canCreate = true,
+  canEdit = true,
+  canDelete = true,
 }: Props) {
+  const canMutate = canCreate || canEdit || canDelete;
   const [areas, setAreas] = useState<LocalArea[]>(() =>
     initialAreas.length > 0
       ? initialAreas.map((area) => ({ ...area }))
@@ -1079,6 +1086,10 @@ export function FloorPlanEditor({
   }
 
   function addTable() {
+    if (!canCreate) {
+      setFormError(copy.messages.forbidden);
+      return;
+    }
     if (!activeAreaId) {
       setFormError(copy.messages.layout_invalid);
       return;
@@ -1828,6 +1839,10 @@ export function FloorPlanEditor({
   }
 
   function saveLayout() {
+    if (!canMutate) {
+      setFormError(copy.messages.forbidden);
+      return;
+    }
     setSaveMessage(null);
     setFormError(null);
     startTransition(async () => {
@@ -1974,15 +1989,17 @@ export function FloorPlanEditor({
               <Eye className="size-4" />
               {copy.preview}
             </button>
-            <button
-              type="button"
-              disabled={pending || !dirty}
-              onClick={saveLayout}
-              className="inline-flex h-10 items-center gap-1.5 rounded-full bg-brand px-4 text-sm font-semibold text-white disabled:opacity-50"
-            >
-              <Save className="size-4" />
-              {pending ? copy.saving : copy.saveLayout}
-            </button>
+            {canMutate ? (
+              <button
+                type="button"
+                disabled={pending || !dirty}
+                onClick={saveLayout}
+                className="inline-flex h-10 items-center gap-1.5 rounded-full bg-brand px-4 text-sm font-semibold text-white disabled:opacity-50"
+              >
+                <Save className="size-4" />
+                {pending ? copy.saving : copy.saveLayout}
+              </button>
+            ) : null}
           </div>
         </div>
 
@@ -2031,38 +2048,44 @@ export function FloorPlanEditor({
                 </button>
               );
             })}
-            <button
-              type="button"
-              onClick={addArea}
-              className="inline-flex h-8 items-center gap-1 rounded-full border border-dashed border-line px-2.5 text-sm font-semibold text-muted hover:border-brand hover:text-brand"
-              aria-label={copy.addArea}
-              title={copy.addArea}
-            >
-              <Plus className="size-3.5" />
-              {copy.addArea}
-            </button>
+            {canCreate ? (
+              <button
+                type="button"
+                onClick={addArea}
+                className="inline-flex h-8 items-center gap-1 rounded-full border border-dashed border-line px-2.5 text-sm font-semibold text-muted hover:border-brand hover:text-brand"
+                aria-label={copy.addArea}
+                title={copy.addArea}
+              >
+                <Plus className="size-3.5" />
+                {copy.addArea}
+              </button>
+            ) : null}
           </div>
           {activeArea ? (
             <div className="flex items-center gap-1">
-              <button
-                type="button"
-                onClick={() => beginRenameArea(activeArea)}
-                className="inline-flex size-8 items-center justify-center rounded-full border border-line text-muted hover:bg-surface-muted"
-                aria-label={copy.renameArea}
-                title={copy.renameArea}
-              >
-                <Pencil className="size-3.5" />
-              </button>
-              <button
-                type="button"
-                onClick={openDeleteAreaDialog}
-                disabled={areas.length <= 1}
-                className="inline-flex size-8 items-center justify-center rounded-full border border-line text-muted hover:bg-red-50 hover:text-red-600 disabled:opacity-40"
-                aria-label={copy.deleteArea}
-                title={copy.deleteArea}
-              >
-                <Trash2 className="size-3.5" />
-              </button>
+              {canEdit ? (
+                <button
+                  type="button"
+                  onClick={() => beginRenameArea(activeArea)}
+                  className="inline-flex size-8 items-center justify-center rounded-full border border-line text-muted hover:bg-surface-muted"
+                  aria-label={copy.renameArea}
+                  title={copy.renameArea}
+                >
+                  <Pencil className="size-3.5" />
+                </button>
+              ) : null}
+              {canDelete ? (
+                <button
+                  type="button"
+                  onClick={openDeleteAreaDialog}
+                  disabled={areas.length <= 1}
+                  className="inline-flex size-8 items-center justify-center rounded-full border border-line text-muted hover:bg-red-50 hover:text-red-600 disabled:opacity-40"
+                  aria-label={copy.deleteArea}
+                  title={copy.deleteArea}
+                >
+                  <Trash2 className="size-3.5" />
+                </button>
+              ) : null}
             </div>
           ) : null}
         </div>
@@ -2161,16 +2184,18 @@ export function FloorPlanEditor({
               </div>
             </div>
 
-            <button
-              type="button"
-              onClick={() => {
-                if (selectedTable && panel === "edit") updateSelectedTable();
-                else addTable();
-              }}
-              className="inline-flex h-11 w-full items-center justify-center rounded-full bg-brand text-sm font-semibold text-white"
-            >
-              {selectedTable && panel === "edit" ? copy.updateTable : copy.addTable}
-            </button>
+            {(selectedTable && panel === "edit" ? canEdit : canCreate) ? (
+              <button
+                type="button"
+                onClick={() => {
+                  if (selectedTable && panel === "edit") updateSelectedTable();
+                  else addTable();
+                }}
+                className="inline-flex h-11 w-full items-center justify-center rounded-full bg-brand text-sm font-semibold text-white"
+              >
+                {selectedTable && panel === "edit" ? copy.updateTable : copy.addTable}
+              </button>
+            ) : null}
           </div>
 
           {selectedTransform ? (

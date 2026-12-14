@@ -2,7 +2,7 @@ import { BarChart3, Building2, ExternalLink, Link2, MoreHorizontal, Plus, Store,
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 
 import { Notice } from "@/components/auth/notice";
@@ -19,6 +19,10 @@ import { isLocale } from "@/lib/i18n/locales";
 import { getAuthenticatedUser, getOwnProfile } from "@/modules/auth";
 import { businessPlanUsage } from "@/modules/billing/queries";
 import { listMyBusinesses, loadBusinessCardStats } from "@/modules/businesses/queries";
+import {
+  listMyStaffAssignments,
+  resolveStaffLandingPath,
+} from "@/modules/team/queries";
 
 type DashboardPageProps = {
   params: Promise<{ locale: string }>;
@@ -67,13 +71,25 @@ async function DashboardContent({
   const authNotice = messageFromQuery(query.notice);
   const businessNotice = messageFromBusinessQuery(query.notice);
   const user = await getAuthenticatedUser();
-  const [profile, memberships, usage] = user
+
+  if (user) {
+    const staffHome = await resolveStaffLandingPath(locale);
+    if (staffHome) {
+      redirect(staffHome);
+    }
+  }
+
+  const [profile, memberships, usage, staffAssignments] = user
     ? await Promise.all([
         getOwnProfile(),
         listMyBusinesses(),
         businessPlanUsage(user.id).catch(() => null),
+        listMyStaffAssignments(),
       ])
-    : [null, [], null];
+    : [null, [], null, []];
+  const staffRoleByBusiness = new Map(
+    staffAssignments.map((assignment) => [assignment.businessId, assignment.teamRoleName]),
+  );
   const displayName = profile?.full_name || profile?.email || user?.email || "";
   const cardStats = await loadBusinessCardStats(memberships.map((business) => business.id));
   const canAdd = usage?.canAdd ?? true;
@@ -129,7 +145,8 @@ async function DashboardContent({
                     <div className="min-w-0">
                       <h2 className="truncate text-lg font-semibold">{business.name}</h2>
                       <p className="mt-0.5 text-sm text-muted">
-                        {copy.types[business.businessType]} · {roleLabel[business.role]} · {business.slug}
+                        {copy.types[business.businessType]} ·{" "}
+                        {staffRoleByBusiness.get(business.id) ?? roleLabel[business.role]} · {business.slug}
                       </p>
                     </div>
                   </div>

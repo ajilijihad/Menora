@@ -7,11 +7,23 @@ import { businessHomePath, featureFromBusinessPathname } from "@/lib/team/paths"
 import {
   canAccessFeature,
   getBusinessFeatureAccess,
+  isStaffOnlyAccount,
+  listMyStaffAssignments,
+  resolveStaffLandingPath,
   viewableFeatures,
 } from "@/modules/team/queries";
 
 /** For staff with a team role, block feature URLs they cannot view and send them home. */
 export async function enforceStaffFeaturePath(locale: string, businessId: string): Promise<void> {
+  // Staff accounts created under a business may only open that business.
+  if (await isStaffOnlyAccount()) {
+    const assignments = await listMyStaffAssignments();
+    if (!assignments.some((assignment) => assignment.businessId === businessId)) {
+      const home = await resolveStaffLandingPath(locale);
+      redirect(home ?? `/${locale}/dashboard`);
+    }
+  }
+
   const access = await getBusinessFeatureAccess(businessId);
   if (!access?.isStaffRole) return;
 

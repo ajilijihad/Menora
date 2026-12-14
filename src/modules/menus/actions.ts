@@ -7,7 +7,6 @@ import { redirect } from "next/navigation";
 
 import { clientIpFromForwarded } from "@/lib/auth/ip";
 import { parseLocale } from "@/lib/auth/schemas";
-import { canEditBusiness } from "@/lib/businesses/access";
 import { parseBusinessId } from "@/lib/businesses/ids";
 import { imageExtension, maxImageBytes } from "@/lib/businesses/media";
 import { parseCategoryIcon } from "@/lib/menus/category-icons";
@@ -359,7 +358,11 @@ async function storeGallery(
 
 export async function saveCategoryAction(_state: unknown, formData: FormData) {
   const locale = parseLocale(formData.get("locale"));
-  const access = await requireMenu(String(formData.get("businessId") ?? ""));
+  const categoryIdHint = parseBusinessId(formData.get("categoryId"));
+  const access = await requireMenu(
+    String(formData.get("businessId") ?? ""),
+    categoryIdHint ? "edit" : "create",
+  );
   if (!locale || !access) {
     return { message: "not_found" as const };
   }
@@ -475,7 +478,11 @@ export async function saveCategoryAction(_state: unknown, formData: FormData) {
 
 export async function saveProductAction(_state: unknown, formData: FormData) {
   const locale = parseLocale(formData.get("locale"));
-  const access = await requireMenu(String(formData.get("businessId") ?? ""));
+  const productIdHint = parseBusinessId(formData.get("productId"));
+  const access = await requireMenu(
+    String(formData.get("businessId") ?? ""),
+    productIdHint ? "edit" : "create",
+  );
   if (!locale || !access) {
     return { message: "not_found" as const };
   }
@@ -609,7 +616,7 @@ export async function saveProductAction(_state: unknown, formData: FormData) {
 
 export async function deleteCategoryAction(formData: FormData) {
   const locale = parseLocale(formData.get("locale"));
-  const access = await requireMenu(String(formData.get("businessId") ?? ""));
+  const access = await requireMenu(String(formData.get("businessId") ?? ""), "delete");
   const categoryId = parseBusinessId(formData.get("categoryId"));
   if (!locale || !access || !categoryId) {
     return;
@@ -666,7 +673,7 @@ export async function deleteCategoryAction(formData: FormData) {
 
 export async function deleteProductAction(formData: FormData) {
   const locale = parseLocale(formData.get("locale"));
-  const access = await requireMenu(String(formData.get("businessId") ?? ""));
+  const access = await requireMenu(String(formData.get("businessId") ?? ""), "delete");
   const productId = parseBusinessId(formData.get("productId"));
   if (!locale || !access || !productId || access.unconfigured || !access.supabase) {
     return;
@@ -859,13 +866,10 @@ export async function reorderCategoriesAction(formData: FormData) {
 
 export async function updateCurrencyAction(_state: unknown, formData: FormData) {
   const locale = parseLocale(formData.get("locale"));
-  const access = await requireMenu(String(formData.get("businessId") ?? ""));
+  const access = await requireMenu(String(formData.get("businessId") ?? ""), "edit", "settings");
   const currency = parseCurrency(formData.get("currency"));
   if (!locale || !access) {
     return { message: "not_found" as const };
-  }
-  if (!canEditBusiness(access.business.role)) {
-    return { message: "forbidden" as const };
   }
   if (!currency) {
     return { message: "currency_invalid" as const };

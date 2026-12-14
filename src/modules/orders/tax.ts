@@ -4,14 +4,12 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
 import { parseBusinessId } from "@/lib/businesses/ids";
-import { canEditBusiness } from "@/lib/businesses/access";
 import { isLocale } from "@/lib/i18n/locales";
 import { currencyExponent } from "@/lib/menus/money";
 import { refreshPublicMenu } from "@/lib/menus/refresh-public-menu";
 import { parseTaxForm, parseTvaSettingsForm } from "@/lib/orders/schema";
 import { readFormLists } from "@/lib/menus/schema";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
-import { getMyBusiness } from "@/modules/businesses/queries";
 import { businessCurrency } from "@/modules/menus/queries";
 import { getOrderingSettings } from "@/modules/orders/queries";
 
@@ -67,10 +65,12 @@ export async function saveTvaSettingsAction(formData: FormData): Promise<void> {
     redirect(`/${locale || "en"}/dashboard`);
   }
 
-  const business = await getMyBusiness(businessId);
-  if (!business || !canEditBusiness(business.role)) {
+  const { requireFeaturePermission } = await import("@/modules/team/permissions");
+  const gate = await requireFeaturePermission(businessId, "tax", "edit");
+  if (!gate.ok) {
     redirect(taxPath(locale, businessId, "forbidden"));
   }
+  const business = gate.business;
 
   const parsed = parseTvaSettingsForm(readFormLists(formData));
   if (!parsed.ok) {
@@ -134,10 +134,13 @@ export async function saveTaxAction(formData: FormData): Promise<void> {
     redirect(`/${locale || "en"}/dashboard`);
   }
 
-  const business = await getMyBusiness(businessId);
-  if (!business || !canEditBusiness(business.role)) {
+  const { requireFeaturePermission } = await import("@/modules/team/permissions");
+  const taxIdHint = String(formData.get("taxId") ?? "").trim();
+  const gate = await requireFeaturePermission(businessId, "tax", taxIdHint ? "edit" : "create");
+  if (!gate.ok) {
     redirect(taxPath(locale, businessId, "forbidden"));
   }
+  const business = gate.business;
 
   const currency = await businessCurrency(businessId);
   const exponent = currencyExponent(currency) ?? 2;
@@ -201,10 +204,12 @@ export async function toggleTaxAction(formData: FormData): Promise<void> {
     redirect(`/${locale || "en"}/dashboard`);
   }
 
-  const business = await getMyBusiness(businessId);
-  if (!business || !canEditBusiness(business.role)) {
+  const { requireFeaturePermission } = await import("@/modules/team/permissions");
+  const gate = await requireFeaturePermission(businessId, "tax", "edit");
+  if (!gate.ok) {
     redirect(taxPath(locale, businessId, "forbidden"));
   }
+  const business = gate.business;
 
   const supabase = await createServerSupabaseClient();
   const { error } = await supabase
@@ -229,10 +234,12 @@ export async function deleteTaxAction(formData: FormData): Promise<void> {
     redirect(`/${locale || "en"}/dashboard`);
   }
 
-  const business = await getMyBusiness(businessId);
-  if (!business || !canEditBusiness(business.role)) {
+  const { requireFeaturePermission } = await import("@/modules/team/permissions");
+  const gate = await requireFeaturePermission(businessId, "tax", "delete");
+  if (!gate.ok) {
     redirect(taxPath(locale, businessId, "forbidden"));
   }
+  const business = gate.business;
 
   const supabase = await createServerSupabaseClient();
   const { error } = await supabase

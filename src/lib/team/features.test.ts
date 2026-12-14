@@ -22,6 +22,7 @@ describe("team features", () => {
     const perms = editorDefaultPermissions();
     assert.equal(hasPermission(perms, "menu", "view"), true);
     assert.equal(hasPermission(perms, "menu", "delete"), true);
+    assert.equal(hasPermission(perms, "tables", "create"), true);
     assert.equal(hasPermission(perms, "hr", "view"), false);
     assert.equal(hasPermission(perms, "team", "view"), false);
   });

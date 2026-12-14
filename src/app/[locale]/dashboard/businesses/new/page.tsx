@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 
 import { BusinessForm } from "@/components/business/business-form";
@@ -9,6 +9,7 @@ import { getDictionary } from "@/lib/i18n/dictionaries";
 import { isLocale } from "@/lib/i18n/locales";
 import { appOrigin } from "@/lib/menus/public-url";
 import { getPublicEnv } from "@/lib/env/public";
+import { resolveStaffLandingPath } from "@/modules/team/queries";
 
 type NewBusinessPageProps = {
   params: Promise<{ locale: string }>;
@@ -44,6 +45,10 @@ async function NewBusinessContent({ params }: NewBusinessPageProps) {
   const { locale } = await params;
   if (!isLocale(locale)) {
     notFound();
+  }
+  const staffHome = await resolveStaffLandingPath(locale);
+  if (staffHome) {
+    redirect(staffHome);
   }
   const copy = getDictionary(locale).business;
   let menuOrigin: string | null = null;

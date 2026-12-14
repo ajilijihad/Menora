@@ -157,6 +157,19 @@ describe("login and logout", () => {
       pathname: "/en/menu/cafe",
       search: "",
     });
+    assert.deepEqual(
+      sessionGate(
+        "/en/login",
+        true,
+        "?next=%2Fen%2Fdashboard%2Fbusinesses%2Faaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa%2Fhr%2Femployees%2Fbbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb%3Fnotice%3Daccount_updated",
+      ),
+      {
+        type: "redirect",
+        pathname:
+          "/en/dashboard/businesses/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa/hr/employees/bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+        search: "?notice=account_updated",
+      },
+    );
     assert.deepEqual(sessionGate("/en/account/login", true), {
       type: "redirect",
       pathname: "/en/account",

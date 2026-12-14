@@ -308,6 +308,10 @@ export async function saveBusinessAction(
     if (profile?.account_kind === "customer") {
       return failure("forbidden", values);
     }
+    const { isStaffOnlyAccount } = await import("@/modules/team/queries");
+    if (await isStaffOnlyAccount()) {
+      return failure("forbidden", values);
+    }
   }
 
   const logo = imageChoice(formData.get("logo"), formData.get("removeLogo") === "on");
@@ -479,10 +483,12 @@ export async function publishMenuAction(formData: FormData): Promise<void> {
     redirect(destination);
   }
 
-  const current = await getMyBusiness(businessId);
-  if (!current || !canEditBusiness(current.role)) {
+  const { requireFeaturePermission } = await import("@/modules/team/permissions");
+  const gate = await requireFeaturePermission(businessId, "menu", "edit");
+  if (!gate.ok) {
     redirect(`${destination}?notice=forbidden`);
   }
+  const current = gate.business;
 
   const limit = businessRateLimiter.consume(`business-publish:${await requestIp()}`, businessRateLimits.write);
   if (!limit.ok) {

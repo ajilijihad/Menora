@@ -3,7 +3,6 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
-import { canEditBusiness } from "@/lib/businesses/access";
 import {
   buildMediaPath,
   imageExtension,
@@ -14,7 +13,6 @@ import { isLocale } from "@/lib/i18n/locales";
 import type { AdPlacement } from "@/lib/menus/public-menu";
 import { refreshPublicMenu } from "@/lib/menus/refresh-public-menu";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
-import { getMyBusiness } from "@/modules/businesses/queries";
 
 const mediaBucket = "business-media";
 const MAX_BANNERS = 8;
@@ -68,10 +66,12 @@ export async function createAdAction(formData: FormData) {
   const locale = isLocale(localeRaw) ? localeRaw : "en";
   const businessId = String(formData.get("businessId") ?? "");
   const placement = parsePlacement(formData.get("placement"));
-  const business = await getMyBusiness(businessId);
-  if (!business || !canEditBusiness(business.role)) {
+  const { requireFeaturePermission } = await import("@/modules/team/permissions");
+  const gate = await requireFeaturePermission(businessId, "ads", "create");
+  if (!gate.ok) {
     redirect(adsPath(locale, businessId, "forbidden"));
   }
+  const business = gate.business;
 
   const link = parseLink(formData.get("linkUrl"));
   if (!link.ok) {
@@ -156,10 +156,12 @@ export async function toggleAdAction(formData: FormData) {
   const adId = String(formData.get("adId") ?? "");
   const nextActive = formData.get("isActive") === "true";
 
-  const business = await getMyBusiness(businessId);
-  if (!business || !canEditBusiness(business.role)) {
+  const { requireFeaturePermission } = await import("@/modules/team/permissions");
+  const gate = await requireFeaturePermission(businessId, "ads", "edit");
+  if (!gate.ok) {
     redirect(adsPath(locale, businessId, "forbidden"));
   }
+  const business = gate.business;
 
   const supabase = await createServerSupabaseClient();
   const { error } = await supabase
@@ -183,10 +185,12 @@ export async function deleteAdAction(formData: FormData) {
   const businessId = String(formData.get("businessId") ?? "");
   const adId = String(formData.get("adId") ?? "");
 
-  const business = await getMyBusiness(businessId);
-  if (!business || !canEditBusiness(business.role)) {
+  const { requireFeaturePermission } = await import("@/modules/team/permissions");
+  const gate = await requireFeaturePermission(businessId, "ads", "delete");
+  if (!gate.ok) {
     redirect(adsPath(locale, businessId, "forbidden"));
   }
+  const business = gate.business;
 
   const supabase = await createServerSupabaseClient();
   const { data: existing, error: loadError } = await supabase

@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 
 import { parseBusinessId } from "@/lib/businesses/ids";
-import { canEditMenu } from "@/lib/businesses/access";
+
 import { chargedUnitMinor, sumActiveTaxes, sumLineTva, taxSnapshotJson } from "@/lib/orders/tax";
 import { canTransitionOrderStatus, nextStatusForWorkflow, parsePosFulfillment } from "@/lib/orders/pos";
 import {
@@ -16,7 +16,6 @@ import {
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import type { Json } from "@/lib/supabase/database.types";
 import { getAuthenticatedUser, getOwnProfile } from "@/modules/auth";
-import { getMyBusiness } from "@/modules/businesses/queries";
 import { getPublishedMenu } from "@/modules/menus/public-query";
 import {
   awardOrderLoyaltyPoints,
@@ -130,10 +129,12 @@ export async function placePosOrderAction(payload: unknown): Promise<PosActionRe
     return parsed;
   }
 
-  const business = await getMyBusiness(parsed.data.businessId);
-  if (!business || !canEditMenu(business.role)) {
+  const { requireFeaturePermission } = await import("@/modules/team/permissions");
+  const gate = await requireFeaturePermission(parsed.data.businessId, "pos", "create");
+  if (!gate.ok) {
     return { ok: false, message: "forbidden" };
   }
+  const business = gate.business;
 
   const supabase = await createServerSupabaseClient();
   const menuResult = await getPublishedMenu(parsed.data.slug);
@@ -343,10 +344,12 @@ export async function advancePosOrderStatusAction(input: {
     return { ok: false, message: "not_found" };
   }
 
-  const business = await getMyBusiness(businessId);
-  if (!business || !canEditMenu(business.role)) {
+  const { requireFeaturePermission } = await import("@/modules/team/permissions");
+  const gate = await requireFeaturePermission(businessId, "pos", "edit");
+  if (!gate.ok) {
     return { ok: false, message: "forbidden" };
   }
+  const business = gate.business;
 
   const supabase = await createServerSupabaseClient();
   const current = await supabase
@@ -403,8 +406,9 @@ export async function refreshPosOrdersAction(businessIdRaw: string): Promise<Men
   if (!businessId) {
     return [];
   }
-  const business = await getMyBusiness(businessId);
-  if (!business || !canEditMenu(business.role)) {
+  const { requireFeaturePermission } = await import("@/modules/team/permissions");
+  const gate = await requireFeaturePermission(businessId, "pos", "view");
+  if (!gate.ok) {
     return [];
   }
   return listBusinessOrders(businessId, 120);

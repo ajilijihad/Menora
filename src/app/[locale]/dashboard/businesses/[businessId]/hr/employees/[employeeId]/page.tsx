@@ -17,6 +17,7 @@ import { getDictionary } from "@/lib/i18n/dictionaries";
 import { formatMoney } from "@/lib/i18n/format";
 import { isLocale } from "@/lib/i18n/locales";
 import { currencyExponent, formatMinor } from "@/lib/menus/money";
+import { parseBusinessId } from "@/lib/businesses/ids";
 import { getMyBusiness } from "@/modules/businesses/queries";
 import { deleteHrAdjustmentAction, deleteHrEmployeeAction, saveHrAdjustmentAction } from "@/modules/hr/actions";
 import { getHrEmployee, listHrAdjustments, listHrLeaves } from "@/modules/hr/queries";
@@ -50,8 +51,11 @@ export default function HrEmployeePage({ params, searchParams }: PageProps) {
 }
 
 async function HrEmployeeContent({ params, searchParams }: PageProps) {
-  const { locale, businessId, employeeId } = await params;
+  const { locale, businessId, employeeId: rawEmployeeId } = await params;
   if (!isLocale(locale)) notFound();
+  // Recover from bad redirects that baked ?notice=… into the path as %3F.
+  const employeeId = parseBusinessId(rawEmployeeId.split(/[?%]/)[0] ?? rawEmployeeId);
+  if (!employeeId) notFound();
   const business = await getMyBusiness(businessId);
   if (!business || !canEditBusiness(business.role)) notFound();
 

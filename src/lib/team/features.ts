@@ -59,7 +59,7 @@ export function allTeamPermissions(): Set<TeamPermissionKey> {
   return set;
 }
 
-/** Classic editor membership without a custom team role. */
+/** Classic editor membership without a custom team role (legacy canEditMenu surface). */
 export function editorDefaultPermissions(): Set<TeamPermissionKey> {
   const set = new Set<TeamPermissionKey>();
   const viewable: TeamFeature[] = [
@@ -79,10 +79,11 @@ export function editorDefaultPermissions(): Set<TeamPermissionKey> {
   for (const feature of viewable) {
     set.add(permissionKey(feature, "view"));
   }
-  for (const action of TEAM_ACTIONS) {
-    set.add(permissionKey("menu", action));
-    set.add(permissionKey("design", action));
-    set.add(permissionKey("qr", action));
+  const editable: TeamFeature[] = ["menu", "design", "qr", "tables", "reservations", "pos", "orders"];
+  for (const feature of editable) {
+    for (const action of TEAM_ACTIONS) {
+      set.add(permissionKey(feature, action));
+    }
   }
   return set;
 }

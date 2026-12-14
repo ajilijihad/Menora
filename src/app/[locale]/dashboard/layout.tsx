@@ -12,7 +12,12 @@ import { isLocale, type Locale } from "@/lib/i18n/locales";
 import { getAuthenticatedUser, getOwnProfile } from "@/modules/auth";
 import { listMyBusinesses } from "@/modules/businesses/queries";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
-import { getBusinessFeatureAccess, viewableFeatures } from "@/modules/team/queries";
+import {
+  getBusinessFeatureAccess,
+  isStaffOnlyAccount,
+  listMyStaffAssignments,
+  viewableFeatures,
+} from "@/modules/team/queries";
 
 export default function DashboardLayout({
   children,
@@ -47,7 +52,12 @@ const loadDashboardChrome = cache(async function loadDashboardChrome(locale: Loc
   }
 
   const dict = getDictionary(locale);
-  const [businesses, profile] = await Promise.all([listMyBusinesses(), getOwnProfile()]);
+  const [businesses, profile, staffOnly, staffAssignments] = await Promise.all([
+    listMyBusinesses(),
+    getOwnProfile(),
+    isStaffOnlyAccount(),
+    listMyStaffAssignments(),
+  ]);
   if (profile?.account_kind === "customer") {
     redirect(`/${locale}/account`);
   }
@@ -63,8 +73,13 @@ const loadDashboardChrome = cache(async function loadDashboardChrome(locale: Loc
     }
   }
 
+  const assignedIds = new Set(staffAssignments.map((assignment) => assignment.businessId));
+  const scopedBusinesses = staffOnly
+    ? businesses.filter((business) => assignedIds.has(business.id))
+    : businesses;
+
   const businessesWithAccess = await Promise.all(
-    businesses.map(async (business) => {
+    scopedBusinesses.map(async (business) => {
       const canManage = canEditBusiness(business.role);
       let viewFeatures: import("@/lib/team/features").TeamFeature[] | null = null;
       if (!canManage) {

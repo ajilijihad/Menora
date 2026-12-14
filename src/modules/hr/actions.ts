@@ -3,7 +3,6 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
-import { canEditBusiness } from "@/lib/businesses/access";
 import {
   inclusiveDays,
   isHrAdjustmentKind,
@@ -28,7 +27,6 @@ import { isLocale } from "@/lib/i18n/locales";
 import { currencyExponent, minorUnits } from "@/lib/menus/money";
 import { createAdminSupabaseClient } from "@/lib/supabase/admin";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
-import { getMyBusiness } from "@/modules/businesses/queries";
 import { businessCurrency } from "@/modules/menus/queries";
 
 function hrPath(locale: string, businessId: string, suffix = "", notice?: HrMessageCode) {
@@ -62,15 +60,16 @@ async function moneyCents(businessId: string, raw: FormDataEntryValue | null): P
   return minorUnits(raw, exponent);
 }
 
-async function requireHrBusiness(formData: FormData) {
+async function requireHrBusiness(formData: FormData, action: "view" | "create" | "edit" | "delete" = "edit") {
   const localeRaw = String(formData.get("locale") ?? "en");
   const locale = isLocale(localeRaw) ? localeRaw : "en";
   const businessId = String(formData.get("businessId") ?? "");
-  const business = await getMyBusiness(businessId);
-  if (!business || !canEditBusiness(business.role)) {
+  const { requireFeaturePermission } = await import("@/modules/team/permissions");
+  const gate = await requireFeaturePermission(businessId, "hr", action);
+  if (!gate.ok) {
     redirect(hrPath(locale, businessId, "", "forbidden"));
   }
-  return { locale, business };
+  return { locale, business: gate.business };
 }
 
 function refreshHr(locale: string, businessId: string) {
@@ -78,7 +77,8 @@ function refreshHr(locale: string, businessId: string) {
 }
 
 export async function saveHrEmployeeAction(formData: FormData) {
-  const { locale, business } = await requireHrBusiness(formData);
+  const employeeHint = String(formData.get("employeeId") ?? "").trim();
+  const { locale, business } = await requireHrBusiness(formData, employeeHint ? "edit" : "create");
   const employeeId = text(formData, "employeeId", 36);
   const suffix = employeeId ? `/employees/${employeeId}` : "/employees/new";
 
@@ -159,7 +159,7 @@ export async function saveHrEmployeeAction(formData: FormData) {
 }
 
 export async function deleteHrEmployeeAction(formData: FormData) {
-  const { locale, business } = await requireHrBusiness(formData);
+  const { locale, business } = await requireHrBusiness(formData, "delete");
   const employeeId = text(formData, "employeeId", 36);
   if (!employeeId) redirect(hrPath(locale, business.id, "/employees", "invalid"));
   const supabase = await createServerSupabaseClient();
@@ -180,7 +180,7 @@ export async function deleteHrEmployeeAction(formData: FormData) {
 }
 
 export async function createHrEmployeeAccountAction(formData: FormData) {
-  const { locale, business } = await requireHrBusiness(formData);
+  const { locale, business } = await requireHrBusiness(formData, "create");
   const employeeId = text(formData, "employeeId", 36);
   const returnTo = text(formData, "returnTo", 120) ?? "/employees";
   const suffix = employeeId && returnTo.includes(employeeId) ? `/employees/${employeeId}` : "/employees";
@@ -295,7 +295,7 @@ export async function createHrEmployeeAccountAction(formData: FormData) {
 }
 
 export async function resetHrEmployeePasswordAction(formData: FormData) {
-  const { locale, business } = await requireHrBusiness(formData);
+  const { locale, business } = await requireHrBusiness(formData, "edit");
   const employeeId = text(formData, "employeeId", 36);
   const returnTo = text(formData, "returnTo", 120) ?? "/employees";
   const suffix = employeeId && returnTo.includes(employeeId) ? `/employees/${employeeId}` : "/employees";
@@ -325,7 +325,7 @@ export async function resetHrEmployeePasswordAction(formData: FormData) {
 }
 
 export async function removeHrEmployeeAccountAction(formData: FormData) {
-  const { locale, business } = await requireHrBusiness(formData);
+  const { locale, business } = await requireHrBusiness(formData, "delete");
   const employeeId = text(formData, "employeeId", 36);
   const returnTo = text(formData, "returnTo", 120) ?? "/employees";
   const suffix = employeeId && returnTo.includes(employeeId) ? `/employees/${employeeId}` : "/employees";
@@ -369,7 +369,7 @@ export async function removeHrEmployeeAccountAction(formData: FormData) {
 }
 
 export async function saveHrLeaveAction(formData: FormData) {
-  const { locale, business } = await requireHrBusiness(formData);
+  const { locale, business } = await requireHrBusiness(formData, "create");
   const employeeId = text(formData, "employeeId", 36);
   const leaveType = String(formData.get("leaveType") ?? "");
   const startDate = dateValue(formData, "startDate");
@@ -395,7 +395,7 @@ export async function saveHrLeaveAction(formData: FormData) {
 }
 
 export async function reviewHrLeaveAction(formData: FormData) {
-  const { locale, business } = await requireHrBusiness(formData);
+  const { locale, business } = await requireHrBusiness(formData, "edit");
   const leaveId = text(formData, "leaveId", 36);
   const status = String(formData.get("status") ?? "");
   if (!leaveId || (status !== "approved" && status !== "rejected" && status !== "cancelled")) {
@@ -475,7 +475,7 @@ function absenceMonthPath(locale: string, businessId: string, workDate: string, 
 }
 
 export async function saveHrAbsenceAction(formData: FormData) {
-  const { locale, business } = await requireHrBusiness(formData);
+  const { locale, business } = await requireHrBusiness(formData, "edit");
   const employeeId = text(formData, "employeeId", 36);
   const startDate = dateValue(formData, "absenceDate");
   const endRaw = dateValue(formData, "absenceEndDate");
@@ -522,7 +522,7 @@ export async function saveHrAbsenceAction(formData: FormData) {
 }
 
 export async function deleteHrAbsenceAction(formData: FormData) {
-  const { locale, business } = await requireHrBusiness(formData);
+  const { locale, business } = await requireHrBusiness(formData, "delete");
   const absenceId = text(formData, "absenceId", 36);
   const month = monthStart(String(formData.get("month") ?? "")) ?? "";
   if (!absenceId) redirect(hrPath(locale, business.id, "/attendance", "invalid"));
@@ -547,7 +547,7 @@ export async function deleteHrAbsenceAction(formData: FormData) {
 }
 
 export async function saveHrAdjustmentAction(formData: FormData) {
-  const { locale, business } = await requireHrBusiness(formData);
+  const { locale, business } = await requireHrBusiness(formData, "create");
   const employeeId = text(formData, "employeeId", 36);
   const kind = String(formData.get("kind") ?? "");
   const month = monthStart(String(formData.get("effectiveMonth") ?? ""));
@@ -571,7 +571,7 @@ export async function saveHrAdjustmentAction(formData: FormData) {
 }
 
 export async function deleteHrAdjustmentAction(formData: FormData) {
-  const { locale, business } = await requireHrBusiness(formData);
+  const { locale, business } = await requireHrBusiness(formData, "delete");
   const adjustmentId = text(formData, "adjustmentId", 36);
   const returnTo = text(formData, "returnTo", 80) ?? "/payroll";
   if (!adjustmentId) redirect(hrPath(locale, business.id, returnTo, "invalid"));
@@ -583,7 +583,7 @@ export async function deleteHrAdjustmentAction(formData: FormData) {
 }
 
 export async function generateHrPayrollAction(formData: FormData) {
-  const { locale, business } = await requireHrBusiness(formData);
+  const { locale, business } = await requireHrBusiness(formData, "create");
   const month = monthStart(String(formData.get("periodMonth") ?? ""));
   if (!month) redirect(hrPath(locale, business.id, "/payroll", "invalid"));
 
@@ -699,7 +699,7 @@ export async function generateHrPayrollAction(formData: FormData) {
 }
 
 export async function markHrPayslipPaidAction(formData: FormData) {
-  const { locale, business } = await requireHrBusiness(formData);
+  const { locale, business } = await requireHrBusiness(formData, "edit");
   const payslipId = text(formData, "payslipId", 36);
   const month = monthStart(String(formData.get("periodMonth") ?? "")) ?? "";
   if (!payslipId) redirect(hrPath(locale, business.id, "/payroll", "invalid"));
@@ -715,7 +715,7 @@ export async function markHrPayslipPaidAction(formData: FormData) {
 }
 
 export async function markHrPayrollPaidAction(formData: FormData) {
-  const { locale, business } = await requireHrBusiness(formData);
+  const { locale, business } = await requireHrBusiness(formData, "edit");
   const month = monthStart(String(formData.get("periodMonth") ?? ""));
   if (!month) redirect(hrPath(locale, business.id, "/payroll", "invalid"));
   const supabase = await createServerSupabaseClient();

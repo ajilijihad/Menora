@@ -11,9 +11,10 @@ import {
   type TeamFeature,
   type TeamPermissionKey,
 } from "@/lib/team/features";
+import { staffLandingPath } from "@/lib/team/paths";
 import { canEditBusiness } from "@/lib/businesses/access";
 import { getAuthenticatedUser } from "@/modules/auth";
-import { getMyBusiness } from "@/modules/businesses/queries";
+import { getMyBusiness, listMyBusinesses } from "@/modules/businesses/queries";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 
 export type TeamRoleRecord = {
@@ -119,22 +120,78 @@ export async function listTeamRoleOptions(
   return (data ?? []).map((row) => ({ id: row.id, name: row.name }));
 }
 
+export type StaffAssignment = {
+  businessId: string;
+  employeeId: string;
+  teamRoleId: string | null;
+  teamRoleName: string | null;
+};
+
 export async function getMyStaffEmployee(businessId: string): Promise<{
   id: string;
   teamRoleId: string | null;
+  teamRoleName: string | null;
 } | null> {
   const user = await getAuthenticatedUser();
   if (!user) return null;
   const supabase = await createServerSupabaseClient();
   const { data, error } = await supabase
     .from("hr_employees")
-    .select("id, team_role_id")
+    .select("id, team_role_id, team_roles(name)")
     .eq("business_id", businessId)
     .eq("auth_user_id", user.id)
     .maybeSingle();
   if (error) throw error;
   if (!data) return null;
-  return { id: data.id, teamRoleId: data.team_role_id };
+  const roleRow = data.team_roles as { name: string } | { name: string }[] | null;
+  const teamRoleName = Array.isArray(roleRow) ? (roleRow[0]?.name ?? null) : (roleRow?.name ?? null);
+  return { id: data.id, teamRoleId: data.team_role_id, teamRoleName };
+}
+
+/** All businesses where the signed-in user is an HR staff account. */
+export async function listMyStaffAssignments(): Promise<StaffAssignment[]> {
+  const user = await getAuthenticatedUser();
+  if (!user) return [];
+  const supabase = await createServerSupabaseClient();
+  const { data, error } = await supabase
+    .from("hr_employees")
+    .select("id, business_id, team_role_id, team_roles(name)")
+    .eq("auth_user_id", user.id);
+  if (error) throw error;
+  return (data ?? []).map((row) => {
+    const roleRow = row.team_roles as { name: string } | { name: string }[] | null;
+    const teamRoleName = Array.isArray(roleRow) ? (roleRow[0]?.name ?? null) : (roleRow?.name ?? null);
+    return {
+      businessId: row.business_id,
+      employeeId: row.id,
+      teamRoleId: row.team_role_id,
+      teamRoleName,
+    };
+  });
+}
+
+/**
+ * True when the user only has staff (HR) memberships — no owner/manager businesses.
+ * Staff accounts created from a business stay bound to that business.
+ */
+export async function isStaffOnlyAccount(): Promise<boolean> {
+  const assignments = await listMyStaffAssignments();
+  if (assignments.length === 0) return false;
+  const businesses = await listMyBusinesses();
+  return !businesses.some((business) => canEditBusiness(business.role));
+}
+
+/** Post-login /dashboard home for staff-only users; null for owners/managers. */
+export async function resolveStaffLandingPath(locale: string): Promise<string | null> {
+  if (!(await isStaffOnlyAccount())) return null;
+  const assignments = await listMyStaffAssignments();
+  const businesses = await listMyBusinesses();
+  const primary =
+    assignments.find((assignment) => businesses.some((business) => business.id === assignment.businessId)) ??
+    assignments[0];
+  if (!primary) return null;
+  const access = await getBusinessFeatureAccess(primary.businessId);
+  return staffLandingPath(locale, primary.businessId, viewableFeatures(access));
 }
 
 export async function loadRolePermissionSet(roleId: string): Promise<Set<TeamPermissionKey>> {
@@ -157,20 +214,22 @@ export async function getBusinessFeatureAccess(businessId: string): Promise<Busi
   const business = await getMyBusiness(businessId);
   if (!business) return null;
 
+  // HR staff linked to this business always use team-role permissions (never editor defaults),
+  // even though business_members stores them as "editor" for RLS.
+  const staff = await getMyStaffEmployee(businessId);
+  if (staff && !canEditBusiness(business.role)) {
+    return {
+      permissions: staff.teamRoleId ? await loadRolePermissionSet(staff.teamRoleId) : new Set(),
+      canManageTeam: false,
+      isStaffRole: true,
+    };
+  }
+
   if (canEditBusiness(business.role)) {
     return {
       permissions: allTeamPermissions(),
       canManageTeam: true,
       isStaffRole: false,
-    };
-  }
-
-  const staff = await getMyStaffEmployee(businessId);
-  if (staff?.teamRoleId) {
-    return {
-      permissions: await loadRolePermissionSet(staff.teamRoleId),
-      canManageTeam: false,
-      isStaffRole: true,
     };
   }
 

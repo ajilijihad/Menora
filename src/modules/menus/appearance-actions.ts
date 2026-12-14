@@ -4,7 +4,6 @@ import { revalidatePath } from "next/cache";
 
 import { clientIpFromForwarded } from "@/lib/auth/ip";
 import { parseLocale } from "@/lib/auth/schemas";
-import { canEditBusiness } from "@/lib/businesses/access";
 import {
   buildMediaPath,
   imageExtension,
@@ -48,13 +47,9 @@ export async function saveAppearanceAction(
   formData: FormData,
 ): Promise<AppearanceActionState> {
   const locale = parseLocale(formData.get("locale"));
-  const access = await requireMenu(String(formData.get("businessId") ?? ""));
+  const access = await requireMenu(String(formData.get("businessId") ?? ""), "edit", "design");
   if (!locale || !access) {
     return { ok: false, message: "not_found" };
-  }
-
-  if (!canEditBusiness(access.business.role)) {
-    return { ok: false, message: "forbidden" };
   }
 
   if (access.unconfigured || !access.supabase) {

@@ -2,11 +2,10 @@
 
 import { revalidatePath } from "next/cache";
 
-import { canEditMenu } from "@/lib/businesses/access";
 import { parseBusinessId } from "@/lib/businesses/ids";
 import { parseFloorPlanSavePayload, type TableMessageCode } from "@/lib/tables/schema";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
-import { getMyBusiness } from "@/modules/businesses/queries";
+import { requireFeaturePermission } from "@/modules/team/permissions";
 import {
   listFloorAreas,
   listFloorElements,
@@ -48,11 +47,6 @@ export async function saveFloorPlanAction(payload: {
     return { ok: false, message: "not_found" };
   }
 
-  const business = await getMyBusiness(businessId);
-  if (!business || !canEditMenu(business.role)) {
-    return { ok: false, message: "forbidden" };
-  }
-
   const parsed = parseFloorPlanSavePayload({
     areas: payload.areas,
     tables: payload.tables,
@@ -63,6 +57,36 @@ export async function saveFloorPlanAction(payload: {
   });
   if (!parsed.ok) {
     return parsed;
+  }
+
+  const creating =
+    parsed.data.areas.some((area) => area.isNew)
+    || parsed.data.tables.some((table) => table.isNew)
+    || parsed.data.elements.some((element) => element.isNew);
+  const deleting =
+    parsed.data.deletedTableIds.length > 0
+    || parsed.data.deletedElementIds.length > 0
+    || parsed.data.deletedAreaIds.length > 0;
+  const editing =
+    parsed.data.areas.some((area) => !area.isNew)
+    || parsed.data.tables.some((table) => !table.isNew)
+    || parsed.data.elements.some((element) => !element.isNew);
+
+  if (creating) {
+    const gate = await requireFeaturePermission(businessId, "tables", "create");
+    if (!gate.ok) return { ok: false, message: "forbidden" };
+  }
+  if (editing) {
+    const gate = await requireFeaturePermission(businessId, "tables", "edit");
+    if (!gate.ok) return { ok: false, message: "forbidden" };
+  }
+  if (deleting) {
+    const gate = await requireFeaturePermission(businessId, "tables", "delete");
+    if (!gate.ok) return { ok: false, message: "forbidden" };
+  }
+  if (!creating && !editing && !deleting) {
+    const gate = await requireFeaturePermission(businessId, "tables", "view");
+    if (!gate.ok) return { ok: false, message: "forbidden" };
   }
 
   const supabase = await createServerSupabaseClient();
