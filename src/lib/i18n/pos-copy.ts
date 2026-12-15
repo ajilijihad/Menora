@@ -52,6 +52,8 @@ export type PosCopy = {
   language: string;
   soundOn: string;
   soundOff: string;
+  fullscreen: string;
+  exitFullscreen: string;
   backDashboard: string;
   loadFailed: string;
 };
@@ -110,6 +112,8 @@ export const posCopyEn: PosCopy = {
   language: "Language",
   soundOn: "Sound on",
   soundOff: "Sound off",
+  fullscreen: "Full screen",
+  exitFullscreen: "Exit full screen",
   backDashboard: "Dashboard",
   loadFailed: "Could not load POS data.",
 };
@@ -168,6 +172,8 @@ export const posCopyAr: PosCopy = {
   language: "اللغة",
   soundOn: "الصوت مفعّل",
   soundOff: "الصوت متوقف",
+  fullscreen: "ملء الشاشة",
+  exitFullscreen: "إنهاء ملء الشاشة",
   backDashboard: "لوحة التحكم",
   loadFailed: "تعذر تحميل بيانات نقطة البيع.",
 };

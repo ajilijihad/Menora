@@ -120,7 +120,7 @@ export function PosApp({
   );
 
   return (
-    <div className="flex h-dvh flex-col" data-pos="" aria-label={`${copy.brand} · ${businessName}`}>
+    <div className="flex h-dvh flex-col bg-background" data-pos="" aria-label={`${copy.brand} · ${businessName}`}>
       <PosHeader
         locale={locale}
         businessId={businessId}

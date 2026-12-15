@@ -1,6 +1,6 @@
 "use client";
 
-import { Box, Search, ShoppingCart, Volume2, VolumeX } from "lucide-react";
+import { Box, Maximize2, Minimize2, Search, ShoppingCart, Volume2, VolumeX } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
@@ -30,12 +30,37 @@ export function PosHeader({
   onProductQueryChange: (value: string) => void;
 }) {
   const [now, setNow] = useState(() => new Date());
+  const [fullscreen, setFullscreen] = useState(false);
   const [soundEnabled, setSoundEnabled] = useSoundPreference("pos", true);
 
   useEffect(() => {
     const timer = window.setInterval(() => setNow(new Date()), 30_000);
     return () => window.clearInterval(timer);
   }, []);
+
+  useEffect(() => {
+    function syncFullscreen() {
+      const shell = document.querySelector<HTMLElement>("[data-pos]");
+      setFullscreen(Boolean(shell && document.fullscreenElement === shell));
+    }
+    syncFullscreen();
+    document.addEventListener("fullscreenchange", syncFullscreen);
+    return () => document.removeEventListener("fullscreenchange", syncFullscreen);
+  }, []);
+
+  async function toggleFullscreen() {
+    const shell = document.querySelector<HTMLElement>("[data-pos]");
+    if (!shell) return;
+    try {
+      if (document.fullscreenElement) {
+        await document.exitFullscreen();
+      } else {
+        await shell.requestFullscreen();
+      }
+    } catch {
+      // Browser may block fullscreen without a gesture or permission.
+    }
+  }
 
   const timeLabel = new Intl.DateTimeFormat(locale === "ar" ? "ar" : "en", {
     hour: "numeric",
@@ -112,6 +137,20 @@ export function PosHeader({
           }`}
         >
           {soundEnabled ? <Volume2 className="size-4" /> : <VolumeX className="size-4" />}
+        </button>
+        <button
+          type="button"
+          onClick={() => void toggleFullscreen()}
+          aria-pressed={fullscreen}
+          aria-label={fullscreen ? copy.exitFullscreen : copy.fullscreen}
+          title={fullscreen ? copy.exitFullscreen : copy.fullscreen}
+          className={`inline-flex size-10 items-center justify-center rounded-full border transition ${
+            fullscreen
+              ? "border-brand/30 bg-brand/10 text-brand"
+              : "border-line bg-surface text-muted hover:bg-surface-muted hover:text-foreground"
+          }`}
+        >
+          {fullscreen ? <Minimize2 className="size-4" aria-hidden="true" /> : <Maximize2 className="size-4" aria-hidden="true" />}
         </button>
         <Link
           href={`/${locale === "ar" ? "en" : "ar"}/dashboard/businesses/${businessId}/pos`}
