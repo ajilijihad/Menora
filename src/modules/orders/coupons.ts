@@ -106,16 +106,16 @@ export async function previewCouponAction(payload: {
 export async function saveCouponAction(formData: FormData): Promise<void> {
   const locale = String(formData.get("locale") ?? "en");
   const businessId = parseBusinessId(formData.get("businessId"));
+  const couponId = parseBusinessId(formData.get("couponId"));
   if (!isLocale(locale) || !businessId) {
     redirect(`/${locale || "en"}/dashboard`);
   }
 
   const { requireFeaturePermission } = await import("@/modules/team/permissions");
-  const gate = await requireFeaturePermission(businessId, "coupons", "create");
+  const gate = await requireFeaturePermission(businessId, "coupons", couponId ? "edit" : "create");
   if (!gate.ok) {
     redirect(couponsPath(locale, businessId, "forbidden"));
   }
-  const business = gate.business;
 
   const currency = await businessCurrency(businessId);
   const exponent = currencyExponent(currency) ?? 2;
@@ -125,8 +125,7 @@ export async function saveCouponAction(formData: FormData): Promise<void> {
   }
 
   const supabase = await createServerSupabaseClient();
-  const { error } = await supabase.from("business_coupons").insert({
-    business_id: businessId,
+  const payload = {
     code: parsed.data.code,
     discount_type: parsed.data.discountType,
     discount_value: parsed.data.discountValue,
@@ -134,7 +133,18 @@ export async function saveCouponAction(formData: FormData): Promise<void> {
     max_discount_cents: parsed.data.maxDiscountCents,
     max_redemptions: parsed.data.maxRedemptions,
     is_active: parsed.data.isActive,
-  });
+  };
+
+  const { error } = couponId
+    ? await supabase
+        .from("business_coupons")
+        .update(payload)
+        .eq("id", couponId)
+        .eq("business_id", businessId)
+    : await supabase.from("business_coupons").insert({
+        business_id: businessId,
+        ...payload,
+      });
 
   if (error) {
     redirect(couponsPath(locale, businessId, error.code === "23505" ? "coupon_taken" : "save_failed"));

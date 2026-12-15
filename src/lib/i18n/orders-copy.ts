@@ -166,6 +166,9 @@ export type OrdersCopy = {
   couponMaxUses: string;
   couponActive: string;
   couponCreate: string;
+  couponEdit: string;
+  couponSave: string;
+  couponCancel: string;
   couponEmpty: string;
   couponUses: string;
   couponDisable: string;
@@ -463,6 +466,9 @@ export const ordersCopyEn: OrdersCopy = {
   couponMaxUses: "Max uses",
   couponActive: "Active",
   couponCreate: "Create coupon",
+  couponEdit: "Edit",
+  couponSave: "Save changes",
+  couponCancel: "Cancel",
   couponEmpty: "No coupons yet.",
   couponUses: "{count} uses",
   couponDisable: "Disable",
@@ -688,6 +694,9 @@ export const ordersCopyAr: OrdersCopy = {
   couponMaxUses: "أقصى استخدامات",
   couponActive: "مفعّل",
   couponCreate: "إنشاء كوبون",
+  couponEdit: "تعديل",
+  couponSave: "حفظ التعديلات",
+  couponCancel: "إلغاء",
   couponEmpty: "لا توجد كوبونات بعد.",
   couponUses: "{count} استخدامات",
   couponDisable: "إيقاف",

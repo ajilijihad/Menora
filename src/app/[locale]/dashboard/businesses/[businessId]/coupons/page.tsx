@@ -11,11 +11,13 @@ import { isLocale } from "@/lib/i18n/locales";
 import { formatMoney } from "@/lib/i18n/format";
 import { formatMinor, currencyExponent } from "@/lib/menus/money";
 import type { OrderMessageCode } from "@/lib/orders/schema";
+import { parseBusinessId } from "@/lib/businesses/ids";
 import {
   deleteCouponAction,
   listBusinessCoupons,
   saveCouponAction,
   toggleCouponAction,
+  type BusinessCouponRecord,
 } from "@/modules/orders/coupons";
 import { getMyBusiness } from "@/modules/businesses/queries";
 import { businessCurrency } from "@/modules/menus/queries";
@@ -45,6 +47,35 @@ export default function CouponsPage({ params, searchParams }: PageProps) {
   );
 }
 
+function couponFormValues(coupon: BusinessCouponRecord | null, exponent: number) {
+  if (!coupon) {
+    return {
+      code: "",
+      discountType: "percent" as const,
+      discountValue: "",
+      minSubtotal: "",
+      maxDiscount: "",
+      maxRedemptions: "",
+      isActive: true,
+    };
+  }
+
+  return {
+    code: coupon.code,
+    discountType: coupon.discountType,
+    discountValue:
+      coupon.discountType === "percent"
+        ? String(coupon.discountValue)
+        : formatMinor(coupon.discountValue, exponent),
+    minSubtotal:
+      coupon.minSubtotalCents !== null ? formatMinor(coupon.minSubtotalCents, exponent) : "",
+    maxDiscount:
+      coupon.maxDiscountCents !== null ? formatMinor(coupon.maxDiscountCents, exponent) : "",
+    maxRedemptions: coupon.maxRedemptions !== null ? String(coupon.maxRedemptions) : "",
+    isActive: coupon.isActive,
+  };
+}
+
 async function CouponsContent({ params, searchParams }: PageProps) {
   const { locale, businessId } = await params;
   if (!isLocale(locale)) notFound();
@@ -58,12 +89,16 @@ async function CouponsContent({ params, searchParams }: PageProps) {
   const notice = typeof query.notice === "string" ? query.notice : null;
   const noticeText =
     notice && notice in copy.messages ? copy.messages[notice as OrderMessageCode] : null;
+  const editId = parseBusinessId(typeof query.edit === "string" ? query.edit : null);
 
   const [coupons, currency] = await Promise.all([
     listBusinessCoupons(business.id),
     businessCurrency(business.id),
   ]);
   const exponent = currencyExponent(currency) ?? 2;
+  const editing = editId ? (coupons.find((coupon) => coupon.id === editId) ?? null) : null;
+  const form = couponFormValues(editing, exponent);
+  const listHref = `/${locale}/dashboard/businesses/${business.id}/coupons`;
 
   return (
     <main className="mx-auto flex w-full  flex-1 flex-col gap-6 px-4 py-6 sm:px-6">
@@ -82,9 +117,14 @@ async function CouponsContent({ params, searchParams }: PageProps) {
 
       {noticeText ? <Notice tone={notice === "saved" ? "success" : "error"}>{noticeText}</Notice> : null}
 
-      <form action={saveCouponAction} className="space-y-4 rounded-3xl border border-line bg-surface p-5 shadow-[var(--shadow-card)]">
+      <form
+        key={editing?.id ?? "create"}
+        action={saveCouponAction}
+        className="space-y-4 rounded-3xl border border-line bg-surface p-5 shadow-[var(--shadow-card)]"
+      >
         <input type="hidden" name="locale" value={locale} />
         <input type="hidden" name="businessId" value={business.id} />
+        {editing ? <input type="hidden" name="couponId" value={editing.id} /> : null}
 
         <div className="grid gap-4 sm:grid-cols-3">
           <label className="grid gap-1.5">
@@ -93,13 +133,18 @@ async function CouponsContent({ params, searchParams }: PageProps) {
               name="code"
               required
               maxLength={32}
+              defaultValue={form.code}
               placeholder="SAVE10"
               className="h-11 rounded-xl border border-line bg-background px-3 text-sm uppercase tracking-wide"
             />
           </label>
           <label className="grid gap-1.5">
             <span className="text-sm font-medium">{copy.couponType}</span>
-            <select name="discountType" defaultValue="percent" className="h-11 rounded-xl border border-line bg-background px-3 text-sm">
+            <select
+              name="discountType"
+              defaultValue={form.discountType}
+              className="h-11 rounded-xl border border-line bg-background px-3 text-sm"
+            >
               <option value="percent">{copy.couponTypePercent}</option>
               <option value="fixed">{copy.couponTypeFixed}</option>
             </select>
@@ -110,7 +155,8 @@ async function CouponsContent({ params, searchParams }: PageProps) {
               name="discountValue"
               required
               inputMode="decimal"
-              placeholder={locale === "ar" ? "10" : "10"}
+              defaultValue={form.discountValue}
+              placeholder="10"
               className="h-11 rounded-xl border border-line bg-background px-3 text-sm tabular-nums"
             />
           </label>
@@ -119,6 +165,7 @@ async function CouponsContent({ params, searchParams }: PageProps) {
             <input
               name="minSubtotal"
               inputMode="decimal"
+              defaultValue={form.minSubtotal}
               className="h-11 rounded-xl border border-line bg-background px-3 text-sm tabular-nums"
             />
           </label>
@@ -127,6 +174,7 @@ async function CouponsContent({ params, searchParams }: PageProps) {
             <input
               name="maxDiscount"
               inputMode="decimal"
+              defaultValue={form.maxDiscount}
               className="h-11 rounded-xl border border-line bg-background px-3 text-sm tabular-nums"
             />
           </label>
@@ -135,19 +183,33 @@ async function CouponsContent({ params, searchParams }: PageProps) {
             <input
               name="maxRedemptions"
               inputMode="numeric"
+              defaultValue={form.maxRedemptions}
               className="h-11 rounded-xl border border-line bg-background px-3 text-sm tabular-nums"
             />
           </label>
         </div>
 
         <label className="flex items-start gap-3 rounded-2xl border border-line px-4 py-3">
-          <input type="checkbox" name="isActive" defaultChecked className="mt-1" />
+          <input type="checkbox" name="isActive" defaultChecked={form.isActive} className="mt-1" />
           <span className="text-sm font-medium">{copy.couponActive}</span>
         </label>
 
-        <button type="submit" className="inline-flex h-11 items-center justify-center rounded-full bg-brand px-5 text-sm font-semibold text-white">
-          {copy.couponCreate}
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="submit"
+            className="inline-flex h-11 items-center justify-center rounded-full bg-brand px-5 text-sm font-semibold text-white"
+          >
+            {editing ? copy.couponSave : copy.couponCreate}
+          </button>
+          {editing ? (
+            <Link
+              href={listHref}
+              className="inline-flex h-11 items-center justify-center rounded-full border border-line px-5 text-sm font-medium"
+            >
+              {copy.couponCancel}
+            </Link>
+          ) : null}
+        </div>
       </form>
 
       <section className="space-y-3">
@@ -163,10 +225,13 @@ async function CouponsContent({ params, searchParams }: PageProps) {
                   ? `${coupon.discountValue}%`
                   : formatMoney(coupon.discountValue, currency, locale)
                     || formatMinor(coupon.discountValue, exponent);
+              const isEditingRow = editing?.id === coupon.id;
               return (
                 <li
                   key={coupon.id}
-                  className="flex flex-col gap-3 rounded-3xl border border-line bg-surface p-4 shadow-[var(--shadow-card)] sm:flex-row sm:items-center sm:justify-between"
+                  className={`flex flex-col gap-3 rounded-3xl border bg-surface p-4 shadow-[var(--shadow-card)] sm:flex-row sm:items-center sm:justify-between ${
+                    isEditingRow ? "border-brand/40" : "border-line"
+                  }`}
                 >
                   <div className="min-w-0">
                     <p className="font-semibold tracking-wide">{coupon.code}</p>
@@ -183,6 +248,12 @@ async function CouponsContent({ params, searchParams }: PageProps) {
                     </p>
                   </div>
                   <div className="flex flex-wrap gap-2">
+                    <Link
+                      href={`${listHref}?edit=${coupon.id}`}
+                      className="rounded-xl border border-line px-3 py-2 text-sm font-medium"
+                    >
+                      {copy.couponEdit}
+                    </Link>
                     <form action={toggleCouponAction}>
                       <input type="hidden" name="locale" value={locale} />
                       <input type="hidden" name="businessId" value={business.id} />
