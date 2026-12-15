@@ -1,9 +1,9 @@
 "use client";
 
 import { Search } from "lucide-react";
-import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 
+import { LocaleSwitchLink } from "@/components/navigation/locale-switch-link";
 import { ThemeToggle } from "@/components/theme/theme-toggle";
 import { businessIdFromPath } from "@/lib/businesses/ids";
 import type { DashboardCopy } from "@/lib/i18n/dashboard-copy";
@@ -89,9 +89,12 @@ export function DashboardTopbar({
         copy={notificationsCopy}
         emptyLabel={copy.noNotifications}
       />
-      <Link href={languageHref} className="hidden rounded-full border border-line bg-surface px-3 py-2 text-xs font-medium text-muted sm:inline-flex">
+      <LocaleSwitchLink
+        href={languageHref}
+        className="hidden rounded-full border border-line bg-surface px-3 py-2 text-xs font-medium text-muted sm:inline-flex"
+      >
         {languageLabel}
-      </Link>
+      </LocaleSwitchLink>
       {businesses.length > 1 ? (
         <BusinessSwitcher locale={locale} label={selectorLabel} currentId={currentId} businesses={businesses} />
       ) : null}

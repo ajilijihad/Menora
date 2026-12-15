@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { BrandLockup } from "@/components/brand-lockup";
 import { useSyncedPathname } from "@/components/dashboard/use-synced-pathname";
+import { LocaleSwitchLink } from "@/components/navigation/locale-switch-link";
 import { isPublicMenuPath, localeFromPathname, type Locale } from "@/lib/i18n/locales";
 import { signOutAction } from "@/modules/auth/actions";
 
@@ -73,13 +74,13 @@ export function SiteHeaderBar({
             ))} 
           </nav>
           <div className="ms-auto flex items-center gap-2">
-            <Link
+            <LocaleSwitchLink
               href={switchedPath}
               className="inline-flex h-10 items-center gap-1.5 rounded-full border border-line bg-surface px-3 text-sm font-medium text-foreground transition-colors hover:bg-surface-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
             >
               <Globe className="size-4 text-muted" aria-hidden="true" />
               <span>{languageLabel}</span>
-            </Link>
+            </LocaleSwitchLink>
             {logoutLabel ? <LogoutButton locale={locale} label={logoutLabel} /> : null}
           </div>
         </div>

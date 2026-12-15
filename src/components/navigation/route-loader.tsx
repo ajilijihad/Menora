@@ -39,6 +39,13 @@ function RouteLoaderInner() {
         return;
       }
 
+      // Locale soft-nav is handled by LocaleSwitchLink (full reload); skip blur spinner.
+      const currentLocale = window.location.pathname.match(/^\/(en|ar)(?=\/|$)/)?.[1];
+      const nextLocale = next.pathname.match(/^\/(en|ar)(?=\/|$)/)?.[1];
+      if (currentLocale && nextLocale && currentLocale !== nextLocale) {
+        return;
+      }
+
       setPending(true);
     }
 
@@ -53,6 +60,13 @@ function RouteLoaderInner() {
     const frame = window.requestAnimationFrame(() => setPending(false));
     return () => window.cancelAnimationFrame(frame);
   }, [routeKey]);
+
+  // Soft navigations that never settle (e.g. interrupted locale swaps) must not block forever.
+  useEffect(() => {
+    if (!pending) return;
+    const timer = window.setTimeout(() => setPending(false), 8_000);
+    return () => window.clearTimeout(timer);
+  }, [pending]);
 
   if (!pending) return null;
 
