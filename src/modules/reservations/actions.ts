@@ -15,6 +15,7 @@ import {
   type ReservationMessageCode,
 } from "@/lib/reservations/schema";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { isCustomerAccount } from "@/lib/auth/account-kind";
 import { getAuthenticatedUser, getOwnProfile } from "@/modules/auth";
 import { getPublishedMenu } from "@/modules/menus/public-query";
 import { getOrderingSettings } from "@/modules/orders/queries";
@@ -110,6 +111,11 @@ export async function placeReservationAction(payload: unknown): Promise<PlaceRes
     return { ok: false, message: "auth_required" };
   }
 
+  const profile = await getOwnProfile();
+  if (!isCustomerAccount(profile?.account_kind)) {
+    return { ok: false, message: "auth_required" };
+  }
+
   const parsed = parsePlaceReservationPayload(payload);
   if (!parsed.ok) {
     return parsed;
@@ -139,7 +145,6 @@ export async function placeReservationAction(payload: unknown): Promise<PlaceRes
     return { ok: false, message: "table_unavailable" };
   }
 
-  const profile = await getOwnProfile();
   let publicCode = makeReservationPublicCode();
   let reservationId: string | null = null;
 

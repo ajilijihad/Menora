@@ -93,14 +93,17 @@ export function DashboardSidebar({ locale, copy, brand, pathname: serverPathname
     const canSeeDashboard = canView("dashboard", true);
     const isStaffNav = Boolean(business && !business.canManage && allowed);
     const homeLabel = canSeeDashboard ? copy.nav.dashboard : copy.nav.home;
+    const accountHome = `/${locale}/dashboard`;
+    // Outside a business (list / billing): Dashboard returns to the businesses hub.
+    const showAccountDashboard = !business;
 
     return [
       link(
-        base,
+        showAccountDashboard ? accountHome : base,
         homeLabel,
         LayoutDashboard,
-        pathname === `/${locale}/dashboard` || pathname === base,
-        Boolean(business) && (canSeeDashboard || isStaffNav),
+        pathname === accountHome || (!showAccountDashboard && pathname === base),
+        showAccountDashboard || (Boolean(business) && (canSeeDashboard || isStaffNav)),
       ),
       link(
         `${base}/menu`,

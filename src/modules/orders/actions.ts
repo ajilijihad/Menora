@@ -25,6 +25,7 @@ import {
   parseProductPointsForm,
   type OrderMessageCode,
 } from "@/lib/orders/schema";
+import { isCustomerAccount } from "@/lib/auth/account-kind";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { getAuthenticatedUser, getOwnProfile } from "@/modules/auth";
 import { chargedUnitMinor, sumActiveTaxes, sumLineTva, taxSnapshotJson } from "@/lib/orders/tax";
@@ -301,6 +302,11 @@ export async function placeMenuOrderAction(payload: unknown): Promise<PlaceOrder
     return { ok: false, message: "auth_required" };
   }
 
+  const profile = await getOwnProfile();
+  if (!isCustomerAccount(profile?.account_kind)) {
+    return { ok: false, message: "auth_required" };
+  }
+
   const parsed = parsePlaceOrderPayload(payload);
   if (!parsed.ok) {
     return parsed;
@@ -529,7 +535,6 @@ export async function placeMenuOrderAction(payload: unknown): Promise<PlaceOrder
     stayDurationMinutes = parsed.data.stayDurationMinutes;
   }
 
-  const profile = await getOwnProfile();
   const customerUserId = user.id;
   const customerEmail = profile?.email?.slice(0, 320) ?? user.email?.slice(0, 320) ?? null;
   const customerName = profile?.full_name?.slice(0, 120) ?? null;

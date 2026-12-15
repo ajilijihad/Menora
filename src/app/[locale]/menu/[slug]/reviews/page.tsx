@@ -1,11 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { connection } from "next/server";
 import { notFound } from "next/navigation";
 import { ChevronLeft } from "lucide-react";
+import { Suspense } from "react";
 
 import { PublicReviewsList } from "@/components/reviews/public-reviews-list";
+import { LoadingState } from "@/components/states/loading-state";
 import { getDictionary } from "@/lib/i18n/dictionaries";
-import { isLocale } from "@/lib/i18n/locales";
+import { isLocale, type Locale } from "@/lib/i18n/locales";
 import { isPublicSlug } from "@/lib/businesses/slug";
 import { getPublishedMenu } from "@/modules/menus/public-query";
 import {
@@ -28,7 +31,37 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   };
 }
 
-export default async function MenuReviewsPage({ params }: PageProps) {
+export default function MenuReviewsPage({ params }: PageProps) {
+  return (
+    <Suspense
+      fallback={
+        <main className="flex min-h-dvh flex-col justify-center bg-white">
+          <LoadingState fullscreen />
+        </main>
+      }
+    >
+      <MenuReviewsContent params={params} />
+    </Suspense>
+  );
+}
+
+/** Format YYYY-MM-DD without reading wall-clock time (Cache Components-safe). */
+function formatReviewDate(value: string, locale: Locale): string {
+  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(value);
+  if (!match) return value.slice(0, 10) || value;
+  const date = new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3])));
+  return new Intl.DateTimeFormat(locale, {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    timeZone: "UTC",
+  }).format(date);
+}
+
+async function MenuReviewsContent({ params }: PageProps) {
+  // Defer this segment to the request so any Date/Intl work is outside the prerender shell.
+  await connection();
+
   const { locale, slug } = await params;
   if (!isLocale(locale) || !isPublicSlug(slug)) notFound();
 
@@ -46,6 +79,10 @@ export default async function MenuReviewsPage({ params }: PageProps) {
   const copy = getDictionary(locale).reviews;
   const average = summary.averageRating ?? 0;
   const count = summary.reviewCount;
+  const listItems = reviews.map((review) => ({
+    ...review,
+    createdAtLabel: formatReviewDate(review.createdAt, locale),
+  }));
 
   return (
     <main className="min-h-dvh bg-white text-black">
@@ -65,13 +102,7 @@ export default async function MenuReviewsPage({ params }: PageProps) {
         </div>
       </header>
 
-      <PublicReviewsList
-        locale={locale}
-        copy={copy}
-        average={average}
-        count={count}
-        reviews={reviews}
-      />
+      <PublicReviewsList copy={copy} average={average} count={count} reviews={listItems} />
     </main>
   );
 }

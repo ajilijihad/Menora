@@ -9,6 +9,7 @@ import { profileAvatarUrl } from "@/lib/auth/avatar-url";
 import { businessMediaUrl } from "@/lib/businesses/media-url";
 import { getDictionary } from "@/lib/i18n/dictionaries";
 import { isLocale, type Locale } from "@/lib/i18n/locales";
+import { requestPathname } from "@/middleware-path";
 import { getAuthenticatedUser, getOwnProfile } from "@/modules/auth";
 import { listMyBusinesses } from "@/modules/businesses/queries";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
@@ -117,15 +118,23 @@ async function resolveLocale(params: Promise<{ locale: string }>): Promise<Local
   return locale;
 }
 
+async function dashboardChromePathname(locale: Locale): Promise<string> {
+  const pathname = await requestPathname();
+  if (pathname?.startsWith(`/${locale}/dashboard`)) {
+    return pathname;
+  }
+  return `/${locale}/dashboard`;
+}
+
 async function DashboardSidebarSlot({ params }: { params: Promise<{ locale: string }> }) {
   const locale = await resolveLocale(params);
-  const chrome = await loadDashboardChrome(locale);
+  const [chrome, pathname] = await Promise.all([loadDashboardChrome(locale), dashboardChromePathname(locale)]);
   return (
     <DashboardSidebar
       locale={locale}
       copy={chrome.dict.dashboard}
       brand="Menor"
-      pathname={`/${locale}/dashboard`}
+      pathname={pathname}
       businesses={chrome.businesses}
     />
   );
@@ -133,7 +142,7 @@ async function DashboardSidebarSlot({ params }: { params: Promise<{ locale: stri
 
 async function DashboardTopbarSlot({ params }: { params: Promise<{ locale: string }> }) {
   const locale = await resolveLocale(params);
-  const chrome = await loadDashboardChrome(locale);
+  const [chrome, pathname] = await Promise.all([loadDashboardChrome(locale), dashboardChromePathname(locale)]);
   const dict = chrome.dict;
   return (
     <DashboardTopbar
@@ -149,7 +158,7 @@ async function DashboardTopbarSlot({ params }: { params: Promise<{ locale: strin
       isAdmin={chrome.isAdmin}
       businesses={chrome.businesses}
       selectorLabel={dict.business.selectorLabel}
-      pathname={`/${locale}/dashboard`}
+      pathname={pathname}
     />
   );
 }

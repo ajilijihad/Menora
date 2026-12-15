@@ -5,6 +5,11 @@ export function parseAccountKind(value: unknown): AccountKind {
   return value === "customer" ? "customer" : "business";
 }
 
+/** Public menu ordering / customer account surfaces — staff & owners are not customers. */
+export function isCustomerAccount(accountKind: string | null | undefined): boolean {
+  return accountKind === "customer";
+}
+
 export function postAuthPath(
   locale: string,
   kind: AccountKind,

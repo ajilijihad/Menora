@@ -4,27 +4,22 @@ import { Star } from "lucide-react";
 import { useMemo, useState } from "react";
 
 import type { ReviewsCopy } from "@/lib/i18n/reviews-copy";
-import type { Locale } from "@/lib/i18n/locales";
 import { isReviewTagId } from "@/lib/reviews/tags";
 import type { PublicReviewRecord } from "@/modules/reviews/queries";
 
 type Filter = "all" | "latest" | "good" | "bad";
 
+export type PublicReviewListItem = PublicReviewRecord & {
+  /** Preformatted on the server — avoid `new Date()` during client prerender. */
+  createdAtLabel: string;
+};
+
 type Props = {
-  locale: Locale;
   copy: ReviewsCopy;
   average: number;
   count: number;
-  reviews: PublicReviewRecord[];
+  reviews: PublicReviewListItem[];
 };
-
-function formatDate(value: string, locale: Locale) {
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return value;
-  return new Intl.DateTimeFormat(locale, { day: "numeric", month: "short", year: "numeric" }).format(
-    date,
-  );
-}
 
 function Stars({ rating }: { rating: number }) {
   return (
@@ -41,7 +36,7 @@ function Stars({ rating }: { rating: number }) {
   );
 }
 
-export function PublicReviewsList({ locale, copy, average, count, reviews }: Props) {
+export function PublicReviewsList({ copy, average, count, reviews }: Props) {
   const [filter, setFilter] = useState<Filter>("all");
   const [tagFilter, setTagFilter] = useState<string | null>(null);
 
@@ -68,7 +63,8 @@ export function PublicReviewsList({ locale, copy, average, count, reviews }: Pro
       list = list.filter((review) => review.tags.includes(tagFilter));
     }
     if (filter === "latest" || filter === "all") {
-      list.sort((a, b) => +new Date(b.createdAt) - +new Date(a.createdAt));
+      // ISO timestamps sort lexicographically — no Date.now() / new Date() in prerender.
+      list.sort((a, b) => (a.createdAt < b.createdAt ? 1 : a.createdAt > b.createdAt ? -1 : 0));
     }
     return list;
   }, [filter, reviews, tagFilter]);
@@ -158,9 +154,7 @@ export function PublicReviewsList({ locale, copy, average, count, reviews }: Pro
                     <p className="font-semibold">{name}</p>
                     <div className="mt-1 flex flex-wrap items-center gap-2">
                       <Stars rating={review.rating} />
-                      <span className="text-xs text-[#888]">
-                        {formatDate(review.createdAt, locale)}
-                      </span>
+                      <span className="text-xs text-[#888]">{review.createdAtLabel}</span>
                     </div>
                     {review.body ? (
                       <p dir="auto" className="mt-2 text-sm leading-6 text-[#333]">

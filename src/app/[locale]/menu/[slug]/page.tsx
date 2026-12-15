@@ -12,6 +12,7 @@ import { isLocale, LOCALE_COOKIE, menuLanguageChoice } from "@/lib/i18n/locales"
 import { isPublicSlug } from "@/lib/businesses/slug";
 import { menuJsonLd } from "@/lib/menus/structured-data";
 import { absoluteMenuUrl, publishedMenuMetadata } from "@/lib/seo/public-metadata";
+import { isCustomerAccount } from "@/lib/auth/account-kind";
 import { getAuthenticatedUser, getOwnProfile } from "@/modules/auth";
 import { buildReorderCartLines } from "@/lib/orders/reorder-cart";
 import {
@@ -147,6 +148,8 @@ export default async function PublicMenuPage({ params, searchParams }: MenuPageP
   const jsonLd = menuJsonLd(result.menu, locale, absoluteMenuUrl(result.menu.slug, app.url, app.nodeEnv));
   const dict = getDictionary(locale);
   const user = await getAuthenticatedUser();
+  const profile = user ? await getOwnProfile() : null;
+  const customerSession = Boolean(user && isCustomerAccount(profile?.account_kind));
   const floorPromise: Promise<[
     Awaited<ReturnType<typeof listPublishedReservationTables>>,
     Awaited<ReturnType<typeof listPublishedReservationFloorElements>>,
@@ -156,10 +159,9 @@ export default async function PublicMenuPage({ params, searchParams }: MenuPageP
         listPublishedReservationFloorElements(result.menu.businessId),
       ])
     : Promise.resolve([[], []]);
-  const [addresses, profile, floor, activeOrders, reorderOrder] = user
+  const [addresses, floor, activeOrders, reorderOrder] = customerSession
     ? await Promise.all([
         listCustomerAddresses(),
-        getOwnProfile(),
         floorPromise,
         listActiveCustomerOrdersForBusiness(result.menu.businessId),
         reorderOrderId
@@ -168,7 +170,6 @@ export default async function PublicMenuPage({ params, searchParams }: MenuPageP
       ])
     : [
         [],
-        null,
         await floorPromise,
         [] as Awaited<ReturnType<typeof listActiveCustomerOrdersForBusiness>>,
         null,
@@ -191,9 +192,9 @@ export default async function PublicMenuPage({ params, searchParams }: MenuPageP
         reservationsCopy={dict.reservations}
         reservationTables={reservationTables}
         reservationFloorElements={reservationFloorElements}
-        customerSignedIn={Boolean(user)}
-        customerUserId={user?.id ?? null}
-        customerName={profile?.full_name ?? null}
+        customerSignedIn={customerSession}
+        customerUserId={customerSession ? (user?.id ?? null) : null}
+        customerName={customerSession ? (profile?.full_name ?? null) : null}
         addresses={addresses}
         activeOrders={activeOrders}
         initialCartLines={initialCartLines}
