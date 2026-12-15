@@ -8,6 +8,12 @@ export type DashboardCopy = {
   accountOwner: string;
   search: string;
   searchNeedsBusiness: string;
+  searchEmpty: string;
+  searchLoading: string;
+  searchPages: string;
+  searchRecords: string;
+  searchMenuHint: string;
+  searchNotifications: string;
   noNotifications: string;
   openMenu: string;
   collapseSidebar: string;
@@ -123,8 +129,14 @@ export const dashboardCopyEn: DashboardCopy = {
   roleManager: "Manager",
   roleEditor: "Editor",
   accountOwner: "Account owner",
-  search: "Search products and categories…",
-  searchNeedsBusiness: "Open a business to search its menu.",
+  search: "Search pages, products, orders…",
+  searchNeedsBusiness: "Open a business to search.",
+  searchEmpty: "No matches found.",
+  searchLoading: "Searching…",
+  searchPages: "Pages",
+  searchRecords: "Results",
+  searchMenuHint: "Search menu for “{query}”",
+  searchNotifications: "Notifications",
   noNotifications: "No notifications",
   openMenu: "Menu",
   collapseSidebar: "Collapse sidebar",
@@ -240,8 +252,14 @@ export const dashboardCopyAr: DashboardCopy = {
   roleManager: "مدير",
   roleEditor: "محرر",
   accountOwner: "مالك الحساب",
-  search: "البحث في المنتجات والأقسام…",
-  searchNeedsBusiness: "افتح عملاً للبحث في قائمته.",
+  search: "ابحث في الصفحات والمنتجات والطلبات…",
+  searchNeedsBusiness: "افتح عملاً للبحث.",
+  searchEmpty: "لا توجد نتائج.",
+  searchLoading: "جاري البحث…",
+  searchPages: "الصفحات",
+  searchRecords: "النتائج",
+  searchMenuHint: "البحث في القائمة عن «{query}»",
+  searchNotifications: "الإشعارات",
   noNotifications: "لا توجد إشعارات",
   openMenu: "القائمة",
   collapseSidebar: "طي الشريط الجانبي",

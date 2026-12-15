@@ -1,6 +1,5 @@
 "use client";
 
-import { Search } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 
 import { LocaleSwitchLink } from "@/components/navigation/locale-switch-link";
@@ -13,6 +12,7 @@ import type { Locale } from "@/lib/i18n/locales";
 import { AccountMenu } from "./account-menu";
 import { BusinessSwitcher } from "./business-switcher";
 import type { SidebarBusiness } from "./dashboard-sidebar";
+import { DashboardSearch } from "./dashboard-search";
 import { NotificationsMenu } from "./notifications-menu";
 import { useSyncedPathname } from "./use-synced-pathname";
 
@@ -62,24 +62,18 @@ export function DashboardTopbar({
         ? copy.roleManager
         : copy.roleEditor
     : profileLabel;
-  const searchAction = current ? `/${locale}/dashboard/businesses/${current.id}/menu` : null;
-
   return (
     <div className="flex flex-wrap items-center gap-3">
       <ThemeToggle label={copy.theme} />
-      {searchAction ? (
-        <form action={searchAction} className="relative min-w-0 flex-1">
-          <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted" />
-          <label className="sr-only" htmlFor="dashboard-search">
-            {copy.search}
-          </label>
-          <input
-            id="dashboard-search"
-            name="q"
-            placeholder={copy.search}
-            className="h-10 w-full rounded-full border border-line bg-surface ps-10 pe-4 text-sm text-foreground outline-none placeholder:text-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
-          />
-        </form>
+      {current ? (
+        <DashboardSearch
+          locale={locale}
+          businessId={current.id}
+          copy={copy}
+          canManage={current.canManage}
+          viewFeatures={current.viewFeatures}
+          includeBilling={businesses.some((business) => business.role === "owner")}
+        />
       ) : (
         <p className="min-w-0 flex-1 truncate text-sm text-muted">{copy.searchNeedsBusiness}</p>
       )}
