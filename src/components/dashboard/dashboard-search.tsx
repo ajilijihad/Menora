@@ -170,7 +170,8 @@ export function DashboardSearch({
   }
 
   return (
-    <div ref={rootRef} className="relative min-w-0 flex-1">
+    <div ref={rootRef} className="min-w-0 flex-1 lg:relative">
+      <div className="relative">
       <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted" />
       <label className="sr-only" htmlFor="dashboard-search">
         {copy.search}
@@ -191,7 +192,7 @@ export function DashboardSearch({
         onKeyDown={onKeyDown}
         placeholder={copy.search}
         autoComplete="off"
-        className="h-10 w-full rounded-full border border-line bg-surface ps-10 pe-10 text-sm text-foreground outline-none placeholder:text-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+        className="h-10 w-full rounded-full border border-line bg-surface ps-10 pe-10 text-base text-foreground sm:text-sm outline-none placeholder:text-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
       />
       {searching ? (
         <LoaderCircle
@@ -199,11 +200,12 @@ export function DashboardSearch({
           aria-hidden="true"
         />
       ) : null}
+      </div>
       {open ? (
         <div
           id={listId}
           role="listbox"
-          className="absolute inset-x-0 top-[calc(100%+0.5rem)] z-40 max-h-80 overflow-y-auto rounded-2xl border border-line bg-surface p-1 shadow-[var(--shadow-card)]"
+          className="absolute inset-x-3 top-full z-40 mt-2 max-h-[min(20rem,calc(100dvh-8rem))] overflow-y-auto overscroll-contain rounded-2xl border border-line bg-surface p-1 shadow-[var(--shadow-card)] sm:inset-x-6 lg:inset-x-0 lg:top-[calc(100%+0.5rem)] lg:mt-0"
         >
           {searching ? (
             <div className="flex items-center gap-2 px-3 py-3 text-sm text-muted">
@@ -240,12 +242,12 @@ export function DashboardSearch({
                       aria-selected={index === activeIndex}
                       onMouseEnter={() => setActiveIndex(index)}
                       onClick={() => go(row.href)}
-                      className={`flex w-full flex-col rounded-xl px-3 py-2 text-start text-sm transition ${
+                      className={`flex min-h-10 w-full flex-col justify-center rounded-xl px-3 py-2 text-start text-sm transition ${
                         index === activeIndex ? "bg-brand/10 text-brand" : "hover:bg-surface-muted"
                       }`}
                     >
-                      <span className="font-medium">{row.label}</span>
-                      {row.subtitle ? <span className="text-xs text-muted">{row.subtitle}</span> : null}
+                      <span className="break-words font-medium">{row.label}</span>
+                      {row.subtitle ? <span className="break-words text-xs text-muted">{row.subtitle}</span> : null}
                     </button>
                   </div>
                 );

@@ -96,7 +96,7 @@ async function DeleteContent({ params }: DeletePageProps) {
             </li>
           </ol>
         </nav>
-        <h1 className="mt-4 text-3xl font-semibold tracking-tight text-foreground">{copy.deleteTitle}</h1>
+        <h1 className="mt-4 text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">{copy.deleteTitle}</h1>
         <p className="mt-2 max-w-3xl text-sm leading-6 text-muted">{copy.deleteDescription}</p>
       </header>
 

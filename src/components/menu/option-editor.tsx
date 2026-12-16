@@ -57,7 +57,7 @@ export function OptionEditor({ copy, prefix, legend, hint, icon, initial, onDirt
         <button
           type="button"
           onClick={addRow}
-          className="inline-flex h-9 items-center gap-1 rounded-full px-2 text-sm font-medium text-brand hover:bg-orange-500/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+          className="inline-flex h-10 items-center gap-1 rounded-full px-2 text-sm font-medium text-brand hover:bg-orange-500/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
         >
           <Plus className="size-4" aria-hidden="true" />
           {copy.addRow}
@@ -67,7 +67,7 @@ export function OptionEditor({ copy, prefix, legend, hint, icon, initial, onDirt
           aria-expanded={open}
           aria-label={legend}
           onClick={() => setOpen((current) => !current)}
-          className="grid size-9 place-items-center rounded-full text-muted hover:bg-surface-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+          className="grid size-10 place-items-center rounded-full text-muted hover:bg-surface-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
         >
           <ChevronDown className={`size-4 transition ${open ? "rotate-180" : ""}`} aria-hidden="true" />
         </button>
@@ -111,7 +111,7 @@ export function OptionEditor({ copy, prefix, legend, hint, icon, initial, onDirt
               </label>
               <button
                 type="button"
-                className="text-sm font-medium text-brand hover:text-brand-hover"
+                className="min-h-10 px-1 text-sm font-medium text-brand hover:text-brand-hover"
                 onClick={() => setRows((current) => current.filter((item) => item.key !== row.key))}
               >
                 {copy.removeRow}

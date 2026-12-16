@@ -21,7 +21,7 @@ const fieldClassName =
 const primaryClassName =
   "inline-flex h-11 items-center justify-center rounded-xl bg-brand px-4 text-sm font-semibold text-white transition hover:bg-brand-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:cursor-not-allowed disabled:opacity-50";
 const secondaryClassName =
-  "inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-line bg-surface px-3 text-sm font-medium hover:bg-surface-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand";
+  "inline-flex h-10 items-center justify-center gap-1.5 rounded-lg border border-line bg-surface px-3 text-sm font-medium hover:bg-surface-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand";
 
 const statuses = ["pending", "active", "past_due", "expired", "canceled"] as const;
 type SubscriptionStatus = (typeof statuses)[number];
@@ -179,7 +179,7 @@ export function SubscriptionsManager({
                           {text.manage}
                         </button>
                         <details className="relative">
-                          <summary aria-label={text.actions} className="inline-flex size-9 cursor-pointer list-none items-center justify-center rounded-lg border border-line hover:bg-surface-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand [&::-webkit-details-marker]:hidden">
+                          <summary aria-label={text.actions} className="inline-flex size-10 cursor-pointer list-none items-center justify-center rounded-lg border border-line hover:bg-surface-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand [&::-webkit-details-marker]:hidden">
                             <MoreHorizontal className="size-4" aria-hidden="true" />
                           </summary>
                           <div className="absolute end-0 z-20 mt-1 w-48 rounded-xl border border-line bg-surface p-1 text-sm shadow-[var(--shadow-card)]">
@@ -201,10 +201,10 @@ export function SubscriptionsManager({
         <div className="flex flex-col gap-3 border-t border-line px-4 py-3 text-sm text-muted sm:flex-row sm:items-center sm:justify-between">
           <p>{text.showing.replace("{from}", String(from)).replace("{to}", String(to)).replace("{total}", String(total))}</p>
           <div className="flex items-center gap-2">
-            {page > 1 ? <Link href={adminHref(pathname, { q: term, status, page: page - 1, size: pageSize })} className="inline-flex size-9 items-center justify-center rounded-lg border border-line hover:bg-surface-muted" aria-label={copy.previous}>‹</Link> : <span className="inline-flex size-9 items-center justify-center rounded-lg border border-line text-muted/40">‹</span>}
-            <span className="inline-flex h-9 min-w-9 items-center justify-center rounded-lg bg-brand px-2 font-semibold text-white">{page}</span>
+            {page > 1 ? <Link href={adminHref(pathname, { q: term, status, page: page - 1, size: pageSize })} className="inline-flex size-10 items-center justify-center rounded-lg border border-line hover:bg-surface-muted" aria-label={copy.previous}>‹</Link> : <span className="inline-flex size-10 items-center justify-center rounded-lg border border-line text-muted/40">‹</span>}
+            <span className="inline-flex h-10 min-w-10 items-center justify-center rounded-lg bg-brand px-2 font-semibold text-white">{page}</span>
             <span className="text-xs">/ {pages}</span>
-            {page < pages ? <Link href={adminHref(pathname, { q: term, status, page: page + 1, size: pageSize })} className="inline-flex size-9 items-center justify-center rounded-lg border border-line hover:bg-surface-muted" aria-label={copy.next}>›</Link> : <span className="inline-flex size-9 items-center justify-center rounded-lg border border-line text-muted/40">›</span>}
+            {page < pages ? <Link href={adminHref(pathname, { q: term, status, page: page + 1, size: pageSize })} className="inline-flex size-10 items-center justify-center rounded-lg border border-line hover:bg-surface-muted" aria-label={copy.next}>›</Link> : <span className="inline-flex size-10 items-center justify-center rounded-lg border border-line text-muted/40">›</span>}
             <form action={pathname}>
               {term ? <input type="hidden" name="q" value={term} /> : null}
               {status !== "all" ? <input type="hidden" name="status" value={status} /> : null}
@@ -215,7 +215,7 @@ export function SubscriptionsManager({
                 defaultValue={String(pageSize)}
                 submitOnChange
                 options={pageSizes.map((size) => ({ value: String(size), label: text.perPage.replace("{count}", String(size)) }))}
-                className={`${fieldClassName} h-9 w-28`}
+                className={`${fieldClassName} h-10 w-28`}
               />
             </form>
           </div>

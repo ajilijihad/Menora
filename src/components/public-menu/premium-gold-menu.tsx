@@ -55,7 +55,7 @@ export function PremiumGoldMenu(props: ThemeProps) {
               copy={copy}
               language={language}
               languageClassName="rounded-full border border-[var(--menu-primary)]/40 px-3 py-1 text-xs text-[var(--menu-primary)]"
-              infoButtonClassName="grid size-9 place-items-center rounded-full border border-[var(--menu-primary)]/40 text-[var(--menu-primary)]"
+              infoButtonClassName="grid size-10 place-items-center rounded-full border border-[var(--menu-primary)]/40 text-[var(--menu-primary)]"
             />
           </div>
           <div

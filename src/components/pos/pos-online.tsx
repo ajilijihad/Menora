@@ -208,9 +208,9 @@ export function PosOnline({
   }
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-4 p-4 lg:flex-row lg:p-5">
-      <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-4">
-        <div className="flex flex-col gap-3 rounded-3xl border border-line bg-surface p-3 shadow-sm lg:flex-row lg:items-center">
+    <div className="flex min-h-0 flex-1 flex-col gap-3 p-3 sm:gap-4 sm:p-4 lg:flex-row lg:p-5">
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-3 overflow-y-auto sm:gap-4 lg:overflow-visible">
+        <div className="flex shrink-0 flex-col gap-3 rounded-3xl border border-line bg-surface p-3 shadow-sm lg:flex-row lg:items-center">
           <div className="relative min-w-0 flex-1">
             <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted" />
             <input
@@ -362,16 +362,16 @@ export function PosOnline({
           </div>
         </div>
 
-        <div className="grid min-h-0 flex-1 gap-3 overflow-x-auto pb-1 md:grid-cols-2 xl:grid-cols-4">
+        <div className="grid min-h-0 flex-none gap-3 overflow-x-auto pb-1 md:grid-cols-2 lg:flex-1 xl:grid-cols-4">
           {posBoardColumns.map((column) => (
-            <section key={column} className="flex min-h-[18rem] min-w-[16rem] flex-col rounded-3xl border border-line bg-surface-muted/80">
+            <section key={column} className="flex min-h-[12rem] min-w-0 flex-col lg:min-h-[18rem] lg:min-w-[16rem] rounded-3xl border border-line bg-surface-muted/80">
               <div className={`flex items-center justify-between rounded-t-3xl px-3 py-2.5 text-white ${columnTone[column]}`}>
                 <h3 className="text-sm font-bold">{columnLabel(column)}</h3>
                 <span className="rounded-full bg-surface/20 px-2 py-0.5 text-xs font-bold tabular-nums">
                   {grouped[column].length}
                 </span>
               </div>
-              <ul className="min-h-0 flex-1 space-y-2 overflow-y-auto p-2">
+              <ul className="max-h-[26rem] min-h-0 flex-1 space-y-2 overflow-y-auto p-2 lg:max-h-none">
                 {grouped[column].length === 0 ? (
                   <li className="px-2 py-8 text-center text-xs text-muted">{copy.emptyColumn}</li>
                 ) : (
@@ -433,7 +433,17 @@ export function PosOnline({
         </div>
       </div>
 
-      <aside className="flex w-full shrink-0 flex-col rounded-[1.75rem] border border-line bg-surface shadow-[0_12px_40px_rgba(15,23,42,0.08)] lg:w-[24rem]">
+      {selected ? (
+        <div
+          className="fixed inset-0 z-[84] bg-black/40 lg:hidden"
+          aria-hidden="true"
+          onClick={() => setSelectedId(null)}
+        />
+      ) : null}
+
+      <aside
+        className={`${selected ? "flex" : "hidden"} fixed inset-x-0 bottom-0 z-[85] max-h-[92dvh] w-full flex-col overflow-y-auto rounded-t-[1.75rem] border border-line bg-surface shadow-[0_12px_40px_rgba(15,23,42,0.08)] lg:static lg:z-auto lg:flex lg:max-h-none lg:w-[24rem] lg:shrink-0 lg:overflow-visible lg:rounded-[1.75rem]`}
+      >
         {!selected ? (
           <div className="grid flex-1 place-items-center px-6 text-center text-sm text-muted">
             {copy.selectOrder}
@@ -441,15 +451,25 @@ export function PosOnline({
         ) : (
           <>
             <div className="flex items-start justify-between gap-3 border-b border-line px-4 py-4">
-              <div>
+              <div className="min-w-0">
                 <h2 className="text-xl font-extrabold">#{selected.publicCode}</h2>
-                <p className="mt-1 text-xs text-muted">
+                <p className="mt-1 break-words text-xs text-muted">
                   {selected.customerName || copy.walkIn}
                 </p>
               </div>
-              <span className="rounded-full bg-brand px-2.5 py-1 text-xs font-bold text-white">
-                {ordersCopy.status[selected.status]}
-              </span>
+              <div className="flex shrink-0 items-center gap-2">
+                <span className="rounded-full bg-brand px-2.5 py-1 text-xs font-bold text-white">
+                  {ordersCopy.status[selected.status]}
+                </span>
+                <button
+                  type="button"
+                  aria-label="Close"
+                  onClick={() => setSelectedId(null)}
+                  className="grid size-10 place-items-center rounded-full border border-line text-muted lg:hidden"
+                >
+                  <X className="size-4" aria-hidden="true" />
+                </button>
+              </div>
             </div>
 
             <div className="flex flex-wrap gap-2 border-b border-line px-4 py-3 text-xs font-medium text-muted">

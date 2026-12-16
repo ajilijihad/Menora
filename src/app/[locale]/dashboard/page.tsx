@@ -100,8 +100,8 @@ async function DashboardContent({
   };
 
   return (
-    <main className="flex flex-1 flex-col">
-      <h1 className="text-3xl font-semibold tracking-tight">{displayName ? home.welcome.replace("{name}", displayName) : home.title}</h1>
+    <main className="flex min-w-0 flex-1 flex-col">
+      <h1 className="break-words text-2xl font-semibold tracking-tight sm:text-3xl">{displayName ? home.welcome.replace("{name}", displayName) : home.title}</h1>
       <p className="mt-2 text-sm text-muted">{home.homeDescription}</p>
       {authNotice === "password_updated" ? (
         <div className="mt-6">
@@ -114,7 +114,7 @@ async function DashboardContent({
         </div>
       ) : null}
       {memberships.length === 0 ? (
-        <section className="mt-8 max-w-xl rounded-3xl border border-line bg-surface p-6 shadow-[var(--shadow-card)]">
+        <section className="mt-8 max-w-xl rounded-3xl border border-line bg-surface p-4 shadow-[var(--shadow-card)] sm:p-6">
           <h2 className="text-xl font-semibold">{copy.onboardingTitle}</h2>
           <p className="mt-2 text-sm leading-6 text-muted">{copy.onboardingDescription}</p>
           <ol className="mt-4 list-decimal space-y-2 ps-5 text-sm leading-6">
@@ -133,24 +133,24 @@ async function DashboardContent({
             return (
               <article key={business.id} className="rounded-3xl border border-line bg-surface p-4 shadow-[var(--shadow-card)] sm:p-5">
                 <div className="flex flex-wrap items-center justify-between gap-3">
-                  <div className="flex min-w-0 items-center gap-3">
+                  <div className="flex min-w-0 max-w-full items-center gap-3">
                     {logo ? (
                       // eslint-disable-next-line @next/next/no-img-element
-                      <img src={logo} alt="" className="size-14 rounded-2xl object-cover" />
+                      <img src={logo} alt="" className="size-14 shrink-0 rounded-2xl object-cover" />
                     ) : (
-                      <span className="inline-flex size-14 items-center justify-center rounded-2xl bg-surface-muted text-muted">
+                      <span className="inline-flex size-14 shrink-0 items-center justify-center rounded-2xl bg-surface-muted text-muted">
                         <Store className="size-6" aria-hidden="true" />
                       </span>
                     )}
                     <div className="min-w-0">
                       <h2 className="truncate text-lg font-semibold">{business.name}</h2>
-                      <p className="mt-0.5 text-sm text-muted">
+                      <p className="mt-0.5 break-words text-sm text-muted">
                         {copy.types[business.businessType]} ·{" "}
                         {staffRoleByBusiness.get(business.id) ?? roleLabel[business.role]} · {business.slug}
                       </p>
                     </div>
                   </div>
-                  <div className="flex items-center gap-2">
+                  <div className="flex max-w-full items-center gap-2">
                     <Link href={`/${locale}/menu/${business.slug}`} target="_blank" rel="noreferrer" className={statusActionClassName}>
                       {home.openPublicMenu}
                       <ExternalLink className="ms-2 size-4" aria-hidden="true" />
@@ -159,7 +159,7 @@ async function DashboardContent({
                       <summary aria-label={home.moreActions} className="inline-flex size-10 cursor-pointer list-none items-center justify-center rounded-full border border-line hover:bg-surface-muted [&::-webkit-details-marker]:hidden">
                         <MoreHorizontal className="size-4" aria-hidden="true" />
                       </summary>
-                      <div className="absolute end-0 z-10 mt-2 w-48 rounded-xl border border-line bg-surface p-1 text-sm shadow-[var(--shadow-card)]">
+                      <div className="absolute end-0 z-10 mt-2 w-48 max-w-[calc(100vw-2rem)] rounded-xl border border-line bg-surface p-1 text-sm shadow-[var(--shadow-card)]">
                         <Link href={dashboardHref} className="block rounded-lg px-3 py-2 hover:bg-surface-muted">{home.openDashboard}</Link>
                         {canEditBusiness(business.role) ? <Link href={settingsHref} className="block rounded-lg px-3 py-2 hover:bg-surface-muted">{copy.settingsLink}</Link> : null}
                       </div>
@@ -202,11 +202,11 @@ async function DashboardContent({
       )}
       <section className="my-4 rounded-3xl border border-dashed border-orange-200 bg-orange-50/40 p-4 dark:border-orange-950/50 dark:bg-orange-950/10 sm:p-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex gap-3">
+          <div className="flex min-w-0 gap-3">
             <span className="inline-flex size-11 shrink-0 items-center justify-center rounded-2xl bg-orange-100 text-brand dark:bg-orange-950/50">
               <Store className="size-5" aria-hidden="true" />
             </span>
-            <span>
+            <span className="min-w-0">
               <h2 className="text-base font-semibold">{home.addNewTitle}</h2>
               <p className="mt-1 text-sm text-muted">{home.addNewDescription}</p>
             </span>
@@ -254,7 +254,7 @@ function Feature({ icon, title, body, tone }: { icon: ReactNode; title: string; 
   return (
     <li className="flex items-start gap-3 border-line sm:border-s sm:ps-4 sm:first:border-s-0 sm:first:ps-0">
       <span className={`inline-flex size-9 shrink-0 items-center justify-center rounded-xl ${tone}`}>{icon}</span>
-      <span>
+      <span className="min-w-0">
         <p className="text-sm font-semibold">{title}</p>
         <p className="mt-0.5 text-xs leading-5 text-muted">{body}</p>
       </span>

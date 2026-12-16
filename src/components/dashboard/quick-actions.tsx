@@ -46,7 +46,7 @@ export function QuickActions({
   return (
     <section className="rounded-3xl border border-line bg-surface p-4 shadow-[var(--shadow-card)]">
       <div className="flex items-center justify-between gap-2">
-        <h2 className="text-sm font-semibold">{copy.quickActions}</h2>
+        <h2 className="min-w-0 text-sm font-semibold">{copy.quickActions}</h2>
         <QuickActionsEditor
           copy={copy}
           locale={locale}
@@ -68,12 +68,12 @@ export function QuickActions({
                   className="flex items-center gap-3 rounded-2xl border border-line px-3 py-2.5 text-sm font-medium transition hover:border-brand/30 hover:bg-surface-muted"
                 >
                   <span
-                    className="grid size-8 place-items-center rounded-xl"
+                    className="grid size-8 shrink-0 place-items-center rounded-xl"
                     style={{ backgroundColor: `${action.tone}1A`, color: action.tone }}
                   >
                     <Icon className="size-4" />
                   </span>
-                  {action.label(copy)}
+                  <span className="min-w-0 break-words">{action.label(copy)}</span>
                 </Link>
               </li>
             );

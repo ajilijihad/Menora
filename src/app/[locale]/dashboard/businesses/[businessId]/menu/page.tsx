@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Box, Check, Eye, ExternalLink, Folder, FolderTree, ImageIcon, Pencil, Plus, Search } from "lucide-react";
+import { Box, Check, Eye, Folder, FolderTree, ImageIcon, Pencil, Plus, Search } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense, type ReactNode } from "react";
@@ -10,13 +10,15 @@ import { CopyValue } from "@/components/dashboard/domain-controls";
 import { CategoryGlyph } from "@/components/menu/category-glyph";
 import { CategorySorter } from "@/components/menu/category-sorter";
 import { MenuTabs } from "@/components/menu/menu-tabs";
-import { CurrencyForm } from "@/components/menu/currency-form";
 import { MenuFilters } from "@/components/menu/menu-filters";
 import { Select } from "@/components/ui/select";
 import { RowActions } from "@/components/menu/row-actions";
 import { ThemePreview } from "@/components/menu/theme-preview";
 import { LoadingState } from "@/components/states/loading-state";
 import { canEditBusiness, canEditMenu } from "@/lib/businesses/access";
+import { EnvConfigError } from "@/lib/env/error";
+import { getPublicEnv } from "@/lib/env/public";
+import { canonicalMenuUrl } from "@/lib/menus/public-url";
 import { getDictionary } from "@/lib/i18n/dictionaries";
 import { formatMoney } from "@/lib/i18n/format";
 import { isLocale, type Locale } from "@/lib/i18n/locales";
@@ -42,7 +44,7 @@ type MenuPageProps = {
 const cardClassName = "rounded-3xl border border-line bg-surface p-4 shadow-[var(--shadow-card)] sm:p-5";
 const primaryClassName = "inline-flex h-10 items-center justify-center gap-1.5 rounded-full bg-brand px-4 text-sm font-semibold text-white hover:bg-brand-hover";
 const secondaryClassName = "inline-flex h-10 items-center justify-center gap-1.5 rounded-full border border-brand/40 px-4 text-sm font-semibold text-brand";
-const editClassName = "inline-flex h-9 items-center justify-center gap-1.5 rounded-full border border-brand/40 bg-surface px-3 text-sm font-medium text-brand hover:bg-orange-500/10";
+const editClassName = "inline-flex h-10 items-center justify-center gap-1.5 rounded-full border border-brand/40 bg-surface px-3 text-sm font-medium text-brand hover:bg-orange-500/10";
 
 export async function generateMetadata({ params }: MenuPageProps): Promise<Metadata> {
   const { locale } = await params;
@@ -117,6 +119,14 @@ async function MenuContent({
   const pages = Math.max(1, Math.ceil(total / pageSize));
   const base = `/${locale}/dashboard/businesses/${business.id}/menu`;
   const publicPath = `/menu/${business.slug}`;
+  let publicUrl = publicPath;
+  try {
+    publicUrl = canonicalMenuUrl(business.slug, getPublicEnv().NEXT_PUBLIC_APP_URL, process.env.NODE_ENV ?? "development") ?? publicPath;
+  } catch (error) {
+    if (!(error instanceof EnvConfigError)) {
+      throw error;
+    }
+  }
   const publishedMenu = business.isPublished && business.status === "active";
   const productLimitReached = !productAllowed;
   const categoryLimitReached = !categoryAllowed;
@@ -196,17 +206,12 @@ async function MenuContent({
             <p dir="ltr" className="truncate text-sm text-muted">{publicPath}</p>
             <p className="mt-1 text-xs text-muted">{copy.themeLabel}: {dictionary.appearance.themes[theme]}</p>
           </div>
-          <CopyValue value={publicPath} label={copy.copyUrl} copiedLabel={copy.copied} />
+          <CopyValue value={publicUrl} label={copy.copyUrl} copiedLabel={copy.copied} />
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          {publishedMenu ? (
-            <a href={publicPath} className={secondaryClassName}><ExternalLink className="size-4" />{copy.openPublic}</a>
-          ) : (
-            <p className="text-sm text-muted">{copy.publicHidden}</p>
-          )}
+          {publishedMenu ? null : <p className="text-sm text-muted">{copy.publicHidden}</p>}
           <Link href={`${base}/appearance`} className={primaryClassName}>{copy.customizeAppearance}</Link>
           <Link href={`${base}/qr`} className={secondaryClassName}>{dictionary.qr.title}</Link>
-          <CurrencyForm locale={locale} copy={copy} businessId={business.id} currency={currency} canEdit={canEditBusiness(business.role)} />
         </div>
       </section>
       <MenuTabs
@@ -271,13 +276,13 @@ async function MenuContent({
                   ) : (
                     <span className="size-12 shrink-0" />
                   )}
-                  <div className="min-w-0 flex-1">
-                    <p dir="auto" className="font-medium">{primary}</p>
+                  <div className="min-w-32 flex-1">
+                    <p dir="auto" className="break-words font-medium">{primary}</p>
                     <p className="text-sm text-muted">{count === 1 ? copy.oneProduct : fill(copy.manyProducts, count)}</p> 
                   </div>
                   <StatusBadge published={category.isPublished} copy={copy} />
                   <Link href={`${base}/categories/${category.id}`} className={editClassName}><Pencil className="size-3.5" />{copy.edit}</Link>
-                  <RowActions locale={locale} copy={copy} businessId={business.id} recordId={category.id} kind="category" isPublished={category.isPublished} editHref={`${base}/categories/${category.id}`} />
+                  <RowActions locale={locale} copy={copy} businessId={business.id} recordId={category.id} kind="category" className="ms-auto" isPublished={category.isPublished} editHref={`${base}/categories/${category.id}`} />
                 </div>
               );
             })}
@@ -440,7 +445,41 @@ function ProductList({
   base: string;
 }) {
   return (
-    <div className="mt-4 overflow-x-auto">
+    <>
+    <ul className="mt-4 divide-y divide-line md:hidden">
+      {products.map((product) => {
+        const photo = menuPhotoUrl(product.imagePath);
+        const editHref = `${base}/products/${product.id}`;
+        return (
+          <li key={product.id} className="flex flex-col gap-3 py-3">
+            <div className="flex min-w-0 items-start gap-3">
+              {photo ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={photo} alt="" className="size-14 shrink-0 rounded-xl object-cover" />
+              ) : (
+                <span className="inline-flex size-14 shrink-0 items-center justify-center rounded-xl bg-surface-muted text-muted"><ImageIcon className="size-5" /></span>
+              )}
+              <div className="min-w-0 flex-1 space-y-1">
+                <p dir="auto" className="break-words font-medium">{displayName(product, locale)}</p>
+                <p className="truncate text-xs text-muted">{categoryLabel(categories, product.categoryId, locale)}</p>
+                <PriceLine product={product} currency={currency} locale={locale} />
+              </div>
+            </div>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex min-w-0 flex-wrap items-center gap-2">
+                <StatusBadge published={product.isPublished} copy={copy} />
+                <ProductMarks product={product} copy={copy} />
+              </div>
+              <div className="flex items-center gap-2">
+                <Link href={editHref} className={editClassName}><Pencil className="size-3.5" />{copy.edit}</Link>
+                <RowActions locale={locale} copy={copy} businessId={businessId} recordId={product.id} kind="product" isPublished={product.isPublished} editHref={editHref} />
+              </div>
+            </div>
+          </li>
+        );
+      })}
+    </ul>
+    <div className="mt-4 hidden overflow-x-auto md:block">
       <table className="w-full min-w-[46rem] text-sm">
         <thead>
           <tr className="border-b border-line text-start text-muted">
@@ -486,5 +525,6 @@ function ProductList({
         </tbody>
       </table>
     </div>
+    </>
   );
 }

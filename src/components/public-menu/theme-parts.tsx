@@ -145,7 +145,7 @@ export function MenuDrawer({
           <div className="absolute inset-y-0 start-0 flex w-[min(100%,20rem)] flex-col gap-6 overflow-y-auto bg-[var(--menu-bg)] p-5 text-[var(--menu-text)] shadow-2xl">
             <div className="flex items-center justify-between">
               <p className="font-semibold">{menu.name}</p>
-              <button type="button" aria-label={copy.closeMenu} onClick={() => setOpen(false)} className="grid size-9 place-items-center rounded-full border border-current/20">
+              <button type="button" aria-label={copy.closeMenu} onClick={() => setOpen(false)} className="grid size-10 place-items-center rounded-full border border-current/20">
                 <X className="size-4" />
               </button>
             </div>
@@ -314,7 +314,7 @@ export function ProductAddButton({
         event.stopPropagation();
         ordering.onQuickAdd(product);
       }}
-      className={`${className} z-[2] grid size-7 place-items-center rounded-full border border-black/10 bg-white text-neutral-900 shadow-[0_2px_8px_rgba(0,0,0,0.14)] transition active:scale-95`}
+      className={`${className} z-[2] grid size-7 place-items-center rounded-full before:absolute before:-inset-1.5 before:content-[''] border border-black/10 bg-white text-neutral-900 shadow-[0_2px_8px_rgba(0,0,0,0.14)] transition active:scale-95`}
     >
       <Plus className="size-4" />
       {count ? (

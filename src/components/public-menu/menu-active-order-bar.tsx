@@ -252,13 +252,13 @@ export function MenuActiveOrderBar({
             type="button"
             aria-label={copy.trackCloseBar}
             onClick={onCollapse}
-            className="absolute end-2 top-2 z-10 grid size-8 place-items-center rounded-full text-zinc-500 transition hover:bg-zinc-100 hover:text-zinc-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-900"
+            className="absolute end-1 top-1 z-10 grid size-10 place-items-center rounded-full text-zinc-500 transition hover:bg-zinc-100 hover:text-zinc-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-900"
           >
             <X className="size-4" strokeWidth={2.25} aria-hidden="true" />
           </button>
         ) : null}
 
-        <div className={`px-4 pb-2 pt-3.5 ${onCollapse ? "pe-11" : ""}`}>
+        <div className={`px-4 pb-2 pt-3.5 ${onCollapse ? "pe-12" : ""}`}>
           <OrderTrackerCard order={latest} copy={copy} locale={locale} />
         </div>
 

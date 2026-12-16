@@ -57,7 +57,7 @@ export function FreshGreenMenu(props: ThemeProps) {
               copy={copy}
               language={language}
               languageClassName="rounded-full bg-[var(--menu-primary)]/10 px-3 py-1 text-xs text-[var(--menu-primary)]"
-              infoButtonClassName="grid size-9 place-items-center rounded-full border border-[var(--menu-primary)]/20 text-[var(--menu-primary)]"
+              infoButtonClassName="grid size-10 place-items-center rounded-full border border-[var(--menu-primary)]/20 text-[var(--menu-primary)]"
             />
           </div>
           <div

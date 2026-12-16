@@ -94,7 +94,7 @@ async function QrContent({ params }: { params: QrPageProps["params"] }) {
         }
       `}</style>
       <header className="qr-hide">
-        <Link href={`${base}/menu`} className="inline-flex items-center gap-1.5 text-sm font-medium text-muted hover:text-foreground">
+        <Link href={`${base}/menu`} className="inline-flex min-h-10 items-center gap-1.5 text-sm font-medium text-muted hover:text-foreground">
           <ArrowLeft className="size-4 rtl:rotate-180" aria-hidden="true" />
           {dict.appearance.back}
         </Link>

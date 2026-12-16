@@ -54,7 +54,7 @@ export function LoginScreen({
           <div className="pointer-events-none absolute -bottom-16 -start-10 size-56 rounded-full bg-[#ffd7c2]/80 dark:bg-[#ff5722]/10" />
           <div className="pointer-events-none absolute -end-16 bottom-10 size-48 rounded-full bg-[#ffe7d6] dark:bg-[#ff5722]/5" />
           <BrandLockup name={brand} logoUrl={logoUrl} />
-          <h1 className={`mt-8 max-w-md text-4xl font-bold tracking-tight text-[#0B1736] sm:text-5xl dark:text-foreground ${formFirst ? "max-lg:mt-0 max-lg:text-2xl" : ""}`}>{panelTitle ?? copy.auth.welcomeTitle}</h1>
+          <h1 className={`mt-8 max-w-md break-words text-3xl font-bold tracking-tight text-[#0B1736] sm:text-5xl dark:text-foreground ${formFirst ? "max-lg:mt-0 max-lg:text-2xl" : ""}`}>{panelTitle ?? copy.auth.welcomeTitle}</h1>
           <p className={`mt-4 max-w-md text-base leading-7 text-[#4d627c] dark:text-muted ${formFirst ? "max-lg:mt-2 max-lg:text-sm" : ""}`}>{panelBody ?? copy.auth.welcomeBody}</p>
           <ul className={`mt-8 flex flex-col gap-5 ${formFirst ? "max-lg:hidden" : ""}`}>
             {features.map((feature) => {

@@ -301,11 +301,11 @@ export function MenuCheckoutSheet({
             type="button"
             aria-label={copy.backToOrders}
             onClick={onClose}
-            className="absolute end-3 top-3 grid size-9 place-items-center rounded-full bg-black/20 text-white backdrop-blur-sm"
+            className="absolute end-3 top-3 grid size-10 place-items-center rounded-full bg-black/20 text-white backdrop-blur-sm"
           >
             <X className="size-4" />
           </button>
-          <div className="relative flex items-center gap-3 pe-10">
+          <div className="relative flex items-center gap-3 pe-14">
             <span className="grid size-12 place-items-center rounded-full bg-white text-[var(--menu-primary)] shadow-sm">
               <ShoppingBag className="size-5" aria-hidden="true" />
             </span>

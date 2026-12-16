@@ -157,7 +157,7 @@ export function PublicReviewsList({ copy, average, count, reviews }: Props) {
                       <span className="text-xs text-[#888]">{review.createdAtLabel}</span>
                     </div>
                     {review.body ? (
-                      <p dir="auto" className="mt-2 text-sm leading-6 text-[#333]">
+                      <p dir="auto" className="mt-2 break-words text-sm leading-6 text-[#333]">
                         {review.body}
                       </p>
                     ) : null}

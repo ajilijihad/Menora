@@ -3,6 +3,7 @@
 import {
   Check,
   Clock,
+  Coins,
   Copy,
   Globe,
   ImageIcon,
@@ -36,7 +37,7 @@ import { saveBusinessAction } from "@/modules/businesses/actions";
 const fieldClassName =
   "h-11 w-full rounded-xl border border-line bg-surface px-3 text-sm text-foreground outline-none transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:cursor-not-allowed disabled:bg-surface-muted disabled:text-muted";
 
-const sections = ["business-info", "opening-hours", "social-links", "media", "localization", "sound", "advanced"] as const;
+const sections = ["business-info", "opening-hours", "social-links", "media", "localization", "currency", "sound", "advanced"] as const;
 const createSections = ["business-info", "opening-hours", "social-links", "media", "localization"] as const;
 
 type SettingsEditorProps = {
@@ -51,6 +52,8 @@ type SettingsEditorProps = {
   canDelete: boolean;
   deleteHref: string;
   notice: BusinessMessageCode | null;
+  currency?: string;
+  currencyOptions?: { value: string; label: string }[];
 };
 
 export function SettingsEditor({
@@ -65,6 +68,8 @@ export function SettingsEditor({
   canDelete,
   deleteHref,
   notice,
+  currency,
+  currencyOptions,
 }: SettingsEditorProps) {
   const creating = mode === "create";
   const visibleSections = creating ? createSections : sections;
@@ -157,6 +162,9 @@ export function SettingsEditor({
     ...(creating
       ? []
       : [
+          ...(currency && currencyOptions
+            ? [{ id: "currency" as const, label: copy.tabs.currency, icon: Coins }]
+            : []),
           { id: "sound" as const, label: copy.tabs.sound, icon: Volume2 },
           { id: "advanced" as const, label: copy.tabs.advanced, icon: SlidersHorizontal },
         ]),
@@ -349,6 +357,20 @@ export function SettingsEditor({
 
       {creating ? null : (
         <>
+          {currency && currencyOptions ? (
+            <Section id="currency" icon={<Coins className="size-4" aria-hidden="true" />} title={copy.currencyTitle} hint={copy.currencyHint}>
+              <div className="max-w-sm">
+                <Select
+                  id="currency"
+                  name="currency"
+                  defaultValue={currency}
+                  onValueChange={markDirty}
+                  options={currencyOptions}
+                  className={fieldClassName}
+                />
+              </div>
+            </Section>
+          ) : null}
           <SoundPreferencesSection copy={copy} />
           <Section id="advanced" icon={<SlidersHorizontal className="size-4" aria-hidden="true" />} title={copy.advancedTitle} hint={copy.advancedHint}>
             {canDelete ? (
@@ -409,7 +431,7 @@ function SoundPreferencesSection({ copy }: { copy: BusinessCopy }) {
 
         <div className="rounded-xl border border-line bg-surface-muted/40 px-3 py-3">
           <div className="mb-3 flex items-center justify-between gap-3">
-            <div>
+            <div className="min-w-0">
               <p className="text-sm font-semibold text-foreground">{copy.soundVolume}</p>
               <p className="text-xs text-muted">{copy.soundVolumeHint}</p>
             </div>
@@ -461,9 +483,9 @@ function Section({
   return (
     <section id={id} className="scroll-mt-32 rounded-2xl border border-line bg-surface p-4 shadow-[var(--shadow-card)] sm:p-5">
       <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
-        <div className="flex gap-3">
+        <div className="flex min-w-0 gap-3">
           <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-xl bg-brand/10 text-brand">{icon}</span>
-          <span>
+          <span className="min-w-0">
             <h2 className="text-base font-semibold text-foreground">{title}</h2>
             <p className="mt-0.5 text-sm text-muted">{hint}</p>
           </span>
@@ -551,7 +573,7 @@ function HourRow({
 
   return (
     <div
-      className={`grid items-center gap-3 rounded-xl border border-line px-3 py-2 sm:grid-cols-[auto_minmax(6rem,1fr)_5.5rem] lg:grid-cols-[auto_7rem_5.5rem_auto_minmax(0,1fr)_minmax(0,1fr)] ${
+      className={`grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 rounded-xl border border-line px-3 py-2 sm:grid-cols-[auto_minmax(6rem,1fr)_5.5rem] lg:grid-cols-[auto_7rem_5.5rem_auto_minmax(0,1fr)_minmax(0,1fr)] ${
         closed ? "bg-surface-muted/70" : "bg-surface"
       }`}
     >
@@ -587,7 +609,7 @@ function HourRow({
         disabled={closed}
         aria-pressed={open24}
         onClick={() => setOpen24(!open24)}
-        className={`inline-flex h-9 items-center gap-2 rounded-xl border px-2.5 text-xs font-semibold transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:cursor-not-allowed disabled:opacity-50 ${
+        className={`col-span-3 inline-flex h-10 items-center gap-2 rounded-xl border px-2.5 text-xs font-semibold transition sm:col-auto sm:h-9 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:cursor-not-allowed disabled:opacity-50 ${
           open24
             ? "border-brand bg-brand text-white"
             : "border-line bg-surface text-muted hover:bg-surface-muted hover:text-foreground"
@@ -603,7 +625,7 @@ function HourRow({
         </span>
         {copy.open24}
       </button>
-      <div className={`flex items-center gap-2 text-xs ${timesDisabled ? "text-muted/70" : "text-muted"}`}>
+      <div className={`col-span-3 flex items-center gap-2 text-xs sm:col-auto ${timesDisabled ? "text-muted/70" : "text-muted"}`}>
         <span className="w-12">{copy.opens}</span>
         <input
           type="time"
@@ -618,10 +640,10 @@ function HourRow({
               closes: hours.closes,
             })
           }
-          className={`${fieldClassName} ${timesDisabled ? "pointer-events-none opacity-50" : ""}`}
+          className={`${fieldClassName} min-w-0 flex-1 ${timesDisabled ? "pointer-events-none opacity-50" : ""}`}
         />
       </div>
-      <div className={`flex items-center gap-2 text-xs ${timesDisabled ? "text-muted/70" : "text-muted"}`}>
+      <div className={`col-span-3 flex items-center gap-2 text-xs sm:col-auto ${timesDisabled ? "text-muted/70" : "text-muted"}`}>
         <span className="w-12">{copy.closes}</span>
         <input
           type="time"
@@ -636,7 +658,7 @@ function HourRow({
               closes: event.target.value,
             })
           }
-          className={`${fieldClassName} ${timesDisabled ? "pointer-events-none opacity-50" : ""}`}
+          className={`${fieldClassName} min-w-0 flex-1 ${timesDisabled ? "pointer-events-none opacity-50" : ""}`}
         />
       </div>
     </div>
@@ -708,9 +730,9 @@ function MediaField({
   }, [localPreview]);
 
   return (
-    <div className="rounded-xl border border-line p-3">
+    <div className="min-w-0 rounded-xl border border-line p-3">
       <p className="text-sm font-medium text-foreground">{label}</p>
-      <div className="mt-3 flex items-center gap-3">
+      <div className="mt-3 flex flex-wrap items-center gap-3">
         {shown ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={shown} alt="" className={wide ? "h-14 w-24 rounded-xl object-cover" : "size-14 rounded-xl object-cover"} />
@@ -719,7 +741,7 @@ function MediaField({
             <ImageIcon className="size-5" aria-hidden="true" />
           </span>
         )}
-        <button type="button" onClick={() => inputRef.current?.click()} className="inline-flex h-9 items-center rounded-lg border border-line px-3 text-sm font-medium hover:bg-surface-muted">
+        <button type="button" onClick={() => inputRef.current?.click()} className="inline-flex h-10 items-center rounded-lg border border-line px-3 text-sm font-medium hover:bg-surface-muted sm:h-9">
           {action}
         </button>
         {previewUrl ? (

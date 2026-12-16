@@ -39,7 +39,7 @@ const sourceColors: Record<(typeof sourceOrder)[number], string> = {
   other: "#F59E0B",
 };
 
-const cardClassName = "rounded-3xl border border-line bg-surface p-5 shadow-[var(--shadow-card)]";
+const cardClassName = "rounded-3xl border border-line bg-surface p-4 shadow-[var(--shadow-card)] sm:p-5";
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { locale } = await params;
@@ -292,7 +292,7 @@ function Header({
         </p>
         <p className="mt-1 text-xs text-muted">{copy.privacy}</p>
       </div>
-      <div className="flex flex-col items-stretch gap-2 sm:items-end">
+      <div className="flex min-w-0 flex-col items-stretch gap-2 sm:items-end">
         <form key={`${from}:${to}`} className="flex flex-wrap items-end gap-2" method="get">
           <DateRangePicker
             locale={locale}
@@ -322,7 +322,7 @@ function Header({
                 <Link
                   key={days}
                   href={`${base}?from=${rangeFrom}&to=${today}`}
-                  className={`rounded-full border px-3 py-1 text-xs font-medium ${active ? "border-brand bg-orange-500/10 text-brand" : "border-line text-muted"}`}
+                  className={`inline-flex min-h-10 items-center rounded-full border px-3 py-1 text-xs font-medium sm:min-h-0 ${active ? "border-brand bg-orange-500/10 text-brand" : "border-line text-muted"}`}
                   aria-current={active ? "true" : undefined}
                 >
                   {days === 7 ? copy.days7 : days === 30 ? copy.days30 : copy.days90}
@@ -479,9 +479,9 @@ function DailyTable({
 }) {
   return (
     <section className={cardClassName}>
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-lg font-semibold">{copy.dailyTitle}</h2>
-        <a href={exportHref} className="inline-flex h-9 items-center gap-1.5 rounded-full border border-line px-3 text-sm font-medium hover:bg-surface-muted">
+        <a href={exportHref} className="inline-flex h-10 items-center gap-1.5 rounded-full border border-line px-3 text-sm font-medium hover:bg-surface-muted sm:h-9">
           <Download className="size-4" aria-hidden="true" />
           {copy.exportCsv}
         </a>
@@ -508,7 +508,7 @@ function DailyTable({
       </div>
       {summary.days.length === 0 ? <p className="mt-4 text-sm text-muted">{copy.empty}</p> : null}
       {pageCount > 1 ? (
-        <nav className="mt-4 flex gap-4 text-sm">
+        <nav className="mt-4 flex gap-2 text-sm [&>a]:inline-flex [&>a]:min-h-10 [&>a]:items-center [&>a]:px-2">
           {page > 1 ? <Link href={hrefFor(page - 1)}>{copy.previous}</Link> : null}
           {page < pageCount ? <Link href={hrefFor(page + 1)}>{copy.next}</Link> : null}
         </nav>

@@ -32,7 +32,7 @@ export function ConfirmForm({
     <>
       <button
         type="button"
-        className="flex w-full items-center rounded-lg px-3 py-2 text-start text-sm font-medium text-red-700 hover:bg-surface-muted dark:text-red-400"
+        className="flex min-h-10 w-full items-center rounded-lg px-3 py-2 text-start text-sm font-medium text-red-700 hover:bg-surface-muted dark:text-red-400"
         onClick={() => dialogRef.current?.showModal()}
       >
         {triggerLabel}
@@ -40,7 +40,7 @@ export function ConfirmForm({
       <dialog
         ref={dialogRef}
         aria-labelledby={titleId}
-        className="fixed left-1/2 top-1/2 z-50 m-0 w-[min(calc(100%-2rem),28rem)] -translate-x-1/2 -translate-y-1/2 rounded-2xl border border-line bg-surface p-0 text-foreground shadow-[var(--shadow-card)] open:flex open:flex-col backdrop:bg-slate-950/45"
+        className="fixed left-1/2 top-1/2 z-50 m-0 max-h-[calc(100dvh-2rem)] w-[min(calc(100%-2rem),28rem)] overflow-y-auto -translate-x-1/2 -translate-y-1/2 rounded-2xl border border-line bg-surface p-0 text-foreground shadow-[var(--shadow-card)] open:flex open:flex-col backdrop:bg-slate-950/45"
       >
         <form action={action} className="flex flex-col gap-4 p-5">
           {Object.entries(fields).map(([name, value]) => (

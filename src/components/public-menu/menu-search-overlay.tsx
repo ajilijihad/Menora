@@ -32,7 +32,7 @@ type Props = {
 export function MenuSearchButton({
   label,
   onClick,
-  className = "grid size-9 place-items-center rounded-full border border-black/10 text-[var(--menu-text)] transition hover:bg-black/5",
+  className = "grid size-10 place-items-center rounded-full border border-black/10 text-[var(--menu-text)] transition hover:bg-black/5",
 }: {
   label: string;
   onClick: () => void;
@@ -122,7 +122,7 @@ export function MenuSearchOverlay({
                 type="button"
                 aria-label={copy.closeSearch}
                 onClick={() => onQueryChange("")}
-                className="absolute end-2 top-1/2 grid size-7 -translate-y-1/2 place-items-center rounded-full bg-black/10 text-current/70"
+                className="absolute end-2 top-1/2 grid size-7 -translate-y-1/2 place-items-center rounded-full bg-black/10 text-current/70 before:absolute before:-inset-2 before:content-['']"
               >
                 <X className="size-3.5" aria-hidden="true" />
               </button>

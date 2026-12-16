@@ -380,7 +380,7 @@ export function MenuReservationForm({
                       role="tab"
                       aria-selected={area.id === areaId}
                       onClick={() => setAreaId(area.id)}
-                      className={`h-9 rounded-full border px-3 text-sm font-semibold ${
+                      className={`h-10 rounded-full border px-3 text-sm font-semibold ${
                         area.id === areaId
                           ? "border-[var(--menu-primary)] bg-[var(--menu-primary)] text-white"
                           : "border-black/10 bg-white text-[var(--menu-text)]/80"

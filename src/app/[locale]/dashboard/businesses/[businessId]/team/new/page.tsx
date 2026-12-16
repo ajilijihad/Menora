@@ -58,7 +58,7 @@ async function NewTeamRoleContent({ params, searchParams }: PageProps) {
         <p className="mt-1 text-sm text-muted">{copy.description}</p>
       </div>
       {notice ? <Notice tone={notice.tone}>{notice.text}</Notice> : null}
-      <div className="rounded-3xl border border-line bg-surface p-5 shadow-[var(--shadow-card)]">
+      <div className="rounded-3xl border border-line bg-surface p-4 sm:p-5 shadow-[var(--shadow-card)]">
         <TeamRoleForm locale={locale} businessId={business.id} copy={copy} permissions={[]} />
       </div>
     </main>

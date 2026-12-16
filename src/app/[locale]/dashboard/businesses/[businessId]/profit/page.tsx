@@ -322,7 +322,7 @@ function Stat({ label, value, tone }: { label: string; value: string; tone?: "pr
   return (
     <div className="rounded-3xl border border-line bg-surface p-5 shadow-[var(--shadow-card)]">
       <p className="text-sm text-muted">{label}</p>
-      <p className={`mt-2 text-2xl font-semibold tabular-nums ${tone === "loss" ? "text-red-600" : tone === "profit" ? "text-emerald-700" : ""}`}>
+      <p className={`mt-2 break-words text-xl font-semibold tabular-nums sm:text-2xl ${tone === "loss" ? "text-red-600" : tone === "profit" ? "text-emerald-700" : ""}`}>
         {value}
       </p>
     </div>

@@ -28,7 +28,7 @@ export function HrNav({
         <Link
           key={item.id}
           href={item.href}
-          className={`inline-flex h-9 items-center rounded-full px-4 text-sm font-medium transition ${
+          className={`inline-flex h-10 items-center rounded-full px-4 text-sm font-medium transition ${
             current === item.id ? "bg-brand text-white" : "border border-line bg-surface text-muted hover:text-foreground"
           }`}
         >

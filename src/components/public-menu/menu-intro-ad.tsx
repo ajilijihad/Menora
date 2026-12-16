@@ -97,7 +97,7 @@ export function MenuIntroAd({ businessId, ads, closeLabel }: Props) {
 
   return createPortal(
     <div
-      className="fixed inset-0 z-[100] flex items-center justify-center px-4 py-8"
+      className="fixed inset-0 z-[100] flex items-center justify-center px-4 pb-[max(2rem,env(safe-area-inset-bottom))] pt-[max(2rem,env(safe-area-inset-top))]"
       role="dialog"
       aria-modal="true"
       aria-labelledby={titleId}
@@ -145,7 +145,7 @@ export function MenuIntroAd({ businessId, ads, closeLabel }: Props) {
                 type="button"
                 aria-label={`${i + 1}`}
                 onClick={() => setIndex(i)}
-                className={`h-1.5 rounded-full transition-all ${
+                className={`relative h-1.5 rounded-full transition-all before:absolute before:-inset-x-1 before:-inset-y-3 before:content-[''] ${
                   i === index ? "w-5 bg-white" : "w-1.5 bg-white/45"
                 }`}
               />

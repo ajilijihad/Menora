@@ -28,7 +28,7 @@ export function ShowRatingsToggle({ locale, businessId, defaultChecked, copy }: 
       <input type="hidden" name="locale" value={locale} />
       <input type="hidden" name="businessId" value={businessId} />
       <label
-        className={`group inline-flex cursor-pointer items-center gap-3 ${
+        className={`group inline-flex min-h-10 cursor-pointer items-center gap-3 ${
           pending ? "opacity-70" : ""
         }`}
       >

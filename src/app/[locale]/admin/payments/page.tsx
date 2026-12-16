@@ -173,21 +173,21 @@ async function Payments({ locale, searchParams }: { locale: Locale; searchParams
           <div className="flex items-center gap-2">
             <span className="text-muted">{copy.subscriptionsPage.perPage.replace("{count}", String(list.pageSize))}</span>
             {list.page > 1 ? (
-              <Link href={previousHref} aria-label={copy.previous} className="inline-flex size-9 items-center justify-center rounded-lg border border-line text-foreground transition-colors hover:bg-surface-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand">
+              <Link href={previousHref} aria-label={copy.previous} className="inline-flex size-10 items-center justify-center rounded-lg border border-line text-foreground transition-colors hover:bg-surface-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand">
                 <ChevronLeft className="size-4 rtl:rotate-180" aria-hidden="true" />
               </Link>
             ) : (
-              <span aria-disabled="true" className="inline-flex size-9 items-center justify-center rounded-lg border border-line text-muted opacity-40">
+              <span aria-disabled="true" className="inline-flex size-10 items-center justify-center rounded-lg border border-line text-muted opacity-40">
                 <ChevronLeft className="size-4 rtl:rotate-180" aria-hidden="true" />
               </span>
             )}
-            <span aria-current="page" className="inline-flex size-9 items-center justify-center rounded-lg bg-brand text-sm font-medium text-white">{list.page}</span>
+            <span aria-current="page" className="inline-flex size-10 items-center justify-center rounded-lg bg-brand text-sm font-medium text-white">{list.page}</span>
             {list.page < pages ? (
-              <Link href={nextHref} aria-label={copy.next} className="inline-flex size-9 items-center justify-center rounded-lg border border-line text-foreground transition-colors hover:bg-surface-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand">
+              <Link href={nextHref} aria-label={copy.next} className="inline-flex size-10 items-center justify-center rounded-lg border border-line text-foreground transition-colors hover:bg-surface-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand">
                 <ChevronRight className="size-4 rtl:rotate-180" aria-hidden="true" />
               </Link>
             ) : (
-              <span aria-disabled="true" className="inline-flex size-9 items-center justify-center rounded-lg border border-line text-muted opacity-40">
+              <span aria-disabled="true" className="inline-flex size-10 items-center justify-center rounded-lg border border-line text-muted opacity-40">
                 <ChevronRight className="size-4 rtl:rotate-180" aria-hidden="true" />
               </span>
             )}

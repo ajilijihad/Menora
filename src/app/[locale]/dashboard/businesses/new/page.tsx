@@ -59,7 +59,7 @@ async function NewBusinessContent({ params }: NewBusinessPageProps) {
   }
 
   return (
-    <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col">
+    <main className="mx-auto flex w-full min-w-0 max-w-6xl flex-1 flex-col">
       <BusinessForm
         locale={locale}
         copy={copy}

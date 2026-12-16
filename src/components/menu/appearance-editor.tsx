@@ -5,7 +5,7 @@ import { useActionState, useEffect, useId, useMemo, useRef, useState } from "rea
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 
-import { ThemePreview } from "@/components/menu/theme-preview";
+import { ThemePicker } from "@/components/menu/theme-picker";
 import { Select } from "@/components/ui/select";
 import { MenuView } from "@/components/public-menu/menu-view";
 import type { AppearanceCopy } from "@/lib/i18n/appearance-copy";
@@ -121,45 +121,6 @@ export function AppearanceEditor({
         <input type="hidden" name="locale" value={locale} />
         <input type="hidden" name="businessId" value={businessId} />
         <input type="hidden" name="theme" value={draft.theme} />
-        <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5" aria-label={menuCopy.displayStyle}>
-          {menuThemes.map((theme) => {
-            const selected = saved.theme === theme;
-            const previewing = draft.theme === theme;
-            return (
-              <article
-                key={theme}
-                className={`flex flex-col gap-3 rounded-2xl border p-3 ${previewing ? "border-brand ring-2 ring-brand/30" : "border-line"}`}
-              >
-                <ThemePreview theme={theme} />
-                <div className="flex items-center justify-between gap-2">
-                  <h2 className="text-sm font-semibold">{copy.themes[theme]}</h2>
-                  {selected ? <span className="text-xs font-medium text-emerald-700 dark:text-emerald-300">{copy.selectedTheme}</span> : null}
-                </div>
-                <div className="mt-auto flex flex-wrap gap-2">
-                  <button
-                    type="button"
-                    className="h-9 rounded-full border border-line px-3 text-xs font-semibold"
-                    onClick={() => setDraft(defaultAppearance(theme))}
-                  >
-                    {copy.previewTheme}
-                  </button>
-                  {canEdit ? (
-                    <button
-                      type="submit"
-                      name="applyTheme"
-                      value={theme}
-                      disabled={pending}
-                      className="h-9 rounded-full bg-brand px-3 text-xs font-semibold text-white disabled:opacity-60"
-                    >
-                      {copy.applyTheme}
-                    </button>
-                  ) : null}
-                </div>
-              </article>
-            );
-          })}
-        </section>
-
         {/* Page height = Theme editor through Save/Reset. Preview matches that height and scrolls inside. */}
         <div className="grid gap-4 lg:grid-cols-[22rem_minmax(0,1fr)]">
           <div className="flex flex-col gap-4 rounded-2xl border border-line bg-surface p-4">
@@ -223,11 +184,25 @@ export function AppearanceEditor({
 
           <section
             aria-labelledby={titleId}
-            className="flex min-w-0 flex-col overflow-hidden max-lg:h-[min(40rem,70dvh)] lg:h-0 lg:min-h-full"
+            className="flex min-w-0 flex-col max-lg:h-[min(40rem,70dvh)] lg:h-0 lg:min-h-full"
           >
             <div className="mb-3 flex shrink-0 flex-wrap items-center justify-between gap-3">
               <h2 id={titleId} className="text-lg font-semibold">{copy.preview}</h2>
-              <div role="radiogroup" aria-label={copy.preview} className="flex gap-2">
+              <div className="min-w-0 flex-1 sm:max-w-xs">
+                <ThemePicker
+                  themes={menuThemes}
+                  names={copy.themes}
+                  savedTheme={saved.theme}
+                  draftTheme={draft.theme}
+                  canEdit={canEdit}
+                  pending={pending}
+                  label={menuCopy.displayStyle}
+                  previewLabel={copy.previewTheme}
+                  applyLabel={copy.applyTheme}
+                  onPreview={(theme) => setDraft(defaultAppearance(theme))}
+                />
+              </div>
+              <div role="radiogroup" aria-label={copy.preview} className="flex gap-2 sm:ms-auto">
                 {(["desktop", "mobile"] as const).map((mode) => {
                   const selected = previewMode === mode;
                   return (
@@ -307,7 +282,7 @@ export function AppearanceEditor({
         ref={dialogRef}
         aria-labelledby="discard-title"
         onClose={() => setConfirming(false)}
-        className="w-full max-w-sm rounded-xl bg-white p-5 text-zinc-900 backdrop:bg-black/50 dark:bg-zinc-900 dark:text-zinc-100"
+        className="w-[calc(100%-2rem)] max-w-sm rounded-xl bg-white p-5 text-zinc-900 backdrop:bg-black/50 dark:bg-zinc-900 dark:text-zinc-100"
       >
         <h2 id="discard-title" className="text-lg font-semibold">{copy.discardTitle}</h2>
         <p className="mt-2 text-sm">{copy.discardDescription}</p>

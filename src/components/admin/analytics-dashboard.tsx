@@ -119,7 +119,7 @@ export function FinanceDashboard({
             <p className="mt-1 text-sm text-muted">{copy.dailyHint}</p>
           </div>
           {report.series ? (
-            <a href={`/${locale}/admin/analytics/export?from=${report.from}&to=${report.to}`} className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-line px-3 text-sm font-medium hover:bg-surface-muted">
+            <a href={`/${locale}/admin/analytics/export?from=${report.from}&to=${report.to}`} className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-line px-3 lg:h-9 text-sm font-medium hover:bg-surface-muted">
               <Download className="size-4" aria-hidden="true" />
               {copy.exportCsv}
             </a>

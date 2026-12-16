@@ -179,7 +179,7 @@ export function NotificationsMenu({ locale, businessId, copy, emptyLabel }: Prop
   const allHref = `/${locale}/dashboard/businesses/${businessId}/notifications`;
 
   return (
-    <div ref={rootRef} className="relative">
+    <div ref={rootRef} className="shrink-0 lg:relative">
       <button
         type="button"
         aria-label={copy.title}
@@ -200,7 +200,7 @@ export function NotificationsMenu({ locale, businessId, copy, emptyLabel }: Prop
         <div
           role="dialog"
           aria-label={copy.title}
-          className="absolute end-0 top-[calc(100%+0.5rem)] z-50 w-[min(calc(100vw-2rem),22rem)] overflow-hidden rounded-2xl border border-line bg-surface shadow-[var(--shadow-card)]"
+          className="absolute inset-x-3 top-full z-50 mt-2 overflow-hidden rounded-2xl border border-line bg-surface shadow-[var(--shadow-card)] sm:inset-x-auto sm:end-3 sm:w-[22rem] lg:end-0 lg:top-[calc(100%+0.5rem)] lg:mt-0 lg:w-[min(calc(100vw-2rem),22rem)]"
         >
           <div className="flex items-center justify-between gap-2 border-b border-line px-3 py-2.5">
             <p className="text-sm font-semibold">{copy.title}</p>
@@ -209,14 +209,14 @@ export function NotificationsMenu({ locale, businessId, copy, emptyLabel }: Prop
                 type="button"
                 disabled={pending}
                 onClick={markAll}
-                className="text-xs font-semibold text-brand disabled:opacity-50"
+                className="-me-2 inline-flex min-h-10 items-center px-2 text-xs font-semibold text-brand disabled:opacity-50 lg:-me-0 lg:min-h-0 lg:px-0"
               >
                 {copy.markAllRead}
               </button>
             ) : null}
           </div>
 
-          <div className="scrollbar-brand max-h-80 overflow-y-auto">
+          <div className="scrollbar-brand max-h-[min(20rem,calc(100dvh-14rem))] overflow-y-auto overscroll-contain">
             {!loaded && items.length === 0 ? (
               <p className="px-3 py-6 text-center text-sm text-muted">{copy.loading}</p>
             ) : items.length === 0 ? (
@@ -236,7 +236,7 @@ export function NotificationsMenu({ locale, businessId, copy, emptyLabel }: Prop
                             {formatNotificationWhen(item.createdAt, locale)}
                           </time>
                         </div>
-                        <p className="text-sm leading-5 text-foreground">
+                        <p className="break-words text-sm leading-5 text-foreground">
                           {notificationBody(item, copy)}
                         </p>
                         <div className="flex flex-wrap gap-2">
@@ -246,7 +246,7 @@ export function NotificationsMenu({ locale, businessId, copy, emptyLabel }: Prop
                               if (!item.read) markOne(item.id);
                               setOpen(false);
                             }}
-                            className="rounded-lg border border-line px-2.5 py-1 text-xs font-semibold hover:bg-surface-muted"
+                            className="inline-flex min-h-10 items-center rounded-lg border border-line px-3 py-1 text-xs font-semibold hover:bg-surface-muted lg:min-h-0 lg:px-2.5"
                           >
                             {copy.open}
                           </Link>
@@ -255,7 +255,7 @@ export function NotificationsMenu({ locale, businessId, copy, emptyLabel }: Prop
                               type="button"
                               disabled={pending}
                               onClick={() => markOne(item.id)}
-                              className="rounded-lg px-2.5 py-1 text-xs font-semibold text-muted hover:bg-surface-muted disabled:opacity-50"
+                              className="inline-flex min-h-10 items-center rounded-lg px-3 py-1 text-xs font-semibold text-muted hover:bg-surface-muted disabled:opacity-50 lg:min-h-0 lg:px-2.5"
                             >
                               {copy.markRead}
                             </button>
@@ -273,7 +273,7 @@ export function NotificationsMenu({ locale, businessId, copy, emptyLabel }: Prop
             <Link
               href={allHref}
               onClick={() => setOpen(false)}
-              className="flex h-9 items-center justify-center rounded-xl border border-line bg-surface text-sm font-semibold text-brand hover:bg-surface-muted"
+              className="flex h-10 items-center justify-center rounded-xl border border-line bg-surface text-sm font-semibold text-brand hover:bg-surface-muted"
             >
               {copy.viewAll}
             </Link>

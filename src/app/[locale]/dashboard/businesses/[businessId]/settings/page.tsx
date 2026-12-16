@@ -4,6 +4,8 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
 import { BusinessForm } from "@/components/business/business-form";
+import { currencies } from "@/lib/menus/money";
+import { businessCurrency } from "@/modules/menus/queries";
 import { formValuesFromBusiness } from "@/components/business/form-values";
 import { LoadingState } from "@/components/states/loading-state";
 import { canDeleteBusiness, canEditBusiness } from "@/lib/businesses/access";
@@ -64,7 +66,10 @@ async function SettingsContent({
   }
 
   const query = await searchParams;
-  const copy = getDictionary(locale).business;
+  const dictionary = getDictionary(locale);
+  const copy = dictionary.business;
+  const menuCopy = dictionary.menu;
+  const currency = await businessCurrency(business.id);
   const notice = messageFromBusinessQuery(query.notice);
   const canEdit = canEditBusiness(business.role);
   let menuOrigin: string | null = null;
@@ -89,10 +94,15 @@ async function SettingsContent({
           canDelete={canDeleteBusiness(business.role)}
           deleteHref={`/${locale}/dashboard/businesses/${business.id}/delete`}
           notice={notice}
+          currency={currency}
+          currencyOptions={currencies.map((item) => ({
+            value: item.code,
+            label: `${item.code} · ${menuCopy.currencies[item.code]}`,
+          }))}
         />
       ) : (
         <>
-          <h1 className="text-3xl font-semibold tracking-tight">{copy.settingsTitle}</h1>
+          <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{copy.settingsTitle}</h1>
           <p className="mt-3 max-w-2xl text-muted">{copy.readOnly}</p>
           <Link
             href={`/${locale}/dashboard/businesses/${business.id}`}

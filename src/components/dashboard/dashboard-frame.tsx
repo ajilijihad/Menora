@@ -1,7 +1,7 @@
 "use client";
 
 import { Menu } from "lucide-react";
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 
 import { SidebarCollapseProvider, useSidebarCollapse } from "./sidebar-collapse";
 
@@ -26,6 +26,15 @@ function DashboardFrameInner({ menuLabel, sidebar, topbar, children }: Dashboard
   const [open, setOpen] = useState(false);
   const { collapsed } = useSidebarCollapse();
 
+  useEffect(() => {
+    if (!open) return;
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") setOpen(false);
+    }
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [open]);
+
   return (
     <div data-dashboard="" className="h-dvh overflow-hidden bg-background text-foreground">
       {open ? (
@@ -43,12 +52,15 @@ function DashboardFrameInner({ menuLabel, sidebar, topbar, children }: Dashboard
             : "lg:grid-cols-[260px_minmax(0,1fr)]"
         }`}
       >
+        {/*
+          Below lg the sidebar is an off-canvas drawer anchored to the inline start edge
+          (left in LTR, right in RTL) that slides in with a transform. `invisible` keeps
+          the closed drawer out of the tab order and the accessibility tree.
+        */}
         <div
-          className={
-            open
-              ? "fixed inset-y-0 z-40 w-[260px] start-0 overflow-hidden lg:static lg:block lg:h-full lg:min-h-0 lg:w-auto"
-              : "hidden lg:block lg:h-full lg:min-h-0 lg:w-auto lg:overflow-hidden"
-          }
+          className={`fixed inset-y-0 start-0 z-40 h-dvh w-[260px] max-w-[85vw] overflow-hidden shadow-2xl transition-[transform,visibility] duration-200 ease-out motion-reduce:transition-none lg:visible lg:static lg:z-auto lg:block lg:h-full lg:min-h-0 lg:w-auto lg:max-w-none lg:translate-x-0 lg:overflow-hidden lg:shadow-none ${
+            open ? "visible translate-x-0" : "invisible -translate-x-full rtl:translate-x-full"
+          }`}
           onClick={(event) => {
             const target = event.target as HTMLElement | null;
             if (target?.closest("a,button")) setOpen(false);
@@ -57,19 +69,20 @@ function DashboardFrameInner({ menuLabel, sidebar, topbar, children }: Dashboard
           {sidebar}
         </div>
         <div className="flex h-full min-h-0 min-w-0 flex-col overflow-hidden">
-          <header className="z-20 flex shrink-0 items-center gap-3 overflow-visible border-b border-line bg-background/90 px-4 py-3 backdrop-blur-md sm:px-6">
+          <header className="relative z-20 flex shrink-0 items-center gap-2 overflow-visible border-b border-line bg-background/90 px-3 py-2.5 backdrop-blur-md sm:gap-3 sm:px-6 sm:py-3 lg:px-6">
             <button
               type="button"
               aria-label={menuLabel}
+              aria-expanded={open}
               onClick={() => setOpen(true)}
-              className="inline-flex size-10 items-center justify-center rounded-full border border-line bg-surface text-foreground lg:hidden"
+              className="inline-flex size-10 shrink-0 items-center justify-center rounded-full border border-line bg-surface text-foreground lg:hidden"
             >
               <Menu className="size-4" />
             </button>
             <div className="min-w-0 flex-1">{topbar}</div>
           </header>
           <div className="relative min-h-0 flex-1 overflow-hidden">
-            <div className="scrollbar-brand absolute inset-0 overflow-y-auto overscroll-contain px-4 py-5 sm:px-6">
+            <div className="scrollbar-brand absolute inset-0 overflow-x-hidden overflow-y-auto overscroll-contain px-4 py-5 sm:px-6">
               {children}
             </div>
           </div>

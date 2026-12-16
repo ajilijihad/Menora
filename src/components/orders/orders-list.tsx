@@ -95,8 +95,8 @@ export function OrdersList({
             key={order.id}
             className="flex flex-wrap items-center justify-between gap-3 px-4 py-4 sm:px-5"
           >
-            <div className="min-w-0 flex-1 text-start">
-              <p className="font-semibold">
+            <div className="min-w-0 basis-full text-start sm:basis-0 sm:flex-1">
+              <p className="break-words font-semibold">
                 <span className="text-foreground">{copy.orderCode} </span>
                 <button
                   type="button"
@@ -120,7 +120,7 @@ export function OrdersList({
               <button
                 type="button"
                 onClick={() => openOrder(order.id)}
-                className="mt-1 text-sm text-muted hover:text-foreground"
+                className="mt-1 break-words text-start text-sm text-muted hover:text-foreground"
               >
                 {order.fulfillment === "delivery"
                   ? copy.fulfillmentDelivery
@@ -132,8 +132,8 @@ export function OrdersList({
                 {formatWhen(order.createdAt, locale)}
               </button>
             </div>
-            <div className="flex items-center gap-2 sm:gap-3">
-              <p className="text-sm font-semibold tabular-nums">
+            <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto sm:flex-nowrap sm:gap-3">
+              <p className="me-auto text-sm font-semibold tabular-nums sm:me-0">
                 {formatMoney(order.totalCents, currency, locale)}
               </p>
               <button
@@ -147,7 +147,7 @@ export function OrdersList({
                     labels: receiptLabelsFromCopy(copy),
                   })
                 }
-                className="inline-flex items-center gap-1.5 rounded-xl border border-line px-3 py-2 text-sm font-medium hover:bg-surface-muted"
+                className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-line px-3 py-2 text-sm font-medium hover:bg-surface-muted"
               >
                 <Printer className="size-3.5" aria-hidden="true" />
                 {copy.printOrder}
@@ -155,7 +155,7 @@ export function OrdersList({
               <button
                 type="button"
                 onClick={() => openOrder(order.id)}
-                className="rounded-xl border border-line px-3 py-2 text-sm font-medium hover:bg-surface-muted"
+                className="min-h-10 rounded-xl border border-line px-3 py-2 text-sm font-medium hover:bg-surface-muted"
               >
                 {copy.openOrder}
               </button>
@@ -269,7 +269,7 @@ function OrderDialogBody({
           <button
             type="button"
             onClick={onClose}
-            className="grid size-9 shrink-0 place-items-center rounded-full border border-line bg-surface/80 text-muted backdrop-blur hover:bg-surface-muted hover:text-foreground"
+            className="grid size-10 shrink-0 place-items-center rounded-full border border-line bg-surface/80 text-muted backdrop-blur hover:bg-surface-muted hover:text-foreground"
             aria-label={copy.closeOrder}
           >
             <X className="size-4" />
@@ -400,7 +400,7 @@ function OrderDialogBody({
         </section>
       </div>
 
-      <footer className="flex shrink-0 flex-wrap justify-end gap-2 border-t border-line bg-surface px-5 py-4 sm:px-6">
+      <footer className="flex shrink-0 flex-col-reverse gap-2 border-t sm:flex-row sm:flex-wrap sm:justify-end border-line bg-surface px-5 py-4 sm:px-6">
         <button
           type="button"
           onClick={() =>

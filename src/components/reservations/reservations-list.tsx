@@ -89,11 +89,11 @@ export function ReservationsList({ locale, businessId, copy, reservations }: Pro
           <li key={item.id} className="space-y-3 px-4 py-4 sm:px-5">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div className="min-w-0">
-                <p className="font-semibold">
+                <p className="break-words font-semibold">
                   {copy.code} {item.publicCode}
                   <StatusBadge status={item.status} label={copy.status[item.status]} />
                 </p>
-                <p className="mt-1 text-sm text-muted">
+                <p className="mt-1 break-words text-sm text-muted">
                   {item.areaName ? `${item.areaName} · ` : null}
                   {item.tableLabel ? `${copy.table} ${item.tableLabel} · ` : null}
                   {item.guestName} · {item.guestPhone} · {copy.partySize} {item.partySize}
@@ -104,12 +104,12 @@ export function ReservationsList({ locale, businessId, copy, reservations }: Pro
                   {formatWhen(item.reservedAt, locale)}
                 </p>
                 {item.customerNote ? (
-                  <p className="mt-1 text-xs text-muted">
+                  <p className="mt-1 break-words text-xs text-muted">
                     {copy.note}: {item.customerNote}
                   </p>
                 ) : null}
               </div>
-              <div className="flex flex-wrap gap-2">
+              <div className="flex w-full flex-wrap gap-2 sm:w-auto">
                 <ActionButton
                   onClick={() => setSelected(item)}
                   label={copy.openReservation}
@@ -156,7 +156,7 @@ export function ReservationsList({ locale, businessId, copy, reservations }: Pro
         {selected ? (
           <div className="flex flex-col gap-4 p-5">
             <div className="flex items-start justify-between gap-3">
-              <div>
+              <div className="min-w-0">
                 <h2 id={titleId} className="text-lg font-semibold">
                   {copy.detailsTitle}
                 </h2>
@@ -258,8 +258,8 @@ function ActionButton({
       onClick={onClick}
       className={
         tone === "brand"
-          ? "rounded-xl border border-brand bg-brand/5 px-3 py-2 text-sm font-semibold text-brand disabled:opacity-50"
-          : "rounded-xl border border-line px-3 py-2 text-sm font-semibold text-muted hover:bg-surface-muted disabled:opacity-50"
+          ? "min-h-10 rounded-xl border border-brand bg-brand/5 px-3 py-2 text-sm font-semibold text-brand disabled:opacity-50"
+          : "min-h-10 rounded-xl border border-line px-3 py-2 text-sm font-semibold text-muted hover:bg-surface-muted disabled:opacity-50"
       }
     >
       {label}

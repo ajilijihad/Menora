@@ -68,11 +68,11 @@ export function ProfitExport({
   }
 
   return (
-    <div className="flex flex-wrap items-center gap-3">
+    <div className="flex w-full flex-wrap items-center gap-3 sm:w-auto">
       <a
         href={excelHref}
         download
-        className="inline-flex h-11 items-center rounded-full border border-line px-5 text-sm font-medium hover:bg-surface-muted"
+        className="inline-flex h-11 flex-1 items-center justify-center rounded-full border border-line px-5 sm:flex-none text-sm font-medium hover:bg-surface-muted"
       >
         {excelLabel}
       </a>
@@ -80,7 +80,7 @@ export function ProfitExport({
         type="button"
         onClick={downloadPdf}
         disabled={busy}
-        className="inline-flex h-11 items-center rounded-full bg-brand px-5 text-sm font-semibold text-white hover:bg-brand-hover disabled:opacity-60"
+        className="inline-flex h-11 flex-1 items-center justify-center rounded-full bg-brand px-5 sm:flex-none text-sm font-semibold text-white hover:bg-brand-hover disabled:opacity-60"
       >
         {busy ? preparingLabel : pdfLabel}
       </button>

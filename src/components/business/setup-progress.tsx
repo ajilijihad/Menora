@@ -69,12 +69,12 @@ export function SetupProgress({ copy, business, hint, completedLabel, allDoneLab
 
   return (
     <section className="rounded-3xl border border-orange-100 bg-orange-50/40 p-4 shadow-[var(--shadow-card)] dark:border-orange-950/40 dark:bg-orange-950/10 sm:p-5">
-      <div className="flex items-start justify-between gap-4">
-        <div className="flex gap-3">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+        <div className="flex min-w-0 gap-3">
           <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-2xl bg-brand/10 text-brand">
             <Target className="size-5" aria-hidden="true" />
           </span>
-          <span>
+          <span className="min-w-0">
             <h3 className="text-base font-semibold">{copy.setupTitle}</h3>
             <p className="mt-1 text-sm text-muted">{hint}</p>
           </span>
@@ -97,7 +97,7 @@ export function SetupProgress({ copy, business, hint, completedLabel, allDoneLab
           </li>
         ))}
       </ol>
-      <ul className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4 xl:grid-cols-8">
+      <ul className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-3 xl:grid-cols-8">
         {steps.map((step) => {
           const Icon = stepIcon[step.id];
           const href = settingsHref ? `${settingsHref}#${stepAnchor[step.id]}` : undefined;
@@ -106,7 +106,7 @@ export function SetupProgress({ copy, business, hint, completedLabel, allDoneLab
               <span className={`inline-flex size-10 items-center justify-center rounded-2xl ${step.done ? stepTone[step.id] : "bg-surface-muted text-muted"}`}>
                 <Icon className="size-5" aria-hidden="true" />
               </span>
-              <span className="mt-3 text-center text-xs font-medium">{copy.steps[step.id]}</span>
+              <span className="mt-3 break-words text-center text-xs font-medium">{copy.steps[step.id]}</span>
               {step.done ? (
                 <span className="mt-2 inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-medium text-emerald-600 dark:bg-emerald-950/40 dark:text-emerald-300">
                   <Check className="size-3" aria-hidden="true" />
@@ -116,7 +116,7 @@ export function SetupProgress({ copy, business, hint, completedLabel, allDoneLab
             </>
           );
           return (
-            <li key={step.id}>
+            <li key={step.id} className="min-w-0">
               {href ? (
                 <Link href={href} className="flex h-full flex-col items-center rounded-2xl border border-line bg-surface px-2 py-4 text-center shadow-sm hover:border-brand/40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand">
                   {body}

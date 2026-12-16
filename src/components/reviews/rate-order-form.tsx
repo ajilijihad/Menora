@@ -215,7 +215,7 @@ export function RateOrderForm({
                     aria-label={copy.dislikeItem}
                     aria-pressed={sentiment === "dislike"}
                     onClick={() => setSentiment(item.id, "dislike")}
-                    className={`grid size-9 place-items-center rounded-full ${
+                    className={`grid size-10 place-items-center rounded-full ${
                       sentiment === "dislike" ? "bg-red-50 text-red-500" : "text-[#bbb]"
                     }`}
                   >
@@ -226,7 +226,7 @@ export function RateOrderForm({
                     aria-label={copy.likeItem}
                     aria-pressed={sentiment === "like"}
                     onClick={() => setSentiment(item.id, "like")}
-                    className={`grid size-9 place-items-center rounded-full ${
+                    className={`grid size-10 place-items-center rounded-full ${
                       sentiment === "like" ? "bg-emerald-50 text-emerald-600" : "text-[#bbb]"
                     }`}
                   >

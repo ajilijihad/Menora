@@ -365,7 +365,7 @@ export function TaxSettingsEditor({
                                     setAdding(false);
                                     setEditingId(tax.id);
                                   }}
-                                  className="grid size-9 place-items-center rounded-xl border border-line text-muted transition hover:bg-surface-muted hover:text-foreground"
+                                  className="grid size-10 place-items-center rounded-xl border border-line text-muted transition hover:bg-surface-muted hover:text-foreground"
                                 >
                                   <Pencil className="size-3.5" aria-hidden="true" />
                                 </button>
@@ -377,7 +377,7 @@ export function TaxSettingsEditor({
                                     type="submit"
                                     title={copy.taxDelete}
                                     aria-label={copy.taxDelete}
-                                    className="grid size-9 place-items-center rounded-xl border border-line text-red-600 transition hover:bg-red-50 dark:hover:bg-red-950/30"
+                                    className="grid size-10 place-items-center rounded-xl border border-line text-red-600 transition hover:bg-red-50 dark:hover:bg-red-950/30"
                                   >
                                     <Trash2 className="size-3.5" aria-hidden="true" />
                                   </button>

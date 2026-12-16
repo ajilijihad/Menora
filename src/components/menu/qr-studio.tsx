@@ -71,13 +71,13 @@ export function QrStudio({ url, modules, svg, name, logoUrl, published, copy, pn
           <span className="grid size-10 shrink-0 place-items-center rounded-2xl bg-orange-50 text-brand">
             <QrCode className="size-5" aria-hidden="true" />
           </span>
-          <div>
+          <div className="min-w-0">
             <h2 className="text-lg font-semibold text-foreground">{copy.customizeTitle}</h2>
             <p className="mt-0.5 text-sm text-muted">{copy.customizeDescription}</p>
           </div>
         </div>
         <h3 className="mt-5 text-sm font-semibold">{copy.styleLabel}</h3>
-        <div className="mt-3 grid grid-cols-4 gap-2 sm:gap-3">
+        <div className="mt-3 grid grid-cols-2 gap-2 min-[400px]:grid-cols-4 sm:gap-3">
           {qrStyles.map((id) => {
             const active = activeStyle === id;
             const thumb = paintQrSvg(modules, {
@@ -139,7 +139,7 @@ export function QrStudio({ url, modules, svg, name, logoUrl, published, copy, pn
                 <span className="block truncate text-sm font-semibold">{name}</span>
                 <span className="block text-xs text-muted">{copy.logoHint}</span>
               </span>
-              <button type="button" aria-label={copy.removeLogo} onClick={() => { setLogoOn(false); setStyle("classic"); }} className="inline-flex size-8 items-center justify-center rounded-full text-muted hover:bg-surface-muted hover:text-foreground">
+              <button type="button" aria-label={copy.removeLogo} onClick={() => { setLogoOn(false); setStyle("classic"); }} className="inline-flex size-10 items-center justify-center rounded-full text-muted hover:bg-surface-muted hover:text-foreground">
                 <X className="size-4" aria-hidden="true" />
               </button>
             </div>
@@ -177,7 +177,7 @@ export function QrStudio({ url, modules, svg, name, logoUrl, published, copy, pn
                     () => setCopied("failed"),
                   );
                 }}
-                className="inline-flex shrink-0 items-center gap-1 rounded-full border border-line bg-surface px-2.5 py-1 text-xs font-medium"
+                className="inline-flex min-h-9 shrink-0 items-center gap-1 rounded-full border border-line bg-surface px-3 py-1 text-xs font-medium"
               >
                 {copied === "done" ? <Check className="size-3.5 text-emerald-600" /> : <Copy className="size-3.5" />}
                 {copied === "done" ? copy.copied : copied === "failed" ? copy.copyFailed : copy.copyLink}

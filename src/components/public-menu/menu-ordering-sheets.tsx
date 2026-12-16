@@ -101,7 +101,7 @@ export function CartSheet({
               type="button"
               aria-label={copy.clearCart}
               onClick={onClearCart}
-              className="grid size-9 place-items-center rounded-full border border-neutral-200 bg-white text-neutral-700 transition hover:border-red-200 hover:bg-red-50 hover:text-red-600"
+              className="grid size-10 place-items-center rounded-full border border-neutral-200 bg-white text-neutral-700 transition hover:border-red-200 hover:bg-red-50 hover:text-red-600"
             >
               <Trash2 className="size-4" />
             </button>
@@ -109,12 +109,12 @@ export function CartSheet({
               type="button"
               aria-label={copy.closeOrder}
               onClick={onClose}
-              className="grid size-9 place-items-center rounded-full border border-neutral-200 bg-white text-neutral-700"
+              className="grid size-10 place-items-center rounded-full border border-neutral-200 bg-white text-neutral-700"
             >
               <X className="size-4" />
             </button>
           </div>
-          <div className="flex items-center gap-3 pe-24">
+          <div className="flex items-center gap-3 pe-28">
             <span className="grid size-11 place-items-center rounded-full bg-[var(--menu-primary)] text-[var(--menu-on-primary)] shadow-sm">
               <ShoppingBag className="size-5" aria-hidden="true" />
             </span>
@@ -162,7 +162,7 @@ export function CartSheet({
                   type="button"
                   aria-label={`${decreaseLabel} ${line.name}`}
                   onClick={() => onChangeQuantity(line.id, -1)}
-                  className="grid size-8 place-items-center rounded-full text-neutral-700"
+                  className="grid size-10 place-items-center rounded-full text-neutral-700"
                 >
                   <Minus className="size-3.5" />
                 </button>
@@ -173,7 +173,7 @@ export function CartSheet({
                   type="button"
                   aria-label={`${increaseLabel} ${line.name}`}
                   onClick={() => onChangeQuantity(line.id, 1)}
-                  className="grid size-8 place-items-center rounded-full text-neutral-700"
+                  className="grid size-10 place-items-center rounded-full text-neutral-700"
                 >
                   <Plus className="size-3.5" />
                 </button>
@@ -412,7 +412,7 @@ export function OptionsSheet({
             type="button"
             aria-label={copy.closeMenu}
             onClick={onClose}
-            className="absolute start-3 top-3 grid size-9 place-items-center rounded-full bg-black/45 text-white backdrop-blur-sm"
+            className="absolute start-3 top-3 grid size-10 place-items-center rounded-full bg-black/45 text-white backdrop-blur-sm"
           >
             <X className="size-4" />
           </button>
@@ -597,7 +597,7 @@ export function OptionsSheet({
                     quantity: Math.max(1, pending.quantity - 1),
                   })
                 }
-                className="grid size-9 place-items-center rounded-xl text-neutral-700 disabled:opacity-35"
+                className="grid size-10 place-items-center rounded-xl text-neutral-700 disabled:opacity-35"
               >
                 <Minus className="size-4" />
               </button>
@@ -610,7 +610,7 @@ export function OptionsSheet({
                 onClick={() =>
                   onChange({ ...pending, quantity: pending.quantity + 1 })
                 }
-                className="grid size-9 place-items-center rounded-xl text-neutral-700"
+                className="grid size-10 place-items-center rounded-xl text-neutral-700"
               >
                 <Plus className="size-4" />
               </button>

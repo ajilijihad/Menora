@@ -21,10 +21,10 @@ export function CopyLink({ value, label, copiedLabel }: CopyLinkProps) {
           window.setTimeout(() => setCopied(false), 1600);
         });
       }}
-      className="inline-flex items-center gap-2 rounded-full bg-white/15 px-3 py-1.5 text-xs font-medium text-white backdrop-blur transition hover:bg-white/25"
+      className="inline-flex min-h-10 max-w-full min-w-0 items-center gap-2 rounded-full bg-white/15 px-3 py-1.5 text-xs font-medium text-white backdrop-blur transition hover:bg-white/25"
     >
-      {copied ? <Check className="size-3.5" /> : <Copy className="size-3.5" />}
-      <span className="max-w-40 truncate">{copied ? copiedLabel : label}</span>
+      {copied ? <Check className="size-3.5 shrink-0" /> : <Copy className="size-3.5 shrink-0" />}
+      <span className="min-w-0 max-w-40 truncate">{copied ? copiedLabel : label}</span>
     </button>
   );
 }

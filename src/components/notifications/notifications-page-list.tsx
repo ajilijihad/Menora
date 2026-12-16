@@ -124,7 +124,7 @@ export function NotificationsPageList({
             type="button"
             disabled={pending}
             onClick={markAll}
-            className="rounded-xl border border-line px-3 py-2 text-sm font-semibold text-brand disabled:opacity-50"
+            className="min-h-10 rounded-xl border border-line px-3 py-2 text-sm font-semibold text-brand disabled:opacity-50"
           >
             {copy.markAllRead}
           </button>
@@ -149,7 +149,7 @@ export function NotificationsPageList({
                     </span>
                   ) : null}
                 </div>
-                <p className="text-sm font-medium leading-6 text-foreground">
+                <p className="break-words text-sm font-medium leading-6 text-foreground">
                   {notificationBody(item, copy)}
                 </p>
               </div>
@@ -159,7 +159,7 @@ export function NotificationsPageList({
                   onClick={() => {
                     if (!item.read) markOne(item.id);
                   }}
-                  className="rounded-xl border border-brand bg-brand/5 px-3 py-2 text-sm font-semibold text-brand"
+                  className="inline-flex min-h-10 items-center rounded-xl border border-brand bg-brand/5 px-3 py-2 text-sm font-semibold text-brand"
                 >
                   {copy.open}
                 </Link>
@@ -168,7 +168,7 @@ export function NotificationsPageList({
                     type="button"
                     disabled={pending}
                     onClick={() => markOne(item.id)}
-                    className="rounded-xl border border-line px-3 py-2 text-sm font-semibold text-muted disabled:opacity-50"
+                    className="min-h-10 rounded-xl border border-line px-3 py-2 text-sm font-semibold text-muted disabled:opacity-50"
                   >
                     {copy.markRead}
                   </button>

@@ -21,12 +21,13 @@ type RowActionsProps = {
   kind: "category" | "product";
   isPublished: boolean;
   editHref: string;
+  className?: string;
 };
 
 const itemClassName =
-  "flex w-full items-center rounded-lg px-3 py-2 text-start text-sm hover:bg-surface-muted";
+  "flex min-h-10 w-full items-center rounded-lg px-3 py-2 text-start text-sm hover:bg-surface-muted";
 
-export function RowActions({ locale, copy, businessId, recordId, kind, isPublished, editHref }: RowActionsProps) {
+export function RowActions({ locale, copy, businessId, recordId, kind, isPublished, editHref, className }: RowActionsProps) {
   const deleteAction = kind === "category" ? deleteCategoryAction : deleteProductAction;
   const deleteFields: Record<string, string> = { locale, businessId };
   if (kind === "category") {
@@ -36,14 +37,14 @@ export function RowActions({ locale, copy, businessId, recordId, kind, isPublish
   }
 
   return (
-    <details className="relative">
+    <details className={`relative ${className ?? ""}`}>
       <summary
-        className="inline-flex size-9 cursor-pointer list-none items-center justify-center rounded-full border border-line bg-surface text-muted hover:text-foreground [&::-webkit-details-marker]:hidden"
+        className="inline-flex size-10 sm:size-9 cursor-pointer list-none items-center justify-center rounded-full border border-line bg-surface text-muted hover:text-foreground [&::-webkit-details-marker]:hidden"
         aria-label={copy.moreActions}
       >
         <MoreHorizontal className="size-4" />
       </summary>
-      <div className="absolute end-0 z-20 mt-1 w-48 rounded-2xl border border-line bg-surface p-1 shadow-[var(--shadow-card)]">
+      <div className="absolute end-0 z-20 mt-1 w-48 max-w-[calc(100vw-2rem)] rounded-2xl border border-line bg-surface p-1 shadow-[var(--shadow-card)]">
         <a href={editHref} className={itemClassName}>{copy.edit}</a>
         <MoveForm locale={locale} businessId={businessId} recordId={recordId} kind={kind} direction="up" label={copy.moveUp} />
         <MoveForm locale={locale} businessId={businessId} recordId={recordId} kind={kind} direction="down" label={copy.moveDown} />

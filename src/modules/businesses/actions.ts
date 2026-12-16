@@ -25,6 +25,7 @@ import {
   type BusinessMessageCode,
 } from "@/lib/businesses/schema";
 import { uniqueSlug } from "@/lib/businesses/slug";
+import { parseCurrency } from "@/lib/menus/schema";
 import { EnvConfigError } from "@/lib/env/error";
 import type { Json } from "@/lib/supabase/database.types";
 import { createAdminSupabaseClient } from "@/lib/supabase/admin";
@@ -341,9 +342,13 @@ export async function saveBusinessAction(
     previousLogo = current.logoPath;
     previousCover = current.coverPath;
     previousSlug = current.slug;
+    const nextCurrency = parseCurrency(formData.get("currency"));
     const { error } = await supabase
       .from("businesses")
-      .update(profilePayload(parsed.data))
+      .update({
+        ...profilePayload(parsed.data),
+        ...(nextCurrency ? { currency: nextCurrency } : {}),
+      })
       .eq("id", existingId);
 
     if (error) {

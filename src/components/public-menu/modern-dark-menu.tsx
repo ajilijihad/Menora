@@ -131,7 +131,7 @@ export function ModernDarkMenu(props: ThemeProps) {
                   type="button"
                   aria-label={ordersCopy.trackShowBar}
                   onClick={() => setTrackingCollapsed(false)}
-                  className="relative grid size-9 place-items-center rounded-full text-[var(--menu-text)] transition hover:bg-black/5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--menu-primary)]"
+                  className="relative grid size-10 place-items-center rounded-full text-[var(--menu-text)] transition hover:bg-black/5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--menu-primary)]"
                 >
                   <ClipboardList className="size-4" aria-hidden="true" />
                   <span className="absolute -end-0.5 -top-0.5 grid min-w-4 place-items-center rounded-full bg-[var(--menu-primary)] px-1 text-[10px] font-bold leading-4 text-[var(--menu-on-primary)] tabular-nums">
@@ -145,7 +145,7 @@ export function ModernDarkMenu(props: ThemeProps) {
               <MenuSearchButton
                 label={copy.searchLabel}
                 onClick={() => setSearchOpen(true)}
-                className="grid size-9 place-items-center rounded-full text-[var(--menu-text)] transition hover:bg-black/5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--menu-primary)]"
+                className="grid size-10 place-items-center rounded-full text-[var(--menu-text)] transition hover:bg-black/5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--menu-primary)]"
               />
             </div>
           </div>
@@ -191,7 +191,7 @@ export function ModernDarkMenu(props: ThemeProps) {
               copy={copy}
               language={language}
               languageClassName="rounded-full border border-black/10 px-2.5 py-1 text-[11px] font-medium"
-              infoButtonClassName="grid size-8 place-items-center rounded-full border border-black/10"
+              infoButtonClassName="grid size-10 place-items-center rounded-full border border-black/10"
             />
           </div>
           <MenuDeliveryInfoBar menu={menu} locale={locale} copy={copy} />
@@ -527,7 +527,7 @@ function ProductRow({
                   event.stopPropagation();
                   onQuickAdd();
                 }}
-                className="absolute bottom-1.5 end-1.5 grid size-7 place-items-center rounded-full border border-black/10 bg-white text-[var(--menu-text)] shadow-[0_2px_8px_rgba(0,0,0,0.14)] transition active:scale-95"
+                className="absolute bottom-1.5 end-1.5 grid size-7 place-items-center rounded-full before:absolute before:-inset-1.5 before:content-[''] border border-black/10 bg-white text-[var(--menu-text)] shadow-[0_2px_8px_rgba(0,0,0,0.14)] transition active:scale-95"
               >
                 <Plus className="size-4" />
                 {canOrder && count ? (
@@ -566,7 +566,7 @@ function IconButton({
       aria-label={label}
       aria-pressed={pressed}
       onClick={onClick}
-      className="grid size-9 place-items-center rounded-full text-[var(--menu-text)] transition hover:bg-black/5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--menu-primary)]"
+      className="grid size-10 place-items-center rounded-full text-[var(--menu-text)] transition hover:bg-black/5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--menu-primary)]"
     >
       {children}
     </button>

@@ -67,12 +67,12 @@ export function BusinessStats(props: BusinessStatsProps) {
         const Icon = card.icon;
         const shown = item.value === null ? props.unavailableLabel : format.format(item.value);
         return (
-          <div key={card.key} className={`rounded-2xl border border-line px-3 py-3 shadow-[var(--shadow-card)] ${card.card}`}>
-            <div className="flex items-center gap-3">
+          <div key={card.key} className={`min-w-0 rounded-2xl border border-line px-3 py-3 shadow-[var(--shadow-card)] ${card.card}`}>
+            <div className="flex flex-col items-start gap-2 sm:flex-row sm:items-center sm:gap-3">
               <span className={`grid size-10 shrink-0 place-items-center rounded-xl ${card.iconWrap}`}>
                 <Icon className="size-5" aria-hidden="true" />
               </span>
-              <div className="min-w-0">
+              <div className="min-w-0 max-w-full">
                 <dt className="flex items-center gap-1 text-xs font-medium text-muted">
                   <span className="truncate">{item.label}</span>
                   <span title={item.hint} className="inline-flex shrink-0 text-muted/80">
@@ -80,7 +80,7 @@ export function BusinessStats(props: BusinessStatsProps) {
                     <span className="sr-only">{item.hint}</span>
                   </span>
                 </dt>
-                <dd className="text-2xl font-semibold tracking-tight tabular-nums">{shown}</dd>
+                <dd className="break-words text-xl font-semibold tracking-tight tabular-nums sm:text-2xl">{shown}</dd>
               </div>
             </div>
           </div>

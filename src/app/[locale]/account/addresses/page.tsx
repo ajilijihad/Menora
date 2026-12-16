@@ -54,7 +54,7 @@ async function AddressesContent({ params, searchParams }: PageProps) {
       <div className="flex items-center gap-2">
         <Link
           href={`/${locale}/account`}
-          className="grid size-9 place-items-center rounded-full bg-[#f5f5f5]"
+          className="grid size-10 place-items-center rounded-full bg-[#f5f5f5]"
           aria-label={copy.accountTitle}
         >
           <ChevronLeft className="size-5 rtl:rotate-180" />

@@ -131,7 +131,7 @@ export function QrPoster({
           <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-sky-50 text-sky-600">
             <FileText className="size-5" aria-hidden="true" />
           </span>
-          <div>
+          <div className="min-w-0">
             <h2 className="text-lg font-semibold">{copy.posterTitle}</h2>
             <p className="mt-0.5 text-sm text-muted">{copy.posterDescription}</p>
           </div>
@@ -164,7 +164,7 @@ export function QrPoster({
               {shownBackground ? (
                 <button
                   type="button"
-                  className="self-start text-xs font-medium text-muted hover:text-foreground"
+                  className="min-h-10 self-start text-xs font-medium text-muted hover:text-foreground"
                   onClick={() => {
                     setLocalPreview(null);
                     setFileLabel(null);

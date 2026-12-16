@@ -73,11 +73,11 @@ async function ReceiptContent({ params }: ReceiptPageProps) {
   const period = `${formatWhen(payment.data.granted_period_start, locale, copy.openEnded)} – ${formatWhen(payment.data.granted_period_end, locale, copy.openEnded)}`;
 
   return (
-    <main className="flex flex-1 flex-col gap-6 px-6 py-10">
+    <main className="flex flex-1 flex-col gap-6 px-4 py-6 sm:px-6 sm:py-10">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <p className="text-sm text-zinc-500">Menora</p>
-          <h1 className="mt-2 text-3xl font-semibold tracking-tight">{copy.receipt}</h1>
+          <h1 className="mt-2 text-2xl font-semibold tracking-tight sm:text-3xl">{copy.receipt}</h1>
           <p className="mt-3 max-w-xl text-zinc-600 dark:text-zinc-400">{copy.receiptNotice}</p>
         </div>
         <PrintButton label={copy.printReceipt} />
@@ -101,9 +101,9 @@ async function ReceiptContent({ params }: ReceiptPageProps) {
 
 function Item({ label, value }: { label: string; value: string }) {
   return (
-    <div>
+    <div className="min-w-0">
       <dt className="text-sm text-zinc-500">{label}</dt>
-      <dd className="mt-1 font-medium">{value}</dd>
+      <dd className="mt-1 break-words font-medium">{value}</dd>
     </div>
   );
 }

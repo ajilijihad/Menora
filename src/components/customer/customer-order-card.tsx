@@ -98,14 +98,14 @@ export function CustomerOrderCard({
           <dialog
             ref={dialogRef}
             aria-labelledby={titleId}
-            className="fixed inset-0 z-[100] m-0 hidden h-dvh max-h-dvh w-screen max-w-none flex-col border-0 bg-black/45 p-0 text-inherit open:flex"
+            className="fixed inset-0 z-[100] m-0 hidden h-dvh max-h-dvh w-full max-w-none flex-col border-0 bg-black/45 p-0 text-inherit open:flex"
             onClose={() => setOpen(false)}
             onClick={(event) => {
               if (event.target === dialogRef.current) setOpen(false);
             }}
           >
             <div
-              className="mt-auto flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-[1.75rem] bg-white shadow-2xl sm:mx-auto sm:mb-6 sm:max-w-lg sm:rounded-[1.75rem]"
+              className="mt-auto flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-[1.75rem] bg-white pb-[env(safe-area-inset-bottom)] shadow-2xl sm:mx-auto sm:mb-6 sm:max-w-lg sm:rounded-[1.75rem]"
               onClick={(event) => event.stopPropagation()}
             >
               <div className="flex shrink-0 items-start justify-between gap-3 border-b border-black/5 px-4 py-4">
@@ -121,7 +121,7 @@ export function CustomerOrderCard({
                   type="button"
                   aria-label={copy.closeOrder}
                   onClick={() => setOpen(false)}
-                  className="grid size-9 shrink-0 place-items-center rounded-full bg-black/5 text-black"
+                  className="grid size-10 shrink-0 place-items-center rounded-full bg-black/5 text-black"
                 >
                   <X className="size-4" />
                 </button>
@@ -165,7 +165,7 @@ export function CustomerOrderCard({
                     {order.items.map((item) => (
                       <li key={item.id} className="flex items-start justify-between gap-3 text-sm">
                         <div className="min-w-0">
-                          <p className="font-medium" dir="auto">
+                          <p className="break-words font-medium" dir="auto">
                             <span className="tabular-nums text-[#8a8a8a]">{item.quantity}×</span>{" "}
                             {itemName(locale, item.name, item.nameAr)}
                           </p>
@@ -181,7 +181,7 @@ export function CustomerOrderCard({
                 {order.customerNote ? (
                   <section>
                     <h3 className="mb-1 text-sm font-bold">{copy.note}</h3>
-                    <p className="rounded-2xl bg-[#f5f5f5] px-3 py-2.5 text-sm text-[#555]" dir="auto">
+                    <p className="break-words rounded-2xl bg-[#f5f5f5] px-3 py-2.5 text-sm text-[#555]" dir="auto">
                       {order.customerNote}
                     </p>
                   </section>

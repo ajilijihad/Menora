@@ -24,7 +24,7 @@ export function HrEmployeeTeamRole({
   returnTo: string;
 }) {
   return (
-    <section className="rounded-3xl border border-line bg-surface p-5 shadow-[var(--shadow-card)]">
+    <section className="rounded-3xl border border-line bg-surface p-4 sm:p-5 shadow-[var(--shadow-card)]">
       <h2 className="text-base font-semibold">{teamCopy.assignRole}</h2>
       <p className="mt-1 text-sm text-muted">{teamCopy.description}</p>
       <form action={assignEmployeeTeamRoleAction} className="mt-4 flex flex-wrap items-end gap-3">
@@ -32,7 +32,7 @@ export function HrEmployeeTeamRole({
         <input type="hidden" name="businessId" value={businessId} />
         <input type="hidden" name="employeeId" value={employeeId} />
         <input type="hidden" name="returnTo" value={returnTo} />
-        <label className="min-w-[12rem] flex-1">
+        <label className="min-w-0 flex-1 basis-48">
           <span className="mb-1.5 block text-sm font-medium">{teamCopy.assignRole}</span>
           <select
             name="teamRoleId"

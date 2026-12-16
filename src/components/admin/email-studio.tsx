@@ -16,7 +16,7 @@ export function RefreshPreviewButton({ label }: { label: string }) {
       type="button"
       disabled={pending}
       onClick={() => startTransition(() => router.refresh())}
-      className="inline-flex h-9 items-center gap-2 rounded-lg border border-line bg-surface px-3 text-sm font-medium text-foreground transition hover:bg-surface-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:opacity-60"
+      className="inline-flex h-10 items-center gap-2 rounded-lg border border-line bg-surface px-3 text-sm font-medium text-foreground transition hover:bg-surface-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:opacity-60"
     >
       <RefreshCw className={`size-4 ${pending ? "animate-spin" : ""}`} aria-hidden="true" />
       {label}
@@ -49,7 +49,7 @@ export function CopySubjectButton({
     <button
       type="button"
       onClick={onCopy}
-      className="inline-flex h-9 items-center gap-2 rounded-lg border border-line bg-surface px-3 text-sm font-medium text-foreground transition hover:bg-surface-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+      className="inline-flex h-10 items-center gap-2 rounded-lg border border-line bg-surface px-3 text-sm font-medium text-foreground transition hover:bg-surface-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
     >
       {state === "copied" ? <Check className="size-4 text-emerald-600" aria-hidden="true" /> : <Copy className="size-4" aria-hidden="true" />}
       {label}
@@ -78,12 +78,12 @@ export function PreviewCanvas({
 
   if (expanded) {
     return (
-      <div className="fixed inset-0 z-50 flex flex-col bg-background/80 p-4 backdrop-blur-sm sm:p-8">
+      <div className="fixed inset-0 z-50 flex flex-col overflow-y-auto bg-background/80 p-4 backdrop-blur-sm sm:p-8">
         <div className="mx-auto flex w-full max-w-3xl items-center justify-end pb-3">
           <button
             type="button"
             onClick={() => setExpanded(false)}
-            className="inline-flex h-9 items-center gap-2 rounded-lg border border-line bg-surface px-3 text-sm font-medium text-foreground"
+            className="inline-flex h-10 items-center gap-2 rounded-lg border border-line bg-surface px-3 text-sm font-medium text-foreground"
           >
             <X className="size-4" aria-hidden="true" />
             {copy.collapse}
@@ -100,7 +100,7 @@ export function PreviewCanvas({
       <button
         type="button"
         onClick={() => setExpanded(true)}
-        className="mt-3 inline-flex h-9 items-center gap-2 rounded-lg px-2 text-sm font-medium text-muted transition hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+        className="mt-3 inline-flex h-10 items-center gap-2 rounded-lg px-2 text-sm font-medium text-muted transition hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
       >
         <Maximize2 className="size-4" aria-hidden="true" />
         {copy.expand}
@@ -163,7 +163,7 @@ export function SendTestForm({
           <button
             type="button"
             onClick={() => dialogRef.current?.close()}
-            className="inline-flex h-9 items-center rounded-lg px-3 text-sm font-medium text-muted"
+            className="inline-flex h-10 items-center rounded-lg px-3 text-sm font-medium text-muted"
           >
             {copy.cancel}
           </button>
@@ -180,7 +180,7 @@ function ConfirmSubmit({ label, sending }: { label: string; sending: string }) {
     <button
       type="submit"
       disabled={pending}
-      className="inline-flex h-9 items-center gap-2 rounded-lg bg-brand px-3 text-sm font-semibold text-white disabled:opacity-60"
+      className="inline-flex h-10 items-center gap-2 rounded-lg bg-brand px-3 text-sm font-semibold text-white disabled:opacity-60"
     >
       <Send className="size-4" aria-hidden="true" />
       {pending ? sending : label}

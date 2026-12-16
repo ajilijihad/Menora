@@ -894,6 +894,11 @@ export async function updateCurrencyAction(_state: unknown, formData: FormData) 
 
   revalidatePath(menuPath(locale, access.business.id));
   refreshPublicMenu(access.business.slug);
+  if (formData.get("returnTo") === "settings") {
+    const settingsPath = `/${locale}/dashboard/businesses/${access.business.id}/settings`;
+    revalidatePath(settingsPath);
+    redirect(`${settingsPath}?notice=saved`);
+  }
   redirect(`${menuPath(locale, access.business.id)}?notice=saved`);
 }
 

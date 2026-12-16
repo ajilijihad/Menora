@@ -67,7 +67,7 @@ async function AppearanceContent({ params }: AppearancePageProps) {
   return (
     <main className="flex flex-col gap-4 pb-4">
       <div>
-        <Link href={backHref} className="text-sm font-medium underline-offset-4 hover:underline">
+        <Link href={backHref} className="inline-flex min-h-10 items-center text-sm font-medium underline-offset-4 hover:underline">
           {dict.appearance.back}
         </Link>
         <h1 className="mt-2 text-2xl font-semibold tracking-tight sm:text-3xl">{dict.appearance.title}</h1>

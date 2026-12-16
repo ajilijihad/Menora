@@ -24,5 +24,5 @@ export function MenuTabs({ active, categoriesLabel, productsLabel, categoriesHre
 }
 
 function tabClass(selected: boolean) {
-  return `border-b-2 pb-2 ${selected ? "border-brand text-brand" : "border-transparent text-muted hover:text-foreground"}`;
+  return `border-b-2 py-2 sm:pb-2 sm:pt-0 ${selected ? "border-brand text-brand" : "border-transparent text-muted hover:text-foreground"}`;
 }

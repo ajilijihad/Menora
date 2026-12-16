@@ -210,8 +210,8 @@ export function HomepageEditor({
         {notice ? <p className={`mt-4 rounded-xl px-3.5 py-2.5 text-sm ${tone === "success" ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300" : "bg-rose-500/10 text-rose-700 dark:text-rose-300"}`} role="status">{notice}</p> : null}
         <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="inline-flex w-fit rounded-xl border border-line bg-surface p-1 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
-            <button type="button" onClick={() => setMode("edit")} className={`h-9 rounded-lg px-4 text-sm ${mode === "edit" ? "bg-brand font-semibold text-white" : "text-muted hover:text-foreground"}`}>{copy.edit}</button>
-            <button type="button" onClick={() => setMode("preview")} className={`h-9 rounded-lg px-4 text-sm ${mode === "preview" ? "bg-brand font-semibold text-white" : "text-muted hover:text-foreground"}`}>{copy.preview}</button>
+            <button type="button" onClick={() => setMode("edit")} className={`h-10 rounded-lg px-4 text-sm lg:h-9 ${mode === "edit" ? "bg-brand font-semibold text-white" : "text-muted hover:text-foreground"}`}>{copy.edit}</button>
+            <button type="button" onClick={() => setMode("preview")} className={`h-10 rounded-lg px-4 text-sm lg:h-9 ${mode === "preview" ? "bg-brand font-semibold text-white" : "text-muted hover:text-foreground"}`}>{copy.preview}</button>
           </div>
           {mode === "preview" ? (
             <div className="flex flex-wrap gap-2">
@@ -865,7 +865,7 @@ function FooterLinkRow({ layout, index, link, copy, content, copied, update, onC
     <span className="flex items-center gap-1">
       <IconButton quiet label={copy.moveUp} disabled={index === 0} onClick={() => move(update, (draft) => draft.footer.links, index, -1)}><ArrowUp className="size-3.5" /></IconButton>
       <IconButton quiet label={copy.moveDown} disabled={last} onClick={() => move(update, (draft) => draft.footer.links, index, 1)}><ArrowDown className="size-3.5" /></IconButton>
-      <button type="button" aria-label={copy.remove} onClick={() => setConfirming(true)} className="inline-flex size-8 items-center justify-center rounded-lg bg-rose-50 text-rose-500 hover:bg-rose-100 dark:bg-rose-950/40 dark:text-rose-300"><Trash2 className="size-4" aria-hidden="true" /></button>
+      <button type="button" aria-label={copy.remove} onClick={() => setConfirming(true)} className="inline-flex size-10 items-center justify-center rounded-lg bg-rose-50 lg:size-8 text-rose-500 hover:bg-rose-100 dark:bg-rose-950/40 dark:text-rose-300"><Trash2 className="size-4" aria-hidden="true" /></button>
     </span>
   );
 
@@ -925,7 +925,7 @@ function ImageField({ copy, label, path, mediaBase, onPath, onNotice }: { copy: 
         <img src={src} alt="" className="mt-3 h-28 w-full rounded-xl object-cover" />
       ) : null}
       <div className="mt-3 flex flex-wrap gap-2">
-        <label className="inline-flex h-9 cursor-pointer items-center rounded-lg border border-line px-3 text-sm font-medium hover:bg-surface-muted">
+        <label className="inline-flex h-10 cursor-pointer items-center rounded-lg border border-line px-3 lg:h-9 text-sm font-medium hover:bg-surface-muted">
           {copy.changeImage}
           <input type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" onChange={async (event) => {
             const file = event.target.files?.[0];
@@ -944,7 +944,7 @@ function ImageField({ copy, label, path, mediaBase, onPath, onNotice }: { copy: 
             onPath(result.path);
           }} />
         </label>
-        {path ? <button type="button" className="inline-flex h-9 items-center rounded-lg border border-line px-3 text-sm" onClick={async () => { const result = await removeHomepageImageAction(path); if (!result.ok) { onNotice(result.code); return; } onPath(""); }}>{copy.removeImage}</button> : null}
+        {path ? <button type="button" className="inline-flex h-10 items-center rounded-lg border border-line px-3 text-sm lg:h-9" onClick={async () => { const result = await removeHomepageImageAction(path); if (!result.ok) { onNotice(result.code); return; } onPath(""); }}>{copy.removeImage}</button> : null}
       </div>
       <p className="mt-2 text-xs text-muted">{copy.imageHint}</p>
     </div>

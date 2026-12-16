@@ -142,7 +142,7 @@ export function CopyTextButton({ value, label, copiedLabel }: CopyTextButtonProp
           () => setCopied(false),
         );
       }}
-      className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg text-muted transition hover:bg-surface hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+      className="inline-flex size-10 shrink-0 items-center justify-center rounded-lg text-muted sm:size-8 transition hover:bg-surface hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
     >
       {copied ? <Check className="size-4 text-emerald-600" aria-hidden="true" /> : <Copy className="size-4" aria-hidden="true" />}
     </button>

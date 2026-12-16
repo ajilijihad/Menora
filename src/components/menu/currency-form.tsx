@@ -16,9 +16,10 @@ type CurrencyFormProps = {
   businessId: string;
   currency: string;
   canEdit: boolean;
+  returnTo?: "settings";
 };
 
-export function CurrencyForm({ locale, copy, businessId, currency, canEdit }: CurrencyFormProps) {
+export function CurrencyForm({ locale, copy, businessId, currency, canEdit, returnTo }: CurrencyFormProps) {
   const [state, action, pending] = useActionState(updateCurrencyAction, null);
   const message = state && "message" in state ? (state.message as MenuMessageCode) : null;
   const { dirty, markDirty, formProps } = useFormDirty(currency);
@@ -35,6 +36,7 @@ export function CurrencyForm({ locale, copy, businessId, currency, canEdit }: Cu
     <form action={action} className="flex flex-wrap items-center gap-2" {...formProps}>
       <input type="hidden" name="locale" value={locale} />
       <input type="hidden" name="businessId" value={businessId} />
+      {returnTo ? <input type="hidden" name="returnTo" value={returnTo} /> : null}
       <label className="flex min-w-0 flex-col gap-1 text-xs text-muted">
         {copy.fields.currency}
         <Select

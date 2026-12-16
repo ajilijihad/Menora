@@ -108,6 +108,7 @@ export function PosCashier({
   const [pendingProduct, setPendingProduct] = useState<PublicProduct | null>(null);
   const [variantId, setVariantId] = useState<string | null>(null);
   const [addonIds, setAddonIds] = useState<string[]>([]);
+  const [cartOpen, setCartOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
@@ -190,6 +191,7 @@ export function PosCashier({
       ? grossSubtotal
       : subtotal + tvaAmount;
   const total = productsPayable + deliveryFee + taxAmount;
+  const itemCount = lines.reduce((sum, line) => sum + line.quantity, 0);
 
   function openProduct(product: PublicProduct) {
     if (product.variants.length > 0 || product.addons.length > 0) {
@@ -251,10 +253,10 @@ export function PosCashier({
   }
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-4 p-4 lg:flex-row lg:gap-5 lg:p-5">
-      <section className="flex min-h-0 min-w-0 flex-1 flex-col gap-4">
+    <div className="flex min-h-0 flex-1 flex-col gap-3 p-3 sm:gap-4 sm:p-4 lg:flex-row lg:gap-5 lg:p-5">
+      <section className="flex min-h-0 min-w-0 flex-1 flex-col gap-3 sm:gap-4">
         {!productQuery.trim() ? (
-          <div className="flex gap-2 overflow-x-auto pb-1">
+          <div className="flex shrink-0 gap-2 overflow-x-auto pb-1">
             <button
               type="button"
               onClick={() => setCategoryId(ALL_CATEGORY_ID)}
@@ -357,11 +359,11 @@ export function PosCashier({
                           </div>
                         ) : null}
                       </div>
-                      <div className="space-y-1.5 p-3">
-                        <h3 dir="auto" className="line-clamp-2 min-h-10 text-[8px] font-bold  leading-5">
+                      <div className="space-y-1.5 p-2 sm:p-3">
+                        <h3 dir="auto" className="line-clamp-2 min-h-10 text-xs font-bold leading-5 sm:text-[8px]">
                           {productName(locale, product)}
                         </h3>
-                        <p className="text-[8px] tabular-nums font-bold text-brand">
+                        <p className="text-xs tabular-nums sm:text-[8px] font-bold text-brand">
                           {formatMoney(product.displayPriceMinor, currency, locale) || product.priceLabel}
                         </p>
                       </div>
@@ -376,12 +378,47 @@ export function PosCashier({
         </div>
       </section>
 
-      <aside className="flex w-full shrink-0 flex-col rounded-[1.75rem] border border-line bg-surface shadow-[0_12px_40px_rgba(15,23,42,0.08)] lg:w-[24rem]">
-        <div className="flex items-center gap-2 border-b border-line px-4 py-4">
+      <div className="shrink-0 lg:hidden">
+        <button
+          type="button"
+          onClick={() => setCartOpen(true)}
+          className="flex h-12 w-full items-center justify-between gap-3 rounded-2xl bg-brand px-4 text-sm font-bold text-white shadow-md"
+        >
+          <span className="inline-flex min-w-0 items-center gap-2">
+            <ShoppingBag className="size-4 shrink-0" aria-hidden="true" />
+            <span className="truncate">{copy.newOrder}</span>
+            <span className="grid min-w-6 place-items-center rounded-full bg-white/20 px-1.5 text-xs leading-6 tabular-nums">
+              {itemCount}
+            </span>
+          </span>
+          <span className="shrink-0 tabular-nums">{formatMoney(total, currency, locale)}</span>
+        </button>
+      </div>
+
+      {cartOpen ? (
+        <div
+          className="fixed inset-0 z-[84] bg-black/40 lg:hidden"
+          aria-hidden="true"
+          onClick={() => setCartOpen(false)}
+        />
+      ) : null}
+
+      <aside
+        className={`${cartOpen ? "flex" : "hidden"} fixed inset-x-0 bottom-0 z-[85] max-h-[92dvh] w-full flex-col rounded-t-[1.75rem] border border-line bg-surface shadow-[0_12px_40px_rgba(15,23,42,0.08)] lg:static lg:z-auto lg:flex lg:max-h-none lg:w-[24rem] lg:shrink-0 lg:rounded-[1.75rem]`}
+      >
+        <div className="flex items-center gap-2 border-b border-line px-4 py-3 lg:py-4">
           <span className="grid size-9 place-items-center rounded-full bg-brand/10 text-brand">
             <ShoppingBag className="size-4" />
           </span>
-          <h2 className="min-w-0 flex-1 text-lg font-extrabold">{copy.newOrder}</h2>
+          <h2 className="min-w-0 flex-1 truncate text-lg font-extrabold">{copy.newOrder}</h2>
+          <button
+            type="button"
+            aria-label="Close"
+            onClick={() => setCartOpen(false)}
+            className="grid size-10 place-items-center rounded-full border border-line text-muted lg:hidden"
+          >
+            <X className="size-4" aria-hidden="true" />
+          </button>
           <button
             type="button"
             aria-label={copy.clearCart}
@@ -393,7 +430,7 @@ export function PosCashier({
               setError(null);
               setNotice(null);
             }}
-            className="grid size-9 place-items-center rounded-full border border-line text-muted transition hover:border-red-200 hover:bg-red-50 hover:text-red-600 disabled:pointer-events-none disabled:opacity-40"
+            className="grid size-10 place-items-center rounded-full border border-line text-muted transition hover:border-red-200 hover:bg-red-50 hover:text-red-600 disabled:pointer-events-none disabled:opacity-40"
           >
             <Trash2 className="size-4" aria-hidden="true" />
           </button>
@@ -499,11 +536,11 @@ export function PosCashier({
                     <p className="truncate text-[11px] text-muted">{line.optionLabel}</p>
                   ) : null}
                   <div className="mt-1.5 inline-flex items-center gap-1 rounded-full border border-line px-1">
-                    <button type="button" aria-label={copy.removeItem} onClick={() => changeQty(line.id, -1)} className="grid size-7 place-items-center">
+                    <button type="button" aria-label={copy.removeItem} onClick={() => changeQty(line.id, -1)} className="grid size-9 place-items-center lg:size-7">
                       <Minus className="size-3.5" />
                     </button>
                     <span className="min-w-5 text-center text-sm font-bold tabular-nums">{line.quantity}</span>
-                    <button type="button" onClick={() => changeQty(line.id, 1)} className="grid size-7 place-items-center">
+                    <button type="button" onClick={() => changeQty(line.id, 1)} className="grid size-9 place-items-center lg:size-7">
                       <Plus className="size-3.5" />
                     </button>
                   </div>
@@ -516,7 +553,7 @@ export function PosCashier({
           )}
         </ul>
 
-        <div className="space-y-3 border-t border-line px-4 py-4">
+        <div className="space-y-3 border-t border-line px-4 py-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
           <input
             value={note}
             onChange={(event) => setNote(event.target.value)}
@@ -606,14 +643,14 @@ export function PosCashier({
 
       {pendingProduct ? (
         <div className="fixed inset-0 z-[90] grid place-items-end bg-black/40 p-4 sm:place-items-center">
-          <div className="w-full max-w-md rounded-3xl bg-surface p-4 shadow-2xl">
+          <div className="max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-3xl bg-surface p-4 shadow-2xl">
             <div className="mb-3 flex items-start justify-between gap-3">
-              <div>
+              <div className="min-w-0">
                 <p className="text-xs font-medium text-muted">{copy.optionsTitle}</p>
                 <h3 dir="auto" className="text-lg font-bold">{productName(locale, pendingProduct)}</h3>
                  
               </div>
-              <button type="button" onClick={() => setPendingProduct(null)} className="grid size-9 place-items-center rounded-full border border-line">
+              <button type="button" onClick={() => setPendingProduct(null)} className="grid size-10 shrink-0 place-items-center rounded-full border border-line">
                 <X className="size-4" />
               </button>
             </div>

@@ -321,7 +321,7 @@ function SummaryRow({ icon, label, value }: { icon: ReactNode; label: string; va
   return (
     <div className="mt-4 flex items-start gap-3 first:mt-0">
       <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-orange-50 text-brand dark:bg-orange-500/10">{icon}</span>
-      <div>
+      <div className="min-w-0 break-words">
         <p className="text-sm text-muted">{label}</p>
         <p className="font-semibold">{value}</p>
       </div>
@@ -358,7 +358,7 @@ function PaymentHistory({
   return (
     <section className="rounded-3xl border border-line bg-surface p-5 shadow-[var(--shadow-card)]">
       <div className="flex items-start justify-between gap-3">
-        <div>
+        <div className="min-w-0">
           <h2 className="text-lg font-semibold">{copy.history}</h2>
           <p className="mt-1 text-sm text-muted">{copy.historyDescription}</p>
         </div>

@@ -59,7 +59,7 @@ async function ProfileContent({ params }: ProfilePageProps) {
   }
 
   return (
-    <main className="mx-auto flex w-full  flex-col gap-6 py-2">
+    <main className="mx-auto flex w-full min-w-0 flex-col gap-4 py-2 sm:gap-6">
       <div>
         <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">{dict.nav.profile}</h1>
         <p className="mt-2 text-sm leading-6 text-muted">{dict.auth.profileDescription}</p>

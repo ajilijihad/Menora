@@ -4,6 +4,7 @@ import {
   Check,
   Globe,
   ImageIcon,
+  Menu,
   Palette,
   SlidersHorizontal,
   Zap,
@@ -65,8 +66,8 @@ export function LandingPage({ locale, brand, dashboardLabel, logoutLabel, conten
   return (
     <div className="bg-background text-foreground">
       <header className="sticky top-0 z-30 border-b border-line bg-background/90 backdrop-blur-md">
-        <div className="mx-auto flex w-full max-w-6xl items-center gap-4 px-4 py-3 sm:px-6">
-          <Link href={`/${locale}`} className="text-sm">
+        <div className="mx-auto flex w-full max-w-6xl items-center gap-2 px-4 py-3 sm:gap-4 sm:px-6">
+          <Link href={`/${locale}`} className="min-w-0 text-sm">
             <BrandLockup name={siteName} logoUrl={logoUrl} />
           </Link>
           <nav className="hidden items-center gap-5 text-sm text-muted lg:flex" aria-label={siteName}>
@@ -76,33 +77,35 @@ export function LandingPage({ locale, brand, dashboardLabel, logoutLabel, conten
           </nav>
           <div className="ms-auto flex items-center gap-2 sm:gap-3">
             <details className="relative lg:hidden">
-              <summary className="cursor-pointer list-none rounded-full border border-line px-3 py-2 text-sm [&::-webkit-details-marker]:hidden">{localizedText(content.nav.features, locale)}</summary>
-              <div className="absolute end-0 z-20 mt-2 flex w-48 flex-col rounded-xl border border-line bg-surface p-2 text-sm shadow-[var(--shadow-card)]">
+              <summary className="inline-flex size-10 cursor-pointer list-none items-center justify-center gap-2 rounded-full border border-line text-sm sm:w-auto sm:px-3 [&::-webkit-details-marker]:hidden"><Menu className="size-5 sm:hidden" aria-hidden="true" /><span className="sr-only sm:not-sr-only">{localizedText(content.nav.features, locale)}</span></summary>
+              <div className="absolute end-0 z-20 mt-2 flex w-48 max-w-[calc(100vw-2rem)] flex-col rounded-xl border border-line bg-surface p-2 text-sm shadow-[var(--shadow-card)]">
                 {navTargets.map((id) => (
-                  <a key={id} className="rounded-lg px-2 py-2 hover:bg-surface-muted" href={hrefForSection(id)}>{localizedText(content.nav[id], locale)}</a>
+                  <a key={id} className="flex min-h-10 items-center rounded-lg px-2 py-2 hover:bg-surface-muted" href={hrefForSection(id)}>{localizedText(content.nav[id], locale)}</a>
                 ))}
                 {signedIn ? (
                   <form action={signOutAction}>
                     <input type="hidden" name="locale" value={locale} />
-                    <button type="submit" className="w-full rounded-lg px-2 py-2 text-start hover:bg-surface-muted">{logoutLabel}</button>
+                    <button type="submit" className="min-h-10 w-full rounded-lg px-2 py-2 text-start hover:bg-surface-muted">{logoutLabel}</button>
                   </form>
-                ) : null}
+                ) : (
+                  <Link href={`/${locale}/login`} className="flex min-h-10 items-center rounded-lg px-2 py-2 hover:bg-surface-muted sm:hidden">{localizedText(content.nav.login, locale)}</Link>
+                )}
               </div>
             </details>
-            <Link href={`/${other}`} className="rounded-full px-2 py-1 text-sm text-muted hover:text-foreground">
+            <Link href={`/${other}`} className="inline-flex h-10 items-center rounded-full px-2 text-sm text-muted hover:text-foreground">
               {locale === "en" ? "العربية" : "English"}
             </Link>
             {signedIn ? (
-              <form action={signOutAction}>
+              <form action={signOutAction} className="hidden sm:block">
                 <input type="hidden" name="locale" value={locale} />
-                <button type="submit" className="text-sm font-medium">{logoutLabel}</button>
+                <button type="submit" className="inline-flex h-10 items-center text-sm font-medium">{logoutLabel}</button>
               </form>
             ) : (
-              <Link href={`/${locale}/login`} className="hidden text-sm font-medium sm:inline">
+              <Link href={`/${locale}/login`} className="hidden h-10 items-center text-sm font-medium sm:inline-flex">
                 {localizedText(content.nav.login, locale)}
               </Link>
             )}
-            <Link href={accountHref} className="inline-flex h-10 items-center rounded-full bg-brand px-4 text-sm font-semibold text-white hover:bg-brand-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand">
+            <Link href={accountHref} className="inline-flex h-10 shrink-0 items-center whitespace-nowrap rounded-full bg-brand px-3 text-sm font-semibold text-white hover:bg-brand-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand sm:px-4">
               {signedIn ? dashboardLabel : localizedText(content.nav.register, locale)}
             </Link>
           </div>
@@ -171,7 +174,7 @@ export function LandingPage({ locale, brand, dashboardLabel, logoutLabel, conten
               ) : null}
               <div className="mt-3 flex gap-2">
                 {content.contact.socials.filter((item) => item.enabled && item.url && isSafePublicHref(item.url)).map((item) => (
-                  <a key={item.network} href={item.url} className="inline-flex size-9 items-center justify-center rounded-full border border-line text-foreground hover:bg-surface-muted" aria-label={item.network}>
+                  <a key={item.network} href={item.url} className="inline-flex size-10 items-center justify-center rounded-full border border-line text-foreground hover:bg-surface-muted" aria-label={item.network}>
                     <SocialGlyph network={item.network} />
                   </a>
                 ))}
@@ -204,7 +207,7 @@ function Hero({ locale, content, chrome, qrSvg, accountHref, mediaBase }: { loca
       <LegacyAnchor id="hero" />
       <div>
         {localizedText(content.hero.badge, locale) ? <p className="inline-flex rounded-full bg-brand/10 px-3 py-1 text-xs font-semibold text-brand">{localizedText(content.hero.badge, locale)}</p> : null}
-        <h1 className="mt-4 max-w-xl text-4xl font-semibold tracking-tight text-balance sm:text-5xl">{localizedText(content.hero.title, locale)}</h1>
+        <h1 className="mt-4 max-w-xl break-words text-4xl font-semibold tracking-tight text-balance sm:text-5xl">{localizedText(content.hero.title, locale)}</h1>
         <p className="mt-4 max-w-xl text-base leading-7 text-muted">{localizedText(content.hero.description, locale)}</p>
         <div className="mt-6 flex flex-wrap gap-3">
           <Link href={accountHref} className="inline-flex h-12 items-center rounded-full bg-brand px-5 text-sm font-semibold text-white hover:bg-brand-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand">{localizedText(content.hero.primaryLabel, locale)}</Link>
@@ -230,9 +233,9 @@ function MenuStage({ chrome, qrSvg }: { chrome: HomeChrome; qrSvg: string | null
   return (
     <div className="relative mx-auto w-full max-w-xl">
       <div className="absolute inset-6 rounded-[2rem] bg-gradient-to-br from-orange-100 via-rose-50 to-amber-100 dark:from-orange-950/40 dark:via-rose-950/20 dark:to-amber-950/30" />
-      <div className="relative grid grid-cols-[minmax(0,1fr)_9rem] items-end gap-4 p-4 sm:p-6">
+      <div className="relative grid grid-cols-[minmax(0,1fr)_6.5rem] items-end gap-3 p-4 sm:grid-cols-[minmax(0,1fr)_9rem] sm:gap-4 sm:p-6">
         <div className="justify-self-center rounded-[2rem] border-8 border-slate-900 bg-white p-3 shadow-[var(--shadow-card)] dark:border-slate-200 dark:bg-slate-950">
-          <div className="w-44 overflow-hidden rounded-[1.3rem] bg-[#fffaf6] p-3 text-slate-900">
+          <div className="w-32 overflow-hidden rounded-[1.3rem] sm:w-44 bg-[#fffaf6] p-3 text-slate-900">
             <div className="h-20 rounded-xl bg-gradient-to-br from-amber-400 via-orange-500 to-rose-500" />
             <p className="mt-2 text-sm font-semibold">{chrome.sampleMenu}</p>
             <ul className="mt-2 space-y-1.5 text-[11px]">
@@ -245,7 +248,7 @@ function MenuStage({ chrome, qrSvg }: { chrome: HomeChrome; qrSvg: string | null
             </ul>
           </div>
         </div>
-        <div className="mb-6 rounded-2xl bg-surface p-3 shadow-[var(--shadow-card)]">
+        <div className="mb-6 rounded-2xl bg-surface p-2 shadow-[var(--shadow-card)] sm:p-3">
           {qrSvg ? <div className="[&>svg]:h-auto [&>svg]:w-full" dangerouslySetInnerHTML={{ __html: qrSvg }} /> : <div className="aspect-square rounded-lg bg-surface-muted" />}
           <p className="mt-2 text-center text-[11px] font-medium text-muted">{chrome.scanMenu}</p>
         </div>

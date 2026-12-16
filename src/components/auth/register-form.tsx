@@ -98,7 +98,7 @@ export function RegisterForm({ locale, copy, nextPath = null }: RegisterFormProp
           />
         </div>
         <p className="text-xs leading-5 text-[#6b7c93] dark:text-muted">{copy.auth.passwordHint}</p>
-        <ul id="password-rules" className="grid grid-cols-2 gap-x-3 gap-y-1.5 text-xs text-[#5d728c] dark:text-muted">
+        <ul id="password-rules" className="grid grid-cols-1 gap-x-3 gap-y-1.5 text-xs min-[420px]:grid-cols-2 text-[#5d728c] dark:text-muted">
           {rules.map((rule) => (
             <li key={rule.label} className="inline-flex items-center gap-1.5">
               <Check className={`size-3.5 ${rule.met ? "text-emerald-600" : "text-[#c5d0dc]"}`} aria-hidden="true" />
@@ -198,7 +198,7 @@ function RevealButton({ pressed, label, onClick }: { pressed: boolean; label: st
       aria-label={label}
       aria-pressed={pressed}
       onClick={onClick}
-      className="absolute end-2 top-1/2 inline-flex size-8 -translate-y-1/2 items-center justify-center rounded-full text-[#7f93ab] hover:text-[#0B1736] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FF5722]"
+      className="absolute end-1 top-1/2 inline-flex size-10 -translate-y-1/2 items-center justify-center rounded-full text-[#7f93ab] hover:text-[#0B1736] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FF5722]"
     >
       {pressed ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
     </button>

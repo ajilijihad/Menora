@@ -65,6 +65,8 @@ export type BusinessCopy = {
   localizationHint: string;
   advancedTitle: string;
   advancedHint: string;
+  currencyTitle: string;
+  currencyHint: string;
   soundTitle: string;
   soundHint: string;
   soundNotifications: string;
@@ -80,6 +82,7 @@ export type BusinessCopy = {
     social: string;
     media: string;
     localization: string;
+    currency: string;
     sound: string;
     advanced: string;
   };
@@ -178,6 +181,8 @@ export const businessCopyEn: BusinessCopy = {
   localizationHint: "Choose the default menu language and time zone.",
   advancedTitle: "Advanced",
   advancedHint: "Delete this business. This cannot be undone from the settings form.",
+  currencyTitle: "Currency",
+  currencyHint: "Prices across your menu, orders and reports use this currency.",
   soundTitle: "Sounds",
   soundHint: "Control alert sounds on this device.",
   soundNotifications: "Notification sounds",
@@ -193,6 +198,7 @@ export const businessCopyEn: BusinessCopy = {
     social: "Social links",
     media: "Media",
     localization: "Localization",
+    currency: "Currency",
     sound: "Sounds",
     advanced: "Advanced",
   },
@@ -333,6 +339,8 @@ export const businessCopyAr: BusinessCopy = {
   localizationHint: "اختر لغة القائمة الافتراضية والمنطقة الزمنية.",
   advancedTitle: "متقدم",
   advancedHint: "حذف هذا العمل. لا يمكن التراجع عن ذلك من نموذج الإعدادات.",
+  currencyTitle: "العملة",
+  currencyHint: "تُستخدم هذه العملة لعرض الأسعار في المنيو والطلبات والتقارير.",
   soundTitle: "الأصوات",
   soundHint: "التحكم بأصوات التنبيهات على هذا الجهاز.",
   soundNotifications: "أصوات الإشعارات",
@@ -348,6 +356,7 @@ export const businessCopyAr: BusinessCopy = {
     social: "روابط التواصل",
     media: "الوسائط",
     localization: "اللغة والمنطقة",
+    currency: "العملة",
     sound: "الأصوات",
     advanced: "متقدم",
   },

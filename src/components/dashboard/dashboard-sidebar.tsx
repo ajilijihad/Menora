@@ -26,7 +26,7 @@ import {
   UtensilsCrossed,
 } from "lucide-react";
 import Link from "next/link";
-import { useMemo, type ComponentType } from "react";
+import { useMemo, useSyncExternalStore, type ComponentType } from "react";
 
 import type { BusinessRole } from "@/lib/businesses/access";
 import { businessIdFromPath } from "@/lib/businesses/ids";
@@ -66,9 +66,28 @@ type NavLink = {
   show: boolean;
 };
 
+const desktopQuery = "(min-width: 1024px)";
+
+function subscribeDesktop(onChange: () => void) {
+  const media = window.matchMedia(desktopQuery);
+  media.addEventListener("change", onChange);
+  return () => media.removeEventListener("change", onChange);
+}
+
+function useIsDesktop() {
+  return useSyncExternalStore(
+    subscribeDesktop,
+    () => window.matchMedia(desktopQuery).matches,
+    () => true,
+  );
+}
+
 export function DashboardSidebar({ locale, copy, brand, pathname: serverPathname, businesses }: DashboardSidebarProps) {
   const pathname = useSyncedPathname(serverPathname);
-  const { collapsed, toggle } = useSidebarCollapse();
+  const { collapsed: storedCollapsed, toggle } = useSidebarCollapse();
+  // The collapsed (icon-only) rail only exists on desktop; the mobile drawer is always full width.
+  const isDesktop = useIsDesktop();
+  const collapsed = storedCollapsed && isDesktop;
   const currentId = businessIdFromPath(pathname);
   const business = businesses.find((item) => item.id.toLowerCase() === currentId) ?? null;
   const base = business ? `/${locale}/dashboard/businesses/${business.id}` : `/${locale}/dashboard`;
@@ -242,14 +261,6 @@ export function DashboardSidebar({ locale, copy, brand, pathname: serverPathname
         canView("domain", Boolean(business?.canManage)),
       ),
       link(
-        `${base}/settings`,
-        copy.nav.settings,
-        Settings,
-        Boolean(business)
-          && (pathname.startsWith(`${base}/settings`) || pathname.startsWith(`${base}/delete`)),
-        canView("settings", Boolean(business?.canManage)),
-      ),
-      link(
         `/${locale}/dashboard/billing`,
         copy.nav.billing,
         CreditCard,
@@ -258,6 +269,19 @@ export function DashboardSidebar({ locale, copy, brand, pathname: serverPathname
       ),
     ].filter((item) => item.show);
   }, [base, business, businesses, copy.nav, locale, pathname]);
+
+  // Settings is shown as an icon-only button on the business card (not in the nav list).
+  const settingsLink = useMemo(() => {
+    if (!business) return null;
+    const allowed = business.viewFeatures ? new Set(business.viewFeatures) : null;
+    const show = allowed ? allowed.has("settings") : business.canManage;
+    if (!show) return null;
+    return {
+      href: `${base}/settings`,
+      label: copy.nav.settings,
+      active: pathname.startsWith(`${base}/settings`) || pathname.startsWith(`${base}/delete`),
+    };
+  }, [base, business, copy.nav.settings, pathname]);
 
   return (
     <aside
@@ -325,16 +349,22 @@ export function DashboardSidebar({ locale, copy, brand, pathname: serverPathname
               </span>
             )}
             {!collapsed ? (
-              <div className="min-w-0">
+              <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-semibold">{business.name}</p>
                 <p className="truncate text-xs text-muted">menu/{business.slug}</p>
               </div>
             ) : null}
+            {!collapsed && settingsLink ? <SettingsIconLink item={settingsLink} /> : null}
           </div>
+          {collapsed && settingsLink ? (
+            <div className="mt-2 flex justify-center">
+              <SettingsIconLink item={settingsLink} />
+            </div>
+          ) : null}
           {!collapsed ? (
             <Link
               href={`/menu/${business.slug}`}
-              className="mt-3 inline-flex h-9 w-full items-center justify-center rounded-xl bg-brand text-sm font-medium text-white transition hover:bg-brand-hover"
+              className="mt-3 inline-flex h-10 w-full items-center justify-center rounded-xl bg-brand text-sm font-medium text-white transition hover:bg-brand-hover"
             >
               {copy.menuButton}
             </Link>
@@ -354,6 +384,24 @@ export function DashboardSidebar({ locale, copy, brand, pathname: serverPathname
   );
 }
 
+function SettingsIconLink({ item }: { item: { href: string; label: string; active: boolean } }) {
+  return (
+    <Link
+      href={item.href}
+      title={item.label}
+      aria-label={item.label}
+      aria-current={item.active ? "page" : undefined}
+      className={`grid size-10 shrink-0 place-items-center rounded-xl border transition lg:size-9 ${
+        item.active
+          ? "border-brand/30 bg-brand/10 text-brand"
+          : "border-line text-muted hover:bg-surface-muted hover:text-foreground"
+      }`}
+    >
+      <Settings className="size-4" />
+    </Link>
+  );
+}
+
 function NavItemLink({
   item,
   collapsed,
@@ -369,7 +417,7 @@ function NavItemLink({
       aria-label={item.label}
       aria-current={item.active ? "page" : undefined}
       className={`relative flex items-center rounded-xl text-sm font-medium transition ${
-        collapsed ? "justify-center px-2 py-2.5" : "gap-3 px-3 py-2.5"
+        collapsed ? "justify-center px-2 py-2.5" : "min-h-10 gap-3 px-3 py-2.5"
       } ${
         item.active
           ? "bg-brand/10 text-brand"

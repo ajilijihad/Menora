@@ -65,7 +65,7 @@ export function SiteHeaderBar({
     <header className="px-3 py-3 sm:px-6">
       <div className="mx-auto w-full max-w-7xl rounded-2xl border border-line bg-surface shadow-[0_1px_2px_rgba(15,23,42,0.04),0_8px_24px_rgba(15,23,42,0.04)] dark:shadow-none">
         <div className="flex items-center gap-2 px-3 py-2.5 sm:gap-3 sm:px-4">
-          <Link href={`/${locale}`} className="shrink-0 rounded-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand">
+          <Link href={`/${locale}`} className="min-w-0 rounded-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand">
             <BrandLockup name={siteName} logoUrl={logoUrl} />
           </Link>
           <nav aria-label={siteName} className="hidden min-w-0 flex-1 items-center justify-center gap-1 xl:flex">
@@ -81,7 +81,22 @@ export function SiteHeaderBar({
               <Globe className="size-4 text-muted" aria-hidden="true" />
               <span>{languageLabel}</span>
             </LocaleSwitchLink>
-            {logoutLabel ? <LogoutButton locale={locale} label={logoutLabel} /> : null}
+            {logoutLabel ? (
+              <span className="hidden xl:block">
+                <LogoutButton locale={locale} label={logoutLabel} />
+              </span>
+            ) : null}
+            {links.length > 0 || logoutLabel ? (
+              <button
+                type="button"
+                aria-expanded={open}
+                aria-label={siteName}
+                onClick={() => setOpenPath(open ? null : pathname)}
+                className="inline-flex size-10 items-center justify-center rounded-xl border border-line bg-surface text-foreground transition-colors hover:bg-surface-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand xl:hidden"
+              >
+                {open ? <X className="size-5" aria-hidden="true" /> : <Menu className="size-5" aria-hidden="true" />}
+              </button>
+            ) : null}
           </div>
         </div>
         {open ? (

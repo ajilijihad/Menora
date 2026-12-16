@@ -90,7 +90,7 @@ export function MenuInfoPanel({
               </span>
             )}
           </div>
-          <div className={`min-w-0 flex-1 pt-0.5 ${onClose ? "pe-10" : ""}`}>
+          <div className={`min-w-0 flex-1 pt-0.5 ${onClose ? "pe-14" : ""}`}>
             <h2 id={titleId} className="truncate text-lg font-bold tracking-tight text-white sm:text-xl">
               {menu.name}
             </h2>
@@ -102,7 +102,7 @@ export function MenuInfoPanel({
             <button
               type="button"
               aria-label={copy.closeInfo}
-              className="absolute end-3 top-3 grid size-9 place-items-center rounded-full bg-white/20 text-white backdrop-blur-sm transition hover:bg-white/30 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+              className="absolute end-3 top-3 grid size-10 place-items-center rounded-full bg-white/20 text-white backdrop-blur-sm transition hover:bg-white/30 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
               onClick={onClose}
             >
               <X className="size-4" aria-hidden="true" />
@@ -339,7 +339,7 @@ function CopyPhoneButton({
         type="button"
         aria-label={copied ? copiedLabel : copyLabel}
         aria-describedby={liveId}
-        className="grid size-8 shrink-0 place-items-center rounded-xl text-zinc-500 transition hover:bg-white hover:text-zinc-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--menu-primary)]"
+        className="relative grid size-8 shrink-0 place-items-center rounded-xl text-zinc-500 before:absolute before:-inset-1 before:content-[''] transition hover:bg-white hover:text-zinc-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--menu-primary)]"
         onClick={async () => {
           try {
             await navigator.clipboard.writeText(phone);

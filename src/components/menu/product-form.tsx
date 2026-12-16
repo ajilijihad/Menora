@@ -334,7 +334,7 @@ function ImageField({
               onClick={onClear}
               disabled={pending}
               aria-label={copy.removeRow}
-              className="absolute end-2 top-2 grid size-8 place-items-center rounded-lg bg-white/90 
+              className="absolute end-2 top-2 grid size-10 place-items-center sm:size-8 rounded-lg bg-white/90 
               text-red-500 shadow-sm hover:bg-white focus-visible:outline focus-visible:outline-2 
               focus-visible:outline-offset-2 focus-visible:outline-brand"
             >

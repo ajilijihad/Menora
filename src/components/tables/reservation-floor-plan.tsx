@@ -172,7 +172,7 @@ export function ReservationFloorPlan({
             type="button"
             aria-label={zoomOutLabel}
             onClick={() => changeZoom(zoom - 0.2)}
-            className="inline-flex size-9 items-center justify-center rounded-xl border border-black/10 bg-white text-sm font-bold"
+            className="inline-flex size-10 items-center justify-center rounded-xl border border-black/10 bg-white text-sm font-bold"
           >
             <Minus className="size-4" />
           </button>
@@ -180,7 +180,7 @@ export function ReservationFloorPlan({
             type="button"
             aria-label={zoomResetLabel}
             onClick={() => changeZoom(1)}
-            className="inline-flex h-9 items-center justify-center rounded-xl border border-black/10 bg-white px-3 text-xs font-semibold"
+            className="inline-flex h-10 items-center justify-center rounded-xl border border-black/10 bg-white px-3 text-xs font-semibold"
           >
             <RotateCcw className="size-3.5" />
           </button>
@@ -188,7 +188,7 @@ export function ReservationFloorPlan({
             type="button"
             aria-label={zoomInLabel}
             onClick={() => changeZoom(zoom + 0.2)}
-            className="inline-flex size-9 items-center justify-center rounded-xl border border-black/10 bg-white text-sm font-bold"
+            className="inline-flex size-10 items-center justify-center rounded-xl border border-black/10 bg-white text-sm font-bold"
           >
             <Plus className="size-4" />
           </button>
@@ -198,8 +198,8 @@ export function ReservationFloorPlan({
       <div
         ref={viewportRef}
         dir="ltr"
-        className={`relative h-[min(72dvh,620px)] w-full overflow-hidden touch-none ${
-          zoom > 1 ? (dragging ? "cursor-grabbing" : "cursor-grab") : "cursor-default"
+        className={`relative h-[min(72dvh,620px)] w-full overflow-hidden ${
+          zoom > 1 ? `touch-none ${dragging ? "cursor-grabbing" : "cursor-grab"}` : "touch-pan-y cursor-default"
         }`}
         onPointerDown={(event) => {
           if (zoom <= 1 || event.button !== 0) return;

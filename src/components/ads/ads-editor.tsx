@@ -96,7 +96,7 @@ function CreateAdForm({
           void createAdAction(formData);
         });
       }}
-      className="rounded-3xl border border-line bg-surface p-5 shadow-[var(--shadow-card)]"
+      className="rounded-3xl border border-line bg-surface p-4 shadow-[var(--shadow-card)] sm:p-5"
     >
       <input type="hidden" name="locale" value={locale} />
       <input type="hidden" name="businessId" value={businessId} />
@@ -160,7 +160,7 @@ function CreateAdForm({
             type="button"
             disabled={atLimit || pending}
             onClick={() => inputRef.current?.click()}
-            className="inline-flex h-11 items-center gap-2 rounded-xl bg-brand px-4 text-sm font-semibold text-white disabled:opacity-60"
+            className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-brand px-4 text-sm font-semibold text-white disabled:opacity-60 sm:w-auto"
           >
             <ImagePlus className="size-4" aria-hidden="true" />
             {pending
@@ -233,7 +233,7 @@ function AdSection({
 }) {
   return (
     <section className="space-y-3">
-      <div className="flex items-end justify-between gap-3">
+      <div className="flex flex-wrap items-end justify-between gap-x-3 gap-y-1">
         <h2 className="text-lg font-semibold tracking-tight">{title}</h2>
         {ads.length > 0 ? <p className="text-sm text-muted">{showing}</p> : null}
       </div>
@@ -272,7 +272,7 @@ function AdSection({
                       href={ad.linkUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="truncate text-xs font-medium text-brand underline-offset-2 hover:underline"
+                      className="min-w-0 truncate text-xs font-medium text-brand underline-offset-2 hover:underline"
                     >
                       {ad.linkUrl.replace(/^https:\/\//i, "")}
                     </a>
@@ -286,7 +286,7 @@ function AdSection({
                     <input type="hidden" name="isActive" value={ad.isActive ? "false" : "true"} />
                     <button
                       type="submit"
-                      className="rounded-xl border border-line px-3 py-2 text-xs font-semibold hover:bg-surface-muted"
+                      className="min-h-10 rounded-xl border border-line px-3 py-2 text-xs font-semibold hover:bg-surface-muted"
                     >
                       {ad.isActive ? copy.deactivate : copy.activate}
                     </button>
@@ -304,7 +304,7 @@ function AdSection({
                     <input type="hidden" name="adId" value={ad.id} />
                     <button
                       type="submit"
-                      className="inline-flex items-center gap-1.5 rounded-xl border border-red-200 px-3 py-2 text-xs font-semibold text-red-600 hover:bg-red-50"
+                      className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-red-200 px-3 py-2 text-xs font-semibold text-red-600 hover:bg-red-50"
                     >
                       <Trash2 className="size-3.5" aria-hidden="true" />
                       {copy.delete}

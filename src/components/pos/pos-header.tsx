@@ -68,7 +68,7 @@ export function PosHeader({
   }).format(now);
 
   return (
-    <header className="flex h-16 shrink-0 items-center gap-3 border-b border-line/80 bg-surface px-4 shadow-sm sm:px-6">
+    <header className="flex min-h-14 shrink-0 flex-wrap items-center gap-x-3 gap-y-2 border-b border-line/80 bg-surface px-3 py-2 shadow-sm sm:h-16 sm:flex-nowrap sm:px-6 sm:py-0">
       <Link
         href={`/${locale}/dashboard/businesses/${businessId}`}
         className="inline-flex shrink-0 items-center gap-2 rounded-xl pe-2"
@@ -110,7 +110,7 @@ export function PosHeader({
       </div>
 
       {tab === "cashier" ? (
-        <div className="relative min-w-0 flex-1">
+        <div className="relative order-last min-w-0 basis-full sm:order-none sm:basis-0 sm:flex-1">
           <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted" />
           <input
             value={productQuery}
@@ -120,10 +120,10 @@ export function PosHeader({
           />
         </div>
       ) : (
-        <div className="min-w-0 flex-1" />
+        <div className="hidden min-w-0 flex-1 sm:block" />
       )}
 
-      <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+      <div className="ms-auto flex shrink-0 items-center gap-2 sm:ms-0 sm:gap-3">
         <button
           type="button"
           onClick={() => setSoundEnabled(!soundEnabled)}
@@ -144,7 +144,7 @@ export function PosHeader({
           aria-pressed={fullscreen}
           aria-label={fullscreen ? copy.exitFullscreen : copy.fullscreen}
           title={fullscreen ? copy.exitFullscreen : copy.fullscreen}
-          className={`inline-flex size-10 items-center justify-center rounded-full border transition ${
+          className={`hidden size-10 items-center justify-center rounded-full border transition sm:inline-flex ${
             fullscreen
               ? "border-brand/30 bg-brand/10 text-brand"
               : "border-line bg-surface text-muted hover:bg-surface-muted hover:text-foreground"
@@ -158,7 +158,7 @@ export function PosHeader({
         >
           {copy.language}
         </Link>
-        <time className="min-w-[4.5rem] text-end text-sm font-semibold tabular-nums text-foreground">
+        <time className="min-w-12 text-end sm:min-w-[4.5rem] text-sm font-semibold tabular-nums text-foreground">
           {timeLabel}
         </time>
       </div>

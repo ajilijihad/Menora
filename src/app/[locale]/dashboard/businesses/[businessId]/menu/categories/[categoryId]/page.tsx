@@ -39,7 +39,7 @@ async function EditCategoryContent({ params }: PageProps) {
   const copy = getDictionary(locale).menu;
   return (
     <main className="flex-1 flex-col">
-      <Link href={`/${locale}/dashboard/businesses/${business.id}/menu`} className="inline-flex w-fit items-center gap-1.5 text-sm font-medium text-brand transition hover:text-brand-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand">
+      <Link href={`/${locale}/dashboard/businesses/${business.id}/menu`} className="inline-flex min-h-10 w-fit items-center gap-1.5 text-sm font-medium text-brand transition hover:text-brand-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand">
         <ArrowLeft className="size-4 rtl:rotate-180" aria-hidden="true" />
         {copy.back}
       </Link>

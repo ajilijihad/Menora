@@ -40,7 +40,7 @@ export function HrEmployeeAccountDialog({
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="inline-flex h-9 items-center rounded-full border border-brand/30 bg-brand/10 px-3 text-sm font-medium text-brand transition hover:bg-brand/15"
+        className="inline-flex h-10 items-center rounded-full border border-brand/30 bg-brand/10 px-3 text-sm font-medium text-brand transition hover:bg-brand/15"
       >
         {employee.hasAccount ? copy.manageAccount : copy.createAccount}
       </button>
@@ -56,10 +56,10 @@ export function HrEmployeeAccountDialog({
             role="dialog"
             aria-modal="true"
             aria-labelledby={titleId}
-            className="relative z-10 w-full max-w-md rounded-3xl border border-line bg-surface p-5 shadow-[var(--shadow-card)]"
+            className="relative z-10 max-h-[calc(100dvh-2rem)] w-full max-w-md overflow-y-auto rounded-3xl border border-line bg-surface p-5 shadow-[var(--shadow-card)]"
           >
             <div className="flex items-start justify-between gap-3">
-              <div>
+              <div className="min-w-0">
                 <h2 id={titleId} className="text-lg font-semibold">
                   {copy.accountTitle}
                 </h2>
@@ -70,7 +70,7 @@ export function HrEmployeeAccountDialog({
               <button
                 type="button"
                 onClick={() => setOpen(false)}
-                className="rounded-full border border-line px-3 py-1 text-sm text-muted hover:bg-surface-muted"
+                className="inline-flex h-10 shrink-0 items-center rounded-full border border-line px-3 text-sm text-muted hover:bg-surface-muted sm:h-9"
               >
                 {copy.cancel}
               </button>

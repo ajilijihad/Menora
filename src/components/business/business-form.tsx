@@ -17,6 +17,8 @@ type BusinessFormProps = {
   canDelete?: boolean;
   deleteHref?: string;
   notice?: BusinessMessageCode | null;
+  currency?: string;
+  currencyOptions?: { value: string; label: string }[];
 };
 
 export function BusinessForm({
@@ -31,6 +33,8 @@ export function BusinessForm({
   canDelete = false,
   deleteHref = "",
   notice = null,
+  currency,
+  currencyOptions,
 }: BusinessFormProps) {
   return (
     <SettingsEditor
@@ -45,6 +49,8 @@ export function BusinessForm({
       canDelete={canDelete}
       deleteHref={deleteHref}
       notice={notice}
+      currency={currency}
+      currencyOptions={currencyOptions}
     />
   );
 }

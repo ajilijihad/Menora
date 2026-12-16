@@ -31,26 +31,26 @@ export function RestaurantHero({
 }: RestaurantHeroProps) {
   return (
     <article className="grid overflow-hidden rounded-3xl border border-white/10 bg-slate-950 text-white shadow-[var(--shadow-card)] lg:grid-cols-[minmax(220px,0.85fr)_minmax(0,1.15fr)]">
-      <div className="flex flex-col justify-between gap-6 p-5 sm:p-6">
-        <div>
+      <div className="flex min-w-0 flex-col justify-between gap-5 p-4 sm:gap-6 sm:p-6">
+        <div className="min-w-0">
           <span className="inline-flex rounded-full bg-emerald-500/15 px-2.5 py-1 text-xs font-medium text-emerald-300">
             {published ? copy.active : copy.draft}
           </span>
-          <h1 className="mt-3 text-2xl font-semibold tracking-tight">{name}</h1>
-          <p className="mt-2 line-clamp-3 text-sm leading-6 text-slate-200">{description}</p>
+          <h1 className="mt-3 break-words text-2xl font-semibold tracking-tight">{name}</h1>
+          <p className="mt-2 line-clamp-3 break-words text-sm leading-6 text-slate-200">{description}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <CopyLink value={publicUrl} label={menuPathLabel} copiedLabel={copy.copied} />
-          <Link href={qrHref} className="inline-flex h-10 items-center gap-2 rounded-full bg-white/10 px-3 text-sm font-medium">
+          <Link href={qrHref} className="inline-flex h-10 shrink-0 items-center gap-2 rounded-full bg-white/10 px-3 text-sm font-medium">
             <QrCode className="size-4" />
             {copy.nav.qr}
           </Link>
-          <Link href={previewHref} className="inline-flex h-10 items-center rounded-full bg-brand px-4 text-sm font-medium text-white hover:bg-brand-hover">
+          <Link href={previewHref} className="inline-flex h-10 shrink-0 items-center rounded-full bg-brand px-4 text-sm font-medium text-white hover:bg-brand-hover">
             {copy.previewMenu}
           </Link>
         </div>
       </div>
-      <div className="relative min-h-56">
+      <div className="relative min-h-44 sm:min-h-56">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={coverUrl} alt="" className="absolute inset-0 size-full object-cover" />
         <div className="absolute inset-0 bg-gradient-to-t from-slate-950/75 via-transparent to-transparent" />

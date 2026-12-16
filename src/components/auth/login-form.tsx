@@ -84,7 +84,7 @@ export function LoginForm({ locale, copy, nextPath, notice }: LoginFormProps) {
             aria-label={showPassword ? copy.auth.hidePassword : copy.auth.showPassword}
             aria-pressed={showPassword}
             onClick={() => setShowPassword((current) => !current)}
-            className="absolute end-2 top-1/2 inline-flex size-8 -translate-y-1/2 items-center justify-center rounded-full text-[#7f93ab] hover:text-[#0B1736] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FF5722]"
+            className="absolute end-1 top-1/2 inline-flex size-10 -translate-y-1/2 items-center justify-center rounded-full text-[#7f93ab] hover:text-[#0B1736] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FF5722]"
           >
             {showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
           </button>

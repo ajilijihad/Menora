@@ -90,7 +90,7 @@ export function DashboardReviewsList({ locale, businessId, copy, reviews }: Prop
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <p className="font-semibold">{name}</p>
+                      <p className="break-words font-semibold">{name}</p>
                       <span
                         className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${
                           review.isVisible
@@ -134,7 +134,7 @@ export function DashboardReviewsList({ locale, businessId, copy, reviews }: Prop
                       />
                       <button
                         type="submit"
-                        className="inline-flex h-8 items-center gap-1.5 rounded-full border border-line bg-surface-muted/60 px-2.5 text-[11px] font-semibold text-foreground transition hover:bg-surface-muted"
+                        className="inline-flex h-10 items-center gap-1.5 rounded-full lg:h-8 border border-line bg-surface-muted/60 px-2.5 text-[11px] font-semibold text-foreground transition hover:bg-surface-muted"
                       >
                         {review.isVisible ? (
                           <>
@@ -152,7 +152,7 @@ export function DashboardReviewsList({ locale, businessId, copy, reviews }: Prop
                   </div>
                 </div>
                 {review.body ? (
-                  <p dir="auto" className="mt-2 text-sm leading-6 text-foreground">
+                  <p dir="auto" className="mt-2 break-words text-sm leading-6 text-foreground">
                     {review.body}
                   </p>
                 ) : null}

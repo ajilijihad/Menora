@@ -170,12 +170,12 @@ async function BusinessContent({
   const selectedQuickActions = parseQuickActionIds((await cookies()).get(quickActionsCookieName(business.id))?.value);
 
   return (
-    <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_240px]">
-      <div className="grid gap-4">
+    <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_240px]">
+      <div className="grid min-w-0 grid-cols-1 gap-4">
         {notice === "created" ? <Notice tone="success">{dict.business.messages.created}</Notice> : null}
         {publishedNotice ? <Notice tone="success">{copy.publishedNotice}</Notice> : null}
         {!canEditBusiness(business.role) ? <p className="text-sm text-muted">{dict.business.readOnly}</p> : null}
-        <div className="grid items-start gap-4 lg:grid-cols-[minmax(240px,0.72fr)_minmax(0,1.7fr)]">
+        <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(240px,0.72fr)_minmax(0,1.7fr)]">
           <SetupCard
             copy={copy}
             percent={overviewPercent(steps)}
@@ -195,46 +195,23 @@ async function BusinessContent({
             coverHref={canEditBusiness(business.role) ? `${base}/settings` : null}
           />
         </div>
-        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-          <Suspense
-            fallback={
-              <AnalyticsCard
-                label={copy.views}
-                value="—"
-                detail={copy.viewsUnavailable}
-                icon={<BarChart3 className="size-4" />}
-                tone="#3B82F6"
-              />
-            }
-          >
-            <ViewsAnalyticsCard locale={locale} businessId={business.id} copy={copy} />
-          </Suspense>
-          <AnalyticsCard
-            label={copy.publishedProducts}
-            value={countLabel(publishedProducts.count ?? 0, locale)}
-            icon={<Box className="size-4" />}
-            tone="#10B981"
-          />
-          <AnalyticsCard
-            label={copy.categories}
-            value={countLabel(categories.count ?? 0, locale)}
-            icon={<Bookmark className="size-4" />}
-            tone="#8B5CF6"
-          />
+        <div className="grid grid-flow-dense grid-cols-2 gap-3 xl:grid-cols-4">
+          {overview?.revenueTodayCents != null ? (
+            <AnalyticsCard
+              size="hero"
+              className="col-span-2"
+              label={copy.kpiRevenueToday}
+              value={formatMoney(overview.revenueTodayCents, currency, locale)}
+              icon={<Wallet className="size-5" />}
+              tone="#10B981"
+            />
+          ) : null}
           {overview?.ordersToday != null ? (
             <AnalyticsCard
               label={copy.kpiOrdersToday}
               value={countLabel(overview.ordersToday, locale)}
               icon={<ShoppingBag className="size-4" />}
               tone="#FF5A24"
-            />
-          ) : null}
-          {overview?.revenueTodayCents != null ? (
-            <AnalyticsCard
-              label={copy.kpiRevenueToday}
-              value={formatMoney(overview.revenueTodayCents, currency, locale)}
-              icon={<Wallet className="size-4" />}
-              tone="#10B981"
             />
           ) : null}
           {overview?.activeOrders != null ? (
@@ -245,6 +222,21 @@ async function BusinessContent({
               tone="#F59E0B"
             />
           ) : null}
+          <Suspense
+            fallback={
+              <AnalyticsCard
+                size="hero"
+                className="col-span-2"
+                label={copy.views}
+                value="—"
+                detail={copy.viewsUnavailable}
+                icon={<BarChart3 className="size-5" />}
+                tone="#3B82F6"
+              />
+            }
+          >
+            <ViewsAnalyticsCard locale={locale} businessId={business.id} copy={copy} />
+          </Suspense>
           {overview?.reservationsToday != null ? (
             <AnalyticsCard
               label={copy.kpiReservationsToday}
@@ -266,16 +258,34 @@ async function BusinessContent({
               tone="#EAB308"
             />
           ) : null}
+        </div>
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(9.5rem,1fr))] gap-3">
           {overview?.customers != null ? (
             <AnalyticsCard
+              size="compact"
               label={copy.kpiCustomers}
               value={countLabel(overview.customers, locale)}
               icon={<Users className="size-4" />}
               tone="#06B6D4"
             />
           ) : null}
+          <AnalyticsCard
+            size="compact"
+            label={copy.publishedProducts}
+            value={countLabel(publishedProducts.count ?? 0, locale)}
+            icon={<Box className="size-4" />}
+            tone="#10B981"
+          />
+          <AnalyticsCard
+            size="compact"
+            label={copy.categories}
+            value={countLabel(categories.count ?? 0, locale)}
+            icon={<Bookmark className="size-4" />}
+            tone="#8B5CF6"
+          />
           {overview?.employees != null ? (
             <AnalyticsCard
+              size="compact"
               label={copy.kpiEmployees}
               value={countLabel(overview.employees, locale)}
               icon={<UserCog className="size-4" />}
@@ -284,6 +294,7 @@ async function BusinessContent({
           ) : null}
           {overview?.activeCoupons != null ? (
             <AnalyticsCard
+              size="compact"
               label={copy.kpiActiveCoupons}
               value={countLabel(overview.activeCoupons, locale)}
               icon={<Ticket className="size-4" />}
@@ -292,7 +303,7 @@ async function BusinessContent({
           ) : null}
         </div>
       </div>
-      <div className="grid gap-4">
+      <div className="grid min-w-0 grid-cols-1 gap-4">
         <PlanCard
           copy={copy}
           name={billing?.entitlement.name ?? null}
@@ -328,10 +339,12 @@ async function ViewsAnalyticsCard({
 
   return (
     <AnalyticsCard
+      size="hero"
+      className="col-span-2"
       label={copy.views}
       value={menuViews === null ? "—" : countLabel(menuViews, locale)}
       detail={menuViews === null ? copy.viewsUnavailable : undefined}
-      icon={<BarChart3 className="size-4" />}
+      icon={<BarChart3 className="size-5" />}
       tone="#3B82F6"
       chart={analytics.ok ? analytics.summary.days.map((day) => day.menu) : undefined}
       trend={trend === null ? null : `${trend > 0 ? "+" : ""}${trend}%`}

@@ -94,7 +94,7 @@ export function CustomerRegisterForm({ locale, dict, orders, nextPath }: Props) 
             type="button"
             aria-label={showPassword ? dict.auth.hidePassword : dict.auth.showPassword}
             onClick={() => setShowPassword((value) => !value)}
-            className="absolute end-2 top-1/2 grid size-8 -translate-y-1/2 place-items-center rounded-full text-[#78716c]"
+            className="absolute end-1 top-1/2 grid size-10 -translate-y-1/2 place-items-center rounded-full text-[#78716c]"
           >
             {showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
           </button>

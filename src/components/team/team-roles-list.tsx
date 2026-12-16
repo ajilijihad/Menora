@@ -36,7 +36,8 @@ export function TeamRolesList({
 
   return (
     <div className="overflow-hidden rounded-3xl border border-line">
-      <table className="min-w-full text-sm">
+      <div className="scrollbar-brand overflow-x-auto">
+      <table className="w-full min-w-[30rem] text-sm">
         <thead className="bg-surface-muted/40 text-muted">
           <tr>
             <th className="px-4 py-3 text-start font-medium">{copy.name}</th>
@@ -82,6 +83,7 @@ export function TeamRolesList({
           ))}
         </tbody>
       </table>
+      </div>
     </div>
   );
 }

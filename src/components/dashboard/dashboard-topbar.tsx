@@ -63,8 +63,11 @@ export function DashboardTopbar({
         : copy.roleEditor
     : profileLabel;
   return (
-    <div className="flex flex-wrap items-center gap-3">
-      <ThemeToggle label={copy.theme} />
+    <div className="flex flex-nowrap items-center gap-2 md:flex-wrap md:gap-3">
+      {/* Below md the theme, language and business controls live inside the account menu. */}
+      <div className="hidden shrink-0 md:block">
+        <ThemeToggle label={copy.theme} />
+      </div>
       {current ? (
         <DashboardSearch
           locale={locale}
@@ -85,12 +88,14 @@ export function DashboardTopbar({
       />
       <LocaleSwitchLink
         href={languageHref}
-        className="hidden rounded-full border border-line bg-surface px-3 py-2 text-xs font-medium text-muted sm:inline-flex"
+        className="hidden rounded-full border border-line bg-surface px-3 py-2 text-xs font-medium text-muted md:inline-flex"
       >
         {languageLabel}
       </LocaleSwitchLink>
       {businesses.length > 1 ? (
-        <BusinessSwitcher locale={locale} label={selectorLabel} currentId={currentId} businesses={businesses} />
+        <div className="hidden min-w-0 md:block">
+          <BusinessSwitcher locale={locale} label={selectorLabel} currentId={currentId} businesses={businesses} />
+        </div>
       ) : null}
       <AccountMenu
         label={copy.accountMenu}
@@ -104,6 +109,32 @@ export function DashboardTopbar({
         adminLabel={adminLabel}
         logoutLabel={logoutLabel}
         locale={locale}
+        mobileExtras={
+          <>
+            <LocaleSwitchLink
+              href={languageHref}
+              className="flex min-h-10 w-full items-center rounded-xl px-3 py-2 text-start text-sm hover:bg-surface-muted"
+            >
+              {languageLabel}
+            </LocaleSwitchLink>
+            <div className="flex min-h-10 items-center justify-between gap-3 px-3">
+              <span className="min-w-0 truncate text-sm">{copy.theme}</span>
+              <ThemeToggle label={copy.theme} />
+            </div>
+            {businesses.length > 1 ? (
+              <div className="px-2 pb-1">
+                <p className="px-1 pb-1 text-xs text-muted">{selectorLabel}</p>
+                <BusinessSwitcher
+                  locale={locale}
+                  label={selectorLabel}
+                  currentId={currentId}
+                  businesses={businesses}
+                  className="h-10 w-full rounded-xl border border-line bg-surface px-3 text-sm text-foreground"
+                />
+              </div>
+            ) : null}
+          </>
+        }
       />
     </div>
   );

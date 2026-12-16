@@ -48,6 +48,8 @@ export function DailyChart({
           {productLabel}
         </span>
       </div>
+      <div className="overflow-x-auto">
+      <div className="relative min-w-[30rem] sm:min-w-0">
       <svg
         viewBox={`0 0 ${width} ${height}`}
         className="h-64 w-full"
@@ -88,6 +90,7 @@ export function DailyChart({
             height={innerH}
             fill="transparent"
             onMouseEnter={() => setHover(index)}
+            onClick={() => setHover(index)}
           />
         ))}
         {hover !== null ? (
@@ -110,6 +113,8 @@ export function DailyChart({
           </p>
         </div>
       ) : null}
+      </div>
+      </div>
     </div>
   );
 }

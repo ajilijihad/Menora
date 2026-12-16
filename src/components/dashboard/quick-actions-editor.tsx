@@ -60,12 +60,12 @@ export function QuickActionsEditor({ copy, locale, businessId, selected, availab
         onClick={openDialog}
         aria-label={copy.qaCustomize}
         title={copy.qaCustomize}
-        className="grid size-7 place-items-center rounded-full border border-line text-muted transition hover:border-brand/40 hover:bg-brand/10 hover:text-brand"
+        className="grid size-10 shrink-0 place-items-center rounded-full border border-line text-muted transition lg:size-7 hover:border-brand/40 hover:bg-brand/10 hover:text-brand"
       >
         <Plus className="size-4" />
       </button>
       {open ? (
-        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/45 p-4 sm:items-center">
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/45 p-2 sm:items-center sm:p-4">
           <button
             type="button"
             aria-label={copy.qaCancel}
@@ -76,10 +76,10 @@ export function QuickActionsEditor({ copy, locale, businessId, selected, availab
             role="dialog"
             aria-modal="true"
             aria-labelledby={titleId}
-            className="relative z-10 flex max-h-[85vh] w-full max-w-2xl flex-col rounded-3xl border border-line bg-surface p-5 shadow-[var(--shadow-card)]"
+            className="relative z-10 flex max-h-[calc(100dvh-1rem)] w-full max-w-2xl flex-col rounded-3xl border border-line bg-surface p-4 sm:max-h-[85dvh] sm:p-5 shadow-[var(--shadow-card)]"
           >
             <div className="flex items-start justify-between gap-3">
-              <div>
+              <div className="min-w-0">
                 <h2 id={titleId} className="text-lg font-semibold">
                   {copy.qaCustomize}
                 </h2>
@@ -89,13 +89,13 @@ export function QuickActionsEditor({ copy, locale, businessId, selected, availab
                 type="button"
                 onClick={() => setOpen(false)}
                 aria-label={copy.qaCancel}
-                className="grid size-8 shrink-0 place-items-center rounded-full border border-line text-muted hover:bg-surface-muted"
+                className="grid size-10 shrink-0 place-items-center rounded-full border border-line text-muted hover:bg-surface-muted sm:size-8"
               >
                 <X className="size-4" />
               </button>
             </div>
 
-            <ul className="mt-4 grid min-h-0 flex-1 grid-cols-2 gap-2 overflow-y-auto sm:grid-cols-3">
+            <ul className="mt-4 grid min-h-0 flex-1 grid-cols-1 gap-2 overflow-y-auto overscroll-contain min-[420px]:grid-cols-2 sm:grid-cols-3">
               {items.map((item) => {
                 const Icon = item.icon;
                 const checked = draft.includes(item.id);
@@ -130,16 +130,16 @@ export function QuickActionsEditor({ copy, locale, businessId, selected, availab
               })}
             </ul>
 
-            <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
+            <div className="mt-4 flex shrink-0 flex-wrap items-center justify-between gap-2">
               <span className="text-xs text-muted">
                 {copy.qaSelected.replace("{count}", String(draft.filter((id) => available.includes(id)).length))}
               </span>
-              <div className="flex items-center gap-2">
+              <div className="flex w-full items-center gap-2 sm:w-auto">
                 <button
                   type="button"
                   onClick={reset}
                   disabled={pending}
-                  className="h-10 rounded-full border border-line px-4 text-sm text-muted hover:bg-surface-muted disabled:opacity-60"
+                  className="h-10 flex-1 rounded-full border border-line px-4 text-sm text-muted hover:bg-surface-muted disabled:opacity-60 sm:flex-none"
                 >
                   {copy.qaReset}
                 </button>
@@ -147,7 +147,7 @@ export function QuickActionsEditor({ copy, locale, businessId, selected, availab
                   type="button"
                   onClick={save}
                   disabled={pending}
-                  className="h-10 rounded-full bg-brand px-5 text-sm font-semibold text-white transition hover:opacity-90 disabled:opacity-60"
+                  className="h-10 flex-1 rounded-full bg-brand px-5 text-sm font-semibold text-white transition hover:opacity-90 disabled:opacity-60 sm:flex-none"
                 >
                   {pending ? copy.qaSaving : copy.qaSave}
                 </button>

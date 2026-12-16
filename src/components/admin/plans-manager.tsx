@@ -203,12 +203,12 @@ export function PlansManager({ locale, copy, plans, total, pageSize, counts, fil
                     </td>
                     <td className="px-4 py-3">
                       <div className="flex items-center justify-end gap-2">
-                        <button type="button" onClick={() => focusForm(plan)} className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-line px-3 text-sm font-medium hover:bg-surface-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand">
+                        <button type="button" onClick={() => focusForm(plan)} className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-line px-3 text-sm font-medium hover:bg-surface-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand">
                           <Pencil className="size-3.5" aria-hidden="true" />
                           {page.edit}
                         </button>
                         <details className="relative">
-                          <summary aria-label={page.more} className="inline-flex size-9 cursor-pointer list-none items-center justify-center rounded-lg border border-line hover:bg-surface-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand [&::-webkit-details-marker]:hidden">
+                          <summary aria-label={page.more} className="inline-flex size-10 cursor-pointer list-none items-center justify-center rounded-lg border border-line hover:bg-surface-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand [&::-webkit-details-marker]:hidden">
                             <MoreHorizontal className="size-4" aria-hidden="true" />
                           </summary>
                           <div className="absolute end-0 z-20 mt-1 w-44 rounded-xl border border-line bg-surface p-1 text-sm shadow-[var(--shadow-card)]">

@@ -102,14 +102,14 @@ async function CouponsContent({ params, searchParams }: PageProps) {
 
   return (
     <main className="mx-auto flex w-full  flex-1 flex-col gap-6 px-4 py-6 sm:px-6">
-      <div className="flex items-start justify-between gap-3">
+      <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">{copy.couponsTitle}</h1>
           <p className="mt-1 text-sm text-muted">{copy.couponsDescription}</p>
         </div>
         <Link
           href={`/${locale}/dashboard/businesses/${business.id}/orders`}
-          className="rounded-xl border border-line px-3 py-2 text-sm font-medium"
+          className="inline-flex min-h-10 items-center rounded-xl border border-line px-3 py-2 text-sm font-medium"
         >
           {copy.backToOrders}
         </Link>
@@ -120,7 +120,7 @@ async function CouponsContent({ params, searchParams }: PageProps) {
       <form
         key={editing?.id ?? "create"}
         action={saveCouponAction}
-        className="space-y-4 rounded-3xl border border-line bg-surface p-5 shadow-[var(--shadow-card)]"
+        className="space-y-4 rounded-3xl border border-line bg-surface p-4 shadow-[var(--shadow-card)] sm:p-5"
       >
         <input type="hidden" name="locale" value={locale} />
         <input type="hidden" name="businessId" value={business.id} />
@@ -234,8 +234,8 @@ async function CouponsContent({ params, searchParams }: PageProps) {
                   }`}
                 >
                   <div className="min-w-0">
-                    <p className="font-semibold tracking-wide">{coupon.code}</p>
-                    <p className="mt-1 text-sm text-muted">
+                    <p className="break-all font-semibold tracking-wide">{coupon.code}</p>
+                    <p className="mt-1 break-words text-sm text-muted">
                       {valueLabel}
                       {coupon.minSubtotalCents
                         ? ` · ≥ ${formatMoney(coupon.minSubtotalCents, currency, locale)}`
@@ -250,7 +250,7 @@ async function CouponsContent({ params, searchParams }: PageProps) {
                   <div className="flex flex-wrap gap-2">
                     <Link
                       href={`${listHref}?edit=${coupon.id}`}
-                      className="rounded-xl border border-line px-3 py-2 text-sm font-medium"
+                      className="inline-flex min-h-10 items-center rounded-xl border border-line px-3 py-2 text-sm font-medium"
                     >
                       {copy.couponEdit}
                     </Link>
@@ -259,7 +259,7 @@ async function CouponsContent({ params, searchParams }: PageProps) {
                       <input type="hidden" name="businessId" value={business.id} />
                       <input type="hidden" name="couponId" value={coupon.id} />
                       <input type="hidden" name="isActive" value={coupon.isActive ? "false" : "true"} />
-                      <button type="submit" className="rounded-xl border border-line px-3 py-2 text-sm font-medium">
+                      <button type="submit" className="inline-flex min-h-10 items-center rounded-xl border border-line px-3 py-2 text-sm font-medium">
                         {coupon.isActive ? copy.couponDisable : copy.couponEnable}
                       </button>
                     </form>
@@ -267,7 +267,7 @@ async function CouponsContent({ params, searchParams }: PageProps) {
                       <input type="hidden" name="locale" value={locale} />
                       <input type="hidden" name="businessId" value={business.id} />
                       <input type="hidden" name="couponId" value={coupon.id} />
-                      <button type="submit" className="rounded-xl border border-line px-3 py-2 text-sm font-medium text-red-600">
+                      <button type="submit" className="inline-flex min-h-10 items-center rounded-xl border border-line px-3 py-2 text-sm font-medium text-red-600">
                         {copy.couponDelete}
                       </button>
                     </form>
