@@ -1,5 +1,17 @@
 import type { Metadata } from "next";
-import { BarChart3, Bookmark, Box, Star } from "lucide-react";
+import {
+  BarChart3,
+  Bookmark,
+  Box,
+  CalendarCheck,
+  ShoppingBag,
+  Star,
+  Ticket,
+  UserCog,
+  Users,
+  Wallet,
+} from "lucide-react";
+import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
@@ -7,7 +19,6 @@ import { Notice } from "@/components/auth/notice";
 import { AnalyticsCard } from "@/components/dashboard/analytics-card";
 import { PlanCard } from "@/components/dashboard/plan-card";
 import { QuickActions } from "@/components/dashboard/quick-actions";
-import { RecentProducts } from "@/components/dashboard/recent-products";
 import { RestaurantHero } from "@/components/dashboard/restaurant-hero";
 import { SetupCard } from "@/components/dashboard/setup-card";
 import { LoadingState } from "@/components/states/loading-state";
@@ -16,18 +27,20 @@ import { canEditBusiness, canEditMenu } from "@/lib/businesses/access";
 import { businessMediaUrl } from "@/lib/businesses/media-url";
 import { hoursAreSet } from "@/lib/businesses/progress";
 import { messageFromBusinessQuery } from "@/lib/businesses/schema";
+import { parseQuickActionIds, quickActionsCookieName } from "@/lib/dashboard/quick-action-catalog";
 import { daysRemaining, overviewChecklist, overviewPercent, viewTrend } from "@/lib/dashboard/overview";
 import { EnvConfigError } from "@/lib/env/error";
 import { getPublicEnv } from "@/lib/env/public";
+import { formatMoney } from "@/lib/i18n/format";
 import { getDictionary } from "@/lib/i18n/dictionaries";
 import { isLocale, type Locale } from "@/lib/i18n/locales";
-import { menuPhotoUrl } from "@/lib/menus/image-url";
 import { canonicalMenuUrl } from "@/lib/menus/public-url";
 import { loadAnalyticsSummary } from "@/modules/analytics/queries";
 import { getAuthenticatedUser } from "@/modules/auth";
 import { loadBusinessBilling } from "@/modules/billing/queries";
 import { getMyBusiness } from "@/modules/businesses/queries";
-import { businessCurrency, listRecentProducts } from "@/modules/menus/queries";
+import { loadPlatformOverviewStats } from "@/modules/dashboard/overview-stats";
+import { businessCurrency } from "@/modules/menus/queries";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import {
   canAccessFeature,
@@ -114,19 +127,18 @@ async function BusinessContent({
     user && canEditBusiness(business.role)
       ? loadBusinessBilling(business.id, user.id).catch(() => null)
       : Promise.resolve(null);
-  const [categories, products, publishedProducts, featuredProducts, theme, currency, recent, billing] =
+  const [categories, products, publishedProducts, theme, currency, overview, billing] =
     await Promise.all([
       supabase.from("menu_categories").select("id", { count: "exact", head: true }).eq("business_id", business.id),
       supabase.from("menu_products").select("id", { count: "exact", head: true }).eq("business_id", business.id),
       supabase.from("menu_products").select("id", { count: "exact", head: true }).eq("business_id", business.id).eq("is_published", true),
-      supabase.from("menu_products").select("id", { count: "exact", head: true }).eq("business_id", business.id).eq("is_featured", true),
       supabase.from("business_theme_settings").select(themeColumns).eq("business_id", business.id).maybeSingle(),
       businessCurrency(business.id),
-      listRecentProducts(business.id, 4),
+      loadPlatformOverviewStats(business.id, business.timeZone, access).catch(() => null),
       billingPromise,
     ]);
 
-  const failure = [categories, products, publishedProducts, featuredProducts, theme].find((result) => result.error);
+  const failure = [categories, products, publishedProducts, theme].find((result) => result.error);
   if (failure?.error) {
     throw failure.error;
   }
@@ -155,6 +167,7 @@ async function BusinessContent({
 
   const base = `/${locale}/dashboard/businesses/${business.id}`;
   const canEdit = canEditMenu(business.role);
+  const selectedQuickActions = parseQuickActionIds((await cookies()).get(quickActionsCookieName(business.id))?.value);
 
   return (
     <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_240px]">
@@ -208,28 +221,76 @@ async function BusinessContent({
             icon={<Bookmark className="size-4" />}
             tone="#8B5CF6"
           />
-          <AnalyticsCard
-            label={copy.featured}
-            value={countLabel(featuredProducts.count ?? 0, locale)}
-            icon={<Star className="size-4" />}
-            tone="#F59E0B"
-          />
+          {overview?.ordersToday != null ? (
+            <AnalyticsCard
+              label={copy.kpiOrdersToday}
+              value={countLabel(overview.ordersToday, locale)}
+              icon={<ShoppingBag className="size-4" />}
+              tone="#FF5A24"
+            />
+          ) : null}
+          {overview?.revenueTodayCents != null ? (
+            <AnalyticsCard
+              label={copy.kpiRevenueToday}
+              value={formatMoney(overview.revenueTodayCents, currency, locale)}
+              icon={<Wallet className="size-4" />}
+              tone="#10B981"
+            />
+          ) : null}
+          {overview?.activeOrders != null ? (
+            <AnalyticsCard
+              label={copy.kpiActiveOrders}
+              value={countLabel(overview.activeOrders, locale)}
+              icon={<ShoppingBag className="size-4" />}
+              tone="#F59E0B"
+            />
+          ) : null}
+          {overview?.reservationsToday != null ? (
+            <AnalyticsCard
+              label={copy.kpiReservationsToday}
+              value={countLabel(overview.reservationsToday, locale)}
+              icon={<CalendarCheck className="size-4" />}
+              tone="#3B82F6"
+            />
+          ) : null}
+          {overview?.reviewCount != null ? (
+            <AnalyticsCard
+              label={copy.kpiRating}
+              value={overview.averageRating === null ? "—" : `${overview.averageRating.toFixed(1)} / 5`}
+              detail={
+                overview.averageRating === null
+                  ? copy.kpiNoRatings
+                  : copy.kpiReviewsCount.replace("{count}", countLabel(overview.reviewCount, locale))
+              }
+              icon={<Star className="size-4" />}
+              tone="#EAB308"
+            />
+          ) : null}
+          {overview?.customers != null ? (
+            <AnalyticsCard
+              label={copy.kpiCustomers}
+              value={countLabel(overview.customers, locale)}
+              icon={<Users className="size-4" />}
+              tone="#06B6D4"
+            />
+          ) : null}
+          {overview?.employees != null ? (
+            <AnalyticsCard
+              label={copy.kpiEmployees}
+              value={countLabel(overview.employees, locale)}
+              icon={<UserCog className="size-4" />}
+              tone="#64748B"
+            />
+          ) : null}
+          {overview?.activeCoupons != null ? (
+            <AnalyticsCard
+              label={copy.kpiActiveCoupons}
+              value={countLabel(overview.activeCoupons, locale)}
+              icon={<Ticket className="size-4" />}
+              tone="#EC4899"
+            />
+          ) : null}
         </div>
-        <RecentProducts
-          copy={copy}
-          locale={locale}
-          businessId={business.id}
-          currency={currency}
-          menuHref={`${base}/menu`}
-          canEdit={canEdit}
-          products={recent.map((product) => ({
-            id: product.id,
-            name: locale === "ar" && product.nameAr ? product.nameAr : product.name,
-            priceCents: product.priceCents,
-            imageUrl: menuPhotoUrl(product.imagePath),
-            isActive: product.isActive,
-          }))}
-        />
       </div>
       <div className="grid gap-4">
         <PlanCard
@@ -238,7 +299,15 @@ async function BusinessContent({
           days={days}
           href={business.role === "owner" ? `/${locale}/dashboard/billing` : null}
         />
-        {canEdit ? <QuickActions copy={copy} base={base} /> : null}
+        <QuickActions
+          copy={copy}
+          locale={locale}
+          businessId={business.id}
+          base={base}
+          selectedIds={selectedQuickActions}
+          features={[...viewableFeatures(access)]}
+          canAddProduct={canEdit && canAccessFeature(access, "menu", "create")}
+        />
       </div>
     </div>
   );

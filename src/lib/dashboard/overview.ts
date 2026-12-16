@@ -48,6 +48,31 @@ export function viewTrend(days: { menu: number }[]): number | null {
   return Math.round(((recent - previous) / previous) * 100);
 }
 
+/** ISO instant for 00:00 today in the given IANA time zone (falls back to UTC). */
+export function startOfDayIso(timeZone: string, now: Date): string {
+  try {
+    const parts = new Intl.DateTimeFormat("en-US", {
+      timeZone,
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit",
+      hourCycle: "h23",
+    }).formatToParts(now);
+    const pick = (type: string) => Number(parts.find((part) => part.type === type)?.value ?? "0");
+    const year = pick("year");
+    const month = pick("month");
+    const day = pick("day");
+    const localAsUtc = Date.UTC(year, month - 1, day, pick("hour"), pick("minute"), pick("second"));
+    const offset = localAsUtc - Math.floor(now.getTime() / 1000) * 1000;
+    return new Date(Date.UTC(year, month - 1, day) - offset).toISOString();
+  } catch {
+    return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate())).toISOString();
+  }
+}
+
 export function daysRemaining(periodEnd: string | null, now: Date): number | null {
   if (!periodEnd) {
     return null;

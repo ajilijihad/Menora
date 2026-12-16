@@ -37,6 +37,24 @@ export type DashboardCopy = {
   };
   views: string;
   viewsUnavailable: string;
+  qaCustomize: string;
+  qaCustomizeHint: string;
+  qaSave: string;
+  qaSaving: string;
+  qaCancel: string;
+  qaReset: string;
+  qaEmpty: string;
+  qaSelected: string;
+  kpiOrdersToday: string;
+  kpiRevenueToday: string;
+  kpiActiveOrders: string;
+  kpiReservationsToday: string;
+  kpiRating: string;
+  kpiReviewsCount: string;
+  kpiCustomers: string;
+  kpiEmployees: string;
+  kpiActiveCoupons: string;
+  kpiNoRatings: string;
   publishedProducts: string;
   categories: string;
   featured: string;
@@ -160,6 +178,24 @@ export const dashboardCopyEn: DashboardCopy = {
   },
   views: "Menu views",
   viewsUnavailable: "Views are not available",
+  qaCustomize: "Customize quick actions",
+  qaCustomizeHint: "Choose the features you want one tap away on your dashboard.",
+  qaSave: "Save",
+  qaSaving: "Saving...",
+  qaCancel: "Cancel",
+  qaReset: "Reset to default",
+  qaEmpty: "No quick actions selected. Press + to add some.",
+  qaSelected: "{count} selected",
+  kpiOrdersToday: "Orders today",
+  kpiRevenueToday: "Sales today",
+  kpiActiveOrders: "Active orders",
+  kpiReservationsToday: "Reservations today",
+  kpiRating: "Average rating",
+  kpiReviewsCount: "{count} reviews",
+  kpiCustomers: "Customers",
+  kpiEmployees: "Active staff",
+  kpiActiveCoupons: "Active coupons",
+  kpiNoRatings: "No ratings yet",
   publishedProducts: "Published products",
   categories: "Categories",
   featured: "Featured products",
@@ -283,6 +319,24 @@ export const dashboardCopyAr: DashboardCopy = {
   },
   views: "مشاهدات المنيو",
   viewsUnavailable: "المشاهدات غير متاحة",
+  qaCustomize: "تخصيص الإجراءات السريعة",
+  qaCustomizeHint: "اختر الميزات التي تريدها بضغطة واحدة في الداشبورد.",
+  qaSave: "حفظ",
+  qaSaving: "جارٍ الحفظ...",
+  qaCancel: "إلغاء",
+  qaReset: "استعادة الافتراضي",
+  qaEmpty: "لا توجد إجراءات سريعة. اضغط + لإضافة ميزات.",
+  qaSelected: "{count} محدد",
+  kpiOrdersToday: "طلبات اليوم",
+  kpiRevenueToday: "مبيعات اليوم",
+  kpiActiveOrders: "طلبات نشطة",
+  kpiReservationsToday: "حجوزات اليوم",
+  kpiRating: "متوسط التقييم",
+  kpiReviewsCount: "{count} تقييم",
+  kpiCustomers: "العملاء",
+  kpiEmployees: "الموظفون النشطون",
+  kpiActiveCoupons: "كوبونات فعّالة",
+  kpiNoRatings: "لا توجد تقييمات بعد",
   publishedProducts: "منتج منشور",
   categories: "الأقسام",
   featured: "المنتجات المميزة",
