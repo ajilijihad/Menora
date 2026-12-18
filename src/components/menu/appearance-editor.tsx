@@ -188,50 +188,53 @@ export function AppearanceEditor({
           >
             <div className="mb-3 flex shrink-0 flex-wrap items-center justify-between gap-3">
               <h2 id={titleId} className="text-lg font-semibold">{copy.preview}</h2>
-              <div className="min-w-0 flex-1 sm:max-w-xs">
-                <ThemePicker
-                  themes={menuThemes}
-                  names={copy.themes}
-                  savedTheme={saved.theme}
-                  draftTheme={draft.theme}
-                  canEdit={canEdit}
-                  pending={pending}
-                  label={menuCopy.displayStyle}
-                  previewLabel={copy.previewTheme}
-                  applyLabel={copy.applyTheme}
-                  onPreview={(theme) => setDraft(defaultAppearance(theme))}
-                />
-              </div>
-              <div role="radiogroup" aria-label={copy.preview} className="flex gap-2 sm:ms-auto">
-                {(["desktop", "mobile"] as const).map((mode) => {
-                  const selected = previewMode === mode;
-                  return (
-                    <label
-                      key={mode}
-                      className={
-                        selected
-                          ? "relative inline-flex h-11 cursor-pointer items-center gap-2 rounded-xl bg-brand/10 ps-5 pe-4 text-sm font-medium text-brand"
-                          : "inline-flex h-11 cursor-pointer items-center gap-2 rounded-xl border border-line bg-surface px-4 text-sm text-muted"
-                      }
-                    >
-                      {selected ? <span aria-hidden="true" className="absolute start-1.5 top-1/2 h-5 w-1 -translate-y-1/2 rounded-full bg-brand" /> : null}
-                      <input
-                        type="radio"
-                        name="previewMode"
-                        value={mode}
-                        checked={selected}
-                        onChange={() => setPreviewMode(mode)}
-                        className="sr-only"
-                      />
-                      {mode === "desktop" ? <Monitor className="size-4 shrink-0" aria-hidden="true" /> : <Smartphone className="size-4 shrink-0" aria-hidden="true" />}
-                      {mode === "desktop" ? copy.desktop : copy.mobile}
-                    </label>
-                  );
-                })}
-              </div>
             </div>
             {usingSamples ? <p className="mb-3 shrink-0 text-sm text-zinc-600 dark:text-zinc-400">{copy.sampleNote}</p> : null}
-            <div className="flex min-h-0 flex-1 items-center justify-center overflow-hidden rounded-xl border border-zinc-200 bg-zinc-100 p-4 dark:border-zinc-800 dark:bg-zinc-950">
+            <div className="flex min-h-0 flex-1 flex-col rounded-xl border border-zinc-200 bg-zinc-100 dark:border-zinc-800 dark:bg-zinc-950">
+              <div className="relative z-30 flex shrink-0 flex-wrap items-start justify-between gap-2 p-3">
+                <div className="min-w-0 w-[26rem] max-w-full">
+                  <ThemePicker
+                    themes={menuThemes}
+                    names={copy.themes}
+                    savedTheme={saved.theme}
+                    draftTheme={draft.theme}
+                    canEdit={canEdit}
+                    pending={pending}
+                    label={menuCopy.displayStyle}
+                    previewLabel={copy.previewTheme}
+                    applyLabel={copy.applyTheme}
+                    onPreview={(theme) => setDraft(defaultAppearance(theme))}
+                  />
+                </div>
+                <div role="radiogroup" aria-label={copy.preview} className="flex gap-2">
+                  {(["desktop", "mobile"] as const).map((mode) => {
+                    const selected = previewMode === mode;
+                    return (
+                      <label
+                        key={mode}
+                        className={
+                          selected
+                            ? "relative inline-flex h-11 cursor-pointer items-center gap-2 rounded-xl bg-brand/10 ps-5 pe-4 text-sm font-medium text-brand"
+                            : "inline-flex h-11 cursor-pointer items-center gap-2 rounded-xl border border-line bg-surface px-4 text-sm text-muted"
+                        }
+                      >
+                        {selected ? <span aria-hidden="true" className="absolute start-1.5 top-1/2 h-5 w-1 -translate-y-1/2 rounded-full bg-brand" /> : null}
+                        <input
+                          type="radio"
+                          name="previewMode"
+                          value={mode}
+                          checked={selected}
+                          onChange={() => setPreviewMode(mode)}
+                          className="sr-only"
+                        />
+                        {mode === "desktop" ? <Monitor className="size-4 shrink-0" aria-hidden="true" /> : <Smartphone className="size-4 shrink-0" aria-hidden="true" />}
+                        {mode === "desktop" ? copy.desktop : copy.mobile}
+                      </label>
+                    );
+                  })}
+                </div>
+              </div>
+              <div className="relative z-0 isolate flex min-h-0 flex-1 items-center justify-center overflow-hidden p-4 pt-1">
               {previewMode === "mobile" ? (
                 <div className="relative flex h-[min(100%,46rem)] w-full max-w-[24.5rem] shrink-0 items-stretch justify-center px-3">
                   <span aria-hidden="true" className="absolute start-0 top-[7.5rem] h-8 w-1 rounded-s-md bg-zinc-700 dark:bg-zinc-500" />
@@ -274,6 +277,7 @@ export function AppearanceEditor({
                   </div>
                 </div>
               )}
+              </div>
             </div>
           </section>
         </div>
