@@ -36,6 +36,10 @@ export type HrCopy = {
   onLeaveToday: string;
   pendingLeaves: string;
   monthPayroll: string;
+  viewAll: string;
+  needsAttention: string;
+  noPendingLeaves: string;
+  yourTeam: string;
   employeeCode: string;
   fullName: string;
   fullNameAr: string;
@@ -169,6 +173,10 @@ export const hrCopyEn: HrCopy = {
   onLeaveToday: "On leave today",
   pendingLeaves: "Pending leave",
   monthPayroll: "This month payroll",
+  viewAll: "View all",
+  needsAttention: "Waiting for a decision",
+  noPendingLeaves: "No leave requests waiting for approval.",
+  yourTeam: "Your team",
   employeeCode: "Employee code",
   fullName: "Full name",
   fullNameAr: "Arabic name",
@@ -376,6 +384,10 @@ export const hrCopyAr: HrCopy = {
   onLeaveToday: "في إجازة اليوم",
   pendingLeaves: "إجازات بانتظار الموافقة",
   monthPayroll: "رواتب هذا الشهر",
+  viewAll: "عرض الكل",
+  needsAttention: "بانتظار قرار",
+  noPendingLeaves: "لا توجد طلبات إجازة بانتظار الموافقة.",
+  yourTeam: "فريقك",
   employeeCode: "رمز العامل",
   fullName: "الاسم الكامل",
   fullNameAr: "الاسم بالعربية",
