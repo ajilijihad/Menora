@@ -40,20 +40,19 @@ export const fullPlanColumns =
 type PlanTier = "free" | "starter" | "pro";
 type CountColumn = (typeof planCountFields)[number]["column"];
 type FlagColumn = (typeof planFlagFields)[number]["column"];
-type CapabilityColumn = CountColumn | FlagColumn;
 
 export type PlanCapabilities = {
-  maxMenuViews: number;
-  maxEmployees: number;
-  maxTeamRoles: number;
-  maxTables: number;
-  maxBannerAds: number;
-  maxIntroAds: number;
-  maxCoupons: number;
-  maxFixedExpenses: number;
-  maxInvoices: number;
-  maxMonthlyOrders: number;
-  maxMonthlyReservations: number;
+  maxMenuViews: number | null;
+  maxEmployees: number | null;
+  maxTeamRoles: number | null;
+  maxTables: number | null;
+  maxBannerAds: number | null;
+  maxIntroAds: number | null;
+  maxCoupons: number | null;
+  maxFixedExpenses: number | null;
+  maxInvoices: number | null;
+  maxMonthlyOrders: number | null;
+  maxMonthlyReservations: number | null;
   featureOrdering: boolean;
   featurePos: boolean;
   featureReservations: boolean;
@@ -100,7 +99,7 @@ export type PlanLimitSource = {
   max_themes: number;
   analytics_retention_days: number;
   custom_domains: boolean;
-} & Partial<Record<CapabilityColumn, number | boolean>>;
+} & Partial<Record<CountColumn, number | null>> & Partial<Record<FlagColumn, boolean>>;
 
 export function isMissingPlanCapabilityColumn(error: { code?: string; message?: string } | null): boolean {
   const message = error?.message ?? "";
@@ -121,7 +120,8 @@ export function planLimitsFromRow(row: PlanLimitSource): StoredPlan {
   const tier = tierOf(row.code);
   const counts = Object.fromEntries(planCountFields.map((field) => {
     const value = row[field.column];
-    return [field.form, typeof value === "number" ? value : field[tier]];
+    const stored = value === null || typeof value === "number" ? value : field[tier];
+    return [field.form, stored];
   })) as Pick<PlanCapabilities, (typeof planCountFields)[number]["form"]>;
   const flags = Object.fromEntries(planFlagFields.map((field) => {
     const value = row[field.column];

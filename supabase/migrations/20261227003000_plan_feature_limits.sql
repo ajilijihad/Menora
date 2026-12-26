@@ -2,17 +2,17 @@
 -- Apply after 20261202140000_plan_category_limits_and_delete.sql.
 
 alter table public.subscription_plans
-  add column if not exists max_menu_views integer not null default 500,
-  add column if not exists max_employees integer not null default 2,
-  add column if not exists max_team_roles integer not null default 1,
-  add column if not exists max_tables integer not null default 5,
-  add column if not exists max_banner_ads integer not null default 0,
-  add column if not exists max_intro_ads integer not null default 0,
-  add column if not exists max_coupons integer not null default 1,
-  add column if not exists max_fixed_expenses integer not null default 3,
-  add column if not exists max_invoices integer not null default 5,
-  add column if not exists max_monthly_orders integer not null default 100,
-  add column if not exists max_monthly_reservations integer not null default 20,
+  add column if not exists max_menu_views integer default 500,
+  add column if not exists max_employees integer default 2,
+  add column if not exists max_team_roles integer default 1,
+  add column if not exists max_tables integer default 5,
+  add column if not exists max_banner_ads integer default 0,
+  add column if not exists max_intro_ads integer default 0,
+  add column if not exists max_coupons integer default 1,
+  add column if not exists max_fixed_expenses integer default 3,
+  add column if not exists max_invoices integer default 5,
+  add column if not exists max_monthly_orders integer default 100,
+  add column if not exists max_monthly_reservations integer default 20,
   add column if not exists feature_ordering boolean not null default true,
   add column if not exists feature_pos boolean not null default false,
   add column if not exists feature_reservations boolean not null default true,
@@ -31,21 +31,34 @@ alter table public.subscription_plans
   add column if not exists feature_bilingual boolean not null default true;
 
 alter table public.subscription_plans
+  alter column max_menu_views drop not null,
+  alter column max_employees drop not null,
+  alter column max_team_roles drop not null,
+  alter column max_tables drop not null,
+  alter column max_banner_ads drop not null,
+  alter column max_intro_ads drop not null,
+  alter column max_coupons drop not null,
+  alter column max_fixed_expenses drop not null,
+  alter column max_invoices drop not null,
+  alter column max_monthly_orders drop not null,
+  alter column max_monthly_reservations drop not null;
+
+alter table public.subscription_plans
   drop constraint if exists subscription_plans_capability_counts_check;
 
 alter table public.subscription_plans
   add constraint subscription_plans_capability_counts_check check (
-    max_menu_views between 0 and 100000
-    and max_employees between 0 and 100000
-    and max_team_roles between 0 and 100000
-    and max_tables between 0 and 100000
-    and max_banner_ads between 0 and 100000
-    and max_intro_ads between 0 and 100000
-    and max_coupons between 0 and 100000
-    and max_fixed_expenses between 0 and 100000
-    and max_invoices between 0 and 100000
-    and max_monthly_orders between 0 and 100000
-    and max_monthly_reservations between 0 and 100000
+    (max_menu_views is null or max_menu_views between 0 and 100000)
+    and (max_employees is null or max_employees between 0 and 100000)
+    and (max_team_roles is null or max_team_roles between 0 and 100000)
+    and (max_tables is null or max_tables between 0 and 100000)
+    and (max_banner_ads is null or max_banner_ads between 0 and 100000)
+    and (max_intro_ads is null or max_intro_ads between 0 and 100000)
+    and (max_coupons is null or max_coupons between 0 and 100000)
+    and (max_fixed_expenses is null or max_fixed_expenses between 0 and 100000)
+    and (max_invoices is null or max_invoices between 0 and 100000)
+    and (max_monthly_orders is null or max_monthly_orders between 0 and 100000)
+    and (max_monthly_reservations is null or max_monthly_reservations between 0 and 100000)
   );
 
 update public.subscription_plans as plans
@@ -137,7 +150,10 @@ declare
   parsed integer;
 begin
   raw := payload ->> key;
-  if raw is null or raw !~ '^[0-9]+$' then
+  if raw is null or raw = '' then
+    return null;
+  end if;
+  if raw !~ '^[0-9]+$' then
     raise exception 'plan details are not valid'
       using errcode = '23514';
   end if;
@@ -549,7 +565,7 @@ begin
     return new;
   end if;
 
-  if not allowed or used >= cap then
+  if not allowed or (cap is not null and used >= cap) then
     raise exception 'plan_limit' using errcode = '23514';
   end if;
 

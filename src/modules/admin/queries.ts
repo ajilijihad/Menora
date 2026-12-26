@@ -468,10 +468,10 @@ function completeAdminPlan(row: {
   custom_domains: boolean;
 } & Partial<Record<string, unknown>>): AdminPlan {
   const tier = row.code === "starter" || row.code === "pro" ? row.code : "free";
-  const extra: Record<string, number | boolean> = {};
+  const extra: Record<string, number | boolean | null> = {};
   for (const field of planCountFields) {
     const value = row[field.column];
-    extra[field.column] = typeof value === "number" ? value : field[tier];
+    extra[field.column] = value === null || typeof value === "number" ? value : field[tier];
   }
   for (const field of planFlagFields) {
     const value = row[field.column];

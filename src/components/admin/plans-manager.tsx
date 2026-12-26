@@ -1,6 +1,6 @@
 "use client";
 
-import { BarChart3, Crown, Database, Layers, Leaf, MoreHorizontal, Pencil, Plane, Plus, Search, Trash2, Users, type LucideIcon } from "lucide-react";
+import { BarChart3, CircleHelp, Crown, Database, Layers, Leaf, MoreHorizontal, Pencil, Plane, Plus, Search, Trash2, Users, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
@@ -38,7 +38,7 @@ export type AdminPlan = {
   max_themes: number;
   analytics_retention_days: number;
   custom_domains: boolean;
-} & Record<(typeof planCountFields)[number]["column"], number>
+} & Record<(typeof planCountFields)[number]["column"], number | null>
   & Record<(typeof planFlagFields)[number]["column"], boolean>;
 
 type PlanFilters = {
@@ -331,7 +331,11 @@ function PlanEditor({
   const [currency, setCurrency] = useState(plan?.currency ?? "USD");
   const [descriptionCount, setDescriptionCount] = useState(plan?.description?.length ?? 0);
   const [reasonCount, setReasonCount] = useState(0);
+  const [openHelp, setOpenHelp] = useState<string | null>(null);
   const preview = formatMoney(Number(amount), currency, locale);
+  function toggleHelp(id: string) {
+    setOpenHelp((current) => current === id ? null : id);
+  }
   const editing = Boolean(plan);
   const { dirty, markDirty, formProps } = useFormDirty(plan?.id ?? "new");
 
@@ -385,7 +389,15 @@ function PlanEditor({
         <fieldset className="rounded-2xl border border-line p-4">
           <legend className="px-1 text-sm font-semibold text-foreground">{copy.pricing}</legend>
           <div className="mt-3 grid gap-3 sm:grid-cols-2">
-            <Field label={copy.price} htmlFor="plan-price" required>
+            <Field
+              label={copy.price}
+              htmlFor="plan-price"
+              required
+              help={copy.limitHelp.price}
+              explain={copy.explain.replace("{name}", copy.price)}
+              open={openHelp === "price"}
+              onHelp={() => toggleHelp("price")}
+            >
               <input
                 id="plan-price"
                 name="amountCents"
@@ -421,53 +433,71 @@ function PlanEditor({
               <Select id="plan-interval" disabled defaultValue="month" options={[{ value: "month", label: copy.monthly }]} className={fieldClassName} />
               <span className="text-xs text-muted">{copy.intervalNote}</span>
             </Field>
-            <Field label={copy.businessLimit} htmlFor="plan-businesses" required>
-              <input id="plan-businesses" name="maxBusinesses" required type="number" min={1} max={100000} step={1} defaultValue={plan?.max_businesses ?? 1} className={fieldClassName} />
-            </Field>
-            <Field label={copy.productLimit} htmlFor="plan-products" required>
-              <input id="plan-products" name="maxProducts" required type="number" min={1} max={100000} step={1} defaultValue={plan?.max_products ?? 25} className={fieldClassName} />
-            </Field>
-            <Field label={copy.categoryLimit} htmlFor="plan-categories" required>
-              <input id="plan-categories" name="maxCategories" required type="number" min={1} max={100000} step={1} defaultValue={plan?.max_categories ?? 10} className={fieldClassName} />
-            </Field>
-            <Field label={copy.layoutLimit} htmlFor="plan-layouts" required>
-              <input id="plan-layouts" name="maxThemes" required type="number" min={1} max={5} step={1} defaultValue={plan?.max_themes ?? 1} className={fieldClassName} />
-            </Field>
-            <Field label={copy.retention} htmlFor="plan-retention" required>
-              <input id="plan-retention" name="analyticsRetentionDays" required type="number" min={1} max={3650} step={1} defaultValue={plan?.analytics_retention_days ?? 7} className={fieldClassName} />
-            </Field>
           </div>
         </fieldset>
         </div>
         <fieldset className="rounded-2xl border border-line p-4">
+          <legend className="px-1 text-sm font-semibold text-foreground">{copy.capacity}</legend>
+          <p className="mt-3 text-xs text-muted">{copy.capacityHint}</p>
+          <div className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+            <Field label={copy.businessLimit} htmlFor="plan-businesses" required help={copy.limitHelp.businesses} explain={copy.explain.replace("{name}", copy.businessLimit)} open={openHelp === "businesses"} onHelp={() => toggleHelp("businesses")}>
+              <input id="plan-businesses" name="maxBusinesses" required type="number" min={1} max={100000} step={1} defaultValue={plan?.max_businesses ?? 1} className={fieldClassName} />
+            </Field>
+            <Field label={copy.productLimit} htmlFor="plan-products" required help={copy.limitHelp.products} explain={copy.explain.replace("{name}", copy.productLimit)} open={openHelp === "products"} onHelp={() => toggleHelp("products")}>
+              <input id="plan-products" name="maxProducts" required type="number" min={1} max={100000} step={1} defaultValue={plan?.max_products ?? 25} className={fieldClassName} />
+            </Field>
+            <Field label={copy.categoryLimit} htmlFor="plan-categories" required help={copy.limitHelp.categories} explain={copy.explain.replace("{name}", copy.categoryLimit)} open={openHelp === "categories"} onHelp={() => toggleHelp("categories")}>
+              <input id="plan-categories" name="maxCategories" required type="number" min={1} max={100000} step={1} defaultValue={plan?.max_categories ?? 10} className={fieldClassName} />
+            </Field>
+            <Field label={copy.layoutLimit} htmlFor="plan-layouts" required help={copy.limitHelp.layouts} explain={copy.explain.replace("{name}", copy.layoutLimit)} open={openHelp === "layouts"} onHelp={() => toggleHelp("layouts")}>
+              <input id="plan-layouts" name="maxThemes" required type="number" min={1} max={5} step={1} defaultValue={plan?.max_themes ?? 1} className={fieldClassName} />
+            </Field>
+            <Field label={copy.retention} htmlFor="plan-retention" required help={copy.limitHelp.retention} explain={copy.explain.replace("{name}", copy.retention)} open={openHelp === "retention"} onHelp={() => toggleHelp("retention")}>
+              <input id="plan-retention" name="analyticsRetentionDays" required type="number" min={1} max={3650} step={1} defaultValue={plan?.analytics_retention_days ?? 7} className={fieldClassName} />
+            </Field>
+          </div>
+        </fieldset>
+        <fieldset className="rounded-2xl border border-line p-4">
           <legend className="px-1 text-sm font-semibold text-foreground">{copy.usage}</legend>
-          <div className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          <p className="mt-3 text-xs text-muted">{copy.usageHint}</p>
+          <div className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
             {planCountFields.map((field) => (
-              <Field key={field.form} label={copy.counts[field.label]} htmlFor={`plan-${field.form}`} required>
-                <input
-                  id={`plan-${field.form}`}
-                  name={field.form}
-                  required
-                  type="number"
-                  min={field.min}
-                  max={field.max}
-                  step={1}
-                  defaultValue={plan?.[field.column] ?? field.free}
-                  className={fieldClassName}
-                />
-              </Field>
+              <UsageCount
+                key={field.form}
+                id={`plan-${field.form}`}
+                name={field.form}
+                label={copy.counts[field.label]}
+                help={copy.countHelp[field.label]}
+                explain={copy.explain.replace("{name}", copy.counts[field.label])}
+                unlimitedLabel={copy.unlimited}
+                min={field.min}
+                max={field.max}
+                fallback={field.free}
+                initial={plan ? plan[field.column] : field.free}
+                open={openHelp === field.form}
+                onHelp={() => toggleHelp(field.form)}
+              />
             ))}
           </div>
-          <p className="mt-3 text-xs text-muted">{copy.usageHint}</p>
         </fieldset>
         <fieldset className="rounded-2xl border border-line p-4">
           <legend className="px-1 text-sm font-semibold text-foreground">{copy.features}</legend>
+          <p className="mt-3 text-xs text-muted">{copy.featuresHint}</p>
           <div className="mt-3 flex flex-col gap-4">
             <Checkbox name="isActive" defaultChecked={plan?.is_active ?? true} label={copy.catalog} description={copy.catalogHint} />
             <Checkbox name="customDomains" defaultChecked={plan?.custom_domains ?? false} label={copy.domains} description={copy.domainsHint} />
             <div className="grid gap-3 sm:grid-cols-2">
               {planFlagFields.map((field) => (
-                <Checkbox key={field.form} name={field.form} defaultChecked={plan?.[field.column] ?? field.free} label={copy.switches[field.label]} />
+                <FeatureSwitch
+                  key={field.form}
+                  name={field.form}
+                  label={copy.switches[field.label]}
+                  help={copy.switchHelp[field.label]}
+                  explain={copy.explain.replace("{name}", copy.switches[field.label])}
+                  defaultChecked={plan?.[field.column] ?? field.free}
+                  open={openHelp === field.form}
+                  onHelp={() => toggleHelp(field.form)}
+                />
               ))}
             </div>
             <Field label={copy.reason} htmlFor="plan-reason" required>
@@ -530,7 +560,7 @@ function HiddenPlan({
       <input type="hidden" name="maxThemes" value={plan.max_themes} />
       <input type="hidden" name="analyticsRetentionDays" value={plan.analytics_retention_days} />
       {planCountFields.map((field) => (
-        <input key={field.form} type="hidden" name={field.form} value={plan[field.column]} />
+        <input key={field.form} type="hidden" name={field.form} value={plan[field.column] ?? ""} />
       ))}
       {active ? <input type="hidden" name="isActive" value="on" /> : null}
       {plan.custom_domains ? <input type="hidden" name="customDomains" value="on" /> : null}
@@ -551,15 +581,140 @@ function FilterFields({ filters }: { filters: PlanFilters }) {
   );
 }
 
-function Field({ label, htmlFor, required = false, children }: { label: string; htmlFor: string; required?: boolean; children: ReactNode }) {
+function Field({
+  label,
+  htmlFor,
+  required = false,
+  help,
+  explain,
+  open = false,
+  onHelp,
+  children,
+}: {
+  label: string;
+  htmlFor: string;
+  required?: boolean;
+  help?: string;
+  explain?: string;
+  open?: boolean;
+  onHelp?: () => void;
+  children: ReactNode;
+}) {
+  const helpId = `${htmlFor}-help`;
   return (
     <div className="flex flex-col gap-1.5 text-sm">
-      <label htmlFor={htmlFor} className="font-medium text-foreground">
-        {label}
-        {required ? <span className="text-brand"> *</span> : null}
-      </label>
+      <div className="flex items-center justify-between gap-2">
+        <label htmlFor={htmlFor} className="font-medium text-foreground">
+          {label}
+          {required ? <span className="text-brand"> *</span> : null}
+        </label>
+        {help && explain && onHelp ? <HelpButton open={open} controls={helpId} label={explain} onClick={onHelp} /> : null}
+      </div>
+      {open && help ? <p id={helpId} className="text-xs leading-5 text-muted">{help}</p> : null}
       {children}
     </div>
+  );
+}
+
+function UsageCount({
+  id,
+  name,
+  label,
+  help,
+  explain,
+  unlimitedLabel,
+  min,
+  max,
+  fallback,
+  initial,
+  open,
+  onHelp,
+}: {
+  id: string;
+  name: string;
+  label: string;
+  help: string;
+  explain: string;
+  unlimitedLabel: string;
+  min: number;
+  max: number;
+  fallback: number;
+  initial: number | null;
+  open: boolean;
+  onHelp: () => void;
+}) {
+  const [unlimited, setUnlimited] = useState(initial === null);
+  const [amount, setAmount] = useState(initial === null ? String(fallback) : String(initial));
+  const helpId = `${id}-help`;
+  return (
+    <div className="flex flex-col gap-2 rounded-xl border border-line p-3">
+      <div className="flex items-center justify-between gap-2">
+        <label htmlFor={id} className="text-sm font-medium text-foreground">{label}</label>
+        <HelpButton open={open} controls={helpId} label={explain} onClick={onHelp} />
+      </div>
+      {open ? <p id={helpId} className="text-xs leading-5 text-muted">{help}</p> : null}
+      <input
+        id={id}
+        name={unlimited ? undefined : name}
+        type="number"
+        inputMode="numeric"
+        required={!unlimited}
+        disabled={unlimited}
+        min={min}
+        max={max}
+        step={1}
+        value={unlimited ? "" : amount}
+        placeholder={unlimited ? unlimitedLabel : undefined}
+        onChange={(event) => setAmount(event.target.value)}
+        className={fieldClassName}
+      />
+      {unlimited ? <input type="hidden" name={name} value="" /> : null}
+      <Checkbox checked={unlimited} onCheckedChange={setUnlimited} label={unlimitedLabel} />
+    </div>
+  );
+}
+
+function FeatureSwitch({
+  name,
+  label,
+  help,
+  explain,
+  defaultChecked,
+  open,
+  onHelp,
+}: {
+  name: string;
+  label: string;
+  help: string;
+  explain: string;
+  defaultChecked: boolean;
+  open: boolean;
+  onHelp: () => void;
+}) {
+  const helpId = `${name}-help`;
+  return (
+    <div className="rounded-xl border border-line p-3">
+      <div className="flex items-start justify-between gap-2">
+        <Checkbox name={name} defaultChecked={defaultChecked} label={label} className="min-w-0 flex-1" />
+        <HelpButton open={open} controls={helpId} label={explain} onClick={onHelp} />
+      </div>
+      {open ? <p id={helpId} className="mt-2 text-xs leading-5 text-muted">{help}</p> : null}
+    </div>
+  );
+}
+
+function HelpButton({ open, controls, label, onClick }: { open: boolean; controls: string; label: string; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      aria-expanded={open}
+      aria-controls={controls}
+      aria-label={label}
+      onClick={onClick}
+      className={`inline-flex size-7 shrink-0 items-center justify-center rounded-full border transition hover:bg-surface-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand ${open ? "border-brand bg-brand/10 text-brand" : "border-line text-muted"}`}
+    >
+      <CircleHelp className="size-4" aria-hidden="true" />
+    </button>
   );
 }
 

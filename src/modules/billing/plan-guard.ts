@@ -104,7 +104,7 @@ export type PlanRoom =
   | "introAds"
   | "menuViews";
 
-function roomLimit(plan: Entitlement, room: PlanRoom): number {
+function roomLimit(plan: Entitlement, room: PlanRoom): number | null {
   switch (room) {
     case "coupons":
       return plan.featureCoupons ? plan.maxCoupons : 0;
@@ -136,6 +136,9 @@ function roomLimit(plan: Entitlement, room: PlanRoom): number {
 export async function hasPlanRoom(businessId: string, room: PlanRoom, adding = 1): Promise<boolean> {
   const plan = await loadBusinessEntitlement(businessId);
   const max = roomLimit(plan, room);
+  if (max === null) {
+    return true;
+  }
   if (adding < 1 || adding > max) {
     return false;
   }

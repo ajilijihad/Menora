@@ -235,7 +235,12 @@ export type AdminCopy = {
     editHint: string;
     basic: string;
     pricing: string;
+    capacity: string;
+    capacityHint: string;
     features: string;
+    featuresHint: string;
+    explain: string;
+    unlimited: string;
     code: string;
     codePlaceholder: string;
     name: string;
@@ -267,7 +272,46 @@ export type AdminCopy = {
       orders: string;
       reservations: string;
     };
+    countHelp: {
+      menuViews: string;
+      employees: string;
+      roles: string;
+      tables: string;
+      banners: string;
+      intros: string;
+      coupons: string;
+      fixedExpenses: string;
+      invoices: string;
+      orders: string;
+      reservations: string;
+    };
+    limitHelp: {
+      price: string;
+      businesses: string;
+      products: string;
+      categories: string;
+      layouts: string;
+      retention: string;
+    };
     switches: {
+      ordering: string;
+      pos: string;
+      reservations: string;
+      tables: string;
+      coupons: string;
+      loyalty: string;
+      ads: string;
+      reviews: string;
+      tax: string;
+      hr: string;
+      expenses: string;
+      profit: string;
+      team: string;
+      analytics: string;
+      qr: string;
+      bilingual: string;
+    };
+    switchHelp: {
       ordering: string;
       pos: string;
       reservations: string;
@@ -590,8 +634,13 @@ export const adminCopyEn: AdminCopy = {
     editTitle: "Edit plan",
     editHint: "Update this plan. This does not create a payment or change an existing billing period.",
     basic: "Basic details",
-    pricing: "Pricing and usage limits",
-    features: "Features & availability",
+    pricing: "Price",
+    capacity: "Account capacity",
+    capacityHint: "How much one subscription can store. These stay as fixed numbers.",
+    features: "Included features",
+    featuresHint: "A feature that is off stays hidden, even when its count is set.",
+    explain: "Explain {name}",
+    unlimited: "Unlimited",
     code: "Plan code",
     codePlaceholder: "e.g. starter",
     name: "Display name",
@@ -609,7 +658,7 @@ export const adminCopyEn: AdminCopy = {
     layoutLimit: "Layouts limit",
     retention: "Analytics retention (days)",
     usage: "Usage counts",
-    usageHint: "Zero means none of that item. The switches below decide whether the feature is included.",
+    usageHint: "Enter a number, or turn on Unlimited. Zero means none of that item can be added.",
     counts: {
       menuViews: "Menu views / month",
       employees: "Employees",
@@ -622,6 +671,27 @@ export const adminCopyEn: AdminCopy = {
       invoices: "Invoices",
       orders: "Orders / month",
       reservations: "Reservations / month",
+    },
+    countHelp: {
+      menuViews: "Public menu opens recorded this month. Extra opens are not stored. The menu stays online.",
+      employees: "Staff records that can be saved for one business.",
+      roles: "Custom team roles that can be created.",
+      tables: "Tables that can be saved on the floor plan.",
+      banners: "Banner ads that can be saved.",
+      intros: "Intro ads that can be saved.",
+      coupons: "Coupons that can exist at the same time.",
+      fixedExpenses: "Fixed expenses that can be saved.",
+      invoices: "Expense invoices that can be saved.",
+      orders: "Online and point-of-sale orders, counted together each calendar month.",
+      reservations: "Reservations counted each calendar month.",
+    },
+    limitHelp: {
+      price: "Amount in minor units. 1900 with SAR is 19.00 SAR.",
+      businesses: "How many businesses one account on this plan can own.",
+      products: "How many products one business can publish.",
+      categories: "How many menu categories one business can create.",
+      layouts: "How many menu layouts this plan can use, from 1 to 5.",
+      retention: "How many days of analytics stay visible.",
     },
     switches: {
       ordering: "Online ordering",
@@ -640,6 +710,24 @@ export const adminCopyEn: AdminCopy = {
       analytics: "Analytics",
       qr: "QR code",
       bilingual: "English and Arabic",
+    },
+    switchHelp: {
+      ordering: "Guests can place an order from the public menu.",
+      pos: "Staff can take orders from the point of sale.",
+      reservations: "Guests can request a reservation.",
+      tables: "Floor plan and table management.",
+      coupons: "Create coupons and apply them to orders.",
+      loyalty: "Guests earn points and spend them.",
+      ads: "Banner and intro ads on the public menu.",
+      reviews: "Guests can rate a completed order.",
+      tax: "Tax is added on orders.",
+      hr: "Employee records and payroll.",
+      expenses: "Fixed expenses and invoices.",
+      profit: "The profit report.",
+      team: "Custom roles and staff permissions.",
+      analytics: "Dashboard analytics for the retention window.",
+      qr: "A QR code that opens the menu.",
+      bilingual: "The menu can be shown in English and Arabic. Off keeps the business default language only.",
     },
     catalog: "Available in catalog",
     catalogHint: "Show this plan on the public pricing page.",
@@ -946,8 +1034,13 @@ export const adminCopyAr: AdminCopy = {
     editTitle: "تعديل الخطة",
     editHint: "يحدّث هذا الخطة. لا ينشئ دفعة ولا يغيّر مدة اشتراك قائمة.",
     basic: "البيانات الأساسية",
-    pricing: "السعر وحدود الاستخدام",
-    features: "الميزات والظهور",
+    pricing: "السعر",
+    capacity: "سعة الحساب",
+    capacityHint: "ما يستطيع اشتراك واحد تخزينه. هذه الأرقام تبقى حدًا ثابتًا.",
+    features: "الميزات المشمولة",
+    featuresHint: "الميزة المغلقة تبقى مخفية حتى لو كان عدادها مضبوطًا.",
+    explain: "شرح {name}",
+    unlimited: "غير محدود",
     code: "رمز الخطة",
     codePlaceholder: "مثال: starter",
     name: "الاسم الظاهر",
@@ -965,7 +1058,7 @@ export const adminCopyAr: AdminCopy = {
     layoutLimit: "حد التخطيطات",
     retention: "الاحتفاظ بالتحليلات (أيام)",
     usage: "حدود الاستخدام",
-    usageHint: "الصفر يعني لا شيء من هذا البند. المفاتيح في الأسفل تحدد إن كانت الميزة مشمولة.",
+    usageHint: "اكتب رقمًا، أو فعّل غير محدود. الصفر يعني لا يمكن إضافة أي عنصر من هذا النوع.",
     counts: {
       menuViews: "مشاهدات القائمة / شهر",
       employees: "الموظفون",
@@ -978,6 +1071,27 @@ export const adminCopyAr: AdminCopy = {
       invoices: "الفواتير",
       orders: "الطلبات / شهر",
       reservations: "الحجوزات / شهر",
+    },
+    countHelp: {
+      menuViews: "مرات فتح القائمة العامة خلال هذا الشهر. ما زاد على الحد لا يُسجَّل، والقائمة تبقى ظاهرة.",
+      employees: "سجلات الموظفين التي يمكن حفظها لعمل واحد.",
+      roles: "أدوار الفريق المخصصة التي يمكن إنشاؤها.",
+      tables: "الطاولات التي يمكن حفظها في مخطط الصالة.",
+      banners: "إعلانات البنر التي يمكن حفظها.",
+      intros: "الإعلانات الافتتاحية التي يمكن حفظها.",
+      coupons: "الكوبونات الموجودة في الوقت نفسه.",
+      fixedExpenses: "المصروفات الثابتة التي يمكن حفظها.",
+      invoices: "فواتير المصروفات التي يمكن حفظها.",
+      orders: "طلبات الموقع ونقطة البيع معًا، وتُحسب كل شهر.",
+      reservations: "الحجوزات المحسوبة كل شهر.",
+    },
+    limitHelp: {
+      price: "المبلغ بالوحدة الصغرى. 1900 مع SAR تعني 19.00 ر.س.",
+      businesses: "عدد الأعمال التي يملكها حساب واحد على هذه الخطة.",
+      products: "عدد المنتجات التي ينشرها عمل واحد.",
+      categories: "عدد أصناف القائمة التي ينشئها عمل واحد.",
+      layouts: "عدد تخطيطات القائمة المتاحة لهذه الخطة، من 1 إلى 5.",
+      retention: "عدد أيام التحليلات التي تبقى ظاهرة.",
     },
     switches: {
       ordering: "الطلب أونلاين",
@@ -996,6 +1110,24 @@ export const adminCopyAr: AdminCopy = {
       analytics: "التحليلات",
       qr: "رمز QR",
       bilingual: "العربية والإنجليزية",
+    },
+    switchHelp: {
+      ordering: "يستطيع الزائر تقديم طلب من القائمة العامة.",
+      pos: "يستطيع الموظف أخذ الطلبات من نقطة البيع.",
+      reservations: "يستطيع الزائر طلب حجز.",
+      tables: "مخطط الصالة وإدارة الطاولات.",
+      coupons: "إنشاء الكوبونات وتطبيقها على الطلبات.",
+      loyalty: "يكسب الزائر نقاطًا ويصرفها.",
+      ads: "إعلانات البنر والافتتاح على القائمة العامة.",
+      reviews: "يستطيع الزائر تقييم طلب مكتمل.",
+      tax: "تُضاف الضريبة على الطلبات.",
+      hr: "سجلات الموظفين والرواتب.",
+      expenses: "المصروفات الثابتة والفواتير.",
+      profit: "تقرير الأرباح.",
+      team: "الأدوار المخصصة وصلاحيات الموظفين.",
+      analytics: "تحليلات اللوحة ضمن مدة الاحتفاظ.",
+      qr: "رمز QR يفتح القائمة.",
+      bilingual: "تظهر القائمة بالعربية والإنجليزية. عند الإيقاف تبقى لغة العمل الافتراضية فقط.",
     },
     catalog: "ظاهرة في قائمة الأسعار",
     catalogHint: "أظهر هذه الخطة في صفحة الأسعار العامة.",

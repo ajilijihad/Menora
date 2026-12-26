@@ -121,10 +121,19 @@ export async function savePlanFormAction(formData: FormData): Promise<void> {
   const maxThemes = readBounded(formData.get("maxThemes"), 1, 5);
   const retention = readBounded(formData.get("analyticsRetentionDays"), 1, 3650);
   const reason = String(formData.get("reason") ?? "");
-  const limits: Record<string, number | boolean> = {};
+  const limits: Record<string, number | boolean | null> = {};
   let limitsValid = true;
   for (const field of planCountFields) {
-    const value = readBounded(formData.get(field.form), field.min, field.max);
+    const raw = formData.get(field.form);
+    if (typeof raw !== "string") {
+      limitsValid = false;
+      break;
+    }
+    if (raw.trim() === "") {
+      limits[field.column] = null;
+      continue;
+    }
+    const value = readBounded(raw, field.min, field.max);
     if (value === null) {
       limitsValid = false;
       break;
