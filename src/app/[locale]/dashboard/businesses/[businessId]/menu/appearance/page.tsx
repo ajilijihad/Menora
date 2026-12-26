@@ -8,8 +8,9 @@ import { LoadingState } from "@/components/states/loading-state";
 import { canEditBusiness, canEditMenu } from "@/lib/businesses/access";
 import { getDictionary } from "@/lib/i18n/dictionaries";
 import { isLocale } from "@/lib/i18n/locales";
+import { preload } from "@/modules/businesses/preload";
 import { getMyBusiness } from "@/modules/businesses/queries";
-import { loadAppearancePreview } from "@/modules/menus/appearance-query";
+import { appearancePreview, loadAppearanceRows } from "@/modules/menus/appearance-query";
 
 const AppearanceEditor = dynamic(
   () => import("@/components/menu/appearance-editor").then((module) => ({ default: module.AppearanceEditor })),
@@ -55,13 +56,14 @@ async function AppearanceContent({ params }: AppearancePageProps) {
     notFound();
   }
 
+  const loading = preload(businessId, loadAppearanceRows);
   const business = await getMyBusiness(businessId);
   if (!business || !canEditMenu(business.role)) {
     notFound();
   }
 
   const dict = getDictionary(locale);
-  const preview = await loadAppearancePreview(business);
+  const preview = appearancePreview(business, await loading);
   const backHref = `/${locale}/dashboard/businesses/${business.id}/menu`;
 
   return (

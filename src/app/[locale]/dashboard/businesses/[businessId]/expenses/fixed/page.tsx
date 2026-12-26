@@ -12,6 +12,7 @@ import { todayIso } from "@/lib/hr/schema";
 import { getDictionary } from "@/lib/i18n/dictionaries";
 import { isLocale } from "@/lib/i18n/locales";
 import { currencyExponent } from "@/lib/menus/money";
+import { preload } from "@/modules/businesses/preload";
 import { getMyBusiness } from "@/modules/businesses/queries";
 import { listFixedExpenses } from "@/modules/expenses/queries";
 import { businessCurrency } from "@/modules/menus/queries";
@@ -44,13 +45,14 @@ export default function FixedExpensesPage({ params, searchParams }: PageProps) {
 async function FixedExpensesContent({ params, searchParams }: PageProps) {
   const { locale, businessId } = await params;
   if (!isLocale(locale)) notFound();
+  const loading = preload(businessId, (id) => Promise.all([listFixedExpenses(id), businessCurrency(id)]));
   const business = await getMyBusiness(businessId);
   if (!business || !canEditBusiness(business.role)) notFound();
 
   const copy = getDictionary(locale).expenses;
   const query = await searchParams;
   const notice = expenseNotice(copy, typeof query.notice === "string" ? query.notice : null);
-  const [expenses, currency] = await Promise.all([listFixedExpenses(business.id), businessCurrency(business.id)]);
+  const [expenses, currency] = await loading;
   const expenseId = typeof query.expense === "string" ? query.expense : null;
 
   return (

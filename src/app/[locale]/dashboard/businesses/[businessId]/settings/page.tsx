@@ -15,6 +15,7 @@ import { getDictionary } from "@/lib/i18n/dictionaries";
 import { isLocale, type Locale } from "@/lib/i18n/locales";
 import { appOrigin } from "@/lib/menus/public-url";
 import { getPublicEnv } from "@/lib/env/public";
+import { preload } from "@/modules/businesses/preload";
 import { getMyBusiness } from "@/modules/businesses/queries";
 
 type SettingsPageProps = {
@@ -60,6 +61,7 @@ async function SettingsContent({
     notFound();
   }
 
+  const loading = preload(businessId, businessCurrency);
   const business = await getMyBusiness(businessId);
   if (!business) {
     notFound();
@@ -69,7 +71,7 @@ async function SettingsContent({
   const dictionary = getDictionary(locale);
   const copy = dictionary.business;
   const menuCopy = dictionary.menu;
-  const currency = await businessCurrency(business.id);
+  const currency = await loading;
   const notice = messageFromBusinessQuery(query.notice);
   const canEdit = canEditBusiness(business.role);
   let menuOrigin: string | null = null;

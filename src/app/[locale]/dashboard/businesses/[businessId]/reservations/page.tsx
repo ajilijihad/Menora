@@ -14,6 +14,7 @@ import { canEditBusiness, canEditMenu } from "@/lib/businesses/access";
 import { getDictionary } from "@/lib/i18n/dictionaries";
 import { isLocale } from "@/lib/i18n/locales";
 import type { ReservationMessageCode } from "@/lib/reservations/schema";
+import { preload } from "@/modules/businesses/preload";
 import { getMyBusiness } from "@/modules/businesses/queries";
 import { getOrderingSettings } from "@/modules/orders/queries";
 import {
@@ -56,9 +57,6 @@ async function ReservationsContent({ params, searchParams }: PageProps) {
   const { locale, businessId } = await params;
   if (!isLocale(locale)) notFound();
 
-  const business = await getMyBusiness(businessId);
-  if (!business || !canEditMenu(business.role)) notFound();
-
   const dict = getDictionary(locale);
   const copy = dict.reservations;
   const query = await searchParams;
@@ -75,18 +73,21 @@ async function ReservationsContent({ params, searchParams }: PageProps) {
     Number.isFinite(requestedPage) && requestedPage > 0
       ? Math.floor(requestedPage)
       : 1;
+  const loading = preload(businessId, (id) =>
+    Promise.all([
+      businessReservationStats(id),
+      listBusinessReservationsPaginated(id, { page, pageSize: RESERVATIONS_PAGE_SIZE, code: codeQuery }),
+      getOrderingSettings(id),
+    ]),
+  );
+  const business = await getMyBusiness(businessId);
+  if (!business || !canEditMenu(business.role)) notFound();
+
   const showSettings = canEditBusiness(business.role);
   const renderedAt = new Date().getTime();
 
-  const [stats, list, settings] = await Promise.all([
-    businessReservationStats(business.id),
-    listBusinessReservationsPaginated(business.id, {
-      page,
-      pageSize: RESERVATIONS_PAGE_SIZE,
-      code: codeQuery,
-    }),
-    showSettings ? getOrderingSettings(business.id) : Promise.resolve(null),
-  ]);
+  const [stats, list, orderingSettings] = await loading;
+  const settings = showSettings ? orderingSettings : null;
 
   const { total, totalPages, reservations, code } = list;
   const currentPage = list.page;

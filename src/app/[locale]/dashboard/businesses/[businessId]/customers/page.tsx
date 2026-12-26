@@ -7,6 +7,7 @@ import { LoadingState } from "@/components/states/loading-state";
 import { canEditMenu } from "@/lib/businesses/access";
 import { getDictionary } from "@/lib/i18n/dictionaries";
 import { isLocale } from "@/lib/i18n/locales";
+import { preload } from "@/modules/businesses/preload";
 import { getMyBusiness } from "@/modules/businesses/queries";
 import { listBusinessCustomers } from "@/modules/customers/queries";
 
@@ -41,11 +42,12 @@ async function CustomersContent({ params }: PageProps) {
   const { locale, businessId } = await params;
   if (!isLocale(locale)) notFound();
 
+  const loading = preload(businessId, listBusinessCustomers);
   const business = await getMyBusiness(businessId);
   if (!business || !canEditMenu(business.role)) notFound();
 
   const dict = getDictionary(locale);
-  const customers = await listBusinessCustomers(business.id);
+  const customers = await loading;
 
   return (
     <main className="mx-auto flex w-full flex-1 flex-col gap-6 px-4 py-6 sm:px-6">

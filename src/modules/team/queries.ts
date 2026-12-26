@@ -42,25 +42,24 @@ export function toPermissionKeys(
 
 export async function listTeamRoles(businessId: string): Promise<TeamRoleRecord[]> {
   const supabase = await createServerSupabaseClient();
-  const { data, error } = await supabase
-    .from("team_roles")
-    .select("id, business_id, name, description, created_at, team_role_permissions(feature, action)")
-    .eq("business_id", businessId)
-    .order("name", { ascending: true });
-  if (error) throw error;
-
-  const roleIds = (data ?? []).map((row) => row.id);
-  const counts = new Map<string, number>();
-  if (roleIds.length > 0) {
-    const { data: staffRows } = await supabase
+  const [{ data, error }, { data: staffRows }] = await Promise.all([
+    supabase
+      .from("team_roles")
+      .select("id, business_id, name, description, created_at, team_role_permissions(feature, action)")
+      .eq("business_id", businessId)
+      .order("name", { ascending: true }),
+    supabase
       .from("hr_employees")
       .select("team_role_id")
       .eq("business_id", businessId)
-      .in("team_role_id", roleIds);
-    for (const row of staffRows ?? []) {
-      if (!row.team_role_id) continue;
-      counts.set(row.team_role_id, (counts.get(row.team_role_id) ?? 0) + 1);
-    }
+      .not("team_role_id", "is", null),
+  ]);
+  if (error) throw error;
+
+  const counts = new Map<string, number>();
+  for (const row of staffRows ?? []) {
+    if (!row.team_role_id) continue;
+    counts.set(row.team_role_id, (counts.get(row.team_role_id) ?? 0) + 1);
   }
 
   return (data ?? []).map((row) => ({

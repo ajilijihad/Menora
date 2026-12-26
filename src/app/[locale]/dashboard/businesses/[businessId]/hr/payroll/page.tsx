@@ -12,6 +12,7 @@ import { hrNotice } from "@/lib/hr/notice";
 import { getDictionary } from "@/lib/i18n/dictionaries";
 import { formatMoney } from "@/lib/i18n/format";
 import { isLocale } from "@/lib/i18n/locales";
+import { preload } from "@/modules/businesses/preload";
 import { getMyBusiness } from "@/modules/businesses/queries";
 import {
   generateHrPayrollAction,
@@ -49,19 +50,23 @@ export default function HrPayrollPage({ params, searchParams }: PageProps) {
 async function HrPayrollContent({ params, searchParams }: PageProps) {
   const { locale, businessId } = await params;
   if (!isLocale(locale)) notFound();
+  const query = await searchParams;
+  const selectedMonth = () =>
+    monthStart(typeof query.month === "string" ? query.month : currentMonthStart()) ?? currentMonthStart();
+  const loading = preload(businessId, (id) =>
+    Promise.all([
+      listHrPayslips(id, selectedMonth()),
+      listHrAdjustments(id, { month: selectedMonth() }),
+      businessCurrency(id),
+    ]),
+  );
   const business = await getMyBusiness(businessId);
   if (!business || !canEditBusiness(business.role)) notFound();
 
   const copy = getDictionary(locale).hr;
-  const query = await searchParams;
   const notice = hrNotice(copy, typeof query.notice === "string" ? query.notice : null);
-  const monthRaw = typeof query.month === "string" ? query.month : currentMonthStart();
-  const month = monthStart(monthRaw) ?? currentMonthStart();
-  const [payslips, adjustments, currency] = await Promise.all([
-    listHrPayslips(business.id, month),
-    listHrAdjustments(business.id, { month }),
-    businessCurrency(business.id),
-  ]);
+  const month = selectedMonth();
+  const [payslips, adjustments, currency] = await loading;
   const drafts = payslips.filter((slip) => slip.status === "draft").length;
   const total = payslips.reduce((sum, slip) => sum + slip.netCents, 0);
 

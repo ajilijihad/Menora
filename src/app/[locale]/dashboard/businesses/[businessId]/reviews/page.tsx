@@ -11,6 +11,7 @@ import { canEditBusiness } from "@/lib/businesses/access";
 import { getDictionary } from "@/lib/i18n/dictionaries";
 import { isLocale } from "@/lib/i18n/locales";
 import type { ReviewsCopy } from "@/lib/i18n/reviews-copy";
+import { preload } from "@/modules/businesses/preload";
 import { getMyBusiness } from "@/modules/businesses/queries";
 import { getOrderingSettings } from "@/modules/orders/queries";
 import { listBusinessReviews } from "@/modules/reviews/queries";
@@ -47,14 +48,12 @@ async function ReviewsContent({ params, searchParams }: PageProps) {
   const { locale, businessId } = await params;
   if (!isLocale(locale)) notFound();
 
+  const loading = preload(businessId, (id) => Promise.all([listBusinessReviews(id), getOrderingSettings(id)]));
   const business = await getMyBusiness(businessId);
   if (!business || !canEditBusiness(business.role)) notFound();
 
   const copy = getDictionary(locale).reviews;
-  const [reviews, settings] = await Promise.all([
-    listBusinessReviews(business.id),
-    getOrderingSettings(business.id),
-  ]);
+  const [reviews, settings] = await loading;
   const query = await searchParams;
   const notice = typeof query.notice === "string" ? query.notice : null;
   const noticeText =

@@ -12,6 +12,7 @@ import type { AdsCopy } from "@/lib/i18n/ads-copy";
 import { publicMediaUrl } from "@/lib/businesses/media";
 import { getPublicEnv } from "@/lib/env/public";
 import { listBusinessAds } from "@/modules/ads/queries";
+import { preload } from "@/modules/businesses/preload";
 import { getMyBusiness } from "@/modules/businesses/queries";
 
 type PageProps = {
@@ -46,6 +47,7 @@ async function AdsContent({ params, searchParams }: PageProps) {
   const { locale, businessId } = await params;
   if (!isLocale(locale)) notFound();
 
+  const loading = preload(businessId, listBusinessAds);
   const business = await getMyBusiness(businessId);
   if (!business || !canEditBusiness(business.role)) notFound();
 
@@ -58,7 +60,7 @@ async function AdsContent({ params, searchParams }: PageProps) {
       ? copy.messages[notice as keyof AdsCopy["messages"]]
       : null;
 
-  const ads = await listBusinessAds(business.id);
+  const ads = await loading;
   let supabaseUrl = "";
   try {
     supabaseUrl = getPublicEnv().NEXT_PUBLIC_SUPABASE_URL;

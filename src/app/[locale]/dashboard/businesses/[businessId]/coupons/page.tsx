@@ -20,6 +20,7 @@ import {
   toggleCouponAction,
   type BusinessCouponRecord,
 } from "@/modules/orders/coupons";
+import { preload } from "@/modules/businesses/preload";
 import { getMyBusiness } from "@/modules/businesses/queries";
 import { businessCurrency } from "@/modules/menus/queries";
 
@@ -81,6 +82,7 @@ async function CouponsContent({ params, searchParams }: PageProps) {
   const { locale, businessId } = await params;
   if (!isLocale(locale)) notFound();
 
+  const loading = preload(businessId, (id) => Promise.all([listBusinessCoupons(id), businessCurrency(id)]));
   const business = await getMyBusiness(businessId);
   if (!business || !canEditBusiness(business.role)) notFound();
 
@@ -92,10 +94,7 @@ async function CouponsContent({ params, searchParams }: PageProps) {
     notice && notice in copy.messages ? copy.messages[notice as OrderMessageCode] : null;
   const editId = parseBusinessId(typeof query.edit === "string" ? query.edit : null);
 
-  const [coupons, currency] = await Promise.all([
-    listBusinessCoupons(business.id),
-    businessCurrency(business.id),
-  ]);
+  const [coupons, currency] = await loading;
   const exponent = currencyExponent(currency) ?? 2;
   const editing = editId ? (coupons.find((coupon) => coupon.id === editId) ?? null) : null;
   const form = couponFormValues(editing, exponent);

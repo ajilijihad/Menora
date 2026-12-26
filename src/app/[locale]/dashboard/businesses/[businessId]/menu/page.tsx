@@ -37,8 +37,10 @@ import {
 import type { MenuCopy } from "@/lib/i18n/menu-copy";
 import { withinLimit } from "@/lib/billing/entitlements";
 import { businessCategoryLimit, businessProductLimit } from "@/modules/billing/queries";
+import { resolveMenuTheme } from "@/lib/menus/public-menu";
+import { preload } from "@/modules/businesses/preload";
 import { getMyBusiness } from "@/modules/businesses/queries";
-import { businessCurrency, getCategory, getMenuTheme, getProduct, listCategories, listProducts, menuStats, type MenuCategoryRecord, type MenuProductRecord } from "@/modules/menus/queries";
+import { businessCurrency, getCategory, getProduct, listCategories, listProducts, menuStats, menuThemeSetting, type MenuCategoryRecord, type MenuProductRecord } from "@/modules/menus/queries";
 
 type MenuPageProps = {
   params: Promise<{ locale: string; businessId: string }>;
@@ -90,10 +92,6 @@ async function MenuContent({
     notFound();
   }
 
-  const business = await getMyBusiness(businessId);
-  if (!business || !canEditMenu(business.role)) {
-    notFound();
-  }
   const dictionary = getDictionary(locale);
   const copy = dictionary.menu;
   const notice = messageFromMenuQuery(query.notice);
@@ -104,19 +102,38 @@ async function MenuContent({
   const categoryTerm = searchTerm(first(query.cq));
   const categorySort = first(query.csort) === "name" ? "name" : "order";
   const tab = first(query.tab) === "products" ? "products" : "categories";
+  const editCategoryId = first(query.editCategory);
+  const editProductId = first(query.editProduct);
+  const loading = preload(businessId, async (id) => {
+    const categoriesPromise = listCategories(id);
+    // Only a category filter has to be checked against the list before the products are read.
+    const productsPromise = (async () => {
+      const known = categoryId ? (await categoriesPromise).some((category) => category.id === categoryId) : false;
+      return listProducts(id, { term, filter, categoryId: known ? categoryId : null, page });
+    })();
+    return Promise.all([
+      categoriesPromise,
+      businessCurrency(id),
+      menuThemeSetting(id),
+      menuStats(id),
+      productsPromise,
+      editCategoryId ? getCategory(id, editCategoryId) : null,
+      editProductId ? getProduct(id, editProductId) : null,
+    ]);
+  });
+  // Plan limits are only for owners and managers; the database refuses them to anyone else.
+  const limitsLoading = preload(businessId, (id) => Promise.all([businessProductLimit(id), businessCategoryLimit(id)]));
+
+  const business = await getMyBusiness(businessId);
+  if (!business || !canEditMenu(business.role)) {
+    notFound();
+  }
+
   const canManageLimits = canEditBusiness(business.role);
-  const [categories, currency, theme, productLimit, categoryLimit] = await Promise.all([
-    listCategories(business.id),
-    businessCurrency(business.id),
-    getMenuTheme(business.id, business.businessType),
-    canManageLimits ? businessProductLimit(business.id) : Promise.resolve(null),
-    canManageLimits ? businessCategoryLimit(business.id) : Promise.resolve(null),
-  ]);
+  const [categories, currency, themeSetting, stats, listed, editingCategory, editingProduct] = await loading;
+  const [productLimit, categoryLimit] = canManageLimits ? await limitsLoading : [null, null];
+  const theme = resolveMenuTheme(themeSetting, business.businessType);
   const selectedCategory = categories.some((category) => category.id === categoryId) ? categoryId : null;
-  const [stats, listed] = await Promise.all([
-    menuStats(business.id, categories.map((category) => category.id)),
-    listProducts(business.id, { term, filter, categoryId: selectedCategory, page }),
-  ]);
   const productAllowed = productLimit === null ? true : withinLimit(stats.products, productLimit);
   const categoryAllowed = categoryLimit === null ? true : withinLimit(categories.length, categoryLimit);
   const { products, total, pageSize } = listed;
@@ -152,10 +169,6 @@ async function MenuContent({
   const canReorder = categorySort === "order" && !categoryTerm;
   const unpublished = Math.max(0, stats.products - stats.published);
   const add = first(query.add);
-  const editCategoryId = first(query.editCategory);
-  const editProductId = first(query.editProduct);
-  const editingCategory = editCategoryId ? await getCategory(business.id, editCategoryId) : null;
-  const editingProduct = editProductId ? await getProduct(business.id, editProductId) : null;
   const exponent = currencyExponent(currency) ?? 2;
 
   function pageHref(nextPage: number, nextTab = tab) {

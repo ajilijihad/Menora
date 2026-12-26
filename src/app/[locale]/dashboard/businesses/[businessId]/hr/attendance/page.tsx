@@ -11,6 +11,7 @@ import { currentMonthStart, monthEnd, monthStart } from "@/lib/hr/schema";
 import { hrNotice } from "@/lib/hr/notice";
 import { getDictionary } from "@/lib/i18n/dictionaries";
 import { isLocale } from "@/lib/i18n/locales";
+import { preload } from "@/modules/businesses/preload";
 import { getMyBusiness } from "@/modules/businesses/queries";
 import { deleteHrAbsenceAction } from "@/modules/hr/actions";
 import { listHrAbsences } from "@/modules/hr/queries";
@@ -43,15 +44,17 @@ export default function HrAttendancePage({ params, searchParams }: PageProps) {
 async function HrAttendanceContent({ params, searchParams }: PageProps) {
   const { locale, businessId } = await params;
   if (!isLocale(locale)) notFound();
+  const query = await searchParams;
+  const selectedMonth = () =>
+    monthStart(typeof query.month === "string" ? query.month : currentMonthStart()) ?? currentMonthStart();
+  const loading = preload(businessId, (id) => listHrAbsences(id, selectedMonth(), monthEnd(selectedMonth())));
   const business = await getMyBusiness(businessId);
   if (!business || !canEditBusiness(business.role)) notFound();
 
   const copy = getDictionary(locale).hr;
-  const query = await searchParams;
   const notice = hrNotice(copy, typeof query.notice === "string" ? query.notice : null);
-  const monthRaw = typeof query.month === "string" ? query.month : currentMonthStart();
-  const month = monthStart(monthRaw) ?? currentMonthStart();
-  const absences = await listHrAbsences(business.id, month, monthEnd(month));
+  const month = selectedMonth();
+  const absences = await loading;
 
   return (
     <main className="mx-auto flex w-full flex-1 flex-col gap-6 px-4 py-6 sm:px-6">

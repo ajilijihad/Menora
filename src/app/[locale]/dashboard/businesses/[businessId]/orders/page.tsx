@@ -20,6 +20,7 @@ import {
   getOrderingSettings,
   listBusinessOrdersPaginated,
 } from "@/modules/orders/queries";
+import { preload } from "@/modules/businesses/preload";
 import { getMyBusiness } from "@/modules/businesses/queries";
 import { businessCurrency } from "@/modules/menus/queries";
 
@@ -57,9 +58,6 @@ async function OrdersContent({ params, searchParams }: PageProps) {
   const { locale, businessId } = await params;
   if (!isLocale(locale)) notFound();
 
-  const business = await getMyBusiness(businessId);
-  if (!business || !canEditMenu(business.role)) notFound();
-
   const dict = getDictionary(locale);
   const copy = dict.orders;
   const query = await searchParams;
@@ -72,17 +70,20 @@ async function OrdersContent({ params, searchParams }: PageProps) {
   const codeQueryRaw = typeof query.q === "string" ? query.q : "";
   const codeQuery = codeQueryRaw.trim();
 
+  const loading = preload(businessId, (id) =>
+    Promise.all([
+      listBusinessOrdersPaginated(id, { page, pageSize: ORDERS_PAGE_SIZE, codeQuery }),
+      businessCurrency(id),
+      getOrderingSettings(id),
+    ]),
+  );
+  const business = await getMyBusiness(businessId);
+  if (!business || !canEditMenu(business.role)) notFound();
+
   const showSettings = canEditBusiness(business.role);
   const renderedAt = new Date().getTime();
-  const [ordersPage, currency, settings] = await Promise.all([
-    listBusinessOrdersPaginated(business.id, {
-      page,
-      pageSize: ORDERS_PAGE_SIZE,
-      codeQuery,
-    }),
-    businessCurrency(business.id),
-    showSettings ? getOrderingSettings(business.id) : Promise.resolve(null),
-  ]);
+  const [ordersPage, currency, orderingSettings] = await loading;
+  const settings = showSettings ? orderingSettings : null;
 
   const { total, totalPages } = ordersPage;
   const currentPage = ordersPage.page;

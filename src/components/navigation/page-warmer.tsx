@@ -7,11 +7,11 @@ type PrefetchOptions = NonNullable<Parameters<ReturnType<typeof useRouter>["pref
 
 /** Matches `staleTimes.static` in next.config.ts: after this the browser drops a warmed page. */
 const WARM_FOR_MS = 300_000;
-const FIRST_PASS_DELAY_MS = 1_200;
-/** Pages are loaded one after another so they never compete with what the user is doing. */
-const BETWEEN_PAGES_MS = 350;
+const FIRST_PASS_DELAY_MS = 400;
+/** Pages start one after another so they do not compete with what the user is doing. */
+const BETWEEN_PAGES_MS = 150;
 /** Several edits in a row cause one new pass, not one each. */
-const AFTER_CHANGE_DELAY_MS = 3_000;
+const AFTER_CHANGE_DELAY_MS = 1_500;
 const EXPIRY_CHECK_MS = 30_000;
 /** An open but unused tab stops loading pages. */
 const ACTIVE_WITHIN_MS = 120_000;

@@ -18,6 +18,7 @@ import { formatMoney } from "@/lib/i18n/format";
 import { isLocale } from "@/lib/i18n/locales";
 import { currencyExponent, formatMinor } from "@/lib/menus/money";
 import { parseBusinessId } from "@/lib/businesses/ids";
+import { preload } from "@/modules/businesses/preload";
 import { getMyBusiness } from "@/modules/businesses/queries";
 import { deleteHrAdjustmentAction, deleteHrEmployeeAction, saveHrAdjustmentAction } from "@/modules/hr/actions";
 import { getHrEmployee, listHrAdjustments, listHrLeaves } from "@/modules/hr/queries";
@@ -56,10 +57,19 @@ async function HrEmployeeContent({ params, searchParams }: PageProps) {
   // Recover from bad redirects that baked ?notice=… into the path as %3F.
   const employeeId = parseBusinessId(rawEmployeeId.split(/[?%]/)[0] ?? rawEmployeeId);
   if (!employeeId) notFound();
+  const loading = preload(businessId, (id) =>
+    Promise.all([
+      getHrEmployee(id, employeeId),
+      businessCurrency(id),
+      listHrLeaves(id, employeeId),
+      listHrAdjustments(id, { employeeId }),
+      listTeamRoleOptions(id),
+    ]),
+  );
   const business = await getMyBusiness(businessId);
   if (!business || !canEditBusiness(business.role)) notFound();
 
-  const employee = await getHrEmployee(business.id, employeeId);
+  const [employee, currency, leaves, adjustments, teamRoles] = await loading;
   if (!employee) notFound();
 
   const dict = getDictionary(locale);
@@ -70,12 +80,6 @@ async function HrEmployeeContent({ params, searchParams }: PageProps) {
   const month = currentMonthStart();
   const yearStart = `${month.slice(0, 4)}-01-01`;
   const yearEnd = `${month.slice(0, 4)}-12-31`;
-  const [currency, leaves, adjustments, teamRoles] = await Promise.all([
-    businessCurrency(business.id),
-    listHrLeaves(business.id, employee.id),
-    listHrAdjustments(business.id, { employeeId: employee.id }),
-    listTeamRoleOptions(business.id),
-  ]);
   const usedAnnual = leaves
     .filter((leave) => leave.leaveType === "annual" && leave.status === "approved")
     .reduce((total, leave) => total + overlapDays(leave.startDate, leave.endDate, yearStart, yearEnd), 0);

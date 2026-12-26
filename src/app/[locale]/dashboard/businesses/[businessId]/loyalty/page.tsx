@@ -9,6 +9,7 @@ import { canEditBusiness } from "@/lib/businesses/access";
 import { getDictionary } from "@/lib/i18n/dictionaries";
 import { isLocale } from "@/lib/i18n/locales";
 import type { OrderMessageCode } from "@/lib/orders/schema";
+import { preload } from "@/modules/businesses/preload";
 import { getMyBusiness } from "@/modules/businesses/queries";
 import { businessCurrency } from "@/modules/menus/queries";
 import { listLoyaltyProducts } from "@/modules/orders/loyalty";
@@ -46,6 +47,9 @@ async function LoyaltyContent({ params, searchParams }: PageProps) {
   const { locale, businessId } = await params;
   if (!isLocale(locale)) notFound();
 
+  const loading = preload(businessId, (id) =>
+    Promise.all([getOrderingSettings(id), businessCurrency(id), listLoyaltyProducts(id)]),
+  );
   const business = await getMyBusiness(businessId);
   if (!business || !canEditBusiness(business.role)) notFound();
 
@@ -56,11 +60,7 @@ async function LoyaltyContent({ params, searchParams }: PageProps) {
   const noticeText =
     notice && notice in copy.messages ? copy.messages[notice as OrderMessageCode] : null;
 
-  const [settings, currency, products] = await Promise.all([
-    getOrderingSettings(business.id),
-    businessCurrency(business.id),
-    listLoyaltyProducts(business.id),
-  ]);
+  const [settings, currency, products] = await loading;
 
   return (
     <main className="mx-auto flex w-full flex-1 flex-col gap-6 px-4 py-6 sm:px-6">

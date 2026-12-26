@@ -19,6 +19,7 @@ import {
   parseProfitRange,
   percentChange,
 } from "@/lib/reports/profit";
+import { preload } from "@/modules/businesses/preload";
 import { getMyBusiness } from "@/modules/businesses/queries";
 import { businessCurrency } from "@/modules/menus/queries";
 import { loadProfitReport } from "@/modules/reports/queries";
@@ -60,22 +61,26 @@ function formatPercent(value: number | null, locale: string, empty: string): str
 async function ProfitReportPage({ params, searchParams }: PageProps) {
   const { locale, businessId } = await params;
   if (!isLocale(locale)) notFound();
+  const query = await searchParams;
+  const selectedRange = () =>
+    parseProfitRange({
+      period: first(query.period),
+      month: first(query.month),
+      year: first(query.year),
+      from: first(query.from),
+      to: first(query.to),
+    });
+  const timeZone = getMyBusiness(businessId).then((record) => record?.timeZone ?? "UTC");
+  timeZone.catch(() => {});
+  const loading = preload(businessId, (id) =>
+    Promise.all([loadProfitReport(id, selectedRange(), timeZone), businessCurrency(id)]),
+  );
   const business = await getMyBusiness(businessId);
   if (!business || !canEditBusiness(business.role)) notFound();
 
   const copy = getDictionary(locale).reports;
-  const query = await searchParams;
-  const range = parseProfitRange({
-    period: first(query.period),
-    month: first(query.month),
-    year: first(query.year),
-    from: first(query.from),
-    to: first(query.to),
-  });
-  const [report, currency] = await Promise.all([
-    loadProfitReport(business.id, range, business.timeZone),
-    businessCurrency(business.id),
-  ]);
+  const range = selectedRange();
+  const [report, currency] = await loading;
   const money = (amount: number) => {
     const exponent = currencyExponent(currency) ?? 2;
     return new Intl.NumberFormat(locale, {

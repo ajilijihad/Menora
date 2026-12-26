@@ -16,6 +16,7 @@ import { getDictionary } from "@/lib/i18n/dictionaries";
 import { formatMoney } from "@/lib/i18n/format";
 import { isLocale } from "@/lib/i18n/locales";
 import { currencyExponent } from "@/lib/menus/money";
+import { preload } from "@/modules/businesses/preload";
 import { getMyBusiness } from "@/modules/businesses/queries";
 import { listHrAbsences, listHrEmployees, listHrLeaves, listHrPayslips } from "@/modules/hr/queries";
 import { listTeamRoleOptions } from "@/modules/team/queries";
@@ -49,6 +50,17 @@ export default function HrPage({ params, searchParams }: PageProps) {
 async function HrOverview({ params, searchParams }: PageProps) {
   const [{ locale, businessId }, query] = await Promise.all([params, searchParams]);
   if (!isLocale(locale)) notFound();
+  const loading = preload(businessId, (id) => {
+    const current = currentMonthStart();
+    return Promise.all([
+      listHrEmployees(id),
+      listHrLeaves(id),
+      listHrPayslips(id, current),
+      listHrAbsences(id, current, monthEnd(current)),
+      businessCurrency(id),
+      listTeamRoleOptions(id),
+    ]);
+  });
   const business = await getMyBusiness(businessId);
   if (!business || !canEditBusiness(business.role)) notFound();
 
@@ -58,14 +70,7 @@ async function HrOverview({ params, searchParams }: PageProps) {
   const month = currentMonthStart();
   const today = todayIso();
 
-  const [employees, leaves, payslips, absences, currency, teamRoles] = await Promise.all([
-    listHrEmployees(business.id),
-    listHrLeaves(business.id),
-    listHrPayslips(business.id, month),
-    listHrAbsences(business.id, month, monthEnd(month)),
-    businessCurrency(business.id),
-    listTeamRoleOptions(business.id),
-  ]);
+  const [employees, leaves, payslips, absences, currency, teamRoles] = await loading;
 
   const active = employees.filter((employee) => employee.status === "active").length;
   const onLeave = leaves.filter(

@@ -13,6 +13,7 @@ import { currentMonthStart, monthEnd, monthStart, todayIso } from "@/lib/hr/sche
 import { getDictionary } from "@/lib/i18n/dictionaries";
 import { formatMoney } from "@/lib/i18n/format";
 import { isLocale } from "@/lib/i18n/locales";
+import { preload } from "@/modules/businesses/preload";
 import { getMyBusiness } from "@/modules/businesses/queries";
 import { listFixedExpenses, listInvoices, listOpenInvoices, monthPayrollCents } from "@/modules/expenses/queries";
 import { businessCurrency } from "@/modules/menus/queries";
@@ -45,23 +46,27 @@ export default function ExpensesPage({ params, searchParams }: PageProps) {
 async function ExpensesOverview({ params, searchParams }: PageProps) {
   const { locale, businessId } = await params;
   if (!isLocale(locale)) notFound();
+  const query = await searchParams;
+  const selectedMonth = () =>
+    monthStart(typeof query.month === "string" ? query.month : currentMonthStart()) ?? currentMonthStart();
+  const loading = preload(businessId, (id) =>
+    Promise.all([
+      listInvoices(id, selectedMonth()),
+      listOpenInvoices(id),
+      listFixedExpenses(id),
+      monthPayrollCents(id, selectedMonth()),
+      businessCurrency(id),
+    ]),
+  );
   const business = await getMyBusiness(businessId);
   if (!business || !canEditBusiness(business.role)) notFound();
 
   const copy = getDictionary(locale).expenses;
-  const query = await searchParams;
   const notice = expenseNotice(copy, typeof query.notice === "string" ? query.notice : null);
-  const monthRaw = typeof query.month === "string" ? query.month : currentMonthStart();
-  const month = monthStart(monthRaw) ?? currentMonthStart();
+  const month = selectedMonth();
   const today = todayIso();
 
-  const [invoices, openInvoices, fixed, payroll, currency] = await Promise.all([
-    listInvoices(business.id, month),
-    listOpenInvoices(business.id),
-    listFixedExpenses(business.id),
-    monthPayrollCents(business.id, month),
-    businessCurrency(business.id),
-  ]);
+  const [invoices, openInvoices, fixed, payroll, currency] = await loading;
 
   const invoiceTotal = invoices.reduce((sum, invoice) => sum + invoice.amountCents, 0);
   const unpaid = openInvoices.reduce((sum, invoice) => sum + (invoice.amountCents - invoice.paidAmountCents), 0);

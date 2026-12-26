@@ -38,6 +38,7 @@ import { canonicalMenuUrl } from "@/lib/menus/public-url";
 import { loadAnalyticsSummary, type AnalyticsResult } from "@/modules/analytics/queries";
 import { getAuthenticatedUser } from "@/modules/auth";
 import { loadBusinessBilling } from "@/modules/billing/queries";
+import { preload } from "@/modules/businesses/preload";
 import { getMyBusiness } from "@/modules/businesses/queries";
 import { loadPlatformOverviewStats, type PlatformOverviewStats } from "@/modules/dashboard/overview-stats";
 import { businessCurrency } from "@/modules/menus/queries";
@@ -95,6 +96,18 @@ async function BusinessContent({
     notFound();
   }
 
+  const countsLoading = preload(businessId, async (id) => {
+    const client = await createServerSupabaseClient();
+    return Promise.all([
+      client.from("menu_categories").select("id", { count: "exact", head: true }).eq("business_id", id),
+      client.from("menu_products").select("id", { count: "exact", head: true }).eq("business_id", id),
+      client.from("menu_products").select("id", { count: "exact", head: true }).eq("business_id", id).eq("is_published", true),
+      client.from("business_theme_settings").select(themeColumns).eq("business_id", id).maybeSingle(),
+      businessCurrency(id),
+    ]);
+  });
+  // Not awaited here: the page shows first and these cards fill in when ready.
+  const analyticsPromise = preload(businessId, (id) => loadAnalyticsSummary(id, undefined, undefined)).catch(() => null);
   const business = await getMyBusiness(businessId);
   if (!business) {
     notFound();
@@ -119,23 +132,13 @@ async function BusinessContent({
   const copy = dict.dashboard;
   const notice = messageFromBusinessQuery(query.notice);
   const publishedNotice = noticeCode === "published";
-  const supabase = await createServerSupabaseClient();
   const user = await getAuthenticatedUser();
-  // Not awaited here: the page shows first and these cards fill in when ready.
   const overviewPromise = loadPlatformOverviewStats(business.id, business.timeZone, access).catch(() => null);
-  const analyticsPromise = loadAnalyticsSummary(business.id, undefined, undefined).catch(() => null);
   const billingPromise =
     user && canEditBusiness(business.role)
       ? loadBusinessBilling(business.id, user.id).catch(() => null)
       : Promise.resolve(null);
-  const [categories, products, publishedProducts, theme, currency] =
-    await Promise.all([
-      supabase.from("menu_categories").select("id", { count: "exact", head: true }).eq("business_id", business.id),
-      supabase.from("menu_products").select("id", { count: "exact", head: true }).eq("business_id", business.id),
-      supabase.from("menu_products").select("id", { count: "exact", head: true }).eq("business_id", business.id).eq("is_published", true),
-      supabase.from("business_theme_settings").select(themeColumns).eq("business_id", business.id).maybeSingle(),
-      businessCurrency(business.id),
-    ]);
+  const [categories, products, publishedProducts, theme, currency] = await countsLoading;
 
   const failure = [categories, products, publishedProducts, theme].find((result) => result.error);
   if (failure?.error) {

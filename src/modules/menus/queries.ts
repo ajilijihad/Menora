@@ -4,7 +4,6 @@ import { cache } from "react";
 
 import { parseBusinessId } from "@/lib/businesses/ids";
 import { parseCategoryIcon, type CategoryIcon } from "@/lib/menus/category-icons";
-import { resolveMenuTheme } from "@/lib/menus/public-menu";
 import { dietaryLabels, type DietaryLabel, type MenuFilter } from "@/lib/menus/schema";
 import { isCurrencyCode, type CurrencyCode } from "@/lib/menus/money";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
@@ -146,7 +145,7 @@ export const businessCurrency = cache(async function businessCurrency(businessId
   return data && isCurrencyCode(data.currency) ? data.currency : "USD";
 });
 
-export async function menuStats(businessId: string, categoryIds: string[]): Promise<{
+export async function menuStats(businessId: string): Promise<{
   products: number;
   published: number;
   byCategory: Map<string, number>;
@@ -167,7 +166,7 @@ export async function menuStats(businessId: string, categoryIds: string[]): Prom
     throw rows.error;
   }
 
-  const byCategory = new Map(categoryIds.map((categoryId) => [categoryId, 0]));
+  const byCategory = new Map<string, number>();
   for (const row of rows.data ?? []) {
     byCategory.set(row.category_id, (byCategory.get(row.category_id) ?? 0) + 1);
   }
@@ -370,23 +369,19 @@ export async function getProduct(
   };
 }
 
-export async function getMenuTheme(businessId: string, businessType: string) {
-  const id = parseBusinessId(businessId);
-  if (!id) {
-    return resolveMenuTheme(null, businessType);
-  }
-
+/** The saved theme name. Pass it to `resolveMenuTheme` with the business type. */
+export async function menuThemeSetting(businessId: string): Promise<string | null> {
   const supabase = await createServerSupabaseClient();
   const { data, error } = await supabase
     .from("business_theme_settings")
     .select("menu_theme")
-    .eq("business_id", id)
+    .eq("business_id", businessId)
     .maybeSingle();
   if (error) {
     throw error;
   }
 
-  return resolveMenuTheme(data?.menu_theme, businessType);
+  return data?.menu_theme ?? null;
 }
 
 function optionFrom(row: {

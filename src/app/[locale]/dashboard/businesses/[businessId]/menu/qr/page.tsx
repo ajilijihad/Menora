@@ -11,6 +11,7 @@ import { getDictionary } from "@/lib/i18n/dictionaries";
 import { isLocale } from "@/lib/i18n/locales";
 import { menuQrModules, menuQrSvg } from "@/lib/menus/qr-code";
 import { loadMenuPoster, loadMenuQr } from "@/lib/menus/qr-access";
+import { preload } from "@/modules/businesses/preload";
 import { getMyBusiness } from "@/modules/businesses/queries";
 
 type QrPageProps = {
@@ -46,12 +47,13 @@ async function QrContent({ params }: { params: QrPageProps["params"] }) {
     notFound();
   }
 
+  const loading = preload(businessId, (id) => Promise.all([loadMenuQr(id), loadMenuPoster(id)]));
   const business = await getMyBusiness(businessId);
   if (!business || !canEditMenu(business.role)) {
     notFound();
   }
 
-  const loaded = await loadMenuQr(business.id);
+  const [loaded, poster] = await loading;
   if (!loaded) {
     notFound();
   }
@@ -60,7 +62,6 @@ async function QrContent({ params }: { params: QrPageProps["params"] }) {
   const copy = dict.qr;
   const modules = loaded.url ? menuQrModules(loaded.url) : null;
   const svg = loaded.url ? await menuQrSvg(loaded.url) : null;
-  const poster = await loadMenuPoster(business.id);
   const base = `/${locale}/dashboard/businesses/${business.id}`;
   const published = business.isPublished && business.status === "active";
 

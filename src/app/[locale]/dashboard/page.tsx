@@ -73,6 +73,17 @@ async function DashboardContent({
   const businessNotice = messageFromBusinessQuery(query.notice);
   const user = await getAuthenticatedUser();
 
+  // Started together with the staff check below. Each one is read once per request.
+  const accountLoading = user
+    ? Promise.all([
+        getOwnProfile(),
+        listMyBusinesses(),
+        businessPlanUsage(user.id).catch(() => null),
+        listMyStaffAssignments(),
+      ])
+    : null;
+  accountLoading?.catch(() => {});
+
   if (user) {
     const staffHome = await resolveStaffLandingPath(locale);
     if (staffHome) {
@@ -80,13 +91,8 @@ async function DashboardContent({
     }
   }
 
-  const [profile, memberships, usage, staffAssignments] = user
-    ? await Promise.all([
-        getOwnProfile(),
-        listMyBusinesses(),
-        businessPlanUsage(user.id).catch(() => null),
-        listMyStaffAssignments(),
-      ])
+  const [profile, memberships, usage, staffAssignments] = accountLoading
+    ? await accountLoading
     : [null, [], null, []];
   const staffRoleByBusiness = new Map(
     staffAssignments.map((assignment) => [assignment.businessId, assignment.teamRoleName]),

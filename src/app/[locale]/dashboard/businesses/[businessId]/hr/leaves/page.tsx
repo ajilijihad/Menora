@@ -10,6 +10,7 @@ import { canEditBusiness } from "@/lib/businesses/access";
 import { hrNotice } from "@/lib/hr/notice";
 import { getDictionary } from "@/lib/i18n/dictionaries";
 import { isLocale } from "@/lib/i18n/locales";
+import { preload } from "@/modules/businesses/preload";
 import { getMyBusiness } from "@/modules/businesses/queries";
 import { reviewHrLeaveAction } from "@/modules/hr/actions";
 import { listHrLeaves } from "@/modules/hr/queries";
@@ -42,13 +43,14 @@ export default function HrLeavesPage({ params, searchParams }: PageProps) {
 async function HrLeavesContent({ params, searchParams }: PageProps) {
   const { locale, businessId } = await params;
   if (!isLocale(locale)) notFound();
+  const loading = preload(businessId, (id) => listHrLeaves(id));
   const business = await getMyBusiness(businessId);
   if (!business || !canEditBusiness(business.role)) notFound();
 
   const copy = getDictionary(locale).hr;
   const query = await searchParams;
   const notice = hrNotice(copy, typeof query.notice === "string" ? query.notice : null);
-  const leaves = await listHrLeaves(business.id);
+  const leaves = await loading;
 
   return (
     <main className="mx-auto flex w-full flex-1 flex-col gap-6 px-4 py-6 sm:px-6">

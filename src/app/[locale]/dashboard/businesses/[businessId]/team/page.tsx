@@ -9,6 +9,7 @@ import { canEditBusiness } from "@/lib/businesses/access";
 import { getDictionary } from "@/lib/i18n/dictionaries";
 import { isLocale } from "@/lib/i18n/locales";
 import { teamNotice } from "@/lib/team/notice";
+import { preload } from "@/modules/businesses/preload";
 import { getMyBusiness } from "@/modules/businesses/queries";
 import { listTeamRoles } from "@/modules/team/queries";
 
@@ -40,13 +41,14 @@ export default function TeamRolesPage({ params, searchParams }: PageProps) {
 async function TeamRolesContent({ params, searchParams }: PageProps) {
   const { locale, businessId } = await params;
   if (!isLocale(locale)) notFound();
+  const loading = preload(businessId, listTeamRoles);
   const business = await getMyBusiness(businessId);
   if (!business || !canEditBusiness(business.role)) notFound();
 
   const copy = getDictionary(locale).team;
   const query = await searchParams;
   const notice = teamNotice(copy, typeof query.notice === "string" ? query.notice : null);
-  const roles = await listTeamRoles(business.id);
+  const roles = await loading;
 
   return (
     <main className="mx-auto flex w-full flex-1 flex-col gap-6 px-4 py-6 sm:px-6">

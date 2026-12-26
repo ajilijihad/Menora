@@ -16,32 +16,29 @@ const productColumns =
 const optionColumns = "id, product_id, name, name_ar, price_cents, sort_order";
 const imageColumns = "product_id, image_path, sort_order";
 
-export async function loadAppearancePreview(business: BusinessRecord): Promise<{
-  appearance: MenuAppearance;
-  menu: PublicMenu;
-}> {
+export async function loadAppearanceRows(businessId: string) {
   const supabase = await createServerSupabaseClient();
-  const currency = await businessCurrency(business.id);
-  const [themeResult, categoriesResult, productsResult, variantsResult, addonsResult, imagesResult] =
+  const [currency, themeResult, categoriesResult, productsResult, variantsResult, addonsResult, imagesResult] =
     await Promise.all([
-      supabase.from("business_theme_settings").select(themeColumns).eq("business_id", business.id).maybeSingle(),
+      businessCurrency(businessId),
+      supabase.from("business_theme_settings").select(themeColumns).eq("business_id", businessId).maybeSingle(),
       supabase
         .from("menu_categories")
         .select(categoryColumns)
-        .eq("business_id", business.id)
+        .eq("business_id", businessId)
         .eq("is_active", true)
         .eq("is_published", true)
         .order("sort_order"),
       supabase
         .from("menu_products")
         .select(productColumns)
-        .eq("business_id", business.id)
+        .eq("business_id", businessId)
         .eq("is_active", true)
         .eq("is_published", true)
         .order("sort_order"),
-      supabase.from("product_variants").select(optionColumns).eq("business_id", business.id).eq("is_active", true).order("sort_order"),
-      supabase.from("product_addons").select(optionColumns).eq("business_id", business.id).eq("is_active", true).order("sort_order"),
-      supabase.from("product_images").select(imageColumns).eq("business_id", business.id).order("sort_order"),
+      supabase.from("product_variants").select(optionColumns).eq("business_id", businessId).eq("is_active", true).order("sort_order"),
+      supabase.from("product_addons").select(optionColumns).eq("business_id", businessId).eq("is_active", true).order("sort_order"),
+      supabase.from("product_images").select(imageColumns).eq("business_id", businessId).order("sort_order"),
     ]);
 
   const failure = [themeResult, categoriesResult, productsResult, variantsResult, addonsResult, imagesResult].find(
@@ -51,15 +48,30 @@ export async function loadAppearancePreview(business: BusinessRecord): Promise<{
     throw failure.error;
   }
 
-  const theme = resolveMenuTheme(themeResult.data?.menu_theme, business.businessType);
-  const appearance = appearanceFromRow(theme, themeResult.data);
+  return {
+    currency,
+    theme: themeResult.data,
+    categories: categoriesResult.data ?? [],
+    products: productsResult.data ?? [],
+    variants: variantsResult.data ?? [],
+    addons: addonsResult.data ?? [],
+    images: imagesResult.data ?? [],
+  };
+}
+
+export function appearancePreview(
+  business: BusinessRecord,
+  rows: Awaited<ReturnType<typeof loadAppearanceRows>>,
+): { appearance: MenuAppearance; menu: PublicMenu } {
+  const theme = resolveMenuTheme(rows.theme?.menu_theme, business.businessType);
+  const appearance = appearanceFromRow(theme, rows.theme);
   const menu = assemblePublicMenu({
     businessId: business.id,
     business: {
       name: business.name,
       slug: business.slug,
       description: business.description,
-      currency,
+      currency: rows.currency,
       business_type: business.businessType,
       logo_path: business.logoPath,
       cover_path: business.coverPath,
@@ -70,13 +82,13 @@ export async function loadAppearancePreview(business: BusinessRecord): Promise<{
       social_links: business.socialLinks,
     },
     theme,
-    themeSettings: themeResult.data,
+    themeSettings: rows.theme,
     supabaseUrl: getPublicEnv().NEXT_PUBLIC_SUPABASE_URL,
-    categories: categoriesResult.data ?? [],
-    products: productsResult.data ?? [],
-    variants: variantsResult.data ?? [],
-    addons: addonsResult.data ?? [],
-    images: imagesResult.data ?? [],
+    categories: rows.categories,
+    products: rows.products,
+    variants: rows.variants,
+    addons: rows.addons,
+    images: rows.images,
   });
 
   if (!menu) {

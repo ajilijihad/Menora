@@ -15,6 +15,7 @@ import { getDictionary } from "@/lib/i18n/dictionaries";
 import type { InsightsCopy } from "@/lib/i18n/insights-copy";
 import { isLocale, type Locale } from "@/lib/i18n/locales";
 import { loadAnalyticsComparison, type AnalyticsSlice, type AnalyticsSummary } from "@/modules/analytics/queries";
+import { preload } from "@/modules/businesses/preload";
 import { getMyBusiness } from "@/modules/businesses/queries";
 
 type PageProps = {
@@ -102,17 +103,18 @@ async function AnalyticsContent({
     notFound();
   }
 
+  const query = await searchParams;
+  const requestedFrom = first(query.from);
+  const requestedTo = first(query.to);
+  const loading = preload(businessId, (id) => loadAnalyticsComparison(id, requestedFrom, requestedTo));
   const business = await getMyBusiness(businessId);
   if (!business) {
     notFound();
   }
 
-  const query = await searchParams;
-  const requestedFrom = first(query.from);
-  const requestedTo = first(query.to);
   const dict = getDictionary(locale);
   const copy = dict.insights;
-  const { result, prior } = await loadAnalyticsComparison(businessId, requestedFrom, requestedTo);
+  const { result, prior } = await loading;
   if (!result.ok) {
     if (result.reason === "invalid") {
       return (

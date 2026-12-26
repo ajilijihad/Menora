@@ -47,13 +47,12 @@ function safeZone(timeZone: string): string {
 export async function loadProfitReport(
   businessId: string,
   range: ProfitRange,
-  timeZone: string,
+  timeZone: string | Promise<string>,
 ): Promise<ProfitReport> {
   const supabase = await createServerSupabaseClient();
   const covered = [...range.previousMonths, ...range.months];
   const first = covered[0] ?? range.fromMonth;
   const last = covered[covered.length - 1] ?? range.toMonth;
-  const zone = safeZone(timeZone);
   const wanted = new Set(covered);
 
   const [orders, invoices, payslips, fixed] = await Promise.all([
@@ -97,6 +96,7 @@ export async function loadProfitReport(
     listFixedExpenses(businessId),
   ]);
 
+  const zone = safeZone(await timeZone);
   const byMonth = new Map(covered.map((month) => [month, emptyMonth(month)]));
 
   for (const order of orders) {

@@ -155,15 +155,14 @@ export async function listRestaurantTables(
     query = query.eq("is_active", true);
   }
 
-  const { data, error } = await query;
-  if (error || !data) {
-    return [];
-  }
-
-  const [orderIds, reservationFlags] = await Promise.all([
+  const [{ data, error }, orderIds, reservationFlags] = await Promise.all([
+    query,
     openOrderTableIds(businessId),
     reservationTableFlags(businessId),
   ]);
+  if (error || !data) {
+    return [];
+  }
 
   const mapped = data.map((row) => {
     const areaJoin = row.restaurant_floor_areas;
