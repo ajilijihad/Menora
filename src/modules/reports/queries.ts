@@ -15,6 +15,7 @@ import {
 } from "@/lib/reports/profit";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { listFixedExpenses } from "@/modules/expenses/queries";
+import { throwQueryError } from "@/lib/supabase/query-error";
 
 export type ProfitReport = {
   months: ProfitMonth[];
@@ -66,7 +67,7 @@ export async function loadProfitReport(
         .lt("created_at", rangeQueryEnd(last))
         .order("created_at", { ascending: true })
         .range(from, to);
-      if (error) throw error;
+      if (error) throwQueryError(error);
       return data ?? [];
     }),
     loadPages(async (from, to) => {
@@ -78,7 +79,7 @@ export async function loadProfitReport(
         .lte("invoice_date", monthEnd(last))
         .order("invoice_date", { ascending: true })
         .range(from, to);
-      if (error) throw error;
+      if (error) throwQueryError(error);
       return data ?? [];
     }),
     loadPages(async (from, to) => {
@@ -90,7 +91,7 @@ export async function loadProfitReport(
         .lte("period_month", last)
         .order("period_month", { ascending: true })
         .range(from, to);
-      if (error) throw error;
+      if (error) throwQueryError(error);
       return data ?? [];
     }),
     listFixedExpenses(businessId),

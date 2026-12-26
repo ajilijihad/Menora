@@ -31,9 +31,7 @@ export default function QrPage({ params }: QrPageProps) {
   return (
     <Suspense
       fallback={
-        <main className="flex flex-1 flex-col justify-center">
-          <LoadingState fill />
-        </main>
+        <LoadingState fill />
       }
     >
       <QrContent params={params} />

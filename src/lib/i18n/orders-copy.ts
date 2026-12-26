@@ -196,13 +196,10 @@ export type OrdersCopy = {
   tvaCardTitle: string;
   tvaCardHint: string;
   tvaEnabledLabel: string;
-  tvaEnable: string;
-  tvaEnableHint: string;
   pricesIncludeTva: string;
   pricesIncludeTvaHint: string;
   tvaRate: string;
   tvaRateHint: string;
-  saveTva: string;
   savingTva: string;
   taxReset: string;
   taxSaveChanges: string;
@@ -220,8 +217,6 @@ export type OrdersCopy = {
   addTax: string;
   saveTax: string;
   emptyTaxes: string;
-  taxEnable: string;
-  taxDisable: string;
   taxDelete: string;
   taxEdit: string;
   taxesLine: string;
@@ -496,13 +491,10 @@ export const ordersCopyEn: OrdersCopy = {
   tvaCardTitle: "VAT (Value Added Tax)",
   tvaCardHint: "Set the VAT rate applied to eligible products and orders.",
   tvaEnabledLabel: "VAT Enabled",
-  tvaEnable: "Enable VAT",
-  tvaEnableHint: "Turn on VAT for this business. Combined with “Product prices include VAT” it controls whether tax is added on the menu, POS, and orders.",
   pricesIncludeTva: "Product prices include VAT",
   pricesIncludeTvaHint: "On: product prices already include VAT — cart/orders show net subtotal + VAT (they add up to the product price). Off: VAT is added on top of the entered prices.",
   tvaRate: "VAT Rate (%)",
   tvaRateHint: "Enter the VAT percentage (0 – 100). Example: 15 for 15%.",
-  saveTva: "Save Changes",
   savingTva: "Saving…",
   taxReset: "Reset",
   taxSaveChanges: "Save Changes",
@@ -520,8 +512,6 @@ export const ordersCopyEn: OrdersCopy = {
   addTax: "Add Tax",
   saveTax: "Save tax",
   emptyTaxes: "No extra taxes yet.",
-  taxEnable: "Enable",
-  taxDisable: "Disable",
   taxDelete: "Delete",
   taxEdit: "Edit",
   taxesLine: "Taxes",
@@ -724,13 +714,10 @@ export const ordersCopyAr: OrdersCopy = {
   tvaCardTitle: "VAT (ضريبة القيمة المضافة)",
   tvaCardHint: "حدّد نسبة VAT المطبقة على المنتجات والطلبات المؤهلة.",
   tvaEnabledLabel: "VAT مفعّل",
-  tvaEnable: "تفعيل VAT",
-  tvaEnableHint: "تفعيل ضريبة VAT لهذا العمل. مع خيار «أسعار المنتجات تشمل VAT» يحدّد إن كانت الضريبة تُضاف في المنيو والـ POS والطلبات.",
   pricesIncludeTva: "أسعار المنتجات تشمل VAT",
   pricesIncludeTvaHint: "مفعّل: أسعار المنتجات تشمل VAT — تظهر السلة/الطلب المجموع بدون ضريبة ثم سطر VAT (ومجموعهما = سعر المنتج). معطّل: تُضاف نسبة VAT فوق الأسعار المدخلة.",
   tvaRate: "نسبة VAT (%)",
   tvaRateHint: "أدخل نسبة VAT من 0 إلى 100. مثال: 15 تعني 15%.",
-  saveTva: "حفظ التغييرات",
   savingTva: "جاري الحفظ…",
   taxReset: "إعادة تعيين",
   taxSaveChanges: "حفظ التغييرات",
@@ -748,8 +735,6 @@ export const ordersCopyAr: OrdersCopy = {
   addTax: "إضافة ضريبة",
   saveTax: "حفظ الضريبة",
   emptyTaxes: "لا توجد ضرائب إضافية بعد.",
-  taxEnable: "تفعيل",
-  taxDisable: "تعطيل",
   taxDelete: "حذف",
   taxEdit: "تعديل",
   taxesLine: "الضرائب",

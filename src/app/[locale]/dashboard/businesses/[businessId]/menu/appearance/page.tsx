@@ -16,9 +16,7 @@ const AppearanceEditor = dynamic(
   () => import("@/components/menu/appearance-editor").then((module) => ({ default: module.AppearanceEditor })),
   {
     loading: () => (
-      <div className="flex flex-1 flex-col justify-center">
-        <LoadingState fill />
-      </div>
+      <LoadingState fill />
     ),
   },
 );
@@ -40,9 +38,7 @@ export default function AppearancePage({ params }: AppearancePageProps) {
   return (
     <Suspense
       fallback={
-        <main className="flex flex-1 flex-col justify-center">
-          <LoadingState fill />
-        </main>
+        <LoadingState fill />
       }
     >
       <AppearanceContent params={params} />

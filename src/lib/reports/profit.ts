@@ -172,10 +172,6 @@ export function marginPercent(profitCents: number, salesCents: number): number |
   return (profitCents / salesCents) * 100;
 }
 
-export function netOrderSales(totalCents: number, tvaCents: number, taxCents: number): number {
-  return Math.max(0, totalCents - Math.max(0, tvaCents) - Math.max(0, taxCents));
-}
-
 export function monthKeyInZone(iso: string, timeZone: string): string | null {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return null;

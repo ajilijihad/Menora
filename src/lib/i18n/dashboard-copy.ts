@@ -61,15 +61,6 @@ export type DashboardCopy = {
   quickActions: string;
   addProduct: string;
   addCategory: string;
-  customizeDesign: string;
-  downloadQr: string;
-  viewAnalytics: string;
-  recentProducts: string;
-  viewAll: string;
-  noProducts: string;
-  available: string;
-  unavailable: string;
-  editProduct: string;
   daysLeft: string;
   upgrade: string;
   planUnavailable: string;
@@ -131,11 +122,6 @@ export type DashboardCopy = {
     domain: string;
     billing: string;
     settings: string;
-    groupMenu: string;
-    groupOrders: string;
-    groupFloor: string;
-    groupMarketing: string;
-    groupBusiness: string;
   };
 };
 
@@ -202,15 +188,6 @@ export const dashboardCopyEn: DashboardCopy = {
   quickActions: "Quick actions",
   addProduct: "Add product",
   addCategory: "Add category",
-  customizeDesign: "Customize design",
-  downloadQr: "Download QR",
-  viewAnalytics: "View analytics",
-  recentProducts: "Recent products",
-  viewAll: "View all",
-  noProducts: "No products yet. Add one to show it here.",
-  available: "Available",
-  unavailable: "Unavailable",
-  editProduct: "Edit",
   daysLeft: "days left",
   upgrade: "Upgrade plan",
   planUnavailable: "Plan details are not available for this account.",
@@ -272,11 +249,6 @@ export const dashboardCopyEn: DashboardCopy = {
     domain: "Custom domain",
     billing: "Subscription and billing",
     settings: "Settings",
-    groupMenu: "Menu",
-    groupOrders: "Orders",
-    groupFloor: "Tables & reservations",
-    groupMarketing: "Marketing",
-    groupBusiness: "Business",
   },
 };
 
@@ -343,15 +315,6 @@ export const dashboardCopyAr: DashboardCopy = {
   quickActions: "إجراءات سريعة",
   addProduct: "إضافة منتج",
   addCategory: "إضافة قسم",
-  customizeDesign: "تغيير التصميم",
-  downloadQr: "تحميل QR",
-  viewAnalytics: "عرض الإحصائيات",
-  recentProducts: "أحدث المنتجات",
-  viewAll: "عرض الكل",
-  noProducts: "لا توجد منتجات بعد. أضف منتجًا ليظهر هنا.",
-  available: "متاح",
-  unavailable: "غير متاح",
-  editProduct: "تعديل",
   daysLeft: "يوم متبقي",
   upgrade: "ترقية الخطة",
   planUnavailable: "تفاصيل الخطة غير متاحة لهذا الحساب.",
@@ -413,10 +376,5 @@ export const dashboardCopyAr: DashboardCopy = {
     domain: "النطاق الخاص",
     billing: "الاشتراك والفوترة",
     settings: "الإعدادات",
-    groupMenu: "المنيو",
-    groupOrders: "الطلبات",
-    groupFloor: "الطاولات والحجوزات",
-    groupMarketing: "التسويق",
-    groupBusiness: "العمل",
   },
 };

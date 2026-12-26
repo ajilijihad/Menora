@@ -14,7 +14,7 @@ import {
 } from "@/lib/businesses/schema";
 import { isPublicSlug } from "@/lib/businesses/slug";
 import type { Locale } from "@/lib/i18n/locales";
-import { parsePointsEarnMode, type PointsEarnMode } from "@/lib/orders/loyalty";
+import type { PointsEarnMode } from "@/lib/orders/loyalty";
 import { defaultTvaRatePercent, displayUnitMinor } from "@/lib/orders/tax";
 
 import { appearanceFromRow, menuThemes, normalizeMenuTheme, type MenuAppearance, type MenuTheme } from "./appearance";

@@ -12,7 +12,7 @@ import { canDeleteBusiness, canEditBusiness } from "@/lib/businesses/access";
 import { businessMediaUrl } from "@/lib/businesses/media-url";
 import { messageFromBusinessQuery } from "@/lib/businesses/schema";
 import { getDictionary } from "@/lib/i18n/dictionaries";
-import { isLocale, type Locale } from "@/lib/i18n/locales";
+import { isLocale } from "@/lib/i18n/locales";
 import { appOrigin } from "@/lib/menus/public-url";
 import { getPublicEnv } from "@/lib/env/public";
 import { preload } from "@/modules/businesses/preload";
@@ -39,9 +39,7 @@ export default function BusinessSettingsPage({ params, searchParams }: SettingsP
   return (
     <Suspense
       fallback={
-        <main className="flex flex-1 flex-col justify-center">
-          <LoadingState fill />
-        </main>
+        <LoadingState fill />
       }
     >
       <SettingsContent params={params} searchParams={searchParams} />

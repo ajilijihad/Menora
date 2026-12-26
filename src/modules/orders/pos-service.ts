@@ -19,6 +19,7 @@ import {
   type PlaceOrderLineInput,
 } from "@/lib/orders/schema";
 import { taxSnapshotJson } from "@/lib/orders/tax";
+import { throwQueryError } from "@/lib/supabase/query-error";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import type { TeamAction } from "@/lib/team/features";
 import { getPublishedMenu } from "@/modules/menus/public-query";
@@ -82,8 +83,8 @@ async function canUsePos(session: PosSession, businessId: string, action: TeamAc
       .eq("auth_user_id", session.userId)
       .maybeSingle(),
   ]);
-  if (member.error) throw member.error;
-  if (staff.error) throw staff.error;
+  if (member.error) throwQueryError(member.error);
+  if (staff.error) throwQueryError(staff.error);
   if (!member.data || !isBusinessRole(member.data.role)) return false;
 
   let staffPermissions: ReturnType<typeof toPermissionKeys> | null = null;

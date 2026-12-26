@@ -31,9 +31,7 @@ export default function NewBusinessPage({ params }: NewBusinessPageProps) {
   return (
     <Suspense
       fallback={
-        <main className="flex flex-1 flex-col justify-center">
-          <LoadingState fill />
-        </main>
+        <LoadingState fill />
       }
     >
       <NewBusinessContent params={params} />

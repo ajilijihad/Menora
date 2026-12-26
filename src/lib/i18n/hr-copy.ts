@@ -33,16 +33,12 @@ export type HrCopy = {
   absenceEndDate: string;
   absenceKind: string;
   removeAbsence: string;
-  noEmployeesForAbsence: string;
   emptyPayroll: string;
   emptyAdjustments: string;
   activeEmployees: string;
   onLeaveToday: string;
   pendingLeaves: string;
   monthPayroll: string;
-  viewAll: string;
-  needsAttention: string;
-  noPendingLeaves: string;
   yourTeam: string;
   employeeCode: string;
   fullName: string;
@@ -91,10 +87,6 @@ export type HrCopy = {
   reviewNote: string;
   employee: string;
   workDate: string;
-  checkIn: string;
-  checkOut: string;
-  overtimeMinutes: string;
-  saveAttendance: string;
   addAdjustment: string;
   kind: string;
   amount: string;
@@ -113,7 +105,6 @@ export type HrCopy = {
   advances: string;
   unpaidLeave: string;
   netPay: string;
-  payslip: string;
   view: string;
   actions: string;
   allStatuses: string;
@@ -174,16 +165,12 @@ export const hrCopyEn: HrCopy = {
   absenceEndDate: "Until",
   absenceKind: "Duration",
   removeAbsence: "Remove",
-  noEmployeesForAbsence: "Add employees first, then record an absence when someone is away.",
   emptyPayroll: "Generate payroll for this month after employees and adjustments are ready.",
   emptyAdjustments: "No salary adjustments for this month.",
   activeEmployees: "Active staff",
   onLeaveToday: "On leave today",
   pendingLeaves: "Pending leave",
   monthPayroll: "This month payroll",
-  viewAll: "View all",
-  needsAttention: "Waiting for a decision",
-  noPendingLeaves: "No leave requests waiting for approval.",
   yourTeam: "Your team",
   employeeCode: "Employee code",
   fullName: "Full name",
@@ -282,10 +269,6 @@ export const hrCopyEn: HrCopy = {
   reviewNote: "Review note",
   employee: "Employee",
   workDate: "Work date",
-  checkIn: "Check in",
-  checkOut: "Check out",
-  overtimeMinutes: "Overtime (min)",
-  saveAttendance: "Save attendance",
   addAdjustment: "Add adjustment",
   kind: "Type",
   amount: "Amount",
@@ -304,7 +287,6 @@ export const hrCopyEn: HrCopy = {
   advances: "Advances",
   unpaidLeave: "Unpaid leave",
   netPay: "Net pay",
-  payslip: "Payslip",
   view: "Open",
   actions: "Actions",
   allStatuses: "All statuses",
@@ -389,16 +371,12 @@ export const hrCopyAr: HrCopy = {
   absenceEndDate: "حتى تاريخ",
   absenceKind: "المدة",
   removeAbsence: "حذف",
-  noEmployeesForAbsence: "أضف العمال أولًا، ثم سجّل الغياب عند غياب أحدهم.",
   emptyPayroll: "أنشئ مسير الرواتب لهذا الشهر بعد تجهيز العمال والتعديلات.",
   emptyAdjustments: "لا توجد تعديلات راتب لهذا الشهر.",
   activeEmployees: "العمال النشطون",
   onLeaveToday: "في إجازة اليوم",
   pendingLeaves: "إجازات بانتظار الموافقة",
   monthPayroll: "رواتب هذا الشهر",
-  viewAll: "عرض الكل",
-  needsAttention: "بانتظار قرار",
-  noPendingLeaves: "لا توجد طلبات إجازة بانتظار الموافقة.",
   yourTeam: "فريقك",
   employeeCode: "رمز العامل",
   fullName: "الاسم الكامل",
@@ -497,10 +475,6 @@ export const hrCopyAr: HrCopy = {
   reviewNote: "ملاحظة المراجعة",
   employee: "العامل",
   workDate: "تاريخ العمل",
-  checkIn: "الحضور",
-  checkOut: "الانصراف",
-  overtimeMinutes: "الإضافي (دقيقة)",
-  saveAttendance: "حفظ الحضور",
   addAdjustment: "إضافة تعديل",
   kind: "النوع",
   amount: "المبلغ",
@@ -519,7 +493,6 @@ export const hrCopyAr: HrCopy = {
   advances: "السلف",
   unpaidLeave: "إجازة بدون راتب",
   netPay: "صافي الراتب",
-  payslip: "كشف الراتب",
   view: "فتح",
   actions: "إجراءات",
   allStatuses: "كل الحالات",

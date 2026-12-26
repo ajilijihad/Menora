@@ -49,7 +49,6 @@ export type AppearanceCopy = {
   back: string;
   previewTheme: string;
   applyTheme: string;
-  selectedTheme: string;
   themes: Record<MenuTheme, string>;
   fonts: Record<FontChoice, string>;
   scales: Record<TypeScale, string>;
@@ -100,7 +99,6 @@ export const appearanceCopyEn: AppearanceCopy = {
   back: "Back to menu",
   previewTheme: "Preview",
   applyTheme: "Apply",
-  selectedTheme: "Selected",
   themes: {
     "modern-dark": "Modern App",
     "clean-light": "Clean Light",
@@ -157,7 +155,6 @@ export const appearanceCopyAr: AppearanceCopy = {
   back: "العودة إلى القائمة",
   previewTheme: "معاينة",
   applyTheme: "تطبيق",
-  selectedTheme: "محدد",
   themes: {
     "modern-dark": "تطبيق حديث",
     "clean-light": "فاتح نظيف",

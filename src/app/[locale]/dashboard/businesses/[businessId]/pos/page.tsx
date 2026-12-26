@@ -25,9 +25,7 @@ export default function PosPage({ params }: PageProps) {
   return (
     <Suspense
       fallback={
-        <div className="grid h-full place-items-center">
-          <LoadingState fill />
-        </div>
+        <LoadingState fill />
       }
     >
       <PosContent params={params} />

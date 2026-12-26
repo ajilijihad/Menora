@@ -7,6 +7,7 @@ import { parseCategoryIcon, type CategoryIcon } from "@/lib/menus/category-icons
 import { dietaryLabels, type DietaryLabel, type MenuFilter } from "@/lib/menus/schema";
 import { isCurrencyCode, type CurrencyCode } from "@/lib/menus/money";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { throwQueryError } from "@/lib/supabase/query-error";
 
 export type MenuCategoryRecord = {
   id: string;
@@ -62,41 +63,6 @@ export type MenuProductRecord = {
 
 const pageSize = 10;
 
-export type RecentProductRecord = {
-  id: string;
-  name: string;
-  nameAr: string | null;
-  priceCents: number;
-  imagePath: string | null;
-  isActive: boolean;
-};
-
-/** Lightweight recent products for dashboard overview cards (no options/images join). */
-export async function listRecentProducts(
-  businessId: string,
-  limit = 4,
-): Promise<RecentProductRecord[]> {
-  const supabase = await createServerSupabaseClient();
-  const { data, error } = await supabase
-    .from("menu_products")
-    .select("id, name, name_ar, price_cents, image_path, is_active")
-    .eq("business_id", businessId)
-    .order("sort_order", { ascending: true })
-    .order("name", { ascending: true })
-    .limit(limit);
-  if (error) {
-    throw error;
-  }
-  return (data ?? []).map((row) => ({
-    id: row.id,
-    name: row.name,
-    nameAr: row.name_ar,
-    priceCents: row.price_cents,
-    imagePath: row.image_path,
-    isActive: row.is_active,
-  }));
-}
-
 function labels(value: unknown): DietaryLabel[] {
   if (!Array.isArray(value)) {
     return [];
@@ -140,7 +106,7 @@ export const businessCurrency = cache(async function businessCurrency(businessId
     .eq("id", businessId)
     .maybeSingle();
   if (error) {
-    throw error;
+    throwQueryError(error);
   }
   return data && isCurrencyCode(data.currency) ? data.currency : "USD";
 });
@@ -157,13 +123,13 @@ export async function menuStats(businessId: string): Promise<{
     supabase.from("menu_products").select("category_id").eq("business_id", businessId),
   ]);
   if (all.error) {
-    throw all.error;
+    throwQueryError(all.error);
   }
   if (published.error) {
-    throw published.error;
+    throwQueryError(published.error);
   }
   if (rows.error) {
-    throw rows.error;
+    throwQueryError(rows.error);
   }
 
   const byCategory = new Map<string, number>();
@@ -187,7 +153,7 @@ export async function listCategories(businessId: string): Promise<MenuCategoryRe
     .order("sort_order", { ascending: true })
     .order("name", { ascending: true });
   if (error) {
-    throw error;
+    throwQueryError(error);
   }
   return (data ?? []).map(categoryFrom);
 }
@@ -208,7 +174,7 @@ export async function getCategory(
     .eq("id", id)
     .maybeSingle();
   if (error) {
-    throw error;
+    throwQueryError(error);
   }
   return data ? categoryFrom(data) : null;
 }
@@ -252,7 +218,7 @@ export async function listProducts(
     .range(from, from + pageSize - 1);
 
   if (error) {
-    throw error;
+    throwQueryError(error);
   }
 
   return {
@@ -307,7 +273,7 @@ export async function getProduct(
     .maybeSingle();
 
   if (error) {
-    throw error;
+    throwQueryError(error);
   }
   if (!data) {
     return null;
@@ -335,7 +301,7 @@ export async function getProduct(
   ]);
 
   if (images.error || variants.error || addons.error) {
-    throw images.error ?? variants.error ?? addons.error;
+    throwQueryError(images.error ?? variants.error ?? addons.error);
   }
 
   const priced = productListPricing(data.discount_percent, data.price_cents, data.compare_at_cents);
@@ -378,7 +344,7 @@ export async function menuThemeSetting(businessId: string): Promise<string | nul
     .eq("business_id", businessId)
     .maybeSingle();
   if (error) {
-    throw error;
+    throwQueryError(error);
   }
 
   return data?.menu_theme ?? null;

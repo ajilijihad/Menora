@@ -15,6 +15,7 @@ import {
 } from "@/lib/expenses/schema";
 import { monthEnd } from "@/lib/hr/schema";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { throwQueryError } from "@/lib/supabase/query-error";
 
 export type FixedExpenseRecord = {
   id: string;
@@ -124,20 +125,8 @@ export async function listFixedExpenses(businessId: string): Promise<FixedExpens
     .select(fixedColumns)
     .eq("business_id", businessId)
     .order("name", { ascending: true });
-  if (error) throw error;
+  if (error) throwQueryError(error);
   return (data ?? []).map(mapFixed);
-}
-
-export async function getFixedExpense(businessId: string, expenseId: string): Promise<FixedExpenseRecord | null> {
-  const supabase = await createServerSupabaseClient();
-  const { data, error } = await supabase
-    .from("business_fixed_expenses")
-    .select(fixedColumns)
-    .eq("business_id", businessId)
-    .eq("id", expenseId)
-    .maybeSingle();
-  if (error) throw error;
-  return data ? mapFixed(data) : null;
 }
 
 export async function listInvoices(businessId: string, month: string): Promise<InvoiceRecord[]> {
@@ -149,7 +138,7 @@ export async function listInvoices(businessId: string, month: string): Promise<I
     .gte("invoice_date", month)
     .lte("invoice_date", monthEnd(month))
     .order("invoice_date", { ascending: false });
-  if (error) throw error;
+  if (error) throwQueryError(error);
   return signInvoiceImages(supabase, businessId, (data ?? []).map(mapInvoice));
 }
 
@@ -175,7 +164,7 @@ export async function listOpenInvoices(businessId: string): Promise<InvoiceRecor
     .eq("business_id", businessId)
     .in("payment_status", ["unpaid", "partial"])
     .order("due_date", { ascending: true });
-  if (error) throw error;
+  if (error) throwQueryError(error);
   return (data ?? []).map(mapInvoice);
 }
 
@@ -187,7 +176,7 @@ export async function getInvoice(businessId: string, invoiceId: string): Promise
     .eq("business_id", businessId)
     .eq("id", invoiceId)
     .maybeSingle();
-  if (error) throw error;
+  if (error) throwQueryError(error);
   if (!data) return null;
   const invoice = mapInvoice(data);
   if (invoice.imagePath && isSafeInvoiceImagePath(businessId, invoice.imagePath)) {
@@ -204,6 +193,6 @@ export async function monthPayrollCents(businessId: string, month: string): Prom
     .select("net_cents")
     .eq("business_id", businessId)
     .eq("period_month", month);
-  if (error) throw error;
+  if (error) throwQueryError(error);
   return (data ?? []).reduce((sum, row) => sum + row.net_cents, 0);
 }

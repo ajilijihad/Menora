@@ -42,7 +42,6 @@ export function CartSheet({
   taxes,
   tvaEnabled,
   tvaRatePercent,
-  pricesIncludeTva,
   totalMinor,
   pointsToEarn,
   appliedCoupon,
@@ -65,7 +64,6 @@ export function CartSheet({
   taxes: AppliedTax[];
   tvaEnabled: boolean;
   tvaRatePercent: number;
-  pricesIncludeTva: boolean;
   totalMinor: number;
   pointsToEarn: number;
   appliedCoupon: AppliedCoupon | null;

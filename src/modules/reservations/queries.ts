@@ -7,6 +7,7 @@ import type {
 } from "@/lib/reservations/schema";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { getAuthenticatedUser } from "@/modules/auth";
+import { throwQueryError } from "@/lib/supabase/query-error";
 
 export type MenuReservationRecord = {
   id: string;
@@ -233,7 +234,7 @@ async function countReservations(
 
   const { count, error } = await query;
   if (error) {
-    throw error;
+    throwQueryError(error);
   }
   return count ?? 0;
 }
@@ -278,7 +279,7 @@ export async function listBusinessReservationsPaginated(
     }
     const counted = await countQuery;
     if (counted.error) {
-      throw counted.error;
+      throwQueryError(counted.error);
     }
     const lastPage = Math.max(1, Math.ceil((counted.count ?? 0) / pageSize));
     return listBusinessReservationsPaginated(businessId, {
@@ -287,7 +288,7 @@ export async function listBusinessReservationsPaginated(
     });
   }
   if (error) {
-    throw error;
+    throwQueryError(error);
   }
 
   const total = count ?? data.length;
@@ -314,7 +315,7 @@ export async function listCustomerReservations(limit = 40): Promise<MenuReservat
     .limit(limit);
 
   if (error) {
-    throw error;
+    throwQueryError(error);
   }
 
   return (data ?? []).map((row) => mapRow(row as ReservationRow));

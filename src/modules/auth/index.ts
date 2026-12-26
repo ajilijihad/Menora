@@ -4,6 +4,7 @@ import { connection } from "next/server";
 import { cache } from "react";
 
 import { EnvConfigError } from "@/lib/env/error";
+import { throwQueryError } from "@/lib/supabase/query-error";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 
 export type SessionUser = { id: string; email?: string };
@@ -72,7 +73,7 @@ export const getOwnProfile = cache(async function getOwnProfile() {
     .maybeSingle();
 
   if (error) {
-    throw error;
+    throwQueryError(error);
   }
 
   return data;

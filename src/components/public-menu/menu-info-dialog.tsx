@@ -117,7 +117,6 @@ export function MenuInfoPanel({
             <SectionHeading
               icon={<Clock3 className="size-4" aria-hidden="true" />}
               title={copy.hoursHeading}
-              alt={copy.hoursHeadingAlt}
               primary={primary}
               trailing={
                 openNow === null ? null : (
@@ -184,7 +183,6 @@ export function MenuInfoPanel({
             <SectionHeading
               icon={<MapPin className="size-4" aria-hidden="true" />}
               title={copy.visitHeading}
-              alt={copy.visitHeadingAlt}
               primary={primary}
             />
             <div
@@ -227,7 +225,6 @@ export function MenuInfoPanel({
             <SectionHeading
               icon={<Share2 className="size-4" aria-hidden="true" />}
               title={copy.followHeading}
-              alt={copy.followHeadingAlt}
               primary={primary}
             />
             <ul
@@ -285,13 +282,11 @@ export function MenuInfoDialog({ menu, locale, copy, dialogRef, titleId }: MenuI
 function SectionHeading({
   icon,
   title,
-  alt,
   primary,
   trailing,
 }: {
   icon: ReactNode;
   title: string;
-  alt: string;
   primary: string;
   trailing?: ReactNode;
 }) {

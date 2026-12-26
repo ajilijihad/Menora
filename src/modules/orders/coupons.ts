@@ -168,8 +168,6 @@ export async function toggleCouponAction(formData: FormData): Promise<void> {
   if (!gate.ok) {
     redirect(couponsPath(locale, businessId, "forbidden"));
   }
-  const business = gate.business;
-
   const supabase = await createServerSupabaseClient();
   const { error } = await supabase
     .from("business_coupons")
@@ -198,8 +196,6 @@ export async function deleteCouponAction(formData: FormData): Promise<void> {
   if (!gate.ok) {
     redirect(couponsPath(locale, businessId, "forbidden"));
   }
-  const business = gate.business;
-
   const supabase = await createServerSupabaseClient();
   const { error } = await supabase
     .from("business_coupons")

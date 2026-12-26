@@ -13,6 +13,7 @@ import {
   type BusinessType,
 } from "@/lib/businesses/schema";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { throwQueryError } from "@/lib/supabase/query-error";
 
 const businessColumns =
   "id, name, slug, business_type, description, phone, address, map_url, opening_hours, social_links, default_language, time_zone, logo_path, cover_path, status, is_published";
@@ -92,7 +93,7 @@ export const listMyBusinesses = cache(async function listMyBusinesses(): Promise
     .order("created_at", { ascending: true });
 
   if (error) {
-    throw error;
+    throwQueryError(error);
   }
 
   const businesses: BusinessRecord[] = [];
@@ -177,7 +178,7 @@ export const getMyBusiness = cache(async function getMyBusiness(businessId: stri
     .maybeSingle();
 
   if (error) {
-    throw error;
+    throwQueryError(error);
   }
 
   const row = oneBusiness((data?.businesses ?? null) as BusinessRow | BusinessRow[] | null);

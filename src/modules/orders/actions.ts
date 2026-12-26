@@ -4,7 +4,6 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
 import { parseBusinessId } from "@/lib/businesses/ids";
-import { canEditBusiness, canEditMenu } from "@/lib/businesses/access";
 import { isLocale } from "@/lib/i18n/locales";
 import { currencyExponent } from "@/lib/menus/money";
 import { refreshPublicMenu } from "@/lib/menus/refresh-public-menu";
@@ -29,7 +28,6 @@ import { isCustomerAccount } from "@/lib/auth/account-kind";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { getVerifiedUser, getOwnProfile } from "@/modules/auth";
 import { chargedUnitMinor, sumActiveTaxes, sumLineTva, taxSnapshotJson } from "@/lib/orders/tax";
-import { getMyBusiness } from "@/modules/businesses/queries";
 import { businessCurrency } from "@/modules/menus/queries";
 import {
   getCustomerLoyaltyBalance,

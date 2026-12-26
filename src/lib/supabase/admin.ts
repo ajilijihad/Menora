@@ -5,6 +5,7 @@ import { createClient } from "@supabase/supabase-js";
 import { getServerEnv } from "@/lib/env/server";
 
 import type { Database } from "./database.types";
+import { supabaseFetch } from "./fetch";
 
 /**
  * Service-role client. It bypasses row-level security.
@@ -17,6 +18,7 @@ export function createAdminSupabaseClient() {
     env.NEXT_PUBLIC_SUPABASE_URL,
     env.SUPABASE_SERVICE_ROLE_KEY,
     {
+      global: { fetch: supabaseFetch },
       auth: {
         autoRefreshToken: false,
         persistSession: false,

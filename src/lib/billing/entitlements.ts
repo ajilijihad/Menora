@@ -1,8 +1,3 @@
-import { menuThemes, normalizeMenuTheme, type MenuTheme } from "@/lib/menus/appearance";
-
-export const catalogPlanCodes = ["free", "starter", "pro"] as const;
-export type CatalogPlanCode = (typeof catalogPlanCodes)[number];
-
 export const subscriptionStatuses = ["pending", "active", "past_due", "canceled", "expired"] as const;
 export type SubscriptionStatus = (typeof subscriptionStatuses)[number];
 
@@ -100,26 +95,8 @@ export function resolveEntitlement(
   };
 }
 
-export function themeAllowed(maxThemes: number, theme: string): theme is MenuTheme {
-  const index = menuThemes.indexOf(theme as MenuTheme);
-  return index >= 0 && index < maxThemes;
-}
-
-export function entitledTheme(maxThemes: number, stored: string | null | undefined): MenuTheme {
-  const theme = normalizeMenuTheme(stored);
-  if (theme && themeAllowed(maxThemes, theme)) {
-    return theme;
-  }
-
-  return menuThemes[0];
-}
-
 export function withinLimit(used: number, max: number): boolean {
   return used < max;
-}
-
-export function analyticsVisibleFrom(retentionDays: number, now: Date): Date {
-  return new Date(now.getTime() - retentionDays * 24 * 60 * 60 * 1000);
 }
 
 /**
@@ -144,11 +121,4 @@ export function planSelection(
   }
 
   return { kind: "request" };
-}
-
-export function renewalPeriod(now: Date): { start: string; end: string } {
-  const start = new Date(now);
-  const end = new Date(now);
-  end.setUTCMonth(end.getUTCMonth() + 1);
-  return { start: start.toISOString(), end: end.toISOString() };
 }

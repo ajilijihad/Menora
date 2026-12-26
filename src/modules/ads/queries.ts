@@ -2,6 +2,7 @@ import "server-only";
 
 import type { AdPlacement } from "@/lib/menus/public-menu";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { throwQueryError } from "@/lib/supabase/query-error";
 
 export type BusinessAdRecord = {
   id: string;
@@ -26,7 +27,7 @@ export async function listBusinessAds(businessId: string): Promise<BusinessAdRec
     .order("created_at", { ascending: false });
 
   if (error) {
-    throw error;
+    throwQueryError(error);
   }
 
   return (data ?? []).map((row) => ({

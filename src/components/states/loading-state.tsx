@@ -31,39 +31,18 @@ function LoaderMark({ label }: { label: string }) {
 export function LoadingState({
   label = "Loading",
   fill = false,
-  fullscreen = false,
 }: LoadingStateProps) {
-  const content = (
-    <>
-      <span className="sr-only">{label}</span>
-      <LoaderMark label={label} />
-    </>
-  );
-
-  if (fill || fullscreen) {
-    return (
-      <div
-        role="status"
-        aria-live="polite"
-        aria-busy="true"
-        aria-label={label}
-        data-page-loading={fill ? "" : undefined}
-        className="fixed inset-0 z-[90] grid place-items-center bg-background/45 backdrop-blur-md"
-      >
-        {content}
-      </div>
-    );
-  }
-
   return (
-    <section
+    <div
       role="status"
       aria-live="polite"
       aria-busy="true"
       aria-label={label}
-      className="mx-auto flex w-full max-w-lg flex-col items-center justify-center px-6 py-16"
+      data-page-loading={fill ? "" : undefined}
+      className="fixed inset-0 z-[90] grid place-items-center bg-background/45 backdrop-blur-md"
     >
-      {content}
-    </section>
+      <span className="sr-only">{label}</span>
+      <LoaderMark label={label} />
+    </div>
   );
 }

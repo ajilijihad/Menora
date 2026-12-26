@@ -10,6 +10,7 @@ import {
 } from "@/lib/i18n/locales";
 
 import type { Database } from "./database.types";
+import { supabaseFetch } from "./fetch";
 
 type SessionCookie = {
   name: string;
@@ -39,6 +40,7 @@ export async function updateSession(request: NextRequest, rewritePathname?: stri
     env.NEXT_PUBLIC_SUPABASE_URL,
     env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
     {
+      global: { fetch: supabaseFetch },
       cookies: {
         getAll() {
           return request.cookies.getAll();

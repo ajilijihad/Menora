@@ -5,5 +5,9 @@
 export async function register() {
   if (process.env.NEXT_RUNTIME !== "nodejs") return;
   const { Agent, setGlobalDispatcher } = await import("undici");
-  setGlobalDispatcher(new Agent({ keepAliveTimeout: 60_000, keepAliveMaxTimeout: 300_000 }));
+  setGlobalDispatcher(new Agent({
+    connectTimeout: 20_000,
+    keepAliveTimeout: 60_000,
+    keepAliveMaxTimeout: 300_000,
+  }));
 }

@@ -7,7 +7,7 @@ import { LoadingState } from "@/components/states/loading-state";
 import { StatusPanel, statusActionClassName } from "@/components/states/status-panel";
 import { canAccessAdmin } from "@/lib/auth/access";
 import { getDictionary } from "@/lib/i18n/dictionaries";
-import { isLocale, type Locale } from "@/lib/i18n/locales";
+import { isLocale } from "@/lib/i18n/locales";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { getVerifiedUser } from "@/modules/auth";
 
@@ -21,9 +21,7 @@ export default function AdminLayout({
   return (
     <Suspense
       fallback={
-        <main className="flex flex-1 flex-col justify-center">
-          <LoadingState fullscreen />
-        </main>
+        <LoadingState fullscreen />
       }
     >
       <AdminGuard params={params}>{children}</AdminGuard>

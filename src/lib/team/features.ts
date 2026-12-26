@@ -96,28 +96,3 @@ export function hasPermission(
   if (!permissions) return false;
   return permissions.has(permissionKey(feature, action));
 }
-
-/** Sidebar nav keys mapped to team features. */
-export const SIDEBAR_FEATURE_BY_NAV: Record<string, TeamFeature> = {
-  dashboard: "dashboard",
-  menu: "menu",
-  design: "design",
-  qr: "qr",
-  orders: "orders",
-  pos: "pos",
-  tables: "tables",
-  reservations: "reservations",
-  customers: "customers",
-  ads: "ads",
-  reviews: "reviews",
-  coupons: "coupons",
-  loyalty: "loyalty",
-  tax: "tax",
-  hr: "hr",
-  expenses: "expenses",
-  profit: "profit",
-  analytics: "analytics",
-  domain: "domain",
-  settings: "settings",
-  team: "team",
-};

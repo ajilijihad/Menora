@@ -9,6 +9,7 @@ import {
   type ReminderType,
 } from "@/lib/email/messages";
 import { createAdminSupabaseClient } from "@/lib/supabase/admin";
+import { throwQueryError } from "@/lib/supabase/query-error";
 
 import { deliverEmail } from "./deliver";
 
@@ -39,7 +40,7 @@ export async function runReminderJob(now = new Date()): Promise<ReminderRun> {
   const admin = createAdminSupabaseClient();
   const expired = await admin.rpc("expire_due_subscriptions");
   if (expired.error) {
-    throw expired.error;
+    throwQueryError(expired.error);
   }
 
   const horizon = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000).toISOString();
@@ -60,7 +61,7 @@ export async function runReminderJob(now = new Date()): Promise<ReminderRun> {
       .lte("current_period_end", now.toISOString()),
   ]);
   if (active.error || ended.error) {
-    throw active.error ?? ended.error;
+    throwQueryError(active.error ?? ended.error);
   }
 
   const subscriptions = [...(active.data ?? []), ...(ended.data ?? [])] as DueSubscription[];
@@ -75,7 +76,7 @@ export async function runReminderJob(now = new Date()): Promise<ReminderRun> {
       : admin.from("subscription_plans").select("id, name, amount_cents, currency").in("id", planIds),
   ]);
   if (businesses.error || plans.error) {
-    throw businesses.error ?? plans.error;
+    throwQueryError(businesses.error ?? plans.error);
   }
 
   const ownerIds = [...new Set((businesses.data ?? []).map((row) => row.owner_id))];
@@ -83,7 +84,7 @@ export async function runReminderJob(now = new Date()): Promise<ReminderRun> {
     ? { data: [], error: null }
     : await admin.from("profiles").select("id, email, full_name").in("id", ownerIds);
   if (profiles.error) {
-    throw profiles.error;
+    throwQueryError(profiles.error);
   }
 
   const businessById = new Map((businesses.data ?? []).map((row) => [row.id, row]));

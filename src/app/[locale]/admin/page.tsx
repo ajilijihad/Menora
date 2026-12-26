@@ -30,7 +30,7 @@ export async function generateMetadata({ params }: AdminPageProps): Promise<Meta
 
 export default function AdminPage({ params, searchParams }: AdminPageProps) {
   return (
-    <Suspense fallback={<main className="flex flex-1 flex-col justify-center"><LoadingState fullscreen /></main>}>
+    <Suspense fallback={<LoadingState fullscreen />}>
       <Overview params={params} searchParams={searchParams} />
     </Suspense>
   );

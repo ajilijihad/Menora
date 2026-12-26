@@ -31,7 +31,7 @@ import { deliveryFeeForSubtotal, type OrderFulfillment, type OrderMessageCode } 
 import type { PublicCategory, PublicProduct, PublicTax } from "@/lib/menus/public-menu";
 import { netSubtotalMinor, sumActiveTaxes, sumLineTva } from "@/lib/orders/tax";
 import { CategoryGlyph } from "@/components/menu/category-glyph";
-import { productName, productSecondary } from "@/components/public-menu/menu-details";
+import { productName } from "@/components/public-menu/menu-details";
 import { playPosAddSound } from "@/lib/sound/play";
 
 export type PosCashierHandle = {

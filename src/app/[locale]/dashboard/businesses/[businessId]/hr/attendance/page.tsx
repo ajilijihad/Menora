@@ -31,9 +31,7 @@ export default function HrAttendancePage({ params, searchParams }: PageProps) {
   return (
     <Suspense
       fallback={
-        <main className="flex flex-1 flex-col justify-center">
-          <LoadingState fill />
-        </main>
+        <LoadingState fill />
       }
     >
       <HrAttendanceContent params={params} searchParams={searchParams} />

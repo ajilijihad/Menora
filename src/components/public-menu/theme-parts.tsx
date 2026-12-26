@@ -1,6 +1,6 @@
 "use client";
 
-import { Info, Menu, Plus, Tag, X } from "lucide-react";
+import { Info, Plus, Tag } from "lucide-react";
 import { useId, useRef, useState, type ReactNode } from "react";
 
 import {
@@ -118,42 +118,6 @@ export function MenuChromeTools({
       ) : null}
       <div className={languageClassName}>{language}</div>
     </div>
-  );
-}
-
-export function MenuDrawer({
-  copy,
-  menu,
-  search,
-  buttonClassName,
-}: {
-  copy: PublicMenuCopy;
-  menu: PublicMenu;
-  search: ReactNode;
-  buttonClassName: string;
-}) {
-  const [open, setOpen] = useState(false);
-
-  return (
-    <>
-      <button type="button" className={buttonClassName} aria-expanded={open} aria-label={copy.openMenu} onClick={() => setOpen(true)}>
-        <Menu className="size-5" />
-      </button>
-      {open ? (
-        <div className="fixed inset-0 z-40">
-          <button type="button" className="absolute inset-0 bg-black/55" aria-label={copy.closeMenu} onClick={() => setOpen(false)} />
-          <div className="absolute inset-y-0 start-0 flex w-[min(100%,20rem)] flex-col gap-6 overflow-y-auto bg-[var(--menu-bg)] p-5 text-[var(--menu-text)] shadow-2xl">
-            <div className="flex items-center justify-between">
-              <p className="font-semibold">{menu.name}</p>
-              <button type="button" aria-label={copy.closeMenu} onClick={() => setOpen(false)} className="grid size-10 place-items-center rounded-full border border-current/20">
-                <X className="size-4" />
-              </button>
-            </div>
-            {search}
-          </div>
-        </div>
-      ) : null}
-    </>
   );
 }
 

@@ -1,21 +1,5 @@
 export type PointsEarnMode = "product" | "order_total";
 
-export type LoyaltySettings = {
-  enabled: boolean;
-  earnMode: PointsEarnMode;
-  /** Points required to equal 1 major currency unit when redeeming. */
-  pointsPerCurrency: number;
-  /** Points earned per 1 major currency unit of subtotal (order_total mode). */
-  pointsEarnPerCurrency: number;
-};
-
-export const disabledLoyalty: LoyaltySettings = {
-  enabled: false,
-  earnMode: "order_total",
-  pointsPerCurrency: 10,
-  pointsEarnPerCurrency: 1,
-};
-
 export function majorUnitsFromCents(cents: number, exponent: number): number {
   const factor = 10 ** Math.max(0, exponent);
   return Math.floor(Math.max(0, cents) / factor);

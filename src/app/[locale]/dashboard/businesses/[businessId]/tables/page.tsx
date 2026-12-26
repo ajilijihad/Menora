@@ -25,9 +25,7 @@ export default function TablesPage({ params, searchParams }: PageProps) {
   return (
     <Suspense
       fallback={
-        <main className="flex flex-1 flex-col justify-center">
-          <LoadingState fill />
-        </main>
+        <LoadingState fill />
       }
     >
       <TablesContent params={params} searchParams={searchParams} />
@@ -61,7 +59,6 @@ async function TablesContent({ params, searchParams }: PageProps) {
           areas.map((area) => area.id).join(","),
           tables.map((table) => `${table.id}:${table.occupied}:${table.reservedNow}:${table.hasReservations}`).join("|"),
         ].join("::")}
-        locale={locale}
         businessId={caps.business.id}
         copy={dict.tables}
         initialAreas={areas}

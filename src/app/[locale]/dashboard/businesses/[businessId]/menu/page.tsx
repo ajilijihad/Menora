@@ -288,7 +288,6 @@ async function MenuContent({
             {shownCategories.map((category) => {
               const count = stats.byCategory.get(category.id) ?? 0;
               const primary = displayCategory(category.name, category.nameAr, locale);
-              const secondary = locale === "ar" ? category.name : category.nameAr;
               const cover = menuPhotoUrl(category.imagePath);
               return (
                 <div key={category.id} className="flex min-w-0 flex-1 flex-wrap items-center gap-3">

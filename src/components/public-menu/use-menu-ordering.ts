@@ -62,8 +62,6 @@ export function menuOrderingUi(locale: ThemeProps["locale"]) {
       };
 }
 
-export type MenuOrderingUi = ReturnType<typeof menuOrderingUi>;
-
 export function useMenuOrdering({
   menu,
   locale,
@@ -389,7 +387,6 @@ export function useMenuOrdering({
     taxMinor,
     cartTaxes,
     tvaEnabled,
-    pricesIncludeTva,
     totalMinor,
     totalLabel,
     promoSection,

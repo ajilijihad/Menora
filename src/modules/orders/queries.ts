@@ -13,6 +13,7 @@ import type { OrderFulfillment, OrderStatus, OrderingSettingsInput } from "@/lib
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import type { Json } from "@/lib/supabase/database.types";
 import { getAuthenticatedUser } from "@/modules/auth";
+import { throwQueryError } from "@/lib/supabase/query-error";
 
 export type OrderingSettingsRecord = OrderingSettingsInput;
 
@@ -89,7 +90,7 @@ export async function getOrderingSettings(businessId: string): Promise<OrderingS
     .maybeSingle();
 
   if (error) {
-    throw error;
+    throwQueryError(error);
   }
 
   if (!data) {
@@ -177,7 +178,7 @@ export async function listBusinessOrdersPaginated(
   if (requestedPage > 1 && (error?.code === "PGRST103" || (!error && data.length === 0))) {
     const counted = await countOrders();
     if (counted.error) {
-      throw counted.error;
+      throwQueryError(counted.error);
     }
     const lastPage = Math.max(1, Math.ceil((counted.count ?? 0) / pageSize));
     return listBusinessOrdersPaginated(businessId, {
@@ -186,7 +187,7 @@ export async function listBusinessOrdersPaginated(
     });
   }
   if (error) {
-    throw error;
+    throwQueryError(error);
   }
 
   const total = count ?? data.length;
@@ -224,7 +225,7 @@ export async function getBusinessOrder(
     .maybeSingle();
 
   if (error) {
-    throw error;
+    throwQueryError(error);
   }
   if (!data) {
     return null;
@@ -262,7 +263,7 @@ export async function listActiveCustomerOrdersForBusiness(
     .limit(10);
 
   if (error) {
-    throw error;
+    throwQueryError(error);
   }
 
   return (data ?? []).map((row) => ({
@@ -301,7 +302,7 @@ export async function getOwnedOrderForReorder(
     .maybeSingle();
 
   if (error) {
-    throw error;
+    throwQueryError(error);
   }
   if (!data) {
     return null;
@@ -328,7 +329,7 @@ export async function listCustomerOrders(limit = 40): Promise<MenuOrderRecord[]>
     .limit(limit);
 
   if (error) {
-    throw error;
+    throwQueryError(error);
   }
 
   const orders = data ?? [];
@@ -357,7 +358,7 @@ export async function getCustomerOrder(orderId: string): Promise<MenuOrderRecord
     .maybeSingle();
 
   if (error) {
-    throw error;
+    throwQueryError(error);
   }
   if (!data) {
     return null;
@@ -382,7 +383,7 @@ export async function listCustomerAddresses(): Promise<CustomerAddressRecord[]> 
     .order("created_at", { ascending: true });
 
   if (error) {
-    throw error;
+    throwQueryError(error);
   }
 
   return (data ?? []).map((row) => ({
@@ -408,7 +409,7 @@ async function loadProductImageUrls(productIds: string[]): Promise<Map<string, s
     .order("sort_order", { ascending: true });
 
   if (error) {
-    throw error;
+    throwQueryError(error);
   }
 
   const supabaseUrl = getPublicEnv().NEXT_PUBLIC_SUPABASE_URL;
@@ -438,7 +439,7 @@ async function loadItemsByOrder(orderIds: string[]): Promise<Map<string, MenuOrd
     .order("sort_order", { ascending: true });
 
   if (error) {
-    throw error;
+    throwQueryError(error);
   }
 
   return groupItemsByOrder(data ?? []);

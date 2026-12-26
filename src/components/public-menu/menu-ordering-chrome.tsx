@@ -66,7 +66,6 @@ export function MenuOrderingChrome({
     tvaMinor,
     cartTaxes,
     tvaEnabled,
-    pricesIncludeTva,
     totalMinor,
     totalLabel,
     showCustomerNav,
@@ -240,7 +239,6 @@ export function MenuOrderingChrome({
           taxes={cartTaxes}
           tvaEnabled={tvaEnabled}
           tvaRatePercent={menu.ordering.tvaRatePercent}
-          pricesIncludeTva={pricesIncludeTva}
           totalMinor={totalMinor}
           pointsToEarn={pointsToEarn}
           appliedCoupon={appliedCoupon}

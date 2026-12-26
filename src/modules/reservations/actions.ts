@@ -208,8 +208,6 @@ export async function updateReservationStatusAction(input: {
   if (!gate.ok) {
     return { ok: false, message: "forbidden" };
   }
-  const business = gate.business;
-
   const supabase = await createServerSupabaseClient();
   const { error } = await supabase
     .from("menu_reservations")

@@ -461,10 +461,6 @@ export function parsePlaceOrderPayload(raw: unknown):
   };
 }
 
-export function parseOrderStatus(value: unknown): OrderStatus | null {
-  return orderStatuses.find((status) => status === value) ?? null;
-}
-
 export function deliveryFeeForSubtotal(
   subtotalCents: number,
   deliveryFeeCents: number,

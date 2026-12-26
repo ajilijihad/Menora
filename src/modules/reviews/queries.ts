@@ -3,6 +3,7 @@ import "server-only";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { getAuthenticatedUser } from "@/modules/auth";
 import { getMyBusiness } from "@/modules/businesses/queries";
+import { throwQueryError } from "@/lib/supabase/query-error";
 
 export type PublicRatingSummary = {
   showRatings: boolean;
@@ -37,7 +38,7 @@ export async function getPublishedRatingSummary(
   });
 
   if (error) {
-    throw error;
+    throwQueryError(error);
   }
 
   const row = Array.isArray(data) ? data[0] : data;
@@ -71,7 +72,7 @@ export async function listPublishedReviews(
   });
 
   if (error) {
-    throw error;
+    throwQueryError(error);
   }
 
   return (data ?? []).map((row) => ({
@@ -106,7 +107,7 @@ export async function listBusinessReviews(
     .limit(limit);
 
   if (error) {
-    throw error;
+    throwQueryError(error);
   }
 
   return (data ?? []).map((row) => {
@@ -150,7 +151,7 @@ export async function getCustomerReviewForOrder(
     .maybeSingle();
 
   if (error) {
-    throw error;
+    throwQueryError(error);
   }
 
   return data ? { id: data.id } : null;
@@ -172,7 +173,7 @@ export async function listCustomerReviewedOrderIds(
     .in("order_id", orderIds);
 
   if (error) {
-    throw error;
+    throwQueryError(error);
   }
 
   return new Set((data ?? []).map((row) => row.order_id));

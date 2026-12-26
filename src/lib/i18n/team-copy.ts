@@ -1,4 +1,4 @@
-import type { TeamFeature, TeamAction } from "@/lib/team/features";
+import type { TeamFeature } from "@/lib/team/features";
 import type { TeamMessageCode } from "@/lib/team/schema";
 
 export type TeamCopy = {
@@ -28,7 +28,6 @@ export type TeamCopy = {
   saving: string;
   creating: string;
   cancel: string;
-  back: string;
   emptyTitle: string;
   emptyDescription: string;
   staffCount: string;
@@ -117,7 +116,6 @@ export const teamCopyEn: TeamCopy = {
   saving: "Saving…",
   creating: "Creating…",
   cancel: "Cancel",
-  back: "Back to roles",
   emptyTitle: "No roles yet",
   emptyDescription: "Create a role, set permissions, then assign it to staff accounts from HR.",
   staffCount: "Staff with this role",
@@ -169,7 +167,6 @@ export const teamCopyAr: TeamCopy = {
   saving: "جارٍ الحفظ…",
   creating: "جارٍ الإنشاء…",
   cancel: "إلغاء",
-  back: "العودة للأدوار",
   emptyTitle: "لا توجد أدوار بعد",
   emptyDescription: "أنشئ دوراً وحدد الصلاحيات ثم اربطه بحسابات الموظفين من الموارد البشرية.",
   staffCount: "موظفون بهذا الدور",
@@ -193,16 +190,3 @@ export const teamCopyAr: TeamCopy = {
     name_required: "اسم الدور مطلوب.",
   },
 };
-
-export function teamActionLabel(copy: TeamCopy, action: TeamAction): string {
-  switch (action) {
-    case "view":
-      return copy.actionView;
-    case "create":
-      return copy.actionCreate;
-    case "edit":
-      return copy.actionEdit;
-    case "delete":
-      return copy.actionDelete;
-  }
-}

@@ -18,6 +18,7 @@ import { appOrigin } from "@/lib/menus/public-url";
 import { refreshPublicMenu } from "@/lib/menus/refresh-public-menu";
 import { notifyFailedPayment, notifyVerifiedPayment } from "@/modules/email/billing-mail";
 import { createAdminSupabaseClient } from "@/lib/supabase/admin";
+import { throwQueryError } from "@/lib/supabase/query-error";
 
 import { getPayPalConfig, type PayPalConfig } from "./index";
 
@@ -430,7 +431,7 @@ export async function applyPayPalWebhook(input: {
         refund_id: refund.refundId,
       });
       if (recorded.error || (recorded.data !== "refunded" && recorded.data !== "already_refunded")) {
-        throw recorded.error ?? new Error("refund reconciliation rejected");
+        throwQueryError(recorded.error ?? new Error("refund reconciliation rejected"));
       }
       await admin.rpc("record_paypal_event", {
         event_id: event.id,
@@ -473,7 +474,7 @@ export async function applyPayPalWebhook(input: {
       captured_currency: facts.currency,
     });
     if (completed.error || (completed.data !== "completed" && completed.data !== "already_completed")) {
-      throw completed.error ?? new Error("payment completion rejected");
+      throwQueryError(completed.error ?? new Error("payment completion rejected"));
     }
     if (completed.data === "completed") {
       await notifyVerifiedPayment(payment.data.id);

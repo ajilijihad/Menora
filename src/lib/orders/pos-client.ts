@@ -5,6 +5,7 @@ import type { OrderFulfillment, OrderStatus, PlaceOrderLineInput } from "@/lib/o
 import { createBrowserSupabaseClient } from "@/lib/supabase/client";
 import type { MenuOrderRecord } from "@/modules/orders/queries";
 import type { PosPlaceResult, PosStatusResult } from "@/modules/orders/pos-service";
+import { throwQueryError } from "@/lib/supabase/query-error";
 
 const ORDER_LIMIT = 120;
 const REQUEST_TIMEOUT_MS = 20_000;
@@ -38,7 +39,7 @@ export async function fetchPosOrders(businessId: string, orderId?: string): Prom
   if (orderId) query = query.eq("id", orderId);
 
   const { data, error } = await query;
-  if (error) throw error;
+  if (error) throwQueryError(error);
   return data.map((row) =>
     toOrderRecord(
       row,

@@ -26,12 +26,6 @@ export type AppliedTax = {
   amountCents: number;
 };
 
-export type TvaSettings = {
-  tvaEnabled: boolean;
-  tvaRatePercent: number;
-  pricesIncludeTva?: boolean;
-};
-
 /** Only the business TVA setting decides; product prices are entered once in the menu. */
 export function effectivePriceIncludesTva(pricesIncludeTva: boolean): boolean {
   return pricesIncludeTva;

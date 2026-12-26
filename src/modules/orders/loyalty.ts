@@ -162,22 +162,3 @@ export async function redeemLoyaltyPoints(input: {
   }
 }
 
-export async function awardOrderLoyaltyPoints(orderId: string): Promise<void> {
-  const supabase = await createServerSupabaseClient();
-  const { error } = await supabase.rpc("award_order_loyalty_points", {
-    target_order_id: orderId,
-  });
-  if (error) {
-    console.error("award_order_loyalty_points failed", error.message);
-  }
-}
-
-export async function refundOrderLoyaltyPoints(orderId: string): Promise<void> {
-  const supabase = await createServerSupabaseClient();
-  const { error } = await supabase.rpc("refund_order_loyalty_points", {
-    target_order_id: orderId,
-  });
-  if (error) {
-    console.error("refund_order_loyalty_points failed", error.message);
-  }
-}

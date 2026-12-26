@@ -26,26 +26,6 @@ export async function requireFeaturePermission(
   return { ok: true, business };
 }
 
-export async function requireFeaturePermissions(
-  businessId: string,
-  feature: TeamFeature,
-  actions: TeamAction[],
-): Promise<FeaturePermissionResult> {
-  const business = await getMyBusiness(businessId);
-  if (!business) return { ok: false, reason: "not_found" };
-
-  const access = await getBusinessFeatureAccess(businessId);
-  if (!access) return { ok: false, reason: "forbidden" };
-
-  for (const action of actions) {
-    if (!canAccessFeature(access, feature, action)) {
-      return { ok: false, reason: "forbidden" };
-    }
-  }
-
-  return { ok: true, business };
-}
-
 export async function getFeatureCapabilities(
   businessId: string,
   feature: TeamFeature,

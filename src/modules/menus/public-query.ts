@@ -16,6 +16,7 @@ import {
   type PublicTax,
 } from "@/lib/menus/public-menu";
 import { createPublicSupabaseClient } from "@/lib/supabase/public";
+import { throwQueryError } from "@/lib/supabase/query-error";
 
 export type PublicMenuResult =
   | { status: "ready"; menu: PublicMenu }
@@ -58,7 +59,7 @@ async function loadPublishedSlug(
   const supabase = createPublicSupabaseClient();
   const { data, error } = await supabase.rpc("published_menu_slug", { target_slug: slug });
   if (error) {
-    throw error;
+    throwQueryError(error);
   }
 
   return data ? { status: "ready", slug: data } : { status: "missing" };
@@ -91,7 +92,7 @@ async function loadPublishedMenu(slug: string): Promise<PublicMenuResult> {
   const supabase = createPublicSupabaseClient();
   const { data, error } = await supabase.rpc("published_business", { target_slug: slug });
   if (error) {
-    throw error;
+    throwQueryError(error);
   }
 
   const business = data?.[0];
@@ -185,7 +186,7 @@ async function loadPublishedMenu(slug: string): Promise<PublicMenuResult> {
     bestSellersResult,
   ].find((result) => result.error);
   if (failure?.error) {
-    throw failure.error;
+    throwQueryError(failure.error);
   }
 
   const bestSellerRanks: Record<string, number> = {};
@@ -196,7 +197,7 @@ async function loadPublishedMenu(slug: string): Promise<PublicMenuResult> {
   }
 
   if (entitled.error || !entitled.data) {
-    throw entitled.error ?? new Error("menu theme entitlement unavailable");
+    throwQueryError(entitled.error ?? new Error("menu theme entitlement unavailable"));
   }
 
   if (orderingResult.error) {

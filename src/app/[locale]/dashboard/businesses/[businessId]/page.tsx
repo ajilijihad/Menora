@@ -42,6 +42,7 @@ import { preload } from "@/modules/businesses/preload";
 import { getMyBusiness } from "@/modules/businesses/queries";
 import { loadPlatformOverviewStats, type PlatformOverviewStats } from "@/modules/dashboard/overview-stats";
 import { businessCurrency } from "@/modules/menus/queries";
+import { throwQueryError } from "@/lib/supabase/query-error";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import {
   canAccessFeature,
@@ -70,9 +71,7 @@ export default function BusinessPage({ params, searchParams }: BusinessPageProps
   return (
     <Suspense
       fallback={
-        <main className="flex flex-1 flex-col justify-center">
-          <LoadingState fill />
-        </main>
+        <LoadingState fill />
       }
     >
       <BusinessContent params={params} searchParams={searchParams} />
@@ -142,7 +141,7 @@ async function BusinessContent({
 
   const failure = [categories, products, publishedProducts, theme].find((result) => result.error);
   if (failure?.error) {
-    throw failure.error;
+    throwQueryError(failure.error);
   }
 
   const steps = overviewChecklist({

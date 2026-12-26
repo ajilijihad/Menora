@@ -25,7 +25,6 @@ import {
   Ungroup,
   Undo2,
 } from "lucide-react";
-import Link from "next/link";
 import {
   useEffect,
   useRef,
@@ -36,7 +35,6 @@ import {
 } from "react";
 
 import type { TablesCopy } from "@/lib/i18n/tables-copy";
-import type { Locale } from "@/lib/i18n/locales";
 import {
   clampElementLayout,
   clampLayout,
@@ -144,7 +142,6 @@ type DragState =
     };
 
 type Props = {
-  locale: Locale;
   businessId: string;
   copy: TablesCopy;
   initialAreas: FloorAreaRecord[];
@@ -240,7 +237,6 @@ function computeSelectionBounds(
 }
 
 export function FloorPlanEditor({
-  locale,
   businessId,
   copy,
   initialAreas,

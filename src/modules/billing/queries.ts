@@ -13,6 +13,7 @@ import {
 } from "@/lib/billing/entitlements";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import type { Database } from "@/lib/supabase/database.types";
+import { throwQueryError } from "@/lib/supabase/query-error";
 
 const planColumns =
   "id, code, name, description, amount_cents, currency, is_active, max_businesses, max_products, max_categories, max_themes, analytics_retention_days, custom_domains";
@@ -108,7 +109,7 @@ async function loadAccountRow(businessId: string): Promise<AccountSubscription |
   const supabase = await createServerSupabaseClient();
   const result = await supabase.rpc("account_subscription", { target_business_id: businessId });
   if (result.error) {
-    throw result.error;
+    throwQueryError(result.error);
   }
   return result.data?.[0] ?? null;
 }
@@ -123,7 +124,7 @@ export async function loadBusinessBilling(businessId: string, ownerId: string): 
   ]);
 
   if (plansResult.error || productsResult.error || businessesResult.error) {
-    throw plansResult.error ?? productsResult.error ?? businessesResult.error;
+    throwQueryError(plansResult.error ?? productsResult.error ?? businessesResult.error);
   }
 
   const plans = (plansResult.data ?? []).map((row) => ({ row, plan: toPlan(row) }));
@@ -147,7 +148,7 @@ export async function loadAccountBilling(ownerId: string): Promise<AccountBillin
   const supabase = await createServerSupabaseClient();
   const owned = await supabase.from("businesses").select("id").eq("owner_id", ownerId).order("created_at", { ascending: true });
   if (owned.error) {
-    throw owned.error;
+    throwQueryError(owned.error);
   }
   const businessIds = (owned.data ?? []).map((row) => row.id);
   if (businessIds.length === 0) {
@@ -159,7 +160,7 @@ export async function loadAccountBilling(ownerId: string): Promise<AccountBillin
     loadAccountRow(businessIds[0]),
   ]);
   if (plansResult.error) {
-    throw plansResult.error;
+    throwQueryError(plansResult.error);
   }
 
   const plans = (plansResult.data ?? []).map((row) => ({ row, plan: toPlan(row) }));
@@ -187,7 +188,7 @@ export async function businessPlanUsage(ownerId: string): Promise<{ used: number
     supabase.rpc("owner_business_capacity", { target_owner: ownerId }),
   ]);
   if (countResult.error || capacityResult.error || capacityResult.data === null) {
-    throw countResult.error ?? capacityResult.error ?? new Error("business capacity unavailable");
+    throwQueryError(countResult.error ?? capacityResult.error ?? new Error("business capacity unavailable"));
   }
 
   const used = countResult.count ?? 0;
@@ -204,7 +205,7 @@ export async function businessProductLimit(businessId: string): Promise<number> 
   const supabase = await createServerSupabaseClient();
   const limitResult = await supabase.rpc("business_product_limit", { target_business_id: businessId });
   if (limitResult.error || limitResult.data === null) {
-    throw limitResult.error ?? new Error("product limit unavailable");
+    throwQueryError(limitResult.error ?? new Error("product limit unavailable"));
   }
   return limitResult.data;
 }
@@ -213,7 +214,7 @@ export async function businessCategoryLimit(businessId: string): Promise<number>
   const supabase = await createServerSupabaseClient();
   const limitResult = await supabase.rpc("business_category_limit", { target_business_id: businessId });
   if (limitResult.error || limitResult.data === null) {
-    throw limitResult.error ?? new Error("category limit unavailable");
+    throwQueryError(limitResult.error ?? new Error("category limit unavailable"));
   }
   return limitResult.data;
 }
@@ -225,7 +226,7 @@ export async function canAddProduct(businessId: string): Promise<boolean> {
     businessProductLimit(businessId),
   ]);
   if (countResult.error) {
-    throw countResult.error;
+    throwQueryError(countResult.error);
   }
 
   return withinLimit(countResult.count ?? 0, limit);
@@ -238,7 +239,7 @@ export async function canAddCategory(businessId: string): Promise<boolean> {
     businessCategoryLimit(businessId),
   ]);
   if (countResult.error) {
-    throw countResult.error;
+    throwQueryError(countResult.error);
   }
 
   return withinLimit(countResult.count ?? 0, limit);
@@ -251,7 +252,7 @@ export async function themeIsAllowed(businessId: string, theme: string): Promise
     theme,
   });
   if (error || data === null) {
-    throw error ?? new Error("theme entitlement unavailable");
+    throwQueryError(error ?? new Error("theme entitlement unavailable"));
   }
 
   return data;
@@ -272,7 +273,7 @@ export async function loadAccountPayments(ownerId: string): Promise<PaymentHisto
   const supabase = await createServerSupabaseClient();
   const owned = await supabase.from("businesses").select("id").eq("owner_id", ownerId);
   if (owned.error) {
-    throw owned.error;
+    throwQueryError(owned.error);
   }
   const businessIds = (owned.data ?? []).map((row) => row.id);
   if (businessIds.length === 0) {
@@ -290,7 +291,7 @@ async function loadPaymentRows(businessIds: string[]): Promise<PaymentHistoryIte
     .order("created_at", { ascending: false })
     .limit(20);
   if (error) {
-    throw error;
+    throwQueryError(error);
   }
 
   const rows = data ?? [];
@@ -299,7 +300,7 @@ async function loadPaymentRows(businessIds: string[]): Promise<PaymentHistoryIte
   if (planIds.length > 0) {
     const plans = await supabase.from("subscription_plans").select("id, name").in("id", planIds);
     if (plans.error) {
-      throw plans.error;
+      throwQueryError(plans.error);
     }
     for (const plan of plans.data ?? []) {
       names.set(plan.id, plan.name);

@@ -11,7 +11,7 @@ import { canDeleteBusiness } from "@/lib/businesses/access";
 import { businessMediaUrl } from "@/lib/businesses/media-url";
 import { getPublicEnv } from "@/lib/env/public";
 import { getDictionary } from "@/lib/i18n/dictionaries";
-import { isLocale, type Locale } from "@/lib/i18n/locales";
+import { isLocale } from "@/lib/i18n/locales";
 import { canonicalMenuUrl } from "@/lib/menus/public-url";
 import { getMyBusiness } from "@/modules/businesses/queries";
 
@@ -35,9 +35,7 @@ export default function DeleteBusinessPage({ params }: DeletePageProps) {
   return (
     <Suspense
       fallback={
-        <main className="flex flex-1 flex-col justify-center">
-          <LoadingState fill />
-        </main>
+        <LoadingState fill />
       }
     >
       <DeleteContent params={params} />

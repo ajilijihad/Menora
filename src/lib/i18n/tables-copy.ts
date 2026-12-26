@@ -2,7 +2,6 @@ import type { TableMessageCode } from "@/lib/tables/schema";
 
 export type TablesCopy = {
   title: string;
-  tablesTab: string;
   preview: string;
   saveLayout: string;
   saving: string;
@@ -99,7 +98,6 @@ export type TablesCopy = {
 
 export const tablesCopyEn: TablesCopy = {
   title: "Tables Layout",
-  tablesTab: "Tables",
   preview: "Preview",
   saveLayout: "Save Layout",
   saving: "Saving…",
@@ -212,7 +210,6 @@ export const tablesCopyEn: TablesCopy = {
 
 export const tablesCopyAr: TablesCopy = {
   title: "تخطيط الطاولات",
-  tablesTab: "الطاولات",
   preview: "معاينة",
   saveLayout: "حفظ التخطيط",
   saving: "جارٍ الحفظ…",

@@ -53,11 +53,8 @@ export type PublicMenuCopy = {
   closeInfo: string;
   infoTitle: string;
   hoursHeading: string;
-  hoursHeadingAlt: string;
   visitHeading: string;
-  visitHeadingAlt: string;
   followHeading: string;
-  followHeadingAlt: string;
   openNow: string;
   closedNow: string;
   copyPhone: string;
@@ -180,11 +177,8 @@ export const publicMenuCopyEn: PublicMenuCopy = {
   closeInfo: "Close info",
   infoTitle: "Info",
   hoursHeading: "Working Hours",
-  hoursHeadingAlt: "ساعات العمل",
   visitHeading: "Visit Us",
-  visitHeadingAlt: "تواصل معنا",
   followHeading: "Follow Us",
-  followHeadingAlt: "تابعنا على",
   openNow: "Open now",
   closedNow: "Closed now",
   copyPhone: "Copy phone number",
@@ -254,11 +248,8 @@ export const publicMenuCopyAr: PublicMenuCopy = {
   closeInfo: "إغلاق المعلومات",
   infoTitle: "معلومات",
   hoursHeading: "ساعات العمل",
-  hoursHeadingAlt: "Working Hours",
   visitHeading: "تواصل معنا",
-  visitHeadingAlt: "Visit Us",
   followHeading: "تابعنا على",
-  followHeadingAlt: "Follow Us",
   openNow: "مفتوح الآن",
   closedNow: "مغلق الآن",
   copyPhone: "نسخ رقم الهاتف",

@@ -44,9 +44,7 @@ export type MenuCopy = {
   emptyProductsDescription: string;
   noMatches: string;
   categoryTitle: string;
-  categoryIntro: string;
   categoryEditTitle: string;
-  categoryEditIntro: string;
   createCategory: string;
   namePlaceholder: string;
   nameArPlaceholder: string;
@@ -60,9 +58,7 @@ export type MenuCopy = {
   categoryImport: string;
   categoryIcons: Record<CategoryIcon, string>;
   productTitle: string;
-  productIntro: string;
   productEditTitle: string;
-  productEditIntro: string;
   createProduct: string;
   productNamePlaceholder: string;
   productNameArPlaceholder: string;
@@ -74,8 +70,6 @@ export type MenuCopy = {
   productPublishedHint: string;
   productFeaturedHint: string;
   productFreeDeliveryHint: string;
-  productPriceIncludesTvaHint: string;
-  productPointsEarnHint: string;
   variantsHint: string;
   addonsHint: string;
   changeImage: string;
@@ -88,7 +82,6 @@ export type MenuCopy = {
     descriptionAr: string;
     price: string;
     discount: string;
-    currency: string;
     published: string;
     available: string;
     outOfStock: string;
@@ -123,7 +116,6 @@ export type MenuCopy = {
   pending: string;
   displayStyle: string;
   publicHidden: string;
-  openPublic: string;
   previous: string;
   next: string;
   draft: string;
@@ -195,7 +187,6 @@ const messages: Record<MenuMessageCode, string> = {
   labels_invalid: "Choose dietary labels from the list.",
   variant_invalid: "Check the sizes. Each one needs a name and a price.",
   addon_invalid: "Check the add-ons. Each one needs a name and a price.",
-  currency_invalid: "Choose a currency from the list.",
   theme_invalid: "Choose a menu layout from the list.",
   appearance_invalid: "Check the colors and layout choices, then try again.",
   image_type: "Upload a JPG, PNG, or WebP image.",
@@ -228,7 +219,6 @@ const messagesAr: Record<MenuMessageCode, string> = {
   labels_invalid: "اختر تصنيفات غذائية من القائمة.",
   variant_invalid: "راجع الأحجام. كل حجم يحتاج إلى اسم وسعر.",
   addon_invalid: "راجع الإضافات. كل إضافة تحتاج إلى اسم وسعر.",
-  currency_invalid: "اختر عملة من القائمة.",
   theme_invalid: "اختر تخطيط القائمة من الخيارات.",
   appearance_invalid: "راجع الألوان وخيارات التخطيط ثم حاول مرة أخرى.",
   image_type: "ارفع صورة JPG أو PNG أو WebP.",
@@ -297,9 +287,7 @@ export const menuCopyEn: MenuCopy = {
   emptyProductsDescription: "Add a product to this menu. Prices use the business currency.",
   noMatches: "No products match this search.",
   categoryTitle: "Create category",
-  categoryIntro: "Add a new category to organize your menu items. You can add names and descriptions in both languages.",
   categoryEditTitle: "Edit category",
-  categoryEditIntro: "Update the names, descriptions, and visibility for this category.",
   createCategory: "Create category",
   namePlaceholder: "Enter category name in English",
   nameArPlaceholder: "أدخل اسم الفئة بالعربية",
@@ -340,9 +328,7 @@ export const menuCopyEn: MenuCopy = {
     snack: "Snack",
   },
   productTitle: "Create product",
-  productIntro: "Add a new product to your menu. You can add names, descriptions, prices, and more details in both languages.",
   productEditTitle: "Edit product",
-  productEditIntro: "Update this product's names, price, image, and menu details.",
   createProduct: "Create product",
   productNamePlaceholder: "Enter product name in English",
   productNameArPlaceholder: "أدخل اسم المنتج بالعربية",
@@ -354,8 +340,6 @@ export const menuCopyEn: MenuCopy = {
   productPublishedHint: "Make this product visible to customers.",
   productFeaturedHint: "Highlight this product in your menu.",
   productFreeDeliveryHint: "Show a Free delivery tag on this product in the public menu.",
-  productPriceIncludesTvaHint: "On: the price already includes TVA. Off: TVA is added on top at checkout when TVA is enabled.",
-  productPointsEarnHint: "Points earned per unit when loyalty earn mode is per product (0 to disable for this item).",
   variantsHint: "Add different sizes with their regular prices. Product discount applies to every size.",
   addonsHint: "Add optional items that customers can choose with this product.",
   changeImage: "Change image",
@@ -368,7 +352,6 @@ export const menuCopyEn: MenuCopy = {
     descriptionAr: "Arabic description",
     price: "Price",
     discount: "Discount %",
-    currency: "Currency",
     published: "Published",
     available: "Available",
     outOfStock: "Out of stock",
@@ -403,7 +386,6 @@ export const menuCopyEn: MenuCopy = {
   pending: "Please wait",
   displayStyle: "Public menu layout",
   publicHidden: "The public page stays hidden until this business is active and published.",
-  openPublic: "Open public menu",
   previous: "Previous",
   next: "Next",
   draft: "Draft",
@@ -459,9 +441,7 @@ export const menuCopyAr: MenuCopy = {
   emptyProductsDescription: "أضف منتجًا إلى هذه القائمة. تستخدم الأسعار عملة العمل.",
   noMatches: "لا توجد منتجات مطابقة لهذا البحث.",
   categoryTitle: "إنشاء تصنيف",
-  categoryIntro: "أضف تصنيفًا جديدًا لتنظيم أصناف قائمتك. يمكنك إضافة الأسماء والأوصاف باللغتين.",
   categoryEditTitle: "تعديل التصنيف",
-  categoryEditIntro: "حدّث الأسماء والأوصاف وظهور هذا التصنيف.",
   createCategory: "إنشاء تصنيف",
   namePlaceholder: "Enter category name in English",
   nameArPlaceholder: "أدخل اسم الفئة بالعربية",
@@ -502,9 +482,7 @@ export const menuCopyAr: MenuCopy = {
     snack: "وجبة خفيفة",
   },
   productTitle: "إنشاء منتج",
-  productIntro: "أضف منتجًا جديدًا إلى قائمتك. يمكنك إضافة الأسماء والأوصاف والأسعار وتفاصيل أخرى باللغتين.",
   productEditTitle: "تعديل المنتج",
-  productEditIntro: "حدّث أسماء هذا المنتج وسعره وصورته وتفاصيل القائمة.",
   createProduct: "إنشاء منتج",
   productNamePlaceholder: "Enter product name in English",
   productNameArPlaceholder: "أدخل اسم المنتج بالعربية",
@@ -516,8 +494,6 @@ export const menuCopyAr: MenuCopy = {
   productPublishedHint: "اجعل هذا المنتج ظاهرًا للزبائن.",
   productFeaturedHint: "أبرز هذا المنتج في قائمتك.",
   productFreeDeliveryHint: "أظهر تاج توصيل مجاني على هذا المنتج في المنيو العام.",
-  productPriceIncludesTvaHint: "مفعّل: السعر يشمل TVA مسبقاً. معطّل: تُضاف TVA فوق السعر عند الدفع إذا كانت TVA مفعّلة.",
-  productPointsEarnHint: "النقاط المكتسبة لكل وحدة عندما يكون احتساب النقاط حسب المنتج (0 لتعطيل هذا الصنف).",
   variantsHint: "أضف أحجامًا بأسعارها العادية. خصم المنتج يُطبَّق على كل الأحجام.",
   addonsHint: "أضف أصنافًا اختيارية يمكن للزبائن اختيارها مع هذا المنتج.",
   changeImage: "تغيير الصورة",
@@ -530,7 +506,6 @@ export const menuCopyAr: MenuCopy = {
     descriptionAr: "الوصف بالعربية",
     price: "السعر",
     discount: "نسبة الخصم %",
-    currency: "العملة",
     published: "منشور",
     available: "متاح",
     outOfStock: "غير متوفر",
@@ -565,7 +540,6 @@ export const menuCopyAr: MenuCopy = {
   pending: "يرجى الانتظار",
   displayStyle: "تخطيط القائمة العامة",
   publicHidden: "تبقى الصفحة العامة مخفية إلى أن يصبح هذا العمل نشطًا ومنشورًا.",
-  openPublic: "فتح القائمة العامة",
   previous: "السابق",
   next: "التالي",
   draft: "مسودة",

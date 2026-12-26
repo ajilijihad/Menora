@@ -10,7 +10,6 @@ import {
   isStaffOnlyAccount,
   listMyStaffAssignments,
   resolveStaffLandingPath,
-  viewableFeatures,
 } from "@/modules/team/queries";
 
 /** For staff with a team role, block feature URLs they cannot view and send them home. */
@@ -36,10 +35,4 @@ export async function enforceStaffFeaturePath(locale: string, businessId: string
   if (canAccessFeature(access, mapped, "view")) return;
 
   redirect(businessHomePath(locale, businessId, "no_access"));
-}
-
-export async function staffViewFeatures(businessId: string) {
-  const access = await getBusinessFeatureAccess(businessId);
-  if (!access?.isStaffRole) return null;
-  return viewableFeatures(access);
 }

@@ -4,6 +4,7 @@ import { getPublicEnv } from "@/lib/env/public";
 import type { BusinessRecord } from "@/lib/businesses/record";
 import { appearanceFromRow, type MenuAppearance } from "@/lib/menus/appearance";
 import { assemblePublicMenu, resolveMenuTheme, type PublicMenu } from "@/lib/menus/public-menu";
+import { throwQueryError } from "@/lib/supabase/query-error";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 
 import { businessCurrency } from "./queries";
@@ -45,7 +46,7 @@ export async function loadAppearanceRows(businessId: string) {
     (result) => result.error,
   );
   if (failure?.error) {
-    throw failure.error;
+    throwQueryError(failure.error);
   }
 
   return {

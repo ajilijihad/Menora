@@ -27,12 +27,6 @@ export type PlaceReservationInput = {
   customerNote: string | null;
 };
 
-export type PublicReservationArea = {
-  id: string;
-  name: string;
-  sortOrder: number;
-};
-
 export type PublicReservationTable = {
   id: string;
   label: string;

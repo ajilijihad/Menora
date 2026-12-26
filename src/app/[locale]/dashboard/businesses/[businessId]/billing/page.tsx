@@ -12,9 +12,7 @@ export default function BusinessBillingRedirect({ params }: BillingRedirectProps
   return (
     <Suspense
       fallback={
-        <main className="flex flex-1 flex-col justify-center">
-          <LoadingState fill />
-        </main>
+        <LoadingState fill />
       }
     >
       <BillingRedirectContent params={params} />

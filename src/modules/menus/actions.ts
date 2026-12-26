@@ -15,13 +15,13 @@ import { currencyExponent } from "@/lib/menus/money";
 import { menuRateLimiter, menuRateLimits } from "@/lib/menus/rate-limit";
 import {
   parseCategoryForm,
-  parseCurrency,
   parseProductForm,
   readFormLists,
   type MenuMessageCode,
   type PricedOption,
 } from "@/lib/menus/schema";
 import { createAdminSupabaseClient } from "@/lib/supabase/admin";
+import { throwQueryError } from "@/lib/supabase/query-error";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 
 import { canAddCategory, canAddProduct } from "@/modules/billing/queries";
@@ -76,7 +76,7 @@ async function nextCategorySort(
     .order("sort_order", { ascending: false })
     .limit(1);
   if (error) {
-    throw error;
+    throwQueryError(error);
   }
   return (data?.[0]?.sort_order ?? -1) + 1;
 }
@@ -94,7 +94,7 @@ async function nextProductSort(
     .order("sort_order", { ascending: false })
     .limit(1);
   if (error) {
-    throw error;
+    throwQueryError(error);
   }
   return (data?.[0]?.sort_order ?? -1) + 1;
 }
@@ -868,73 +868,4 @@ export async function reorderCategoriesAction(formData: FormData) {
   redirect(`${menuPath(locale, access.business.id)}?notice=saved`);
 }
 
-export async function updateCurrencyAction(_state: unknown, formData: FormData) {
-  const locale = parseLocale(formData.get("locale"));
-  const access = await requireMenu(String(formData.get("businessId") ?? ""), "edit", "settings");
-  const currency = parseCurrency(formData.get("currency"));
-  if (!locale || !access) {
-    return { message: "not_found" as const };
-  }
-  if (!currency) {
-    return { message: "currency_invalid" as const };
-  }
-  if (access.unconfigured || !access.supabase) {
-    return { message: "unconfigured" as const };
-  }
-
-  const limit = menuRateLimiter.consume(`menu-write:${await requestIp()}`, menuRateLimits.write);
-  if (!limit.ok) {
-    return { message: "rate_limited" as const };
-  }
-
-  const { data, error } = await access.supabase
-    .from("businesses")
-    .update({ currency })
-    .eq("id", access.business.id)
-    .select("id");
-  if (error || !data?.length) {
-    return { message: "save_failed" as const };
-  }
-
-  revalidatePath(menuPath(locale, access.business.id));
-  refreshPublicMenu(access.business.slug);
-  if (formData.get("returnTo") === "settings") {
-    const settingsPath = `/${locale}/dashboard/businesses/${access.business.id}/settings`;
-    revalidatePath(settingsPath);
-    redirect(`${settingsPath}?notice=saved`);
-  }
-  redirect(`${menuPath(locale, access.business.id)}?notice=saved`);
-}
-
-export async function setProductActiveAction(formData: FormData) {
-  const locale = parseLocale(formData.get("locale"));
-  const access = await requireMenu(String(formData.get("businessId") ?? ""));
-  const productId = parseBusinessId(formData.get("productId"));
-  const active = formData.get("active") === "1";
-  if (!locale || !access || !productId) {
-    return;
-  }
-  if (access.unconfigured || !access.supabase) {
-    redirect(`${menuPath(locale, access.business.id)}?notice=unconfigured`);
-  }
-
-  const limit = menuRateLimiter.consume(`menu-active:${await requestIp()}`, menuRateLimits.write);
-  if (!limit.ok) {
-    redirect(`${menuPath(locale, access.business.id)}?notice=rate_limited`);
-  }
-
-  const { data, error } = await access.supabase
-    .from("menu_products")
-    .update({ is_active: active })
-    .eq("id", productId)
-    .eq("business_id", access.business.id)
-    .select("id");
-  if (error || !data?.length) {
-    redirect(`${menuPath(locale, access.business.id)}?notice=save_failed`);
-  }
-
-  revalidatePath(`/${locale}/dashboard/businesses/${access.business.id}`);
-  revalidatePath(menuPath(locale, access.business.id));
-  refreshPublicMenu(access.business.slug);
-}
 

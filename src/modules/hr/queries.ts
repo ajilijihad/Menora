@@ -20,6 +20,7 @@ import {
   type HrSalaryPeriod,
 } from "@/lib/hr/schema";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { throwQueryError } from "@/lib/supabase/query-error";
 
 export type HrEmployeeRecord = {
   id: string;
@@ -180,7 +181,7 @@ export async function listHrEmployees(businessId: string): Promise<HrEmployeeRec
     .select(employeeColumns)
     .eq("business_id", businessId)
     .order("full_name", { ascending: true });
-  if (error) throw error;
+  if (error) throwQueryError(error);
   return (data ?? []).map(mapEmployee);
 }
 
@@ -192,7 +193,7 @@ export async function getHrEmployee(businessId: string, employeeId: string): Pro
     .eq("business_id", businessId)
     .eq("id", employeeId)
     .maybeSingle();
-  if (error) throw error;
+  if (error) throwQueryError(error);
   return data ? mapEmployee(data) : null;
 }
 
@@ -205,7 +206,7 @@ export async function listHrLeaves(businessId: string, employeeId?: string): Pro
     .order("created_at", { ascending: false });
   if (employeeId) query = query.eq("employee_id", employeeId);
   const { data, error } = await query;
-  if (error) throw error;
+  if (error) throwQueryError(error);
 
   return (data ?? []).map((row) => {
     const employee = row.hr_employees as { full_name: string } | { full_name: string }[] | null;
@@ -240,7 +241,7 @@ export async function listHrAbsences(
     .lte("work_date", toDate)
     .in("status", ["absent", "half_day"])
     .order("work_date", { ascending: false });
-  if (error) throw error;
+  if (error) throwQueryError(error);
   return (data ?? []).map((row) => {
     const employee = row.hr_employees as { full_name: string } | { full_name: string }[] | null;
     const name = Array.isArray(employee) ? employee[0]?.full_name : employee?.full_name;
@@ -271,7 +272,7 @@ export async function listHrAdjustments(
   if (options?.employeeId) query = query.eq("employee_id", options.employeeId);
   if (options?.month) query = query.eq("effective_month", options.month);
   const { data, error } = await query;
-  if (error) throw error;
+  if (error) throwQueryError(error);
   return (data ?? []).map((row) => {
     const employee = row.hr_employees as { full_name: string } | { full_name: string }[] | null;
     const name = Array.isArray(employee) ? employee[0]?.full_name : employee?.full_name;
@@ -298,7 +299,7 @@ export async function listHrPayslips(businessId: string, month: string): Promise
     .eq("business_id", businessId)
     .eq("period_month", month)
     .order("created_at", { ascending: true });
-  if (error) throw error;
+  if (error) throwQueryError(error);
   return (data ?? []).map((row) => {
     const employee = row.hr_employees as { full_name: string } | { full_name: string }[] | null;
     const name = Array.isArray(employee) ? employee[0]?.full_name : employee?.full_name;

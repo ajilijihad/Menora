@@ -32,7 +32,6 @@ export const menuMessageCodes = [
   "labels_invalid",
   "variant_invalid",
   "addon_invalid",
-  "currency_invalid",
   "theme_invalid",
   "appearance_invalid",
   "image_type",

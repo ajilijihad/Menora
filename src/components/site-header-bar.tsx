@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronDown, Globe, Home, LogOut, Menu, Shield, User, X } from "lucide-react";
+import { Globe, LogOut, Menu, Shield, User, X } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { BrandLockup } from "@/components/brand-lockup";
@@ -11,13 +11,6 @@ import { signOutAction } from "@/modules/auth/actions";
 
 export type HeaderLink = {
   id: "login" | "register" | "dashboard" | "admin";
-  href: string;
-  label: string;
-};
-
-export type HeaderAccount = {
-  name: string;
-  avatarUrl: string | null;
   href: string;
   label: string;
 };
@@ -133,28 +126,6 @@ function LogoutButton({ locale, label }: { locale: Locale; label: string }) {
         {label}
       </button>
     </form>
-  );
-}
-
-function AccountChip({ account }: { account: HeaderAccount }) {
-  const initial = Array.from(account.name.trim())[0]?.toLocaleUpperCase() || "M";
-
-  return (
-    <Link
-      href={account.href}
-      aria-label={`${account.label}, ${account.name}`}
-      className="inline-flex h-10 max-w-44 items-center gap-2 rounded-full border border-line bg-surface py-1 ps-1 pe-2.5 text-foreground transition-colors hover:bg-surface-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand sm:max-w-56 sm:pe-3"
-    >
-      {account.avatarUrl ? (
-        // Profile photos are public objects already sized for this mark.
-        // eslint-disable-next-line @next/next/no-img-element
-        <img src={account.avatarUrl} alt="" className="size-8 shrink-0 rounded-full object-cover" />
-      ) : (
-        <span className="grid size-8 shrink-0 place-items-center rounded-full bg-brand text-sm font-semibold text-white">{initial}</span>
-      )}
-      <span className="hidden truncate text-sm font-medium sm:inline">{account.name}</span>
-      <ChevronDown className="size-3.5 shrink-0 text-muted" aria-hidden="true" />
-    </Link>
   );
 }
 

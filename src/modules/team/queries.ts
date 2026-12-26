@@ -18,6 +18,7 @@ import { canEditBusiness, type BusinessRole } from "@/lib/businesses/access";
 import { getAuthenticatedUser } from "@/modules/auth";
 import { getMyBusiness, listMyBusinesses } from "@/modules/businesses/queries";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { throwQueryError } from "@/lib/supabase/query-error";
 
 export type TeamRoleRecord = {
   id: string;
@@ -54,7 +55,7 @@ export async function listTeamRoles(businessId: string): Promise<TeamRoleRecord[
       .eq("business_id", businessId)
       .not("team_role_id", "is", null),
   ]);
-  if (error) throw error;
+  if (error) throwQueryError(error);
 
   const counts = new Map<string, number>();
   for (const row of staffRows ?? []) {
@@ -75,38 +76,6 @@ export async function listTeamRoles(businessId: string): Promise<TeamRoleRecord[
   }));
 }
 
-export async function getTeamRole(
-  businessId: string,
-  roleId: string,
-): Promise<TeamRoleRecord | null> {
-  const supabase = await createServerSupabaseClient();
-  const { data, error } = await supabase
-    .from("team_roles")
-    .select("id, business_id, name, description, created_at, team_role_permissions(feature, action)")
-    .eq("business_id", businessId)
-    .eq("id", roleId)
-    .maybeSingle();
-  if (error) throw error;
-  if (!data) return null;
-
-  const { count } = await supabase
-    .from("hr_employees")
-    .select("id", { count: "exact", head: true })
-    .eq("business_id", businessId)
-    .eq("team_role_id", roleId);
-
-  return {
-    id: data.id,
-    businessId: data.business_id,
-    name: data.name,
-    description: data.description,
-    createdAt: data.created_at,
-    staffCount: count ?? 0,
-    permissions: toPermissionKeys(
-      data.team_role_permissions as { feature: string; action: string }[] | null,
-    ),
-  };
-}
 
 export async function listTeamRoleOptions(
   businessId: string,
@@ -117,7 +86,7 @@ export async function listTeamRoleOptions(
     .select("id, name")
     .eq("business_id", businessId)
     .order("name", { ascending: true });
-  if (error) throw error;
+  if (error) throwQueryError(error);
   return (data ?? []).map((row) => ({ id: row.id, name: row.name }));
 }
 
@@ -142,7 +111,7 @@ export const getMyStaffEmployee = cache(async function getMyStaffEmployee(busine
     .eq("business_id", businessId)
     .eq("auth_user_id", user.id)
     .maybeSingle();
-  if (error) throw error;
+  if (error) throwQueryError(error);
   if (!data) return null;
   const roleRow = data.team_roles as { name: string } | { name: string }[] | null;
   const teamRoleName = Array.isArray(roleRow) ? (roleRow[0]?.name ?? null) : (roleRow?.name ?? null);
@@ -158,7 +127,7 @@ export const listMyStaffAssignments = cache(async function listMyStaffAssignment
     .from("hr_employees")
     .select("id, business_id, team_role_id, team_roles(name)")
     .eq("auth_user_id", user.id);
-  if (error) throw error;
+  if (error) throwQueryError(error);
   return (data ?? []).map((row) => {
     const roleRow = row.team_roles as { name: string } | { name: string }[] | null;
     const teamRoleName = Array.isArray(roleRow) ? (roleRow[0]?.name ?? null) : (roleRow?.name ?? null);
@@ -201,7 +170,7 @@ export async function loadRolePermissionSet(roleId: string): Promise<Set<TeamPer
     .from("team_role_permissions")
     .select("feature, action")
     .eq("role_id", roleId);
-  if (error) throw error;
+  if (error) throwQueryError(error);
   return new Set(toPermissionKeys(data));
 }
 

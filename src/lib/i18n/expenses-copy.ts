@@ -34,7 +34,6 @@ export type ExpensesCopy = {
   image: string;
   imageHint: string;
   removeImage: string;
-  viewImage: string;
   noImage: string;
   frequency: string;
   startDate: string;
@@ -105,7 +104,6 @@ export const expensesCopyEn: ExpensesCopy = {
   image: "Invoice image",
   imageHint: "JPG, PNG, or WebP. Maximum 1.5 MB.",
   removeImage: "Remove image",
-  viewImage: "View image",
   noImage: "No image attached",
   frequency: "Frequency",
   startDate: "Start date",
@@ -223,7 +221,6 @@ export const expensesCopyAr: ExpensesCopy = {
   image: "صورة الفاتورة",
   imageHint: "JPG أو PNG أو WebP. الحد الأقصى 1.5 ميغابايت.",
   removeImage: "إزالة الصورة",
-  viewImage: "عرض الصورة",
   noImage: "لا توجد صورة مرفقة",
   frequency: "التكرار",
   startDate: "تاريخ البداية",

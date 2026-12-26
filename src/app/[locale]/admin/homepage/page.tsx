@@ -18,9 +18,7 @@ const HomepageEditor = dynamic(
   () => import("@/components/admin/homepage-editor").then((module) => ({ default: module.HomepageEditor })),
   {
     loading: () => (
-      <main className="flex flex-1 flex-col justify-center">
-        <LoadingState fullscreen />
-      </main>
+      <LoadingState fullscreen />
     ),
   },
 );
@@ -44,9 +42,7 @@ export default function AdminHomepagePage({ params }: PageProps) {
   return (
     <Suspense
       fallback={
-        <main className="flex flex-1 flex-col justify-center">
-          <LoadingState fullscreen />
-        </main>
+        <LoadingState fullscreen />
       }
     >
       <EditorContent params={params} />
