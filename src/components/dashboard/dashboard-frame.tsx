@@ -58,8 +58,8 @@ function DashboardFrameInner({ menuLabel, sidebar, topbar, children }: Dashboard
           the closed drawer out of the tab order and the accessibility tree.
         */}
         <div
-          className={`fixed inset-y-0 start-0 z-40 h-dvh w-[260px] max-w-[85vw] overflow-hidden shadow-2xl transition-[transform,visibility] duration-200 ease-out motion-reduce:transition-none lg:visible lg:static lg:z-auto lg:block lg:h-full lg:min-h-0 lg:w-auto lg:max-w-none lg:translate-x-0 lg:overflow-hidden lg:shadow-none ${
-            open ? "visible translate-x-0" : "invisible -translate-x-full rtl:translate-x-full"
+          className={`fixed inset-y-0 start-0 z-40 h-dvh w-[260px] max-w-[85vw] overflow-hidden shadow-2xl transition-[transform,visibility] duration-200 ease-out motion-reduce:transition-none lg:visible lg:static lg:z-auto lg:block lg:h-full lg:min-h-0 lg:w-auto lg:max-w-none lg:translate-x-0 lg:rtl:translate-x-0 lg:overflow-hidden lg:shadow-none ${
+            open ? "visible translate-x-0" : "invisible max-lg:-translate-x-full max-lg:rtl:translate-x-full"
           }`}
           onClick={(event) => {
             const target = event.target as HTMLElement | null;
