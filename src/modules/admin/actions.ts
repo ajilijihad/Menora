@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 
 import { adminPage, adminSearch, allowedFilter } from "@/lib/admin/list";
 import { parseLocale } from "@/lib/auth/schemas";
+import { planCountFields, planFlagFields } from "@/lib/billing/plan-catalog";
 import { isCurrencyCode } from "@/lib/menus/money";
 import { refreshPublicMenu } from "@/lib/menus/refresh-public-menu";
 import { refundCapturedPayment } from "@/modules/billing/paypal";
@@ -120,6 +121,21 @@ export async function savePlanFormAction(formData: FormData): Promise<void> {
   const maxThemes = readBounded(formData.get("maxThemes"), 1, 5);
   const retention = readBounded(formData.get("analyticsRetentionDays"), 1, 3650);
   const reason = String(formData.get("reason") ?? "");
+  const limits: Record<string, number | boolean> = {};
+  let limitsValid = true;
+  for (const field of planCountFields) {
+    const value = readBounded(formData.get(field.form), field.min, field.max);
+    if (value === null) {
+      limitsValid = false;
+      break;
+    }
+    limits[field.column] = value;
+  }
+  if (limitsValid) {
+    for (const field of planFlagFields) {
+      limits[field.column] = formData.get(field.form) === "on";
+    }
+  }
   if (
     (!creating && !uuidPattern.test(planId))
     || name.length < 1
@@ -130,6 +146,7 @@ export async function savePlanFormAction(formData: FormData): Promise<void> {
     || maxCategories === null
     || maxThemes === null
     || retention === null
+    || !limitsValid
     || reason.trim().length < 8
     || reason.length > 500
   ) {
@@ -151,6 +168,7 @@ export async function savePlanFormAction(formData: FormData): Promise<void> {
     target_retention: retention,
     target_domains: formData.get("customDomains") === "on",
     target_reason: reason,
+    target_limits: limits,
   });
   const failure = rpcNotice(saved.error);
   revalidatePath(`/${locale}/admin/plans`);

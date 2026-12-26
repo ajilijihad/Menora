@@ -11,28 +11,12 @@ import {
   type SubscriptionSnapshot,
   type SubscriptionStatus,
 } from "@/lib/billing/entitlements";
+import { basePlanColumns, fullPlanColumns, isMissingPlanCapabilityColumn, planLimitsFromRow, type PlanLimitSource } from "@/lib/billing/plan-catalog";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import type { Database } from "@/lib/supabase/database.types";
 import { throwQueryError } from "@/lib/supabase/query-error";
 
-const planColumns =
-  "id, code, name, description, amount_cents, currency, is_active, max_businesses, max_products, max_categories, max_themes, analytics_retention_days, custom_domains";
-
-type PlanRow = {
-  id: string;
-  code: string;
-  name: string;
-  description: string | null;
-  amount_cents: number;
-  currency: string;
-  is_active: boolean;
-  max_businesses: number;
-  max_products: number;
-  max_categories: number;
-  max_themes: number;
-  analytics_retention_days: number;
-  custom_domains: boolean;
-};
+type PlanRow = PlanLimitSource & { id: string };
 
 export type BusinessBilling = {
   subscriptionId: string | null;
@@ -59,20 +43,22 @@ type AccountSubscription = {
 };
 
 function toPlan(row: PlanRow): PlanLimits {
-  return {
-    code: row.code,
-    name: row.name,
-    description: row.description,
-    amountCents: row.amount_cents,
-    currency: row.currency,
-    isActive: row.is_active,
-    maxBusinesses: row.max_businesses,
-    maxProducts: row.max_products,
-    maxCategories: row.max_categories,
-    maxThemes: row.max_themes,
-    analyticsRetentionDays: row.analytics_retention_days,
-    customDomains: row.custom_domains,
-  };
+  return planLimitsFromRow(row);
+}
+
+async function loadPlanCatalog(supabase: Awaited<ReturnType<typeof createServerSupabaseClient>>): Promise<PlanRow[]> {
+  const full = await supabase.from("subscription_plans").select(fullPlanColumns).order("amount_cents");
+  if (!full.error) {
+    return (full.data ?? []) as PlanRow[];
+  }
+  if (!isMissingPlanCapabilityColumn(full.error)) {
+    throwQueryError(full.error);
+  }
+  const basic = await supabase.from("subscription_plans").select(basePlanColumns).order("amount_cents");
+  if (basic.error) {
+    throwQueryError(basic.error);
+  }
+  return (basic.data ?? []) as PlanRow[];
 }
 
 function isSubscriptionStatus(value: string): value is SubscriptionStatus {
@@ -117,17 +103,17 @@ async function loadAccountRow(businessId: string): Promise<AccountSubscription |
 export async function loadBusinessBilling(businessId: string, ownerId: string): Promise<BusinessBilling | null> {
   const supabase = await createServerSupabaseClient();
   const [plansResult, accountRow, productsResult, businessesResult] = await Promise.all([
-    supabase.from("subscription_plans").select(planColumns).order("amount_cents"),
+    loadPlanCatalog(supabase),
     loadAccountRow(businessId),
     supabase.from("menu_products").select("id", { count: "exact", head: true }).eq("business_id", businessId),
     supabase.from("businesses").select("id", { count: "exact", head: true }).eq("owner_id", ownerId),
   ]);
 
-  if (plansResult.error || productsResult.error || businessesResult.error) {
-    throwQueryError(plansResult.error ?? productsResult.error ?? businessesResult.error);
+  if (productsResult.error || businessesResult.error) {
+    throwQueryError(productsResult.error ?? businessesResult.error);
   }
 
-  const plans = (plansResult.data ?? []).map((row) => ({ row, plan: toPlan(row) }));
+  const plans = plansResult.map((row) => ({ row, plan: toPlan(row) }));
   const byId = new Map(plans.map((entry) => [entry.row.id, entry.plan]));
   const account = accountSnapshot(accountRow ?? undefined, byId);
   const catalog = plans.map((entry) => entry.plan).filter((entry) => entry.isActive && entry.code !== "dev_starter" && entry.code !== "dev_growth");
@@ -156,14 +142,11 @@ export async function loadAccountBilling(ownerId: string): Promise<AccountBillin
   }
 
   const [plansResult, accountRow] = await Promise.all([
-    supabase.from("subscription_plans").select(planColumns).order("amount_cents"),
+    loadPlanCatalog(supabase),
     loadAccountRow(businessIds[0]),
   ]);
-  if (plansResult.error) {
-    throwQueryError(plansResult.error);
-  }
 
-  const plans = (plansResult.data ?? []).map((row) => ({ row, plan: toPlan(row) }));
+  const plans = plansResult.map((row) => ({ row, plan: toPlan(row) }));
   const byId = new Map(plans.map((entry) => [entry.row.id, entry.plan]));
   const account = accountSnapshot(accountRow ?? undefined, byId);
   const catalog = plans.map((entry) => entry.plan).filter((entry) => entry.isActive && entry.code !== "dev_starter" && entry.code !== "dev_growth");

@@ -1,20 +1,9 @@
+import { planLimitsFromRow, type StoredPlan } from "@/lib/billing/plan-catalog";
+
 export const subscriptionStatuses = ["pending", "active", "past_due", "canceled", "expired"] as const;
 export type SubscriptionStatus = (typeof subscriptionStatuses)[number];
 
-export type PlanLimits = {
-  code: string;
-  name: string;
-  description: string | null;
-  amountCents: number;
-  currency: string;
-  isActive: boolean;
-  maxBusinesses: number;
-  maxProducts: number;
-  maxCategories: number;
-  maxThemes: number;
-  analyticsRetentionDays: number;
-  customDomains: boolean;
-};
+export type PlanLimits = StoredPlan;
 
 export type SubscriptionSnapshot = {
   status: SubscriptionStatus;
@@ -31,20 +20,20 @@ export type Entitlement = PlanLimits & {
   paid: boolean;
 };
 
-const fallbackFree: PlanLimits = {
+const fallbackFree: PlanLimits = planLimitsFromRow({
   code: "free",
   name: "Free",
   description: null,
-  amountCents: 0,
+  amount_cents: 0,
   currency: "USD",
-  isActive: true,
-  maxBusinesses: 1,
-  maxProducts: 25,
-  maxCategories: 10,
-  maxThemes: 1,
-  analyticsRetentionDays: 7,
-  customDomains: false,
-};
+  is_active: true,
+  max_businesses: 1,
+  max_products: 25,
+  max_categories: 10,
+  max_themes: 1,
+  analytics_retention_days: 7,
+  custom_domains: false,
+});
 
 export function isSubscriptionCurrent(
   status: SubscriptionStatus,

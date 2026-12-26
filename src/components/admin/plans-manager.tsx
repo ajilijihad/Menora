@@ -9,6 +9,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Select } from "@/components/ui/select";
 import { useFormDirty } from "@/hooks/use-form-dirty";
 import { adminHref } from "@/lib/admin/list";
+import { planCountFields, planFlagFields } from "@/lib/billing/plan-catalog";
 import type { AdminCopy } from "@/lib/i18n/admin-copy";
 import { formatMoney } from "@/lib/i18n/format";
 import type { Locale } from "@/lib/i18n/locales";
@@ -37,7 +38,8 @@ export type AdminPlan = {
   max_themes: number;
   analytics_retention_days: number;
   custom_domains: boolean;
-};
+} & Record<(typeof planCountFields)[number]["column"], number>
+  & Record<(typeof planFlagFields)[number]["column"], boolean>;
 
 type PlanFilters = {
   q: string;
@@ -347,7 +349,8 @@ function PlanEditor({
           <p className="mt-0.5 text-sm text-muted">{plan ? copy.editHint : copy.createHint}</p>
         </span>
       </div>
-      <div className="grid items-start gap-4 xl:grid-cols-3">
+      <div className="grid items-start gap-4">
+      <div className="grid items-start gap-4 xl:grid-cols-2">
         <fieldset className="rounded-2xl border border-line p-4">
           <legend className="px-1 text-sm font-semibold text-foreground">{copy.basic}</legend>
           <div className="mt-3 flex flex-col gap-3">
@@ -435,11 +438,38 @@ function PlanEditor({
             </Field>
           </div>
         </fieldset>
+        </div>
+        <fieldset className="rounded-2xl border border-line p-4">
+          <legend className="px-1 text-sm font-semibold text-foreground">{copy.usage}</legend>
+          <div className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+            {planCountFields.map((field) => (
+              <Field key={field.form} label={copy.counts[field.label]} htmlFor={`plan-${field.form}`} required>
+                <input
+                  id={`plan-${field.form}`}
+                  name={field.form}
+                  required
+                  type="number"
+                  min={field.min}
+                  max={field.max}
+                  step={1}
+                  defaultValue={plan?.[field.column] ?? field.free}
+                  className={fieldClassName}
+                />
+              </Field>
+            ))}
+          </div>
+          <p className="mt-3 text-xs text-muted">{copy.usageHint}</p>
+        </fieldset>
         <fieldset className="rounded-2xl border border-line p-4">
           <legend className="px-1 text-sm font-semibold text-foreground">{copy.features}</legend>
           <div className="mt-3 flex flex-col gap-4">
             <Checkbox name="isActive" defaultChecked={plan?.is_active ?? true} label={copy.catalog} description={copy.catalogHint} />
             <Checkbox name="customDomains" defaultChecked={plan?.custom_domains ?? false} label={copy.domains} description={copy.domainsHint} />
+            <div className="grid gap-3 sm:grid-cols-2">
+              {planFlagFields.map((field) => (
+                <Checkbox key={field.form} name={field.form} defaultChecked={plan?.[field.column] ?? field.free} label={copy.switches[field.label]} />
+              ))}
+            </div>
             <Field label={copy.reason} htmlFor="plan-reason" required>
               <textarea
                 id="plan-reason"
@@ -499,8 +529,12 @@ function HiddenPlan({
       <input type="hidden" name="maxCategories" value={plan.max_categories} />
       <input type="hidden" name="maxThemes" value={plan.max_themes} />
       <input type="hidden" name="analyticsRetentionDays" value={plan.analytics_retention_days} />
+      {planCountFields.map((field) => (
+        <input key={field.form} type="hidden" name={field.form} value={plan[field.column]} />
+      ))}
       {active ? <input type="hidden" name="isActive" value="on" /> : null}
       {plan.custom_domains ? <input type="hidden" name="customDomains" value="on" /> : null}
+      {planFlagFields.map((field) => plan[field.column] ? <input key={field.form} type="hidden" name={field.form} value="on" /> : null)}
       <FilterFields filters={filters} />
     </>
   );

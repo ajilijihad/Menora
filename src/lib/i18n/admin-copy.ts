@@ -252,6 +252,39 @@ export type AdminCopy = {
     categoryLimit: string;
     layoutLimit: string;
     retention: string;
+    usage: string;
+    usageHint: string;
+    counts: {
+      menuViews: string;
+      employees: string;
+      roles: string;
+      tables: string;
+      banners: string;
+      intros: string;
+      coupons: string;
+      fixedExpenses: string;
+      invoices: string;
+      orders: string;
+      reservations: string;
+    };
+    switches: {
+      ordering: string;
+      pos: string;
+      reservations: string;
+      tables: string;
+      coupons: string;
+      loyalty: string;
+      ads: string;
+      reviews: string;
+      tax: string;
+      hr: string;
+      expenses: string;
+      profit: string;
+      team: string;
+      analytics: string;
+      qr: string;
+      bilingual: string;
+    };
     catalog: string;
     catalogHint: string;
     domains: string;
@@ -575,6 +608,39 @@ export const adminCopyEn: AdminCopy = {
     categoryLimit: "Categories limit",
     layoutLimit: "Layouts limit",
     retention: "Analytics retention (days)",
+    usage: "Usage counts",
+    usageHint: "Zero means none of that item. The switches below decide whether the feature is included.",
+    counts: {
+      menuViews: "Menu views / month",
+      employees: "Employees",
+      roles: "Team roles",
+      tables: "Tables",
+      banners: "Banner ads",
+      intros: "Intro ads",
+      coupons: "Coupons",
+      fixedExpenses: "Fixed expenses",
+      invoices: "Invoices",
+      orders: "Orders / month",
+      reservations: "Reservations / month",
+    },
+    switches: {
+      ordering: "Online ordering",
+      pos: "Point of sale",
+      reservations: "Reservations",
+      tables: "Floor plan",
+      coupons: "Coupons",
+      loyalty: "Loyalty",
+      ads: "Ads",
+      reviews: "Reviews",
+      tax: "Tax",
+      hr: "Staff and payroll",
+      expenses: "Expenses",
+      profit: "Profit report",
+      team: "Team roles",
+      analytics: "Analytics",
+      qr: "QR code",
+      bilingual: "English and Arabic",
+    },
     catalog: "Available in catalog",
     catalogHint: "Show this plan on the public pricing page.",
     domains: "Custom domains",
@@ -898,6 +964,39 @@ export const adminCopyAr: AdminCopy = {
     categoryLimit: "حد الأصناف",
     layoutLimit: "حد التخطيطات",
     retention: "الاحتفاظ بالتحليلات (أيام)",
+    usage: "حدود الاستخدام",
+    usageHint: "الصفر يعني لا شيء من هذا البند. المفاتيح في الأسفل تحدد إن كانت الميزة مشمولة.",
+    counts: {
+      menuViews: "مشاهدات القائمة / شهر",
+      employees: "الموظفون",
+      roles: "أدوار الفريق",
+      tables: "الطاولات",
+      banners: "إعلانات البنر",
+      intros: "الإعلانات الافتتاحية",
+      coupons: "الكوبونات",
+      fixedExpenses: "المصروفات الثابتة",
+      invoices: "الفواتير",
+      orders: "الطلبات / شهر",
+      reservations: "الحجوزات / شهر",
+    },
+    switches: {
+      ordering: "الطلب أونلاين",
+      pos: "نقطة البيع",
+      reservations: "الحجوزات",
+      tables: "مخطط الطاولات",
+      coupons: "الكوبونات",
+      loyalty: "الولاء",
+      ads: "الإعلانات",
+      reviews: "التقييمات",
+      tax: "الضريبة",
+      hr: "الموظفون والرواتب",
+      expenses: "المصروفات",
+      profit: "تقرير الأرباح",
+      team: "أدوار الفريق",
+      analytics: "التحليلات",
+      qr: "رمز QR",
+      bilingual: "العربية والإنجليزية",
+    },
     catalog: "ظاهرة في قائمة الأسعار",
     catalogHint: "أظهر هذه الخطة في صفحة الأسعار العامة.",
     domains: "النطاقات الخاصة",

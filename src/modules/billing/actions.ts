@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 
 import { parseLocale } from "@/lib/auth/schemas";
 import { planSelection } from "@/lib/billing/entitlements";
+import { basePlanColumns, fullPlanColumns, isMissingPlanCapabilityColumn, planLimitsFromRow, type PlanLimitSource } from "@/lib/billing/plan-catalog";
 import { refreshPublicMenu } from "@/lib/menus/refresh-public-menu";
 import { createAdminSupabaseClient } from "@/lib/supabase/admin";
 import { EnvConfigError } from "@/lib/env/error";
@@ -63,10 +64,10 @@ export async function requestPlanAction(_state: BillingActionState, formData: Fo
     return failed("unconfigured");
   }
 
-  const [planResult, subscriptionResult] = await Promise.all([
+  const [planQuery, subscriptionResult] = await Promise.all([
     admin
       .from("subscription_plans")
-      .select("id, code, name, description, amount_cents, currency, is_active, max_businesses, max_products, max_categories, max_themes, analytics_retention_days, custom_domains")
+      .select(fullPlanColumns)
       .eq("code", planCode)
       .maybeSingle(),
     admin
@@ -76,9 +77,13 @@ export async function requestPlanAction(_state: BillingActionState, formData: Fo
       .in("status", ["pending", "active", "past_due"])
       .maybeSingle(),
   ]);
+  const planResult = planQuery.error && isMissingPlanCapabilityColumn(planQuery.error)
+    ? await admin.from("subscription_plans").select(basePlanColumns).eq("code", planCode).maybeSingle()
+    : planQuery;
   if (planResult.error || subscriptionResult.error || !planResult.data || !subscriptionResult.data) {
     return failed("plan_invalid");
   }
+  const selectedPlan = planLimitsFromRow(planResult.data as PlanLimitSource);
 
   const currentPlan = await admin
     .from("subscription_plans")
@@ -98,20 +103,7 @@ export async function requestPlanAction(_state: BillingActionState, formData: Fo
       currentPeriodEnd: subscriptionResult.data.current_period_end,
       requestedPlanCode: null,
     },
-    {
-      code: planResult.data.code,
-      name: planResult.data.name,
-      description: planResult.data.description,
-      amountCents: planResult.data.amount_cents,
-      currency: planResult.data.currency,
-      isActive: planResult.data.is_active,
-      maxBusinesses: planResult.data.max_businesses,
-      maxProducts: planResult.data.max_products,
-      maxCategories: planResult.data.max_categories,
-      maxThemes: planResult.data.max_themes,
-      analyticsRetentionDays: planResult.data.analytics_retention_days,
-      customDomains: planResult.data.custom_domains,
-    },
+    selectedPlan,
     new Date(),
   );
   if (decision.kind === "unavailable") {

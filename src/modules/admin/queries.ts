@@ -5,6 +5,9 @@ import { countsByDay, dayList, monthlyRecurring, paymentSeries, paymentTotals, r
 import { isCurrencyCode } from "@/lib/menus/money";
 import { previousWindow } from "@/lib/analytics/present";
 
+import type { AdminPlan } from "@/components/admin/plans-manager";
+import { basePlanColumns, fullPlanColumns, isMissingPlanCapabilityColumn, planCountFields, planFlagFields } from "@/lib/billing/plan-catalog";
+
 import { requirePlatformAdmin } from "./guard";
 
 type Denied = { denied: true };
@@ -449,6 +452,34 @@ export async function loadUsers(input: { q?: string; page?: string }) {
   };
 }
 
+function completeAdminPlan(row: {
+  id: string;
+  code: string;
+  name: string;
+  description: string | null;
+  amount_cents: number;
+  currency: string;
+  is_active: boolean;
+  max_businesses: number;
+  max_products: number;
+  max_categories: number;
+  max_themes: number;
+  analytics_retention_days: number;
+  custom_domains: boolean;
+} & Partial<Record<string, unknown>>): AdminPlan {
+  const tier = row.code === "starter" || row.code === "pro" ? row.code : "free";
+  const extra: Record<string, number | boolean> = {};
+  for (const field of planCountFields) {
+    const value = row[field.column];
+    extra[field.column] = typeof value === "number" ? value : field[tier];
+  }
+  for (const field of planFlagFields) {
+    const value = row[field.column];
+    extra[field.column] = typeof value === "boolean" ? value : field[tier];
+  }
+  return { ...row, ...extra } as AdminPlan;
+}
+
 export async function loadPlans(input: { q?: string; page?: string; status?: string; currency?: string }) {
   const access = await requirePlatformAdmin();
   if (!access.ok) {
@@ -469,32 +500,36 @@ export async function loadPlans(input: { q?: string; page?: string; status?: str
     }
     return query;
   };
-  let pageQuery = access.supabase
-    .from("subscription_plans")
-    .select("id, code, name, description, amount_cents, currency, is_active, max_businesses, max_products, max_categories, max_themes, analytics_retention_days, custom_domains", { count: "exact" });
-  if (term) {
-    pageQuery = pageQuery.or(orIlike(["name", "code"], term));
-  }
-  if (currency) {
-    pageQuery = pageQuery.eq("currency", currency);
-  }
-  if (status === "active") {
-    pageQuery = pageQuery.eq("is_active", true);
-  }
-  if (status === "draft") {
-    pageQuery = pageQuery.eq("is_active", false);
-  }
-  const [allCount, activeCount, draftCount, result] = await Promise.all([
+  const pageQuery = <Columns extends string>(columns: Columns) => {
+    let query = access.supabase.from("subscription_plans").select(columns, { count: "exact" });
+    if (term) {
+      query = query.or(orIlike(["name", "code"], term));
+    }
+    if (currency) {
+      query = query.eq("currency", currency);
+    }
+    if (status === "active") {
+      query = query.eq("is_active", true);
+    }
+    if (status === "draft") {
+      query = query.eq("is_active", false);
+    }
+    return query.order("amount_cents", { ascending: true }).range(range.from, range.to);
+  };
+  const [allCount, activeCount, draftCount, fullResult] = await Promise.all([
     exactCount(filtered()),
     exactCount(filtered().eq("is_active", true)),
     exactCount(filtered().eq("is_active", false)),
-    pageQuery.order("amount_cents", { ascending: true }).range(range.from, range.to),
+    pageQuery(fullPlanColumns),
   ]);
+  const result = fullResult.error && isMissingPlanCapabilityColumn(fullResult.error)
+    ? await pageQuery(basePlanColumns)
+    : fullResult;
   if (result.error || allCount === null || activeCount === null || draftCount === null) {
     return { failed: true as const };
   }
   return {
-    rows: result.data,
+    rows: (result.data ?? []).map((row) => completeAdminPlan(row as Parameters<typeof completeAdminPlan>[0])),
     total: result.count ?? 0,
     page,
     term,
