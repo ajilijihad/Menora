@@ -19,4 +19,5 @@ export type BusinessRecord = {
   coverPath: string | null;
   status: "draft" | "active" | "archived";
   isPublished: boolean;
+  dashboardColor: string;
 };

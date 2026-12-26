@@ -4,12 +4,14 @@ import { Suspense } from "react";
 
 import { Notice } from "@/components/auth/notice";
 import { ExpenseNav } from "@/components/expenses/expense-nav";
+import { ExpenseRangeFilter } from "@/components/expenses/expense-range-filter";
 import { InvoicesBoard } from "@/components/expenses/invoices-board";
 import { LoadingState } from "@/components/states/loading-state";
 import { canEditBusiness } from "@/lib/businesses/access";
+import { expenseRangeQuery, parseExpenseRange } from "@/lib/expenses/range";
 import { invoiceCategories, invoiceStatuses, isInvoiceCategory, isInvoiceStatus } from "@/lib/expenses/schema";
 import { expenseNotice } from "@/lib/expenses/notice";
-import { currentMonthStart, monthStart, todayIso } from "@/lib/hr/schema";
+import { todayIso } from "@/lib/hr/schema";
 import { getDictionary } from "@/lib/i18n/dictionaries";
 import { isLocale } from "@/lib/i18n/locales";
 import { currencyExponent } from "@/lib/menus/money";
@@ -45,19 +47,23 @@ async function InvoicesContent({ params, searchParams }: PageProps) {
   const { locale, businessId } = await params;
   if (!isLocale(locale)) notFound();
   const query = await searchParams;
-  const selectedMonth = () =>
-    monthStart(typeof query.month === "string" ? query.month : currentMonthStart()) ?? currentMonthStart();
-  const loading = preload(businessId, (id) => Promise.all([listInvoices(id, selectedMonth()), businessCurrency(id)]));
+  const range = parseExpenseRange(
+    typeof query.from === "string" ? query.from : undefined,
+    typeof query.to === "string" ? query.to : undefined,
+    typeof query.month === "string" ? query.month : undefined,
+  );
+  const loading = preload(businessId, (id) => Promise.all([listInvoices(id, range.from, range.to), businessCurrency(id)]));
   const business = await getMyBusiness(businessId);
   if (!business || !canEditBusiness(business.role)) notFound();
 
-  const copy = getDictionary(locale).expenses;
+  const dict = getDictionary(locale);
+  const copy = dict.expenses;
   const notice = expenseNotice(copy, typeof query.notice === "string" ? query.notice : null);
-  const month = selectedMonth();
   const search = typeof query.q === "string" ? query.q.trim().toLowerCase() : "";
   const category = typeof query.category === "string" && isInvoiceCategory(query.category) ? query.category : "";
   const status = typeof query.status === "string" && isInvoiceStatus(query.status) ? query.status : "";
   const today = todayIso();
+  const rangeQuery = expenseRangeQuery(range);
   const [invoices, currency] = await loading;
   const filtered = invoices.filter((invoice) => {
     if (category && invoice.category !== category) return false;
@@ -67,7 +73,6 @@ async function InvoicesContent({ params, searchParams }: PageProps) {
       value.toLowerCase().includes(search),
     );
   });
-  const monthKey = month.slice(0, 7);
   const invoiceId = typeof query.invoice === "string" ? query.invoice : null;
   const initialInvoice = invoiceId
     ? filtered.find((invoice) => invoice.id === invoiceId) ?? (await getInvoice(business.id, invoiceId))
@@ -79,19 +84,20 @@ async function InvoicesContent({ params, searchParams }: PageProps) {
         <h1 className="text-2xl font-semibold tracking-tight">{copy.invoices}</h1>
         <p className="mt-1 text-sm text-muted">{copy.description}</p>
       </div>
-      <ExpenseNav locale={locale} businessId={business.id} copy={copy} current="invoices" />
+      <ExpenseNav locale={locale} businessId={business.id} copy={copy} current="invoices" rangeQuery={rangeQuery} />
       {notice ? <Notice tone={notice.tone}>{notice.text}</Notice> : null}
 
-      <form method="get" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-        <label>
-          <span className="mb-1.5 block text-sm font-medium">{copy.month}</span>
-          <input
-            type="month"
-            name="month"
-            defaultValue={monthKey}
-            className="h-11 w-full rounded-xl border border-line bg-surface px-3 text-sm"
-          />
-        </label>
+      <ExpenseRangeFilter
+        locale={locale}
+        from={range.from}
+        to={range.to}
+        today={today}
+        fromLabel={copy.from}
+        toLabel={copy.to}
+        applyLabel={copy.apply}
+        labels={dict.calendar}
+        className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4"
+      >
         <label>
           <span className="mb-1.5 block text-sm font-medium">{copy.searchPlaceholder}</span>
           <input
@@ -127,7 +133,7 @@ async function InvoicesContent({ params, searchParams }: PageProps) {
             {copy.filter}
           </button>
         </div>
-      </form>
+      </ExpenseRangeFilter>
 
       <InvoicesBoard
         locale={locale}
@@ -137,7 +143,8 @@ async function InvoicesContent({ params, searchParams }: PageProps) {
         currency={currency}
         exponent={currencyExponent(currency) ?? 2}
         today={today}
-        month={monthKey}
+        from={range.from}
+        to={range.to}
         initialInvoice={initialInvoice}
         initialAdd={query.add === "1"}
       />

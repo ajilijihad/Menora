@@ -91,6 +91,7 @@ export type Database = {
           social_links: Json;
           default_language: string;
           time_zone: string;
+          dashboard_color: string;
           created_at: string;
           updated_at: string;
         };
@@ -116,6 +117,7 @@ export type Database = {
           social_links?: Json;
           default_language?: string;
           time_zone?: string;
+          dashboard_color?: string;
           created_at?: string;
           updated_at?: string;
         };
@@ -139,6 +141,7 @@ export type Database = {
           social_links?: Json;
           default_language?: string;
           time_zone?: string;
+          dashboard_color?: string;
           updated_at?: string;
         };
         Relationships: [

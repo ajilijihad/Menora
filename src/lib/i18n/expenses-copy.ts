@@ -48,7 +48,9 @@ export type ExpensesCopy = {
   fixedMonthly: string;
   payrollMonth: string;
   monthTotal: string;
-  byCategory: string;
+  from: string;
+  to: string;
+  apply: string;
   searchPlaceholder: string;
   allCategories: string;
   allStatuses: string;
@@ -56,7 +58,6 @@ export type ExpensesCopy = {
   month: string;
   emptyInvoices: string;
   emptyFixed: string;
-  emptyCategories: string;
   markPaid: string;
   markUnpaid: string;
   remaining: string;
@@ -112,21 +113,22 @@ export const expensesCopyEn: ExpensesCopy = {
   active: "Active",
   inactive: "Inactive",
   monthlyCost: "Monthly equivalent",
-  monthInvoices: "This month invoices",
+  monthInvoices: "Invoices in this period",
   unpaidTotal: "Unpaid balance",
   overdue: "Overdue",
-  fixedMonthly: "Fixed costs this month",
+  fixedMonthly: "Fixed costs in this period",
   payrollMonth: "Staff payroll",
-  monthTotal: "Month total",
-  byCategory: "Invoices by category",
+  monthTotal: "Period total",
+  from: "From",
+  to: "To",
+  apply: "Apply",
   searchPlaceholder: "Search by name, supplier, or number",
   allCategories: "All categories",
   allStatuses: "All statuses",
   filter: "Filter",
   month: "Month",
-  emptyInvoices: "No invoices for this month.",
+  emptyInvoices: "No invoices in this period.",
   emptyFixed: "No fixed expenses yet. Add rent, subscriptions, and other recurring costs.",
-  emptyCategories: "No invoice spending in this month.",
   markPaid: "Mark paid",
   markUnpaid: "Mark unpaid",
   remaining: "Remaining",
@@ -229,21 +231,22 @@ export const expensesCopyAr: ExpensesCopy = {
   active: "نشط",
   inactive: "غير نشط",
   monthlyCost: "المعادل الشهري",
-  monthInvoices: "فواتير هذا الشهر",
+  monthInvoices: "فواتير هذه الفترة",
   unpaidTotal: "المتبقي غير المدفوع",
   overdue: "متأخر",
-  fixedMonthly: "المصاريف الثابتة لهذا الشهر",
+  fixedMonthly: "المصاريف الثابتة لهذه الفترة",
   payrollMonth: "رواتب العمال",
-  monthTotal: "إجمالي الشهر",
-  byCategory: "الفواتير حسب التصنيف",
+  monthTotal: "إجمالي الفترة",
+  from: "من",
+  to: "إلى",
+  apply: "تطبيق",
   searchPlaceholder: "ابحث بالاسم أو المورد أو الرقم",
   allCategories: "كل التصنيفات",
   allStatuses: "كل الحالات",
   filter: "تصفية",
   month: "الشهر",
-  emptyInvoices: "لا توجد فواتير لهذا الشهر.",
+  emptyInvoices: "لا توجد فواتير في هذه الفترة.",
   emptyFixed: "لا توجد مصاريف ثابتة بعد. أضف الإيجار والاشتراكات والمصاريف المتكررة.",
-  emptyCategories: "لا توجد مصروفات فواتير في هذا الشهر.",
   markPaid: "تعليم كمدفوع",
   markUnpaid: "تعليم كغير مدفوع",
   remaining: "المتبقي",

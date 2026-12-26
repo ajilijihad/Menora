@@ -10,10 +10,13 @@ export function Sparkline({ values, color, wide = false }: SparklineProps) {
     return null;
   }
 
-  const max = Math.max(...values, 1);
+  const min = Math.min(0, ...values);
+  const peak = Math.max(0, ...values);
+  const max = min === 0 ? Math.max(peak, 1) : peak;
+  const span = max - min || 1;
   const step = 72 / (values.length - 1);
   const points = values
-    .map((value, index) => `${index * step},${28 - (value / max) * 24}`)
+    .map((value, index) => `${index * step},${28 - ((value - min) / span) * 24}`)
     .join(" ");
 
   return (

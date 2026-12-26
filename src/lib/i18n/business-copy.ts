@@ -67,6 +67,9 @@ export type BusinessCopy = {
   advancedHint: string;
   currencyTitle: string;
   currencyHint: string;
+  colorTitle: string;
+  colorHint: string;
+  colorCustom: string;
   soundTitle: string;
   soundHint: string;
   soundNotifications: string;
@@ -83,6 +86,7 @@ export type BusinessCopy = {
     media: string;
     localization: string;
     currency: string;
+    color: string;
     sound: string;
     advanced: string;
   };
@@ -183,6 +187,9 @@ export const businessCopyEn: BusinessCopy = {
   advancedHint: "Delete this business. This cannot be undone from the settings form.",
   currencyTitle: "Currency",
   currencyHint: "Prices across your menu, orders and reports use this currency.",
+  colorTitle: "Main color",
+  colorHint: "This color is used for buttons, the sidebar highlight, and other dashboard accents.",
+  colorCustom: "Custom color",
   soundTitle: "Sounds",
   soundHint: "Control alert sounds on this device.",
   soundNotifications: "Notification sounds",
@@ -199,6 +206,7 @@ export const businessCopyEn: BusinessCopy = {
     media: "Media",
     localization: "Localization",
     currency: "Currency",
+    color: "Main color",
     sound: "Sounds",
     advanced: "Advanced",
   },
@@ -341,6 +349,9 @@ export const businessCopyAr: BusinessCopy = {
   advancedHint: "حذف هذا العمل. لا يمكن التراجع عن ذلك من نموذج الإعدادات.",
   currencyTitle: "العملة",
   currencyHint: "تُستخدم هذه العملة لعرض الأسعار في المنيو والطلبات والتقارير.",
+  colorTitle: "اللون الرئيسي",
+  colorHint: "يُستخدم هذا اللون للأزرار وتمييز الشريط الجانبي وباقي عناصر لوحة التحكم.",
+  colorCustom: "لون مخصص",
   soundTitle: "الأصوات",
   soundHint: "التحكم بأصوات التنبيهات على هذا الجهاز.",
   soundNotifications: "أصوات الإشعارات",
@@ -357,6 +368,7 @@ export const businessCopyAr: BusinessCopy = {
     media: "الوسائط",
     localization: "اللغة والمنطقة",
     currency: "العملة",
+    color: "اللون الرئيسي",
     sound: "الأصوات",
     advanced: "متقدم",
   },

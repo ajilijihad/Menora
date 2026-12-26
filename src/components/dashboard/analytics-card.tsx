@@ -13,6 +13,7 @@ type AnalyticsCardProps = {
   /** hero = key metric, default = standard, compact = secondary metric. */
   size?: "hero" | "default" | "compact";
   className?: string;
+  valueClassName?: string;
 };
 
 export function AnalyticsCard({
@@ -25,6 +26,7 @@ export function AnalyticsCard({
   trend,
   size = "default",
   className = "",
+  valueClassName = "",
 }: AnalyticsCardProps) {
   const iconStyle = { backgroundColor: `${tone}1A`, color: tone };
 
@@ -37,7 +39,7 @@ export function AnalyticsCard({
           {icon}
         </span>
         <div className="min-w-0">
-          <p className="break-words text-lg font-semibold leading-tight tracking-tight">{value}</p>
+          <p className={`break-words text-lg font-semibold leading-tight tracking-tight ${valueClassName}`}>{value}</p>
           <p className="break-words text-xs text-muted">{label}</p>
           {detail ? <p className="break-words text-xs text-muted">{detail}</p> : null}
         </div>
@@ -70,11 +72,15 @@ export function AnalyticsCard({
         <p
           className={`min-w-0 flex-1 break-words font-semibold leading-tight tracking-tight ${
             hero ? "text-3xl sm:text-4xl" : "text-xl sm:text-2xl"
-          }`}
+          } ${valueClassName}`}
         >
           {value}
         </p>
-        {trend ? <span className="shrink-0 text-xs font-medium text-emerald-500">{trend}</span> : null}
+        {trend ? (
+          <span className={`shrink-0 text-xs font-medium ${trend.startsWith("-") ? "text-red-500" : "text-emerald-500"}`}>
+            {trend}
+          </span>
+        ) : null}
       </div>
       <p className={`relative mt-3 break-words text-muted ${hero ? "text-sm" : "text-xs"}`}>{label}</p>
       {detail ? <p className="relative break-words text-xs text-muted">{detail}</p> : null}

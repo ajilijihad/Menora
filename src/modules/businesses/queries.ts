@@ -12,11 +12,13 @@ import {
   parseSocialLinks,
   type BusinessType,
 } from "@/lib/businesses/schema";
+import { defaultBrandColor, parseBrandColor } from "@/lib/businesses/brand-color";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { throwQueryError } from "@/lib/supabase/query-error";
 
 const businessColumns =
   "id, name, slug, business_type, description, phone, address, map_url, opening_hours, social_links, default_language, time_zone, logo_path, cover_path, status, is_published";
+const businessColumnsWithColor = `${businessColumns}, dashboard_color`;
 
 type BusinessRow = {
   id: string;
@@ -35,6 +37,7 @@ type BusinessRow = {
   cover_path: string | null;
   status: string;
   is_published: boolean;
+  dashboard_color?: string | null;
 };
 
 function oneBusiness(value: BusinessRow | BusinessRow[] | null): BusinessRow | null {
@@ -76,7 +79,13 @@ function toRecord(role: BusinessRole, row: BusinessRow): BusinessRecord {
     coverPath: row.cover_path,
     status: businessStatus(row.status),
     isPublished: row.is_published,
+    dashboardColor: parseBrandColor(row.dashboard_color) ?? defaultBrandColor,
   };
+}
+
+function missingDashboardColor(error: { message?: string; code?: string } | null): boolean {
+  const message = error?.message ?? "";
+  return error?.code === "42703" || message.includes("dashboard_color");
 }
 
 export const listMyBusinesses = cache(async function listMyBusinesses(): Promise<BusinessRecord[]> {
@@ -86,11 +95,19 @@ export const listMyBusinesses = cache(async function listMyBusinesses(): Promise
   }
 
   const supabase = await createServerSupabaseClient();
-  const { data, error } = await supabase
+  const listed = await supabase
     .from("business_members")
-    .select(`role, businesses(${businessColumns})`)
+    .select(`role, businesses(${businessColumnsWithColor})`)
     .eq("user_id", user.id)
     .order("created_at", { ascending: true });
+  const fallback = listed.error && missingDashboardColor(listed.error)
+    ? await supabase
+        .from("business_members")
+        .select(`role, businesses(${businessColumns})`)
+        .eq("user_id", user.id)
+        .order("created_at", { ascending: true })
+    : listed;
+  const { data, error } = fallback;
 
   if (error) {
     throwQueryError(error);
@@ -170,12 +187,21 @@ export const getMyBusiness = cache(async function getMyBusiness(businessId: stri
   }
 
   const supabase = await createServerSupabaseClient();
-  const { data, error } = await supabase
+  const loaded = await supabase
     .from("business_members")
-    .select(`role, businesses(${businessColumns})`)
+    .select(`role, businesses(${businessColumnsWithColor})`)
     .eq("user_id", user.id)
     .eq("business_id", id)
     .maybeSingle();
+  const fallback = loaded.error && missingDashboardColor(loaded.error)
+    ? await supabase
+        .from("business_members")
+        .select(`role, businesses(${businessColumns})`)
+        .eq("user_id", user.id)
+        .eq("business_id", id)
+        .maybeSingle()
+    : loaded;
+  const { data, error } = fallback;
 
   if (error) {
     throwQueryError(error);

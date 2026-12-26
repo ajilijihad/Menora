@@ -13,7 +13,6 @@ import {
   type InvoiceMethod,
   type InvoiceStatus,
 } from "@/lib/expenses/schema";
-import { monthEnd } from "@/lib/hr/schema";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { throwQueryError } from "@/lib/supabase/query-error";
 
@@ -129,14 +128,14 @@ export async function listFixedExpenses(businessId: string): Promise<FixedExpens
   return (data ?? []).map(mapFixed);
 }
 
-export async function listInvoices(businessId: string, month: string): Promise<InvoiceRecord[]> {
+export async function listInvoices(businessId: string, from: string, to: string): Promise<InvoiceRecord[]> {
   const supabase = await createServerSupabaseClient();
   const { data, error } = await supabase
     .from("business_invoices")
     .select(invoiceColumns)
     .eq("business_id", businessId)
-    .gte("invoice_date", month)
-    .lte("invoice_date", monthEnd(month))
+    .gte("invoice_date", from)
+    .lte("invoice_date", to)
     .order("invoice_date", { ascending: false });
   if (error) throwQueryError(error);
   return signInvoiceImages(supabase, businessId, (data ?? []).map(mapInvoice));
@@ -186,13 +185,14 @@ export async function getInvoice(businessId: string, invoiceId: string): Promise
   return invoice;
 }
 
-export async function monthPayrollCents(businessId: string, month: string): Promise<number> {
+export async function payrollCentsInRange(businessId: string, from: string, to: string): Promise<number> {
   const supabase = await createServerSupabaseClient();
   const { data, error } = await supabase
     .from("hr_payslips")
     .select("net_cents")
     .eq("business_id", businessId)
-    .eq("period_month", month);
+    .gte("period_month", `${from.slice(0, 7)}-01`)
+    .lte("period_month", `${to.slice(0, 7)}-01`);
   if (error) throwQueryError(error);
   return (data ?? []).reduce((sum, row) => sum + row.net_cents, 0);
 }

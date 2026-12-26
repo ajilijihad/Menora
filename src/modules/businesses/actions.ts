@@ -25,6 +25,7 @@ import {
   type BusinessMessageCode,
 } from "@/lib/businesses/schema";
 import { uniqueSlug } from "@/lib/businesses/slug";
+import { parseBrandColor } from "@/lib/businesses/brand-color";
 import { parseCurrency } from "@/lib/menus/schema";
 import { EnvConfigError } from "@/lib/env/error";
 import type { Json } from "@/lib/supabase/database.types";
@@ -343,6 +344,7 @@ export async function saveBusinessAction(
     previousCover = current.coverPath;
     previousSlug = current.slug;
     const nextCurrency = parseCurrency(formData.get("currency"));
+    const nextColor = parseBrandColor(formData.get("dashboardColor"));
     const { error } = await supabase
       .from("businesses")
       .update({
@@ -355,6 +357,13 @@ export async function saveBusinessAction(
       return failure(error.code === "23505" ? "slug_taken" : "save_failed", values, {
         slug: error.code === "23505" ? "slug_taken" : undefined,
       });
+    }
+
+    if (nextColor) {
+      const colorSave = await supabase.from("businesses").update({ dashboard_color: nextColor }).eq("id", existingId);
+      if (colorSave.error && colorSave.error.code !== "42703" && !colorSave.error.message.includes("dashboard_color")) {
+        return failure("save_failed", values);
+      }
     }
   } else {
     try {

@@ -26,6 +26,15 @@ function expensePath(locale: string, businessId: string, suffix = "", notice?: E
   return notice ? `${base}${base.includes("?") ? "&" : "?"}notice=${notice}` : base;
 }
 
+function invoiceListPath(formData: FormData): string {
+  const from = text(formData, "from", 10) ?? "";
+  const to = text(formData, "to", 10) ?? "";
+  if (/^\d{4}-\d{2}-\d{2}$/.test(from) && /^\d{4}-\d{2}-\d{2}$/.test(to) && from <= to) {
+    return `/invoices?from=${from}&to=${to}`;
+  }
+  return "/invoices";
+}
+
 function text(formData: FormData, key: string, max: number): string | null {
   const value = formData.get(key);
   if (typeof value !== "string") return null;
@@ -218,11 +227,10 @@ export async function saveInvoiceAction(formData: FormData) {
   const status = String(formData.get("paymentStatus") ?? "unpaid");
   const methodRaw = String(formData.get("paymentMethod") ?? "");
   const method = methodRaw ? methodRaw : null;
-  const month = text(formData, "month", 7) ?? "";
-  const list = month ? `/invoices?month=${month}` : "/invoices";
+  const list = invoiceListPath(formData);
   const back = invoiceId
-    ? `${list}${month ? "&" : "?"}invoice=${invoiceId}`
-    : `${list}${month ? "&" : "?"}add=1`;
+    ? `${list}${list.includes("?") ? "&" : "?"}invoice=${invoiceId}`
+    : `${list}${list.includes("?") ? "&" : "?"}add=1`;
   const file = readImage(formData);
 
   if (
@@ -297,7 +305,7 @@ export async function saveInvoiceAction(formData: FormData) {
     const stored = await storeInvoiceImage(supabase, business.id, id, file);
     if ("error" in stored) {
       refreshExpenses(locale, business.id);
-      redirect(expensePath(locale, business.id, `${list}${month ? "&" : "?"}invoice=${id}`, stored.error));
+      redirect(expensePath(locale, business.id, `${list}${list.includes("?") ? "&" : "?"}invoice=${id}`, stored.error));
     }
     const { error } = await supabase
       .from("business_invoices")
@@ -307,7 +315,7 @@ export async function saveInvoiceAction(formData: FormData) {
     if (error) {
       await removeInvoiceImage(supabase, business.id, stored.path);
       refreshExpenses(locale, business.id);
-      redirect(expensePath(locale, business.id, `${list}${month ? "&" : "?"}invoice=${id}`, "image_failed"));
+      redirect(expensePath(locale, business.id, `${list}${list.includes("?") ? "&" : "?"}invoice=${id}`, "image_failed"));
     }
     if (previousPath && previousPath !== stored.path) {
       await removeInvoiceImage(supabase, business.id, previousPath);
@@ -347,8 +355,7 @@ export async function setInvoicePaymentAction(formData: FormData) {
   const { locale, business } = await requireExpenseBusiness(formData, "edit");
   const invoiceId = text(formData, "invoiceId", 36);
   const status = String(formData.get("paymentStatus") ?? "");
-  const month = text(formData, "month", 7) ?? "";
-  const suffix = month ? `/invoices?month=${month}` : "/invoices";
+  const suffix = invoiceListPath(formData);
   if (!invoiceId || (status !== "paid" && status !== "unpaid")) {
     redirect(expensePath(locale, business.id, suffix, "invalid"));
   }

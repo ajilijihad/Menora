@@ -7,16 +7,19 @@ export function ExpenseNav({
   businessId,
   copy,
   current,
+  rangeQuery,
 }: {
   locale: string;
   businessId: string;
   copy: ExpensesCopy;
   current: "overview" | "invoices" | "fixed";
+  rangeQuery?: string;
 }) {
   const base = `/${locale}/dashboard/businesses/${businessId}/expenses`;
+  const query = rangeQuery ? `?${rangeQuery}` : "";
   const items = [
-    { id: "overview" as const, href: base, label: copy.overview },
-    { id: "invoices" as const, href: `${base}/invoices`, label: copy.invoices },
+    { id: "overview" as const, href: `${base}${query}`, label: copy.overview },
+    { id: "invoices" as const, href: `${base}/invoices${query}`, label: copy.invoices },
     { id: "fixed" as const, href: `${base}/fixed`, label: copy.fixed },
   ];
 

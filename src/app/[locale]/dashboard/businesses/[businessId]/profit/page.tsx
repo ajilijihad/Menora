@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import { ExpenseDonut, ProfitBars, ProfitTrend } from "@/components/reports/profit-charts";
 import { ProfitExport, type ProfitPdfPayload } from "@/components/reports/profit-export";
 import { ProfitFilters } from "@/components/reports/profit-filters";
+import { ProfitKpis } from "@/components/reports/profit-kpis";
 import { LoadingState } from "@/components/states/loading-state";
 import { businessMediaUrl } from "@/lib/businesses/media-url";
 import { canEditBusiness } from "@/lib/businesses/access";
@@ -124,6 +125,11 @@ async function ProfitReportPage({ params, searchParams }: PageProps) {
     expensesLabel: money(row.expensesCents),
     profitLabel: money(row.profitCents),
   }));
+  const salesChange = percentChange(totals.salesCents, report.previous.salesCents);
+  const salesTrend =
+    salesChange === null
+      ? null
+      : `${salesChange > 0 ? "+" : ""}${new Intl.NumberFormat(locale, { maximumFractionDigits: 1, minimumFractionDigits: 1 }).format(salesChange)}%`;
 
   const exportQuery = new URLSearchParams({
     period: range.period,
@@ -222,20 +228,37 @@ async function ProfitReportPage({ params, searchParams }: PageProps) {
 
       <p className="text-sm text-muted">{periodLabel} · {copy.salesNote}</p>
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-        <Stat label={copy.sales} value={money(totals.salesCents)} />
-        <Stat label={copy.payroll} value={money(totals.payrollCents)} />
-        <Stat label={copy.fixed} value={money(totals.fixedCents)} />
-        <Stat label={copy.invoices} value={money(totals.invoiceCents)} />
-        <Stat label={copy.expenses} value={money(totals.expensesCents)} />
-        <Stat label={copy.profit} value={money(totals.profitCents)} tone={totals.profitCents < 0 ? "loss" : "profit"} />
-        <Stat label={copy.margin} value={formatPercent(margin, locale, copy.noMargin)} />
-        <Stat label={copy.orders} value={String(totals.orderCount)} />
-        <Stat label={copy.averageOrder} value={money(average)} />
-        <Stat label={copy.expenseRatio} value={formatPercent(expenseRatio, locale, copy.noMargin)} />
-        <Stat label={copy.bestMonth} value={best ? `${monthLabel(best.month, locale)} · ${money(best.profitCents)}` : copy.noMargin} />
-        <Stat label={copy.previousPeriod} value={money(report.previous.profitCents)} />
-      </div>
+      <ProfitKpis
+        salesLabel={copy.sales}
+        salesValue={money(totals.salesCents)}
+        salesChart={chartMonths.map((row) => row.sales)}
+        salesTrend={salesTrend}
+        ordersLabel={copy.orders}
+        ordersValue={String(totals.orderCount)}
+        averageLabel={copy.averageOrder}
+        averageValue={money(average)}
+        profitLabel={copy.profit}
+        profitValue={money(totals.profitCents)}
+        profitChart={chartMonths.map((row) => row.profit)}
+        profitNegative={totals.profitCents < 0}
+        marginLabel={copy.margin}
+        marginValue={formatPercent(margin, locale, copy.noMargin)}
+        previousLabel={copy.previousPeriod}
+        previousValue={money(report.previous.profitCents)}
+        payrollLabel={copy.payroll}
+        payrollValue={money(totals.payrollCents)}
+        fixedLabel={copy.fixed}
+        fixedValue={money(totals.fixedCents)}
+        invoicesLabel={copy.invoices}
+        invoicesValue={money(totals.invoiceCents)}
+        expensesLabel={copy.expenses}
+        expensesValue={money(totals.expensesCents)}
+        ratioLabel={copy.expenseRatio}
+        ratioValue={formatPercent(expenseRatio, locale, copy.noMargin)}
+        bestMonthLabel={copy.bestMonth}
+        bestMonthValue={best ? `${monthLabel(best.month, locale)} · ${money(best.profitCents)}` : copy.noMargin}
+        bestMonthNegative={Boolean(best && best.profitCents < 0)}
+      />
 
       <section className="rounded-3xl border border-line bg-surface p-5 shadow-[var(--shadow-card)]">
         <h2 className="text-base font-semibold">{copy.vsPrevious}</h2>
@@ -318,16 +341,5 @@ async function ProfitReportPage({ params, searchParams }: PageProps) {
         </table>
       </section>
     </main>
-  );
-}
-
-function Stat({ label, value, tone }: { label: string; value: string; tone?: "profit" | "loss" }) {
-  return (
-    <div className="rounded-3xl border border-line bg-surface p-5 shadow-[var(--shadow-card)]">
-      <p className="text-sm text-muted">{label}</p>
-      <p className={`mt-2 break-words text-xl font-semibold tabular-nums sm:text-2xl ${tone === "loss" ? "text-red-600" : tone === "profit" ? "text-emerald-700" : ""}`}>
-        {value}
-      </p>
-    </div>
   );
 }

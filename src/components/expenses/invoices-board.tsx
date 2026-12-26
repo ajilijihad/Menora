@@ -20,7 +20,8 @@ export function InvoicesBoard({
   currency,
   exponent,
   today,
-  month,
+  from,
+  to,
   initialInvoice,
   initialAdd,
 }: {
@@ -31,7 +32,8 @@ export function InvoicesBoard({
   currency: string;
   exponent: number;
   today: string;
-  month: string;
+  from: string;
+  to: string;
   initialInvoice: InvoiceRecord | null;
   initialAdd: boolean;
 }) {
@@ -111,7 +113,8 @@ export function InvoicesBoard({
                             <input type="hidden" name="locale" value={locale} />
                             <input type="hidden" name="businessId" value={businessId} />
                             <input type="hidden" name="invoiceId" value={invoice.id} />
-                            <input type="hidden" name="month" value={month} />
+                            <input type="hidden" name="from" value={from} />
+                            <input type="hidden" name="to" value={to} />
                             <input
                               type="hidden"
                               name="paymentStatus"
@@ -188,7 +191,8 @@ export function InvoicesBoard({
                 invoice={editing}
                 exponent={exponent}
                 today={today}
-                month={month}
+                from={from}
+                to={to}
                 embedded
               />
             </div>

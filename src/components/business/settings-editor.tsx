@@ -8,6 +8,7 @@ import {
   Globe,
   ImageIcon,
   Languages,
+  Palette,
   Link2,
   MapPin,
   Phone,
@@ -24,6 +25,8 @@ import { Select } from "@/components/ui/select";
 import { Checkbox } from "@/components/ui/checkbox";
 
 import { Notice } from "@/components/auth/notice";
+import { BrandColorField } from "@/components/business/brand-color-field";
+import { defaultBrandColor, parseBrandColor } from "@/lib/businesses/brand-color";
 import { useFormDirty } from "@/hooks/use-form-dirty";
 import { useSoundPreference } from "@/hooks/use-sound-preference";
 import { useSoundVolume } from "@/hooks/use-sound-volume";
@@ -37,7 +40,7 @@ import { saveBusinessAction } from "@/modules/businesses/actions";
 const fieldClassName =
   "h-11 w-full rounded-xl border border-line bg-surface px-3 text-sm text-foreground outline-none transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:cursor-not-allowed disabled:bg-surface-muted disabled:text-muted";
 
-const sections = ["business-info", "opening-hours", "social-links", "media", "localization", "currency", "sound", "advanced"] as const;
+const sections = ["business-info", "opening-hours", "social-links", "media", "localization", "currency", "brand-color", "sound", "advanced"] as const;
 const createSections = ["business-info", "opening-hours", "social-links", "media", "localization"] as const;
 
 type SettingsEditorProps = {
@@ -54,6 +57,7 @@ type SettingsEditorProps = {
   notice: BusinessMessageCode | null;
   currency?: string;
   currencyOptions?: { value: string; label: string }[];
+  dashboardColor?: string;
 };
 
 export function SettingsEditor({
@@ -70,7 +74,9 @@ export function SettingsEditor({
   notice,
   currency,
   currencyOptions,
+  dashboardColor,
 }: SettingsEditorProps) {
+  const [brandColor, setBrandColor] = useState(parseBrandColor(dashboardColor) ?? defaultBrandColor);
   const creating = mode === "create";
   const visibleSections = creating ? createSections : sections;
   const [state, action, pending] = useActionState(saveBusinessAction, idleBusinessState);
@@ -165,6 +171,7 @@ export function SettingsEditor({
           ...(currency && currencyOptions
             ? [{ id: "currency" as const, label: copy.tabs.currency, icon: Coins }]
             : []),
+          { id: "brand-color" as const, label: copy.tabs.color, icon: Palette },
           { id: "sound" as const, label: copy.tabs.sound, icon: Volume2 },
           { id: "advanced" as const, label: copy.tabs.advanced, icon: SlidersHorizontal },
         ]),
@@ -181,18 +188,9 @@ export function SettingsEditor({
     >
       <input type="hidden" name="locale" value={locale} />
       {businessId ? <input type="hidden" name="businessId" value={businessId} /> : null}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">{creating ? copy.createTitle : copy.settingsTitle}</h1>
-          <p className="mt-1 max-w-2xl text-sm text-muted">{creating ? copy.createDescription : copy.settingsDescription}</p>
-        </div>
-        <button
-          type="submit"
-          disabled={pending || (!creating && !dirty)}
-          className="inline-flex h-11 shrink-0 items-center justify-center rounded-xl bg-brand px-5 text-sm font-semibold text-white transition hover:bg-brand-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:cursor-not-allowed disabled:opacity-50"
-        >
-          {pending ? copy.pending : creating ? copy.submitCreate : copy.submitSave}
-        </button>
+      <div>
+        <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">{creating ? copy.createTitle : copy.settingsTitle}</h1>
+        <p className="mt-1 max-w-2xl text-sm text-muted">{creating ? copy.createDescription : copy.settingsDescription}</p>
       </div>
 
       {notice === "saved" || notice === "image_failed" ? (
@@ -200,26 +198,35 @@ export function SettingsEditor({
       ) : null}
       {state.status === "error" && state.message ? <Notice tone="error">{copy.messages[state.message]}</Notice> : null}
 
-      <div className="sticky -top-5 z-10 -mx-4 overflow-x-auto border-b border-line bg-background/95 px-4 py-2 backdrop-blur-md sm:-mx-6 sm:px-6">
-        <div className="flex min-w-max gap-2" role="tablist" aria-label={creating ? copy.createTitle : copy.settingsTitle}>
-          {tabs.map((tab) => {
-            const Icon = tab.icon;
-            const selected = active === tab.id;
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                role="tab"
-                aria-selected={selected}
-                onClick={() => document.getElementById(tab.id)?.scrollIntoView({ behavior: "smooth", block: "start" })}
-                className={`inline-flex h-10 items-center gap-2 rounded-xl border px-3 text-sm font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand ${selected ? "border-brand bg-brand/10 text-brand" : "border-transparent text-muted hover:bg-surface"}`}
-              >
-                <Icon className="size-4" aria-hidden="true" />
-                {tab.label}
-              </button>
-            );
-          })}
+      <div className="sticky -top-5 z-10 -mx-4 flex items-center gap-2 border-b border-line bg-background/95 px-4 py-2 backdrop-blur-md sm:-mx-6 sm:px-6">
+        <div className="min-w-0 flex-1 overflow-x-auto">
+          <div className="flex min-w-max gap-2" role="tablist" aria-label={creating ? copy.createTitle : copy.settingsTitle}>
+            {tabs.map((tab) => {
+              const Icon = tab.icon;
+              const selected = active === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={selected}
+                  onClick={() => document.getElementById(tab.id)?.scrollIntoView({ behavior: "smooth", block: "start" })}
+                  className={`inline-flex h-10 items-center gap-2 rounded-xl border px-3 text-sm font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand ${selected ? "border-brand bg-brand/10 text-brand" : "border-transparent text-muted hover:bg-surface"}`}
+                >
+                  <Icon className="size-4" aria-hidden="true" />
+                  {tab.label}
+                </button>
+              );
+            })}
+          </div>
         </div>
+        <button
+          type="submit"
+          disabled={pending || (!creating && !dirty)}
+          className="inline-flex h-11 shrink-0 items-center justify-center rounded-xl bg-brand px-4 text-sm font-semibold text-white transition hover:bg-brand-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:cursor-not-allowed disabled:opacity-50 sm:px-5"
+        >
+          {pending ? copy.pending : creating ? copy.submitCreate : copy.submitSave}
+        </button>
       </div>
 
       <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1.45fr)_minmax(18rem,0.8fr)]">
@@ -371,6 +378,18 @@ export function SettingsEditor({
               </div>
             </Section>
           ) : null}
+          <Section id="brand-color" icon={<Palette className="size-4" aria-hidden="true" />} title={copy.colorTitle} hint={copy.colorHint}>
+            <BrandColorField
+              businessId={businessId ?? ""}
+              value={brandColor}
+              customLabel={copy.colorCustom}
+              onChange={setBrandColor}
+              onSelect={(color) => {
+                setBrandColor(color);
+                markDirty();
+              }}
+            />
+          </Section>
           <SoundPreferencesSection copy={copy} />
           <Section id="advanced" icon={<SlidersHorizontal className="size-4" aria-hidden="true" />} title={copy.advancedTitle} hint={copy.advancedHint}>
             {canDelete ? (

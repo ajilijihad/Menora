@@ -5,17 +5,18 @@ import { Suspense } from "react";
 
 import { Notice } from "@/components/auth/notice";
 import { ExpenseNav } from "@/components/expenses/expense-nav";
+import { ExpenseRangeFilter } from "@/components/expenses/expense-range-filter";
 import { LoadingState } from "@/components/states/loading-state";
 import { canEditBusiness } from "@/lib/businesses/access";
-import { fixedExpenseApplies, monthlyEquivalent } from "@/lib/expenses/schema";
+import { expenseRangeQuery, fixedCostsInRange, parseExpenseRange } from "@/lib/expenses/range";
 import { expenseNotice } from "@/lib/expenses/notice";
-import { currentMonthStart, monthEnd, monthStart, todayIso } from "@/lib/hr/schema";
+import { todayIso } from "@/lib/hr/schema";
 import { getDictionary } from "@/lib/i18n/dictionaries";
 import { formatMoney } from "@/lib/i18n/format";
 import { isLocale } from "@/lib/i18n/locales";
 import { preload } from "@/modules/businesses/preload";
 import { getMyBusiness } from "@/modules/businesses/queries";
-import { listFixedExpenses, listInvoices, listOpenInvoices, monthPayrollCents } from "@/modules/expenses/queries";
+import { listFixedExpenses, listInvoices, listOpenInvoices, payrollCentsInRange } from "@/modules/expenses/queries";
 import { businessCurrency } from "@/modules/menus/queries";
 
 type PageProps = {
@@ -45,40 +46,38 @@ async function ExpensesOverview({ params, searchParams }: PageProps) {
   const { locale, businessId } = await params;
   if (!isLocale(locale)) notFound();
   const query = await searchParams;
-  const selectedMonth = () =>
-    monthStart(typeof query.month === "string" ? query.month : currentMonthStart()) ?? currentMonthStart();
+  const range = parseExpenseRange(
+    typeof query.from === "string" ? query.from : undefined,
+    typeof query.to === "string" ? query.to : undefined,
+    typeof query.month === "string" ? query.month : undefined,
+  );
   const loading = preload(businessId, (id) =>
     Promise.all([
-      listInvoices(id, selectedMonth()),
+      listInvoices(id, range.from, range.to),
       listOpenInvoices(id),
       listFixedExpenses(id),
-      monthPayrollCents(id, selectedMonth()),
+      payrollCentsInRange(id, range.from, range.to),
       businessCurrency(id),
     ]),
   );
   const business = await getMyBusiness(businessId);
   if (!business || !canEditBusiness(business.role)) notFound();
 
-  const copy = getDictionary(locale).expenses;
+  const dict = getDictionary(locale);
+  const copy = dict.expenses;
   const notice = expenseNotice(copy, typeof query.notice === "string" ? query.notice : null);
-  const month = selectedMonth();
   const today = todayIso();
+  const rangeQuery = expenseRangeQuery(range);
 
   const [invoices, openInvoices, fixed, payroll, currency] = await loading;
 
   const invoiceTotal = invoices.reduce((sum, invoice) => sum + invoice.amountCents, 0);
   const unpaid = openInvoices.reduce((sum, invoice) => sum + (invoice.amountCents - invoice.paidAmountCents), 0);
   const overdue = openInvoices.filter((invoice) => invoice.dueDate && invoice.dueDate < today);
-  const fixedMonthly = fixed
-    .filter((expense) => fixedExpenseApplies(expense, month, monthEnd(month)))
-    .reduce((sum, expense) => sum + monthlyEquivalent(expense.amountCents, expense.frequency), 0);
-  const monthTotal = invoiceTotal + fixedMonthly + payroll;
-  const byCategory = new Map<string, number>();
-  for (const invoice of invoices) {
-    byCategory.set(invoice.category, (byCategory.get(invoice.category) ?? 0) + invoice.amountCents);
-  }
-  const categories = [...byCategory.entries()].sort((a, b) => b[1] - a[1]);
+  const fixedTotal = fixedCostsInRange(fixed, range.from, range.to);
+  const periodTotal = invoiceTotal + fixedTotal + payroll;
   const base = `/${locale}/dashboard/businesses/${business.id}/expenses`;
+  const invoicesHref = `${base}/invoices?${rangeQuery}`;
 
   return (
     <main className="mx-auto flex w-full flex-1 flex-col gap-6 px-4 py-6 sm:px-6">
@@ -86,66 +85,37 @@ async function ExpensesOverview({ params, searchParams }: PageProps) {
         <h1 className="text-2xl font-semibold tracking-tight">{copy.title}</h1>
         <p className="mt-1 text-sm text-muted">{copy.description}</p>
       </div>
-      <ExpenseNav locale={locale} businessId={business.id} copy={copy} current="overview" />
+
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <ExpenseNav locale={locale} businessId={business.id} copy={copy} current="overview" rangeQuery={rangeQuery} />
+        <ExpenseRangeFilter
+          locale={locale}
+          from={range.from}
+          to={range.to}
+          today={today}
+          fromLabel={copy.from}
+          toLabel={copy.to}
+          applyLabel={copy.apply}
+          labels={dict.calendar}
+        />
+      </div>
       {notice ? <Notice tone={notice.tone}>{notice.text}</Notice> : null}
 
-      <form method="get" className="flex flex-wrap items-end gap-3">
-        <label>
-          <span className="mb-1.5 block text-sm font-medium">{copy.month}</span>
-          <input
-            type="month"
-            name="month"
-            defaultValue={month.slice(0, 7)}
-            className="h-11 rounded-xl border border-line bg-surface px-3 text-sm"
-          />
-        </label>
-        <button type="submit" className="inline-flex h-11 items-center rounded-full border border-line px-4 text-sm font-medium">
-          {copy.filter}
-        </button>
-      </form>
-
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-        <Stat label={copy.monthInvoices} value={formatMoney(invoiceTotal, currency, locale) || "0"} />
-        <Stat label={copy.unpaidTotal} value={formatMoney(unpaid, currency, locale) || "0"} />
-        <Stat label={copy.overdue} value={String(overdue.length)} />
-        <Stat label={copy.fixedMonthly} value={formatMoney(fixedMonthly, currency, locale) || "0"} />
-        <Stat label={copy.payrollMonth} value={formatMoney(payroll, currency, locale) || "0"} />
-        <Stat label={copy.monthTotal} value={formatMoney(monthTotal, currency, locale) || "0"} />
+        <Stat label={copy.monthInvoices} value={formatMoney(invoiceTotal, currency, locale) || "0"} href={invoicesHref} />
+        <Stat label={copy.unpaidTotal} value={formatMoney(unpaid, currency, locale) || "0"} href={invoicesHref} />
+        <Stat label={copy.overdue} value={String(overdue.length)} href={overdue.length > 0 ? "#overdue-invoices" : invoicesHref} />
+        <Stat label={copy.fixedMonthly} value={formatMoney(fixedTotal, currency, locale) || "0"} href={`${base}/fixed`} />
+        <Stat
+          label={copy.payrollMonth}
+          value={formatMoney(payroll, currency, locale) || "0"}
+          href={`/${locale}/dashboard/businesses/${business.id}/hr/payroll`}
+        />
+        <Stat label={copy.monthTotal} value={formatMoney(periodTotal, currency, locale) || "0"} emphasis />
       </div>
-
-      <div className="flex flex-wrap gap-3">
-        <Link
-          href={`${base}/invoices?add=1`}
-          className="inline-flex h-11 items-center rounded-full bg-brand px-5 text-sm font-semibold text-white hover:bg-brand-hover"
-        >
-          {copy.addInvoice}
-        </Link>
-        <Link
-          href={`${base}/fixed`}
-          className="inline-flex h-11 items-center rounded-full border border-line px-5 text-sm font-medium hover:bg-surface-muted"
-        >
-          {copy.addFixed}
-        </Link>
-      </div>
-
-      <section className="rounded-3xl border border-line bg-surface p-5 shadow-[var(--shadow-card)]">
-        <h2 className="text-base font-semibold">{copy.byCategory}</h2>
-        {categories.length === 0 ? (
-          <p className="mt-3 text-sm text-muted">{copy.emptyCategories}</p>
-        ) : (
-          <ul className="mt-3 divide-y divide-line text-sm">
-            {categories.map(([category, amount]) => (
-              <li key={category} className="flex justify-between gap-3 py-3">
-                <span>{copy.invoiceCategories[category] ?? category}</span>
-                <span className="font-medium tabular-nums">{formatMoney(amount, currency, locale)}</span>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
 
       {overdue.length > 0 ? (
-        <section className="rounded-3xl border border-line bg-surface p-5 shadow-[var(--shadow-card)]">
+        <section id="overdue-invoices" className="rounded-3xl border border-line bg-surface p-5 shadow-[var(--shadow-card)]">
           <h2 className="text-base font-semibold">{copy.overdue}</h2>
           <ul className="mt-3 divide-y divide-line text-sm">
             {overdue.map((invoice) => (
@@ -165,11 +135,34 @@ async function ExpensesOverview({ params, searchParams }: PageProps) {
   );
 }
 
-function Stat({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="rounded-3xl border border-line bg-surface p-5 shadow-[var(--shadow-card)]">
+function Stat({
+  label,
+  value,
+  href,
+  emphasis = false,
+}: {
+  label: string;
+  value: string;
+  href?: string;
+  emphasis?: boolean;
+}) {
+  const className = `rounded-3xl border p-5 shadow-[var(--shadow-card)] ${
+    emphasis ? "border-brand/30 bg-brand/5" : "border-line bg-surface"
+  } ${href ? "transition hover:border-brand/40" : ""}`;
+  const body = (
+    <>
       <p className="text-sm text-muted">{label}</p>
       <p className="mt-2 text-2xl font-semibold tabular-nums">{value}</p>
-    </div>
+    </>
+  );
+
+  if (!href) {
+    return <div className={className}>{body}</div>;
+  }
+
+  return (
+    <Link href={href} className={className}>
+      {body}
+    </Link>
   );
 }
