@@ -1,8 +1,10 @@
 import "server-only";
 
 import { connection } from "next/server";
+import { cache } from "react";
 
 import { analyticsWindow, utcDay } from "@/lib/analytics/collect";
+import { previousWindow } from "@/lib/analytics/present";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 
 export type AnalyticsDay = { day: string; menu: number; product: number };
@@ -21,17 +23,47 @@ export type AnalyticsSummary = {
   categories: AnalyticsRank[];
 };
 
+/** Start of the visible history for this member's plan. Checked once per request. */
+const loadVisibleFrom = cache(async (businessId: string) => {
+  const supabase = await createServerSupabaseClient();
+  return supabase.rpc("analytics_visible_from", { target_business_id: businessId });
+});
+
+export type AnalyticsResult =
+  | { ok: true; summary: AnalyticsSummary; pageFrom: string; pageTo: string; visibleFrom: string; today: string; retentionDays: number }
+  | { ok: false; reason: "denied" | "failed" }
+  | { ok: false; reason: "invalid"; visibleFrom: string; today: string };
+
+/** The requested period and the one before it, loaded side by side. */
+export async function loadAnalyticsComparison(
+  businessId: string,
+  from: string | undefined,
+  to: string | undefined,
+): Promise<{ result: AnalyticsResult; prior: AnalyticsResult | null }> {
+  const current = loadAnalyticsSummary(businessId, from, to);
+  const retention = await loadVisibleFrom(businessId);
+  if (retention.error || !retention.data) {
+    return { result: await current, prior: null };
+  }
+  await connection();
+  const now = new Date();
+  const retentionDays = Math.max(1, Math.round((now.getTime() - Date.parse(retention.data)) / 86400000));
+  const window = analyticsWindow(from, to, retentionDays, now);
+  const previous = window ? previousWindow(window.from, window.to) : null;
+  const [result, prior] = await Promise.all([
+    current,
+    previous ? loadAnalyticsSummary(businessId, previous.from, previous.to) : null,
+  ]);
+  return { result, prior };
+}
+
 export async function loadAnalyticsSummary(
   businessId: string,
   from: string | undefined,
   to: string | undefined,
-): Promise<
-  | { ok: true; summary: AnalyticsSummary; pageFrom: string; pageTo: string; visibleFrom: string; today: string; retentionDays: number }
-  | { ok: false; reason: "denied" | "failed" }
-  | { ok: false; reason: "invalid"; visibleFrom: string; today: string }
-> {
+): Promise<AnalyticsResult> {
   const supabase = await createServerSupabaseClient();
-  const retention = await supabase.rpc("analytics_visible_from", { target_business_id: businessId });
+  const retention = await loadVisibleFrom(businessId);
   if (retention.error) {
     return { ok: false, reason: "failed" };
   }

@@ -19,6 +19,7 @@ export function PosHeader({
   onTabChange,
   productQuery,
   onProductQueryChange,
+  hasUnsaved,
 }: {
   locale: Locale;
   businessId: string;
@@ -28,6 +29,8 @@ export function PosHeader({
   onTabChange: (tab: PosTab) => void;
   productQuery: string;
   onProductQueryChange: (value: string) => void;
+  /** Orders not confirmed by the server yet; leaving the page would drop them. */
+  hasUnsaved: boolean;
 }) {
   const [now, setNow] = useState(() => new Date());
   const [fullscreen, setFullscreen] = useState(false);
@@ -62,6 +65,10 @@ export function PosHeader({
     }
   }
 
+  function guardLeave(event: { preventDefault: () => void }) {
+    if (hasUnsaved && !window.confirm(copy.leaveUnsaved)) event.preventDefault();
+  }
+
   const timeLabel = new Intl.DateTimeFormat(locale === "ar" ? "ar" : "en", {
     hour: "numeric",
     minute: "2-digit",
@@ -71,6 +78,7 @@ export function PosHeader({
     <header className="flex min-h-14 shrink-0 flex-wrap items-center gap-x-3 gap-y-2 border-b border-line/80 bg-surface px-3 py-2 shadow-sm sm:h-16 sm:flex-nowrap sm:px-6 sm:py-0">
       <Link
         href={`/${locale}/dashboard/businesses/${businessId}`}
+        onNavigate={guardLeave}
         className="inline-flex shrink-0 items-center gap-2 rounded-xl pe-2"
       >
         <span className="grid size-9 place-items-center rounded-xl bg-brand text-sm font-bold text-white">M</span>
@@ -154,6 +162,7 @@ export function PosHeader({
         </button>
         <Link
           href={`/${locale === "ar" ? "en" : "ar"}/dashboard/businesses/${businessId}/pos`}
+          onNavigate={guardLeave}
           className="hidden rounded-full border border-line px-3 py-1.5 text-xs font-semibold text-muted sm:inline"
         >
           {copy.language}

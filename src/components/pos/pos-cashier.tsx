@@ -13,46 +13,38 @@ import {
 } from "lucide-react";
 import {
   useEffect,
+  useImperativeHandle,
   useMemo,
   useRef,
   useState,
-  useTransition,
   type ReactNode,
+  type Ref,
 } from "react";
 
+import type { PosCartLine, PosDraft } from "@/hooks/use-pos-orders";
 import { formatMoney } from "@/lib/i18n/format";
 import type { OrdersCopy } from "@/lib/i18n/orders-copy";
 import type { PosCopy } from "@/lib/i18n/pos-copy";
 import type { Locale } from "@/lib/i18n/locales";
-import { deliveryFeeForSubtotal, type OrderFulfillment } from "@/lib/orders/schema";
+import type { PosTable } from "@/lib/orders/pos";
+import { deliveryFeeForSubtotal, type OrderFulfillment, type OrderMessageCode } from "@/lib/orders/schema";
 import type { PublicCategory, PublicProduct, PublicTax } from "@/lib/menus/public-menu";
 import { netSubtotalMinor, sumActiveTaxes, sumLineTva } from "@/lib/orders/tax";
 import { CategoryGlyph } from "@/components/menu/category-glyph";
 import { productName, productSecondary } from "@/components/public-menu/menu-details";
 import { playPosAddSound } from "@/lib/sound/play";
-import { placePosOrderAction } from "@/modules/orders/pos-actions";
-import type { RestaurantTableRecord } from "@/modules/tables/queries";
 
-type CartLine = {
-  id: string;
-  productId: string;
-  variantId: string | null;
-  addonIds: string[];
-  name: string;
-  optionLabel: string | null;
-  imageUrl: string | null;
-  priceMinor: number;
-  priceIncludesTva: boolean;
-  quantity: number;
+export type PosCashierHandle = {
+  /** Puts an order that was not accepted back into the cart. */
+  restore: (draft: PosDraft) => void;
 };
 
 const PRODUCT_PAGE_SIZE = 24;
 const ALL_CATEGORY_ID = "all";
 
 type Props = {
+  ref?: Ref<PosCashierHandle>;
   locale: Locale;
-  businessId: string;
-  slug: string;
   currency: string;
   categories: PublicCategory[];
   ordering: {
@@ -67,26 +59,30 @@ type Props = {
   };
   copy: PosCopy;
   ordersCopy: OrdersCopy;
-  tables: RestaurantTableRecord[];
+  tables: PosTable[];
+  occupiedTableIds: ReadonlySet<string>;
   productQuery: string;
-  onOrderPlaced: () => void;
+  /** Takes the order over and returns null, or returns why it cannot be placed. */
+  onSubmit: (draft: PosDraft) => OrderMessageCode | null;
 };
 
 export function PosCashier({
+  ref,
   locale,
-  businessId,
-  slug,
   currency,
   categories,
   ordering,
   copy,
   ordersCopy,
-  tables,
+  tables: activeTables,
+  occupiedTableIds,
   productQuery,
-  onOrderPlaced,
+  onSubmit,
 }: Props) {
-  const publishedCategories = categories.filter((category) => category.products.length > 0);
-  const activeTables = useMemo(() => tables.filter((table) => table.isActive), [tables]);
+  const publishedCategories = useMemo(
+    () => categories.filter((category) => category.products.length > 0),
+    [categories],
+  );
   const tableAreas = useMemo(() => {
     const map = new Map<string, { id: string; name: string }>();
     for (const table of activeTables) {
@@ -98,10 +94,10 @@ export function PosCashier({
   }, [activeTables]);
   const [categoryId, setCategoryId] = useState(ALL_CATEGORY_ID);
   const [visibleCount, setVisibleCount] = useState(PRODUCT_PAGE_SIZE);
-  const [lines, setLines] = useState<CartLine[]>([]);
-  const [fulfillment, setFulfillment] = useState<OrderFulfillment>(
-    ordering.dineInEnabled ? "dine_in" : ordering.deliveryEnabled ? "delivery" : "takeaway",
-  );
+  const [lines, setLines] = useState<PosCartLine[]>([]);
+  const defaultFulfillment: OrderFulfillment =
+    ordering.dineInEnabled ? "dine_in" : ordering.deliveryEnabled ? "delivery" : "takeaway";
+  const [fulfillment, setFulfillment] = useState<OrderFulfillment>(defaultFulfillment);
   const [tableId, setTableId] = useState(activeTables[0]?.id ?? "");
   const [deliveryLine, setDeliveryLine] = useState("");
   const [note, setNote] = useState("");
@@ -110,9 +106,31 @@ export function PosCashier({
   const [addonIds, setAddonIds] = useState<string[]>([]);
   const [cartOpen, setCartOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
-  const [pending, startTransition] = useTransition();
   const loadMoreRef = useRef<HTMLDivElement | null>(null);
+
+  useImperativeHandle(
+    ref,
+    () => ({
+      restore(draft) {
+        setLines((current) => {
+          const merged = [...draft.lines];
+          for (const line of current) {
+            const index = merged.findIndex((entry) => entry.id === line.id);
+            if (index < 0) merged.push(line);
+            else merged[index] = { ...merged[index], quantity: merged[index].quantity + line.quantity };
+          }
+          return merged;
+        });
+        setFulfillment(draft.fulfillment);
+        setTableId(draft.tableId ?? "");
+        setDeliveryLine(draft.deliveryLine);
+        setNote(draft.note);
+        setError(null);
+        setCartOpen(true);
+      },
+    }),
+    [],
+  );
 
   const resolvedTableId = activeTables.some((table) => table.id === tableId)
     ? tableId
@@ -342,7 +360,7 @@ export function PosCashier({
                       <div className="relative aspect-[4/3] bg-surface-muted">
                         {product.imageUrls[0] ? (
                           // eslint-disable-next-line @next/next/no-img-element
-                          <img src={product.imageUrls[0]} alt="" className="size-full object-cover" />
+                          <img src={product.imageUrls[0]} alt="" loading="lazy" decoding="async" className="size-full object-cover" />
                         ) : null}
                         {hasSizes || hasAddons ? (
                           <div className="absolute inset-x-0 bottom-0 flex flex-wrap gap-1 bg-gradient-to-t from-black/55 to-transparent p-2 pt-6">
@@ -428,7 +446,6 @@ export function PosCashier({
               setLines([]);
               setNote("");
               setError(null);
-              setNotice(null);
             }}
             className="grid size-10 place-items-center rounded-full border border-line text-muted transition hover:border-red-200 hover:bg-red-50 hover:text-red-600 disabled:pointer-events-none disabled:opacity-40"
           >
@@ -488,7 +505,7 @@ export function PosCashier({
                                 {table.label}
                                 {" · "}
                                 {copy.seatsShort.replace("{count}", String(table.seats))}
-                                {table.occupied ? ` · ${copy.occupied}` : ""}
+                                {occupiedTableIds.has(table.id) ? ` · ${copy.occupied}` : ""}
                               </option>
                             ))}
                         </optgroup>
@@ -498,7 +515,7 @@ export function PosCashier({
                           {table.label}
                           {" · "}
                           {copy.seatsShort.replace("{count}", String(table.seats))}
-                          {table.occupied ? ` · ${copy.occupied}` : ""}
+                          {occupiedTableIds.has(table.id) ? ` · ${copy.occupied}` : ""}
                         </option>
                       ))}
                 </select>
@@ -589,53 +606,36 @@ export function PosCashier({
             </span>
           </div>
           {error ? <p className="text-sm font-medium text-red-600">{error}</p> : null}
-          {notice ? <p className="text-sm font-medium text-emerald-700">{notice}</p> : null}
           <button
             type="button"
             disabled={
-              pending
-              || lines.length === 0
+              lines.length === 0
               || (fulfillment === "dine_in" && (!resolvedTableId || activeTables.length === 0))
             }
             onClick={() => {
-              setError(null);
-              setNotice(null);
-              const selectedTable =
-                fulfillment === "dine_in"
-                  ? activeTables.find((table) => table.id === resolvedTableId) ?? null
-                  : null;
-              startTransition(async () => {
-                const result = await placePosOrderAction({
-                  businessId,
-                  slug,
-                  fulfillment,
-                  tableId: selectedTable?.id ?? null,
-                  tableNumber: selectedTable?.label ?? null,
-                  deliveryLine: fulfillment === "delivery" ? deliveryLine : null,
-                  customerNote: note.trim() || null,
-                  lines: lines.map((line) => ({
-                    productId: line.productId,
-                    variantId: line.variantId,
-                    addonIds: line.addonIds,
-                    quantity: line.quantity,
-                    name: line.optionLabel ? `${line.name} (${line.optionLabel})` : line.name,
-                    unitPriceCents: line.priceMinor,
-                  })),
-                });
-                if (!result.ok) {
-                  setError(ordersCopy.messages[result.message]);
-                  return;
-                }
-                setLines([]);
-                setNote("");
-                setNotice(`${copy.orderPlaced} #${result.publicCode}`);
-                onOrderPlaced();
+              const problem = onSubmit({
+                fulfillment,
+                tableId: fulfillment === "dine_in" ? resolvedTableId : null,
+                deliveryLine: fulfillment === "delivery" ? deliveryLine : "",
+                note,
+                lines,
               });
+              if (problem) {
+                setError(ordersCopy.messages[problem]);
+                return;
+              }
+              setLines([]);
+              setNote("");
+              setDeliveryLine("");
+              setFulfillment(defaultFulfillment);
+              setTableId(activeTables[0]?.id ?? "");
+              setError(null);
+              setCartOpen(false);
             }}
             className="flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-brand text-sm font-bold text-white shadow-md disabled:opacity-60"
           >
             <CreditCard className="size-4" aria-hidden="true" />
-            {pending ? copy.placing : `${copy.placeOrder} · ${formatMoney(total, currency, locale)}`}
+            {`${copy.placeOrder} · ${formatMoney(total, currency, locale)}`}
           </button>
           <p className="text-center text-[11px] text-muted">{copy.cash}</p>
         </div>

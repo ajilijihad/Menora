@@ -1,5 +1,13 @@
 import type { OrderFulfillment, OrderStatus } from "./schema";
 
+export type PosTable = {
+  id: string;
+  areaId: string;
+  areaName: string;
+  label: string;
+  seats: number;
+};
+
 export const posBoardColumns = ["received", "preparing", "ready", "completed"] as const;
 export type PosBoardColumn = (typeof posBoardColumns)[number];
 

@@ -14,7 +14,7 @@ import {
   type TeamPermissionKey,
 } from "@/lib/team/features";
 import { staffLandingPath } from "@/lib/team/paths";
-import { canEditBusiness } from "@/lib/businesses/access";
+import { canEditBusiness, type BusinessRole } from "@/lib/businesses/access";
 import { getAuthenticatedUser } from "@/modules/auth";
 import { getMyBusiness, listMyBusinesses } from "@/modules/businesses/queries";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
@@ -29,7 +29,7 @@ export type TeamRoleRecord = {
   permissions: TeamPermissionKey[];
 };
 
-function toPermissionKeys(
+export function toPermissionKeys(
   rows: { feature: string; action: string }[] | null | undefined,
 ): TeamPermissionKey[] {
   const keys: TeamPermissionKey[] = [];
@@ -220,28 +220,26 @@ export const getBusinessFeatureAccess = cache(async function getBusinessFeatureA
 
   // HR staff linked to this business always use team-role permissions (never editor defaults),
   // even though business_members stores them as "editor" for RLS.
+  let staffPermissions: Set<TeamPermissionKey> | null = null;
   if (staff && !canEditBusiness(business.role)) {
-    return {
-      permissions: staff.teamRoleId ? await loadRolePermissionSet(staff.teamRoleId) : new Set(),
-      canManageTeam: false,
-      isStaffRole: true,
-    };
+    staffPermissions = staff.teamRoleId ? await loadRolePermissionSet(staff.teamRoleId) : new Set();
   }
-
-  if (canEditBusiness(business.role)) {
-    return {
-      permissions: allTeamPermissions(),
-      canManageTeam: true,
-      isStaffRole: false,
-    };
-  }
-
-  return {
-    permissions: editorDefaultPermissions(),
-    canManageTeam: false,
-    isStaffRole: false,
-  };
+  return featureAccessFor(business.role, staffPermissions);
 });
+
+/** Access rules for a member. `staffPermissions` is null when the member has no HR staff record. */
+export function featureAccessFor(
+  role: BusinessRole,
+  staffPermissions: Set<TeamPermissionKey> | null,
+): BusinessFeatureAccess {
+  if (canEditBusiness(role)) {
+    return { permissions: allTeamPermissions(), canManageTeam: true, isStaffRole: false };
+  }
+  if (staffPermissions) {
+    return { permissions: staffPermissions, canManageTeam: false, isStaffRole: true };
+  }
+  return { permissions: editorDefaultPermissions(), canManageTeam: false, isStaffRole: false };
+}
 
 export function canAccessFeature(
   access: BusinessFeatureAccess | null | undefined,

@@ -8,6 +8,7 @@ import {
   ChefHat,
   ClipboardList,
   Clock3,
+  LoaderCircle,
   Package,
   Printer,
   Search,
@@ -15,9 +16,10 @@ import {
   Store,
   X,
 } from "lucide-react";
-import { useEffect, useMemo, useRef, useState, useTransition, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 import { DateRangePicker, type CalendarLabels } from "@/components/ui/date-range-picker";
+import type { PosOutboxEntry, PosStatusError } from "@/hooks/use-pos-orders";
 import { formatMoney } from "@/lib/i18n/format";
 import type { OrdersCopy } from "@/lib/i18n/orders-copy";
 import type { PosCopy } from "@/lib/i18n/pos-copy";
@@ -33,18 +35,22 @@ import {
 import { printOrderReceipt } from "@/lib/orders/print-receipt";
 import type { OrderFulfillment, OrderStatus } from "@/lib/orders/schema";
 import type { MenuOrderRecord } from "@/modules/orders/queries";
-import { advancePosOrderStatusAction } from "@/modules/orders/pos-actions";
 
 type Props = {
   locale: Locale;
-  businessId: string;
   businessName: string;
   currency: string;
   orders: MenuOrderRecord[];
+  outbox: PosOutboxEntry[];
+  loading: boolean;
+  loadFailed: boolean;
+  pendingStatus: Record<string, OrderStatus>;
+  statusError: PosStatusError | null;
   copy: PosCopy;
   ordersCopy: OrdersCopy;
   calendar: CalendarLabels;
-  onOrdersChange: (orders: MenuOrderRecord[]) => void;
+  onReload: () => void;
+  onAdvance: (orderId: string) => void;
 };
 
 type DayFilter = "all" | "today" | "yesterday" | "period";
@@ -84,14 +90,19 @@ function defaultPeriodRange(): { from: string; to: string } {
 
 export function PosOnline({
   locale,
-  businessId,
   businessName,
   currency,
   orders,
+  outbox,
+  loading,
+  loadFailed,
+  pendingStatus,
+  statusError,
   copy,
   ordersCopy,
   calendar,
-  onOrdersChange,
+  onReload,
+  onAdvance,
 }: Props) {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [query, setQuery] = useState("");
@@ -100,8 +111,6 @@ export function PosOnline({
   const [periodFrom, setPeriodFrom] = useState(() => defaultPeriodRange().from);
   const [periodTo, setPeriodTo] = useState(() => defaultPeriodRange().to);
   const [summaryOpen, setSummaryOpen] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [pending, startTransition] = useTransition();
   const summaryRef = useRef<HTMLDivElement>(null);
   const todayKey = localDayKey(new Date());
 
@@ -178,6 +187,8 @@ export function PosOnline({
   }, [filtered]);
 
   const selected = orders.find((order) => order.id === selectedId) ?? null;
+  const outboxState = new Map(outbox.map((entry) => [entry.order.id, entry.state]));
+  const selectedUnsaved = selected ? outboxState.has(selected.id) : false;
   const counts = {
     total: filtered.length,
     received: grouped.received.length,
@@ -362,6 +373,20 @@ export function PosOnline({
           </div>
         </div>
 
+        {loading ? (
+          <p role="status" className="flex shrink-0 items-center gap-2 px-1 text-sm font-medium text-muted">
+            <LoaderCircle className="size-4 animate-spin text-brand" aria-hidden="true" />
+            {copy.loadingOrders}
+          </p>
+        ) : loadFailed ? (
+          <p role="alert" className="flex shrink-0 flex-wrap items-center gap-2 px-1 text-sm font-medium text-red-600">
+            {copy.ordersLoadFailed}
+            <button type="button" onClick={onReload} className="font-bold underline underline-offset-4">
+              {copy.retry}
+            </button>
+          </p>
+        ) : null}
+
         <div className="grid min-h-0 flex-none gap-3 overflow-x-auto pb-1 md:grid-cols-2 lg:flex-1 xl:grid-cols-4">
           {posBoardColumns.map((column) => (
             <section key={column} className="flex min-h-[12rem] min-w-0 flex-col lg:min-h-[18rem] lg:min-w-[16rem] rounded-3xl border border-line bg-surface-muted/80">
@@ -373,11 +398,12 @@ export function PosOnline({
               </div>
               <ul className="max-h-[26rem] min-h-0 flex-1 space-y-2 overflow-y-auto p-2 lg:max-h-none">
                 {grouped[column].length === 0 ? (
-                  <li className="px-2 py-8 text-center text-xs text-muted">{copy.emptyColumn}</li>
+                  <li className="px-2 py-8 text-center text-xs text-muted">{loading ? "…" : copy.emptyColumn}</li>
                 ) : (
                   grouped[column].map((order) => {
                     const isNew = isNewOnlineOrder(order.status, order.createdAt);
                     const selectedCard = selectedId === order.id;
+                    const unsaved = outboxState.get(order.id);
                     return (
                       <li key={order.id}>
                         <button
@@ -393,6 +419,18 @@ export function PosOnline({
                         >
                           <div className="flex items-start justify-between gap-2">
                             <p className="font-bold">#{order.publicCode}</p>
+                            {unsaved ? (
+                              <span
+                                className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                                  unsaved === "sending" ? "bg-surface-muted text-muted" : "bg-red-600 text-white"
+                                }`}
+                              >
+                                {unsaved === "sending" ? (
+                                  <LoaderCircle className="size-3 animate-spin" aria-hidden="true" />
+                                ) : null}
+                                {unsaved === "sending" ? copy.placing : copy.notSaved}
+                              </span>
+                            ) : null}
                             {isNew ? (
                               <span className="rounded-full bg-brand px-2 py-0.5 text-[10px] font-bold text-white">
                                 {copy.newBadge}
@@ -553,11 +591,16 @@ export function PosOnline({
 
             <StatusTracker status={selected.status} copy={copy} />
 
-            {error ? <p className="px-4 text-sm font-medium text-red-600">{error}</p> : null}
+            {statusError?.orderId === selected.id ? (
+              <p role="alert" className="px-4 text-sm font-medium text-red-600">
+                {statusError.message ? ordersCopy.messages[statusError.message] : copy.statusNotSaved}
+              </p>
+            ) : null}
 
             <div className="space-y-2 px-4 pb-4">
               <button
                 type="button"
+                disabled={selectedUnsaved}
                 onClick={() =>
                   printOrderReceipt({
                     order: selected,
@@ -585,7 +628,7 @@ export function PosOnline({
                     },
                   })
                 }
-                className="flex h-11 w-full items-center justify-center gap-2 rounded-2xl border border-line bg-surface text-sm font-bold text-foreground hover:bg-surface-muted"
+                className="flex h-11 w-full items-center justify-center gap-2 rounded-2xl border border-line bg-surface text-sm font-bold text-foreground hover:bg-surface-muted disabled:pointer-events-none disabled:opacity-60"
               >
                 <Printer className="size-4" aria-hidden="true" />
                 {copy.printOrder}
@@ -593,23 +636,8 @@ export function PosOnline({
               {primaryActionLabel(selected.status) ? (
                 <button
                   type="button"
-                  disabled={pending}
-                  onClick={() => {
-                    setError(null);
-                    startTransition(async () => {
-                      const result = await advancePosOrderStatusAction({
-                        businessId,
-                        orderId: selected.id,
-                      });
-                      if (!result.ok) {
-                        setError(ordersCopy.messages[result.message]);
-                        return;
-                      }
-                      onOrdersChange(
-                        orders.map((order) => (order.id === result.order.id ? result.order : order)),
-                      );
-                    });
-                  }}
+                  disabled={selectedUnsaved || Boolean(pendingStatus[selected.id])}
+                  onClick={() => onAdvance(selected.id)}
                   className="flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-brand text-sm font-bold text-white shadow-md disabled:opacity-60"
                 >
                   <ChefHat className="size-4" aria-hidden="true" />

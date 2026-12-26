@@ -32,7 +32,14 @@ export type PosCopy = {
   clearCart: string;
   emptyColumn: string;
   selectOrder: string;
-  orderPlaced: string;
+  loadingOrders: string;
+  ordersLoadFailed: string;
+  notSaved: string;
+  orderNotSaved: string;
+  statusNotSaved: string;
+  retry: string;
+  returnToCart: string;
+  leaveUnsaved: string;
   tableLabel: string;
   tablePlaceholder: string;
   noActiveTables: string;
@@ -92,7 +99,14 @@ export const posCopyEn: PosCopy = {
   clearCart: "Clear cart",
   emptyColumn: "No orders",
   selectOrder: "Select an order to view details.",
-  orderPlaced: "Order placed",
+  loadingOrders: "Loading orders…",
+  ordersLoadFailed: "Could not refresh orders.",
+  notSaved: "Not saved",
+  orderNotSaved: "is not confirmed yet. Check the connection, then retry.",
+  statusNotSaved: "Could not confirm the change. Check the connection and try again.",
+  retry: "Retry",
+  returnToCart: "Return to cart",
+  leaveUnsaved: "Some orders are not saved yet and may be lost. Leave anyway?",
   tableLabel: "Table",
   tablePlaceholder: "Select table",
   noActiveTables: "No active tables. Add tables in Tables Layout first.",
@@ -152,7 +166,14 @@ export const posCopyAr: PosCopy = {
   clearCart: "تفريغ السلة",
   emptyColumn: "لا توجد طلبات",
   selectOrder: "اختر طلباً لعرض التفاصيل.",
-  orderPlaced: "تم إنشاء الطلب",
+  loadingOrders: "جارٍ تحميل الطلبات…",
+  ordersLoadFailed: "تعذر تحديث الطلبات.",
+  notSaved: "لم يُحفظ",
+  orderNotSaved: "لم يتأكد حفظه بعد. تحقق من الاتصال ثم أعد المحاولة.",
+  statusNotSaved: "تعذر تأكيد التغيير. تحقق من الاتصال وحاول مرة أخرى.",
+  retry: "إعادة المحاولة",
+  returnToCart: "إرجاع إلى السلة",
+  leaveUnsaved: "توجد طلبات لم تُحفظ بعد وقد تضيع. هل تريد المغادرة؟",
   tableLabel: "الطاولة",
   tablePlaceholder: "اختر الطاولة",
   noActiveTables: "لا توجد طاولات نشطة. أضف طاولات من تخطيط الطاولات أولاً.",

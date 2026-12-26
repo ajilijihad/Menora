@@ -35,11 +35,11 @@ import { formatMoney } from "@/lib/i18n/format";
 import { getDictionary } from "@/lib/i18n/dictionaries";
 import { isLocale, type Locale } from "@/lib/i18n/locales";
 import { canonicalMenuUrl } from "@/lib/menus/public-url";
-import { loadAnalyticsSummary } from "@/modules/analytics/queries";
+import { loadAnalyticsSummary, type AnalyticsResult } from "@/modules/analytics/queries";
 import { getAuthenticatedUser } from "@/modules/auth";
 import { loadBusinessBilling } from "@/modules/billing/queries";
 import { getMyBusiness } from "@/modules/businesses/queries";
-import { loadPlatformOverviewStats } from "@/modules/dashboard/overview-stats";
+import { loadPlatformOverviewStats, type PlatformOverviewStats } from "@/modules/dashboard/overview-stats";
 import { businessCurrency } from "@/modules/menus/queries";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import {
@@ -121,19 +121,20 @@ async function BusinessContent({
   const publishedNotice = noticeCode === "published";
   const supabase = await createServerSupabaseClient();
   const user = await getAuthenticatedUser();
+  // Not awaited here: the page shows first and these cards fill in when ready.
+  const overviewPromise = loadPlatformOverviewStats(business.id, business.timeZone, access).catch(() => null);
+  const analyticsPromise = loadAnalyticsSummary(business.id, undefined, undefined).catch(() => null);
   const billingPromise =
     user && canEditBusiness(business.role)
       ? loadBusinessBilling(business.id, user.id).catch(() => null)
       : Promise.resolve(null);
-  const [categories, products, publishedProducts, theme, currency, overview, billing] =
+  const [categories, products, publishedProducts, theme, currency] =
     await Promise.all([
       supabase.from("menu_categories").select("id", { count: "exact", head: true }).eq("business_id", business.id),
       supabase.from("menu_products").select("id", { count: "exact", head: true }).eq("business_id", business.id),
       supabase.from("menu_products").select("id", { count: "exact", head: true }).eq("business_id", business.id).eq("is_published", true),
       supabase.from("business_theme_settings").select(themeColumns).eq("business_id", business.id).maybeSingle(),
       businessCurrency(business.id),
-      loadPlatformOverviewStats(business.id, business.timeZone, access).catch(() => null),
-      billingPromise,
     ]);
 
   const failure = [categories, products, publishedProducts, theme].find((result) => result.error);
@@ -149,11 +150,6 @@ async function BusinessContent({
     published: business.isPublished,
   });
 
-  const status = billing?.subscription?.status;
-  const days =
-    status === "active" || status === "past_due"
-      ? daysRemaining(billing?.subscription?.currentPeriodEnd ?? null, new Date())
-      : null;
   let publicUrl = `/menu/${business.slug}`;
   try {
     publicUrl = canonicalMenuUrl(business.slug, getPublicEnv().NEXT_PUBLIC_APP_URL, process.env.NODE_ENV ?? "development") ?? publicUrl;
@@ -193,121 +189,33 @@ async function BusinessContent({
             coverHref={canEditBusiness(business.role) ? `${base}/settings` : null}
           />
         </div>
-        <div className="grid grid-flow-dense grid-cols-2 gap-3 xl:grid-cols-4">
-          {overview?.revenueTodayCents != null ? (
-            <AnalyticsCard
-              size="hero"
-              className="col-span-2"
-              label={copy.kpiRevenueToday}
-              value={formatMoney(overview.revenueTodayCents, currency, locale)}
-              icon={<Wallet className="size-5" />}
-              tone="#10B981"
-            />
-          ) : null}
-          {overview?.ordersToday != null ? (
-            <AnalyticsCard
-              label={copy.kpiOrdersToday}
-              value={countLabel(overview.ordersToday, locale)}
-              icon={<ShoppingBag className="size-4" />}
-              tone="#FF5A24"
-            />
-          ) : null}
-          {overview?.activeOrders != null ? (
-            <AnalyticsCard
-              label={copy.kpiActiveOrders}
-              value={countLabel(overview.activeOrders, locale)}
-              icon={<ShoppingBag className="size-4" />}
-              tone="#F59E0B"
-            />
-          ) : null}
-          <Suspense
-            fallback={
-              <AnalyticsCard
-                size="hero"
-                className="col-span-2"
-                label={copy.views}
-                value="—"
-                detail={copy.viewsUnavailable}
-                icon={<BarChart3 className="size-5" />}
-                tone="#3B82F6"
-              />
-            }
-          >
-            <ViewsAnalyticsCard locale={locale} businessId={business.id} copy={copy} />
-          </Suspense>
-          {overview?.reservationsToday != null ? (
-            <AnalyticsCard
-              label={copy.kpiReservationsToday}
-              value={countLabel(overview.reservationsToday, locale)}
-              icon={<CalendarCheck className="size-4" />}
-              tone="#3B82F6"
-            />
-          ) : null}
-          {overview?.reviewCount != null ? (
-            <AnalyticsCard
-              label={copy.kpiRating}
-              value={overview.averageRating === null ? "—" : `${overview.averageRating.toFixed(1)} / 5`}
-              detail={
-                overview.averageRating === null
-                  ? copy.kpiNoRatings
-                  : copy.kpiReviewsCount.replace("{count}", countLabel(overview.reviewCount, locale))
-              }
-              icon={<Star className="size-4" />}
-              tone="#EAB308"
-            />
-          ) : null}
-        </div>
-        <div className="grid grid-cols-[repeat(auto-fit,minmax(9.5rem,1fr))] gap-3">
-          {overview?.customers != null ? (
-            <AnalyticsCard
-              size="compact"
-              label={copy.kpiCustomers}
-              value={countLabel(overview.customers, locale)}
-              icon={<Users className="size-4" />}
-              tone="#06B6D4"
-            />
-          ) : null}
-          <AnalyticsCard
-            size="compact"
-            label={copy.publishedProducts}
-            value={countLabel(publishedProducts.count ?? 0, locale)}
-            icon={<Box className="size-4" />}
-            tone="#10B981"
+        <Suspense fallback={<CardsLoading label={dict.states.loading} />}>
+          <OverviewKpis
+            locale={locale}
+            copy={copy}
+            currency={currency}
+            overviewPromise={overviewPromise}
+            analyticsPromise={analyticsPromise}
           />
-          <AnalyticsCard
-            size="compact"
-            label={copy.categories}
-            value={countLabel(categories.count ?? 0, locale)}
-            icon={<Bookmark className="size-4" />}
-            tone="#8B5CF6"
+        </Suspense>
+        <Suspense fallback={<CardsLoading compact label={dict.states.loading} />}>
+          <OverviewCounts
+            locale={locale}
+            copy={copy}
+            publishedProducts={publishedProducts.count ?? 0}
+            categories={categories.count ?? 0}
+            overviewPromise={overviewPromise}
           />
-          {overview?.employees != null ? (
-            <AnalyticsCard
-              size="compact"
-              label={copy.kpiEmployees}
-              value={countLabel(overview.employees, locale)}
-              icon={<UserCog className="size-4" />}
-              tone="#64748B"
-            />
-          ) : null}
-          {overview?.activeCoupons != null ? (
-            <AnalyticsCard
-              size="compact"
-              label={copy.kpiActiveCoupons}
-              value={countLabel(overview.activeCoupons, locale)}
-              icon={<Ticket className="size-4" />}
-              tone="#EC4899"
-            />
-          ) : null}
-        </div>
+        </Suspense>
       </div>
       <div className="grid min-w-0 grid-cols-1 gap-4">
-        <PlanCard
-          copy={copy}
-          name={billing?.entitlement.name ?? null}
-          days={days}
-          href={business.role === "owner" ? `/${locale}/dashboard/billing` : null}
-        />
+        <Suspense fallback={<CardPulse className="h-24 rounded-3xl" />}>
+          <BillingPlanCard
+            copy={copy}
+            billingPromise={billingPromise}
+            href={business.role === "owner" ? `/${locale}/dashboard/billing` : null}
+          />
+        </Suspense>
         <QuickActions
           copy={copy}
           locale={locale}
@@ -322,18 +230,205 @@ async function BusinessContent({
   );
 }
 
-async function ViewsAnalyticsCard({
+type DashboardCopy = ReturnType<typeof getDictionary>["dashboard"];
+type OverviewPromise = Promise<PlatformOverviewStats | null>;
+type AnalyticsPromise = Promise<AnalyticsResult | null>;
+
+function CardPulse({ className }: { className: string }) {
+  return <div aria-hidden="true" className={`animate-pulse border border-line bg-surface-muted ${className}`} />;
+}
+
+function CardsLoading({ label, compact = false }: { label: string; compact?: boolean }) {
+  return (
+    <div
+      role="status"
+      aria-label={label}
+      className={
+        compact
+          ? "grid grid-cols-[repeat(auto-fit,minmax(9.5rem,1fr))] gap-3"
+          : "grid grid-cols-2 gap-3 xl:grid-cols-4"
+      }
+    >
+      {Array.from({ length: 4 }, (_, index) => (
+        <CardPulse key={index} className={`rounded-2xl ${compact ? "h-16" : "h-28"}`} />
+      ))}
+    </div>
+  );
+}
+
+async function OverviewKpis({
   locale,
-  businessId,
   copy,
+  currency,
+  overviewPromise,
+  analyticsPromise,
 }: {
   locale: Locale;
-  businessId: string;
-  copy: ReturnType<typeof getDictionary>["dashboard"];
+  copy: DashboardCopy;
+  currency: string;
+  overviewPromise: OverviewPromise;
+  analyticsPromise: AnalyticsPromise;
 }) {
-  const analytics = await loadAnalyticsSummary(businessId, undefined, undefined);
-  const trend = analytics.ok ? viewTrend(analytics.summary.days) : null;
-  const menuViews = analytics.ok ? analytics.summary.menuViews : null;
+  const overview = await overviewPromise;
+  return (
+    <div className="grid grid-flow-dense grid-cols-2 gap-3 xl:grid-cols-4">
+      {overview?.revenueTodayCents != null ? (
+        <AnalyticsCard
+          size="hero"
+          className="col-span-2"
+          label={copy.kpiRevenueToday}
+          value={formatMoney(overview.revenueTodayCents, currency, locale)}
+          icon={<Wallet className="size-5" />}
+          tone="#10B981"
+        />
+      ) : null}
+      {overview?.ordersToday != null ? (
+        <AnalyticsCard
+          label={copy.kpiOrdersToday}
+          value={countLabel(overview.ordersToday, locale)}
+          icon={<ShoppingBag className="size-4" />}
+          tone="#FF5A24"
+        />
+      ) : null}
+      {overview?.activeOrders != null ? (
+        <AnalyticsCard
+          label={copy.kpiActiveOrders}
+          value={countLabel(overview.activeOrders, locale)}
+          icon={<ShoppingBag className="size-4" />}
+          tone="#F59E0B"
+        />
+      ) : null}
+      <Suspense
+        fallback={
+          <AnalyticsCard
+            size="hero"
+            className="col-span-2"
+            label={copy.views}
+            value="—"
+            detail={copy.viewsUnavailable}
+            icon={<BarChart3 className="size-5" />}
+            tone="#3B82F6"
+          />
+        }
+      >
+        <ViewsAnalyticsCard locale={locale} copy={copy} analyticsPromise={analyticsPromise} />
+      </Suspense>
+      {overview?.reservationsToday != null ? (
+        <AnalyticsCard
+          label={copy.kpiReservationsToday}
+          value={countLabel(overview.reservationsToday, locale)}
+          icon={<CalendarCheck className="size-4" />}
+          tone="#3B82F6"
+        />
+      ) : null}
+      {overview?.reviewCount != null ? (
+        <AnalyticsCard
+          label={copy.kpiRating}
+          value={overview.averageRating === null ? "—" : `${overview.averageRating.toFixed(1)} / 5`}
+          detail={
+            overview.averageRating === null
+              ? copy.kpiNoRatings
+              : copy.kpiReviewsCount.replace("{count}", countLabel(overview.reviewCount, locale))
+          }
+          icon={<Star className="size-4" />}
+          tone="#EAB308"
+        />
+      ) : null}
+    </div>
+  );
+}
+
+async function OverviewCounts({
+  locale,
+  copy,
+  publishedProducts,
+  categories,
+  overviewPromise,
+}: {
+  locale: Locale;
+  copy: DashboardCopy;
+  publishedProducts: number;
+  categories: number;
+  overviewPromise: OverviewPromise;
+}) {
+  const overview = await overviewPromise;
+  return (
+    <div className="grid grid-cols-[repeat(auto-fit,minmax(9.5rem,1fr))] gap-3">
+      {overview?.customers != null ? (
+        <AnalyticsCard
+          size="compact"
+          label={copy.kpiCustomers}
+          value={countLabel(overview.customers, locale)}
+          icon={<Users className="size-4" />}
+          tone="#06B6D4"
+        />
+      ) : null}
+      <AnalyticsCard
+        size="compact"
+        label={copy.publishedProducts}
+        value={countLabel(publishedProducts, locale)}
+        icon={<Box className="size-4" />}
+        tone="#10B981"
+      />
+      <AnalyticsCard
+        size="compact"
+        label={copy.categories}
+        value={countLabel(categories, locale)}
+        icon={<Bookmark className="size-4" />}
+        tone="#8B5CF6"
+      />
+      {overview?.employees != null ? (
+        <AnalyticsCard
+          size="compact"
+          label={copy.kpiEmployees}
+          value={countLabel(overview.employees, locale)}
+          icon={<UserCog className="size-4" />}
+          tone="#64748B"
+        />
+      ) : null}
+      {overview?.activeCoupons != null ? (
+        <AnalyticsCard
+          size="compact"
+          label={copy.kpiActiveCoupons}
+          value={countLabel(overview.activeCoupons, locale)}
+          icon={<Ticket className="size-4" />}
+          tone="#EC4899"
+        />
+      ) : null}
+    </div>
+  );
+}
+
+async function BillingPlanCard({
+  copy,
+  billingPromise,
+  href,
+}: {
+  copy: DashboardCopy;
+  billingPromise: Promise<Awaited<ReturnType<typeof loadBusinessBilling>> | null>;
+  href: string | null;
+}) {
+  const billing = await billingPromise;
+  const status = billing?.subscription?.status;
+  const days =
+    status === "active" || status === "past_due"
+      ? daysRemaining(billing?.subscription?.currentPeriodEnd ?? null, new Date())
+      : null;
+  return <PlanCard copy={copy} name={billing?.entitlement.name ?? null} days={days} href={href} />;
+}
+
+async function ViewsAnalyticsCard({
+  locale,
+  copy,
+  analyticsPromise,
+}: {
+  locale: Locale;
+  copy: DashboardCopy;
+  analyticsPromise: AnalyticsPromise;
+}) {
+  const analytics = await analyticsPromise;
+  const trend = analytics?.ok ? viewTrend(analytics.summary.days) : null;
+  const menuViews = analytics?.ok ? analytics.summary.menuViews : null;
 
   return (
     <AnalyticsCard
@@ -344,7 +439,7 @@ async function ViewsAnalyticsCard({
       detail={menuViews === null ? copy.viewsUnavailable : undefined}
       icon={<BarChart3 className="size-5" />}
       tone="#3B82F6"
-      chart={analytics.ok ? analytics.summary.days.map((day) => day.menu) : undefined}
+      chart={analytics?.ok ? analytics.summary.days.map((day) => day.menu) : undefined}
       trend={trend === null ? null : `${trend > 0 ? "+" : ""}${trend}%`}
     />
   );

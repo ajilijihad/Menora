@@ -8,8 +8,7 @@ import { getDictionary } from "@/lib/i18n/dictionaries";
 import { isLocale } from "@/lib/i18n/locales";
 import { getMyBusiness } from "@/modules/businesses/queries";
 import { getPublishedMenu } from "@/modules/menus/public-query";
-import { listBusinessOrders } from "@/modules/orders/queries";
-import { listRestaurantTables } from "@/modules/tables/queries";
+import { listPosTables } from "@/modules/orders/pos-service";
 import { LoadingState } from "@/components/states/loading-state";
 
 type PageProps = {
@@ -40,6 +39,8 @@ async function PosContent({ params }: PageProps) {
   const { locale, businessId } = await params;
   if (!isLocale(locale)) notFound();
 
+  // Started early and only used after the access check; row-level security applies either way.
+  const tablesPromise = listPosTables(businessId);
   const business = await getMyBusiness(businessId);
   if (!business) notFound();
   if (!canEditMenu(business.role)) {
@@ -47,11 +48,8 @@ async function PosContent({ params }: PageProps) {
   }
 
   const dict = getDictionary(locale);
-  const [menuResult, orders, tables] = await Promise.all([
-    getPublishedMenu(business.slug),
-    listBusinessOrders(business.id, 120),
-    listRestaurantTables(business.id, { activeOnly: true }),
-  ]);
+  // Orders are loaded by the browser so that the cashier never waits for them.
+  const [menuResult, tables] = await Promise.all([getPublishedMenu(business.slug), tablesPromise]);
 
   if (menuResult.status !== "ready") {
     return (
@@ -79,7 +77,6 @@ async function PosContent({ params }: PageProps) {
       ordering={menuResult.menu.ordering}
       categories={menuResult.menu.categories}
       tables={tables}
-      initialOrders={orders}
       copy={dict.pos}
       ordersCopy={dict.orders}
       calendar={dict.calendar}

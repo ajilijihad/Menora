@@ -3,9 +3,9 @@ import "server-only";
 import { getPublicEnv } from "@/lib/env/public";
 import { menuImageUrl } from "@/lib/menus/media";
 import { parsePointsEarnMode } from "@/lib/orders/loyalty";
+import { toOrderRecord } from "@/lib/orders/record";
 import {
   defaultTvaRatePercent,
-  parseTaxSnapshot,
   parseTvaRatePercent,
   type AppliedTax,
 } from "@/lib/orders/tax";
@@ -55,6 +55,8 @@ export type MenuOrderRecord = {
   status: OrderStatus;
   paymentMethod: "cash";
   orderSource: "online" | "pos";
+  /** Only filled where the query selects it (POS). */
+  tableId: string | null;
   tableNumber: string | null;
   deliveryAddressSnapshot: Json | null;
   currency: string;
@@ -131,26 +133,6 @@ export async function getOrderingSettings(businessId: string): Promise<OrderingS
   };
 }
 
-export async function listBusinessOrders(businessId: string, limit = 50): Promise<MenuOrderRecord[]> {
-  const supabase = await createServerSupabaseClient();
-  const { data, error } = await supabase
-    .from("menu_orders")
-    .select(
-      "id, business_id, customer_user_id, public_code, fulfillment, status, payment_method, order_source, table_number, delivery_address_snapshot, currency, subtotal_cents, delivery_fee_cents, discount_cents, tva_cents, tax_cents, tax_snapshot, coupon_code, total_cents, customer_note, customer_name, customer_email, created_at",
-    )
-    .eq("business_id", businessId)
-    .order("created_at", { ascending: false })
-    .limit(limit);
-
-  if (error) {
-    throw error;
-  }
-
-  const orders = data ?? [];
-  const itemsByOrder = await loadItemsByOrder(orders.map((order) => order.id));
-  return orders.map((order) => toOrderRecord(order, itemsByOrder.get(order.id) ?? []));
-}
-
 export async function listBusinessOrdersPaginated(
   businessId: string,
   options: { page?: number; pageSize?: number; codeQuery?: string | null } = {},
@@ -166,56 +148,55 @@ export async function listBusinessOrdersPaginated(
   const codeQuery = normalizeOrderCodeQuery(options.codeQuery);
   const supabase = await createServerSupabaseClient();
 
-  let countQuery = supabase
-    .from("menu_orders")
-    .select("id", { count: "exact", head: true })
-    .eq("business_id", businessId);
-  if (codeQuery) {
-    countQuery = countQuery.ilike("public_code", `%${codeQuery}%`);
-  }
+  const countOrders = () => {
+    const query = supabase
+      .from("menu_orders")
+      .select("id", { count: "exact", head: true })
+      .eq("business_id", businessId);
+    return codeQuery ? query.ilike("public_code", `%${codeQuery}%`) : query;
+  };
 
-  const countResult = await countQuery;
-
-  if (countResult.error) {
-    throw countResult.error;
-  }
-
-  const total = countResult.count ?? 0;
-  const totalPages = Math.max(1, Math.ceil(total / pageSize) || 1);
-  const page = Math.min(requestedPage, totalPages);
-  const from = (page - 1) * pageSize;
-  const to = from + pageSize - 1;
-
-  if (total === 0) {
-    return { orders: [], total: 0, page: 1, pageSize, totalPages: 1 };
-  }
-
+  const from = (requestedPage - 1) * pageSize;
   let listQuery = supabase
     .from("menu_orders")
     .select(
-      "id, business_id, customer_user_id, public_code, fulfillment, status, payment_method, order_source, table_number, delivery_address_snapshot, currency, subtotal_cents, delivery_fee_cents, discount_cents, tva_cents, tax_cents, tax_snapshot, coupon_code, total_cents, customer_note, customer_name, customer_email, created_at",
+      "id, business_id, customer_user_id, public_code, fulfillment, status, payment_method, order_source, table_number, delivery_address_snapshot, currency, subtotal_cents, delivery_fee_cents, discount_cents, tva_cents, tax_cents, tax_snapshot, coupon_code, total_cents, customer_note, customer_name, customer_email, created_at, menu_order_items(id, order_id, product_id, name, name_ar, unit_price_cents, quantity, options_snapshot, sort_order)",
+      { count: "exact" },
     )
     .eq("business_id", businessId)
     .order("created_at", { ascending: false })
-    .range(from, to);
+    .order("sort_order", { referencedTable: "menu_order_items", ascending: true })
+    .range(from, from + pageSize - 1);
   if (codeQuery) {
     listQuery = listQuery.ilike("public_code", `%${codeQuery}%`);
   }
 
-  const { data, error } = await listQuery;
+  const { data, error, count } = await listQuery;
 
+  // The requested page is past the end: show the last one.
+  if (requestedPage > 1 && (error?.code === "PGRST103" || (!error && data.length === 0))) {
+    const counted = await countOrders();
+    if (counted.error) {
+      throw counted.error;
+    }
+    const lastPage = Math.max(1, Math.ceil((counted.count ?? 0) / pageSize));
+    return listBusinessOrdersPaginated(businessId, {
+      ...options,
+      page: Math.min(lastPage, requestedPage - 1),
+    });
+  }
   if (error) {
     throw error;
   }
 
-  const orders = data ?? [];
-  const itemsByOrder = await loadItemsByOrder(orders.map((order) => order.id));
+  const total = count ?? data.length;
+  const itemsByOrder = await groupItemsByOrder(data.flatMap((order) => order.menu_order_items));
   return {
-    orders: orders.map((order) => toOrderRecord(order, itemsByOrder.get(order.id) ?? [])),
+    orders: data.map((order) => toOrderRecord(order, itemsByOrder.get(order.id) ?? [])),
     total,
-    page,
+    page: requestedPage,
     pageSize,
-    totalPages,
+    totalPages: Math.max(1, Math.ceil(total / pageSize)),
   };
 }
 
@@ -445,9 +426,8 @@ async function loadProductImageUrls(productIds: string[]): Promise<Map<string, s
 }
 
 async function loadItemsByOrder(orderIds: string[]): Promise<Map<string, MenuOrderItemRecord[]>> {
-  const map = new Map<string, MenuOrderItemRecord[]>();
   if (orderIds.length === 0) {
-    return map;
+    return new Map();
   }
 
   const supabase = await createServerSupabaseClient();
@@ -461,7 +441,23 @@ async function loadItemsByOrder(orderIds: string[]): Promise<Map<string, MenuOrd
     throw error;
   }
 
-  const rows = data ?? [];
+  return groupItemsByOrder(data ?? []);
+}
+
+type OrderItemRow = {
+  id: string;
+  order_id: string;
+  product_id: string | null;
+  name: string;
+  name_ar: string | null;
+  unit_price_cents: number;
+  quantity: number;
+  options_snapshot: Json;
+  sort_order: number;
+};
+
+async function groupItemsByOrder(rows: OrderItemRow[]): Promise<Map<string, MenuOrderItemRecord[]>> {
+  const map = new Map<string, MenuOrderItemRecord[]>();
   const productIds = [
     ...new Set(
       rows
@@ -488,76 +484,6 @@ async function loadItemsByOrder(orderIds: string[]): Promise<Map<string, MenuOrd
   }
 
   return map;
-}
-
-function toOrderRecord(
-  order: {
-    id: string;
-    business_id: string;
-    customer_user_id: string;
-    public_code: string;
-    fulfillment: string;
-    status: string;
-    payment_method: string;
-    order_source?: string | null;
-    table_number: string | null;
-    delivery_address_snapshot: Json | null;
-    currency: string;
-    subtotal_cents: number;
-    delivery_fee_cents: number;
-    discount_cents: number;
-    tva_cents?: number | null;
-    tax_cents?: number | null;
-    tax_snapshot?: Json | null;
-    coupon_code: string | null;
-    total_cents: number;
-    customer_note: string | null;
-    customer_name: string | null;
-    customer_email: string | null;
-    created_at: string;
-    businesses?:
-      | { name: string; slug: string; logo_path: string | null }
-      | { name: string; slug: string; logo_path: string | null }[]
-      | null;
-  },
-  items: MenuOrderItemRecord[],
-): MenuOrderRecord {
-  const business = Array.isArray(order.businesses) ? order.businesses[0] : order.businesses;
-  const fulfillment: OrderFulfillment =
-    order.fulfillment === "delivery"
-      ? "delivery"
-      : order.fulfillment === "takeaway"
-        ? "takeaway"
-        : "dine_in";
-  return {
-    id: order.id,
-    businessId: order.business_id,
-    customerUserId: order.customer_user_id,
-    publicCode: order.public_code,
-    fulfillment,
-    status: order.status as OrderStatus,
-    paymentMethod: "cash",
-    orderSource: order.order_source === "pos" ? "pos" : "online",
-    tableNumber: order.table_number,
-    deliveryAddressSnapshot: order.delivery_address_snapshot,
-    currency: order.currency,
-    subtotalCents: order.subtotal_cents,
-    deliveryFeeCents: order.delivery_fee_cents,
-    discountCents: order.discount_cents,
-    tvaCents: order.tva_cents ?? 0,
-    taxCents: order.tax_cents ?? 0,
-    taxes: parseTaxSnapshot(order.tax_snapshot),
-    couponCode: order.coupon_code,
-    totalCents: order.total_cents,
-    customerNote: order.customer_note,
-    createdAt: order.created_at,
-    customerName: order.customer_name,
-    customerEmail: order.customer_email,
-    businessName: business?.name ?? null,
-    businessSlug: business?.slug ?? null,
-    businessLogoPath: business?.logo_path ?? null,
-    items,
-  };
 }
 
 export async function listPublishedOrderingTables(

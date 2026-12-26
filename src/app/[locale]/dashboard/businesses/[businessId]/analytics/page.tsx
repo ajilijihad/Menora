@@ -14,7 +14,7 @@ import { inclusiveDays, periodChange, previousWindow, sharePercent } from "@/lib
 import { getDictionary } from "@/lib/i18n/dictionaries";
 import type { InsightsCopy } from "@/lib/i18n/insights-copy";
 import { isLocale, type Locale } from "@/lib/i18n/locales";
-import { loadAnalyticsSummary, type AnalyticsSlice, type AnalyticsSummary } from "@/modules/analytics/queries";
+import { loadAnalyticsComparison, type AnalyticsSlice, type AnalyticsSummary } from "@/modules/analytics/queries";
 import { getMyBusiness } from "@/modules/businesses/queries";
 
 type PageProps = {
@@ -112,7 +112,7 @@ async function AnalyticsContent({
   const requestedTo = first(query.to);
   const dict = getDictionary(locale);
   const copy = dict.insights;
-  const result = await loadAnalyticsSummary(businessId, requestedFrom, requestedTo);
+  const { result, prior } = await loadAnalyticsComparison(businessId, requestedFrom, requestedTo);
   if (!result.ok) {
     if (result.reason === "invalid") {
       return (
@@ -145,7 +145,6 @@ async function AnalyticsContent({
   }
 
   const previous = previousWindow(result.pageFrom, result.pageTo);
-  const prior = previous ? await loadAnalyticsSummary(businessId, previous.from, previous.to) : null;
   const comparable = Boolean(prior?.ok && previous && prior.pageFrom === previous.from && prior.pageTo === previous.to);
   const menuChange = comparable && prior?.ok ? periodChange(result.summary.menuViews, prior.summary.menuViews) : null;
   const productChange = comparable && prior?.ok ? periodChange(result.summary.productViews, prior.summary.productViews) : null;
