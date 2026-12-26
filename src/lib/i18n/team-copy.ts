@@ -1,4 +1,5 @@
 import type { TeamFeature } from "@/lib/team/features";
+import type { TeamRoleIcon } from "@/lib/team/role-icons";
 import type { TeamMessageCode } from "@/lib/team/schema";
 
 export type TeamCopy = {
@@ -15,6 +16,8 @@ export type TeamCopy = {
   namePlaceholder: string;
   roleDescription: string;
   descriptionPlaceholder: string;
+  roleIcon: string;
+  roleIcons: Record<TeamRoleIcon, string>;
   permissions: string;
   permissionsHint: string;
   feature: string;
@@ -103,6 +106,25 @@ export const teamCopyEn: TeamCopy = {
   namePlaceholder: "e.g. Admin, Cashier",
   roleDescription: "Description",
   descriptionPlaceholder: "Optional short description",
+  roleIcon: "Role icon",
+  roleIcons: {
+    shield: "Admin",
+    clipboard: "Manager",
+    wallet: "Cashier",
+    palette: "Designer",
+    chef: "Kitchen",
+    utensils: "Waiter",
+    bell: "Host",
+    bike: "Delivery",
+    calculator: "Accountant",
+    megaphone: "Marketing",
+    sparkles: "Cleaning",
+    wrench: "Maintenance",
+    calendar: "Reservations",
+    package: "Inventory",
+    headset: "Support",
+    users: "Staff",
+  },
   permissions: "Permissions",
   permissionsHint: "Tick what this role can do for each feature.",
   feature: "Feature",
@@ -154,6 +176,25 @@ export const teamCopyAr: TeamCopy = {
   namePlaceholder: "مثال: Admin، كاشير",
   roleDescription: "الوصف",
   descriptionPlaceholder: "وصف قصير اختياري",
+  roleIcon: "أيقونة الدور",
+  roleIcons: {
+    shield: "مدير",
+    clipboard: "مشرف",
+    wallet: "كاشير",
+    palette: "مصمم",
+    chef: "مطبخ",
+    utensils: "نادل",
+    bell: "استقبال",
+    bike: "توصيل",
+    calculator: "محاسب",
+    megaphone: "تسويق",
+    sparkles: "نظافة",
+    wrench: "صيانة",
+    calendar: "حجوزات",
+    package: "مخزون",
+    headset: "دعم",
+    users: "موظف",
+  },
   permissions: "الصلاحيات",
   permissionsHint: "حدد ما يمكن لهذا الدور فعله لكل ميزة.",
   feature: "الميزة",

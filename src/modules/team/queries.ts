@@ -14,6 +14,7 @@ import {
   type TeamPermissionKey,
 } from "@/lib/team/features";
 import { staffLandingPath } from "@/lib/team/paths";
+import { parseTeamRoleIcon, type TeamRoleIcon } from "@/lib/team/role-icons";
 import { canEditBusiness, type BusinessRole } from "@/lib/businesses/access";
 import { getAuthenticatedUser } from "@/modules/auth";
 import { getMyBusiness, listMyBusinesses } from "@/modules/businesses/queries";
@@ -25,6 +26,7 @@ export type TeamRoleRecord = {
   businessId: string;
   name: string;
   description: string | null;
+  icon: TeamRoleIcon | null;
   createdAt: string;
   staffCount: number;
   permissions: TeamPermissionKey[];
@@ -43,18 +45,28 @@ export function toPermissionKeys(
 
 export async function listTeamRoles(businessId: string): Promise<TeamRoleRecord[]> {
   const supabase = await createServerSupabaseClient();
-  const [{ data, error }, { data: staffRows }] = await Promise.all([
-    supabase
-      .from("team_roles")
-      .select("id, business_id, name, description, created_at, team_role_permissions(feature, action)")
-      .eq("business_id", businessId)
-      .order("name", { ascending: true }),
-    supabase
-      .from("hr_employees")
-      .select("team_role_id")
-      .eq("business_id", businessId)
-      .not("team_role_id", "is", null),
-  ]);
+  const staffQuery = supabase
+    .from("hr_employees")
+    .select("team_role_id")
+    .eq("business_id", businessId)
+    .not("team_role_id", "is", null);
+  const withIcon = await supabase
+    .from("team_roles")
+    .select("id, business_id, name, description, icon, created_at, team_role_permissions(feature, action)")
+    .eq("business_id", businessId)
+    .order("name", { ascending: true });
+  const missingIcon =
+    withIcon.error?.code === "42703" ||
+    withIcon.error?.code === "PGRST204" ||
+    Boolean(withIcon.error?.message.includes("icon"));
+  const rolesQuery = missingIcon
+    ? await supabase
+        .from("team_roles")
+        .select("id, business_id, name, description, created_at, team_role_permissions(feature, action)")
+        .eq("business_id", businessId)
+        .order("name", { ascending: true })
+    : withIcon;
+  const [{ data, error }, { data: staffRows }] = await Promise.all([rolesQuery, staffQuery]);
   if (error) throwQueryError(error);
 
   const counts = new Map<string, number>();
@@ -68,6 +80,7 @@ export async function listTeamRoles(businessId: string): Promise<TeamRoleRecord[
     businessId: row.business_id,
     name: row.name,
     description: row.description,
+    icon: parseTeamRoleIcon("icon" in row ? row.icon : null),
     createdAt: row.created_at,
     staffCount: counts.get(row.id) ?? 0,
     permissions: toPermissionKeys(

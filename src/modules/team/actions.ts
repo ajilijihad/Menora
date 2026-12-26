@@ -10,6 +10,7 @@ import {
   permissionKey,
   type TeamPermissionKey,
 } from "@/lib/team/features";
+import { inferTeamRoleIcon, parseTeamRoleIcon } from "@/lib/team/role-icons";
 import type { TeamMessageCode } from "@/lib/team/schema";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 
@@ -44,6 +45,11 @@ async function requireTeamManager(
 function refreshTeam(locale: string, businessId: string) {
   revalidatePath(`/${locale}/dashboard/businesses/${businessId}/team`);
   revalidatePath(`/${locale}/dashboard/businesses/${businessId}/hr`);
+}
+
+function missingIconColumn(error: { code?: string; message?: string } | null): boolean {
+  if (!error) return false;
+  return error.code === "42703" || error.code === "PGRST204" || Boolean(error.message?.includes("icon"));
 }
 
 function parsePermissions(formData: FormData): TeamPermissionKey[] {
@@ -81,6 +87,7 @@ export async function saveTeamRoleAction(formData: FormData) {
   const roleId = roleIdHint;
   const name = text(formData, "name", 80);
   const description = text(formData, "description", 400);
+  const icon = parseTeamRoleIcon(formData.get("icon")) ?? (name ? inferTeamRoleIcon(name) : "users");
   const permissions = parsePermissions(formData);
 
   if (!name) redirect(teamPath(locale, business.id, roleId ? `?role=${roleId}` : "?add=1", "name_required"));
@@ -96,11 +103,20 @@ export async function saveTeamRoleAction(formData: FormData) {
       .maybeSingle();
     if (!existing) redirect(teamPath(locale, business.id, "", "not_found"));
 
-    const { error } = await supabase
+    const updated = await supabase
       .from("team_roles")
-      .update({ name, description })
+      .update({ name, description, icon })
       .eq("id", roleId)
       .eq("business_id", business.id);
+    const error = missingIconColumn(updated.error)
+      ? (
+          await supabase
+            .from("team_roles")
+            .update({ name, description })
+            .eq("id", roleId)
+            .eq("business_id", business.id)
+        ).error
+      : updated.error;
     if (error) {
       redirect(
         teamPath(
@@ -116,15 +132,29 @@ export async function saveTeamRoleAction(formData: FormData) {
     redirect(teamPath(locale, business.id, "", "updated"));
   }
 
-  const { data: created, error } = await supabase
+  const inserted = await supabase
     .from("team_roles")
     .insert({
       business_id: business.id,
       name,
       description,
+      icon,
     })
     .select("id")
     .single();
+  const createdResult = missingIconColumn(inserted.error)
+    ? await supabase
+        .from("team_roles")
+        .insert({
+          business_id: business.id,
+          name,
+          description,
+        })
+        .select("id")
+        .single()
+    : inserted;
+  const created = createdResult.data;
+  const error = createdResult.error;
   if (error || !created) {
     redirect(
       teamPath(locale, business.id, "?add=1", error?.code === "23505" ? "name_taken" : "invalid"),

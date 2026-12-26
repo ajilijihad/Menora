@@ -1862,6 +1862,7 @@ export type Database = {
           business_id: string;
           name: string;
           description: string | null;
+          icon: string | null;
           created_at: string;
           updated_at: string;
         };
@@ -1870,12 +1871,14 @@ export type Database = {
           business_id: string;
           name: string;
           description?: string | null;
+          icon?: string | null;
           created_at?: string;
           updated_at?: string;
         };
         Update: {
           name?: string;
           description?: string | null;
+          icon?: string | null;
           updated_at?: string;
         };
         Relationships: [

@@ -1,7 +1,7 @@
 "use client";
 
 import { Loader2 } from "lucide-react";
-import { useId, useRef } from "react";
+import { useId, useRef, type ReactNode } from "react";
 import { useFormStatus } from "react-dom";
 
 type ConfirmFormProps = {
@@ -14,6 +14,7 @@ type ConfirmFormProps = {
   triggerLabel: string;
   fields: Record<string, string>;
   triggerClassName?: string;
+  trigger?: ReactNode;
 };
 
 export function ConfirmForm({
@@ -26,6 +27,7 @@ export function ConfirmForm({
   triggerLabel,
   fields,
   triggerClassName,
+  trigger,
 }: ConfirmFormProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const titleId = useId();
@@ -39,8 +41,9 @@ export function ConfirmForm({
           "flex min-h-10 w-full items-center rounded-lg px-3 py-2 text-start text-sm font-medium text-red-700 hover:bg-surface-muted dark:text-red-400"
         }
         onClick={() => dialogRef.current?.showModal()}
+        aria-label={trigger ? triggerLabel : undefined}
       >
-        {triggerLabel}
+        {trigger ?? triggerLabel}
       </button>
       <dialog
         ref={dialogRef}
@@ -51,10 +54,10 @@ export function ConfirmForm({
           {Object.entries(fields).map(([name, value]) => (
             <input key={name} type="hidden" name={name} value={value} />
           ))}
-          <h2 id={titleId} className="text-lg font-semibold">
+          <h2 id={titleId} className="text-center text-lg font-semibold">
             {title}
           </h2>
-          <p className="text-sm leading-6 text-muted">{description}</p>
+          <p className="text-center text-sm leading-6 text-muted">{description}</p>
           <ConfirmActions
             confirmLabel={confirmLabel}
             cancelLabel={cancelLabel}
@@ -81,7 +84,7 @@ function ConfirmActions({
   const { pending } = useFormStatus();
 
   return (
-    <div className="flex flex-wrap gap-3">
+    <div className="flex flex-wrap items-center justify-center gap-3">
       <button
         type="submit"
         disabled={pending}
