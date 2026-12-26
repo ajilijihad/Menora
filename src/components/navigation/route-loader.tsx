@@ -5,54 +5,66 @@ import { Suspense, useEffect, useRef, useState } from "react";
 
 import { LoadingState } from "@/components/states/loading-state";
 
-function isDashboardPath(pathname: string) {
-  return /^\/(en|ar)\/dashboard(?:\/|$)/.test(pathname);
-}
-
-function DashboardPaneLoader() {
-  const [box, setBox] = useState<{ top: number; left: number; width: number; height: number } | null>(null);
-
-  useEffect(() => {
-    const pane = document.querySelector("[data-dashboard-content]");
-    if (!(pane instanceof HTMLElement)) return;
-    const contentPane = pane;
-
-    function update() {
-      const next = contentPane.getBoundingClientRect();
-      setBox({ top: next.top, left: next.left, width: next.width, height: next.height });
-    }
-
-    update();
-    window.addEventListener("resize", update);
-    return () => window.removeEventListener("resize", update);
-  }, []);
-
-  if (!box) {
-    return <LoadingState fill />;
-  }
-
-  return (
-    <div
-      className="fixed z-[90] grid place-items-center bg-background/55 backdrop-blur-sm"
-      style={{ top: box.top, left: box.left, width: box.width, height: box.height }}
-    >
-      <LoadingState fill />
-    </div>
-  );
-}
-
 /** Pages already in the browser open faster than this, so the spinner does not flash over them. */
 const SPINNER_DELAY_MS = 120;
+/** A stuck navigation must not cover the page forever. */
+const SAFETY_MS = 60_000;
+
+function routeKeyOf(pathname: string, search: string) {
+  return `${pathname}?${search}`;
+}
+
+function pageStillLoading() {
+  return Boolean(document.querySelector("[data-page-loading]"));
+}
 
 function RouteLoaderInner() {
   const pathname = usePathname();
   const searchParams = useSearchParams();
-  const routeKey = `${pathname}?${searchParams.toString()}`;
-  const previousKey = useRef(routeKey);
-  const spinnerTimer = useRef<number | undefined>(undefined);
-  const [pending, setPending] = useState(false);
+  const routeKey = routeKeyOf(pathname, searchParams.toString());
+  const routeKeyRef = useRef(routeKey);
+  const startedFrom = useRef(routeKey);
+  const pendingRef = useRef(false);
+  const delayTimer = useRef<number | undefined>(undefined);
+  const safetyTimer = useRef<number | undefined>(undefined);
+  const [visible, setVisible] = useState(false);
 
   useEffect(() => {
+    routeKeyRef.current = routeKey;
+  }, [routeKey]);
+
+  useEffect(() => {
+    function clearTimers() {
+      window.clearTimeout(delayTimer.current);
+      window.clearTimeout(safetyTimer.current);
+    }
+
+    function hide() {
+      clearTimers();
+      pendingRef.current = false;
+      setVisible(false);
+    }
+
+    function begin() {
+      startedFrom.current = routeKeyRef.current;
+      pendingRef.current = true;
+      clearTimers();
+      delayTimer.current = window.setTimeout(() => setVisible(true), SPINNER_DELAY_MS);
+      safetyTimer.current = window.setTimeout(hide, SAFETY_MS);
+    }
+
+    function finishIfReady() {
+      if (!pendingRef.current || pageStillLoading()) return;
+      if (routeKeyRef.current === startedFrom.current) return;
+      window.requestAnimationFrame(() => {
+        window.requestAnimationFrame(() => {
+          if (!pendingRef.current || pageStillLoading()) return;
+          if (routeKeyRef.current === startedFrom.current) return;
+          hide();
+        });
+      });
+    }
+
     function onClick(event: MouseEvent) {
       if (event.defaultPrevented || event.button !== 0) return;
       if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
@@ -86,43 +98,70 @@ function RouteLoaderInner() {
         return;
       }
 
-      window.clearTimeout(spinnerTimer.current);
-      spinnerTimer.current = window.setTimeout(() => setPending(true), SPINNER_DELAY_MS);
+      begin();
     }
 
+    function onSubmit(event: SubmitEvent) {
+      if (event.defaultPrevented) return;
+      const form = event.target;
+      if (!(form instanceof HTMLFormElement)) return;
+      if (form.target && form.target !== "_self") return;
+      if ((form.getAttribute("method") || "get").toLowerCase() !== "get") return;
+
+      let next: URL;
+      try {
+        next = new URL(form.getAttribute("action") || window.location.href, window.location.href);
+      } catch {
+        return;
+      }
+      if (next.origin !== window.location.origin) return;
+
+      const params = new URLSearchParams();
+      for (const [key, value] of new FormData(form).entries()) {
+        if (typeof value === "string") params.append(key, value);
+      }
+      next.search = params.toString();
+      if (next.pathname === window.location.pathname && next.search === window.location.search) return;
+
+      begin();
+    }
+
+    const observer = new MutationObserver(finishIfReady);
+    observer.observe(document.body, { childList: true, subtree: true });
+
     document.addEventListener("click", onClick, true);
+    document.addEventListener("submit", onSubmit, true);
+    window.addEventListener("popstate", begin);
     return () => {
-      window.clearTimeout(spinnerTimer.current);
+      clearTimers();
+      observer.disconnect();
       document.removeEventListener("click", onClick, true);
+      document.removeEventListener("submit", onSubmit, true);
+      window.removeEventListener("popstate", begin);
     };
   }, []);
 
   useEffect(() => {
-    if (previousKey.current === routeKey) return;
-    previousKey.current = routeKey;
-    window.clearTimeout(spinnerTimer.current);
-    // Keep the spinner until the next paint so loading.tsx can take over seamlessly.
-    const frame = window.requestAnimationFrame(() => setPending(false));
+    if (!pendingRef.current || pageStillLoading() || routeKey === startedFrom.current) return;
+    const frame = window.requestAnimationFrame(() => {
+      window.requestAnimationFrame(() => {
+        if (!pendingRef.current || pageStillLoading()) return;
+        if (routeKeyRef.current === startedFrom.current) return;
+        window.clearTimeout(delayTimer.current);
+        window.clearTimeout(safetyTimer.current);
+        pendingRef.current = false;
+        setVisible(false);
+      });
+    });
     return () => window.cancelAnimationFrame(frame);
   }, [routeKey]);
 
-  // Soft navigations that never settle (e.g. interrupted locale swaps) must not block forever.
-  useEffect(() => {
-    if (!pending) return;
-    const timer = window.setTimeout(() => setPending(false), 8_000);
-    return () => window.clearTimeout(timer);
-  }, [pending]);
-
-  if (!pending) return null;
-
-  if (isDashboardPath(pathname)) {
-    return <DashboardPaneLoader />;
-  }
+  if (!visible) return null;
 
   return <LoadingState fullscreen />;
 }
 
-/** Spinner for link clicks that have to wait; loading.tsx continues the same look. */
+/** Full-page glass and spinner until the next page has finished loading. */
 export function RouteLoader() {
   return (
     <Suspense fallback={null}>

@@ -1,6 +1,6 @@
 type LoadingStateProps = {
   label?: string;
-  /** Stretch inside a content pane (dashboard). */
+  /** Cover the whole page until this screen is ready. */
   fill?: boolean;
   /** Cover the viewport with blur until the page is ready. */
   fullscreen?: boolean;
@@ -40,14 +40,15 @@ export function LoadingState({
     </>
   );
 
-  if (fullscreen) {
+  if (fill || fullscreen) {
     return (
       <div
         role="status"
         aria-live="polite"
         aria-busy="true"
         aria-label={label}
-        className="fixed inset-0 z-[90] grid place-items-center bg-background/40 backdrop-blur-md"
+        data-page-loading={fill ? "" : undefined}
+        className="fixed inset-0 z-[90] grid place-items-center bg-background/45 backdrop-blur-md"
       >
         {content}
       </div>
@@ -60,11 +61,7 @@ export function LoadingState({
       aria-live="polite"
       aria-busy="true"
       aria-label={label}
-      className={
-        fill
-          ? "flex min-h-[min(28rem,70dvh)] w-full flex-col items-center justify-center px-6 py-10"
-          : "mx-auto flex w-full max-w-lg flex-col items-center justify-center px-6 py-16"
-      }
+      className="mx-auto flex w-full max-w-lg flex-col items-center justify-center px-6 py-16"
     >
       {content}
     </section>
