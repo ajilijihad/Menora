@@ -64,8 +64,11 @@ export async function updateSession(request: NextRequest, rewritePathname?: stri
   let isAuthenticated = false;
 
   try {
-    const { data, error } = await supabase.auth.getUser();
-    isAuthenticated = Boolean(data.user) && !error;
+    // Verify the JWT. getClaims() checks the signature and expiry; with asymmetric
+    // keys this stays local after the JWKS cache warms. Pages still call getUser()
+    // before reading private data, and Postgres RLS remains the data boundary.
+    const { data, error } = await supabase.auth.getClaims();
+    isAuthenticated = Boolean(data?.claims?.sub) && !error;
   } catch (error) {
     console.error("Unable to refresh the Supabase session.", error);
   }

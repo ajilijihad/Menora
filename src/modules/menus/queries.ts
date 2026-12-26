@@ -1,5 +1,7 @@
 import "server-only";
 
+import { cache } from "react";
+
 import { parseBusinessId } from "@/lib/businesses/ids";
 import { parseCategoryIcon, type CategoryIcon } from "@/lib/menus/category-icons";
 import { resolveMenuTheme } from "@/lib/menus/public-menu";
@@ -131,7 +133,7 @@ function categoryFrom(row: {
   };
 }
 
-export async function businessCurrency(businessId: string): Promise<CurrencyCode> {
+export const businessCurrency = cache(async function businessCurrency(businessId: string): Promise<CurrencyCode> {
   const supabase = await createServerSupabaseClient();
   const { data, error } = await supabase
     .from("businesses")
@@ -142,7 +144,7 @@ export async function businessCurrency(businessId: string): Promise<CurrencyCode
     throw error;
   }
   return data && isCurrencyCode(data.currency) ? data.currency : "USD";
-}
+});
 
 export async function menuStats(businessId: string, categoryIds: string[]): Promise<{
   products: number;

@@ -1,5 +1,7 @@
 import "server-only";
 
+import { cache } from "react";
+
 import {
   allTeamPermissions,
   editorDefaultPermissions,
@@ -127,7 +129,7 @@ export type StaffAssignment = {
   teamRoleName: string | null;
 };
 
-export async function getMyStaffEmployee(businessId: string): Promise<{
+export const getMyStaffEmployee = cache(async function getMyStaffEmployee(businessId: string): Promise<{
   id: string;
   teamRoleId: string | null;
   teamRoleName: string | null;
@@ -146,10 +148,10 @@ export async function getMyStaffEmployee(businessId: string): Promise<{
   const roleRow = data.team_roles as { name: string } | { name: string }[] | null;
   const teamRoleName = Array.isArray(roleRow) ? (roleRow[0]?.name ?? null) : (roleRow?.name ?? null);
   return { id: data.id, teamRoleId: data.team_role_id, teamRoleName };
-}
+});
 
 /** All businesses where the signed-in user is an HR staff account. */
-export async function listMyStaffAssignments(): Promise<StaffAssignment[]> {
+export const listMyStaffAssignments = cache(async function listMyStaffAssignments(): Promise<StaffAssignment[]> {
   const user = await getAuthenticatedUser();
   if (!user) return [];
   const supabase = await createServerSupabaseClient();
@@ -168,18 +170,18 @@ export async function listMyStaffAssignments(): Promise<StaffAssignment[]> {
       teamRoleName,
     };
   });
-}
+});
 
 /**
  * True when the user only has staff (HR) memberships — no owner/manager businesses.
  * Staff accounts created from a business stay bound to that business.
  */
-export async function isStaffOnlyAccount(): Promise<boolean> {
+export const isStaffOnlyAccount = cache(async function isStaffOnlyAccount(): Promise<boolean> {
   const assignments = await listMyStaffAssignments();
   if (assignments.length === 0) return false;
   const businesses = await listMyBusinesses();
   return !businesses.some((business) => canEditBusiness(business.role));
-}
+});
 
 /** Post-login /dashboard home for staff-only users; null for owners/managers. */
 export async function resolveStaffLandingPath(locale: string): Promise<string | null> {
@@ -210,13 +212,14 @@ export type BusinessFeatureAccess = {
   isStaffRole: boolean;
 };
 
-export async function getBusinessFeatureAccess(businessId: string): Promise<BusinessFeatureAccess | null> {
-  const business = await getMyBusiness(businessId);
+export const getBusinessFeatureAccess = cache(async function getBusinessFeatureAccess(
+  businessId: string,
+): Promise<BusinessFeatureAccess | null> {
+  const [business, staff] = await Promise.all([getMyBusiness(businessId), getMyStaffEmployee(businessId)]);
   if (!business) return null;
 
   // HR staff linked to this business always use team-role permissions (never editor defaults),
   // even though business_members stores them as "editor" for RLS.
-  const staff = await getMyStaffEmployee(businessId);
   if (staff && !canEditBusiness(business.role)) {
     return {
       permissions: staff.teamRoleId ? await loadRolePermissionSet(staff.teamRoleId) : new Set(),
@@ -238,7 +241,7 @@ export async function getBusinessFeatureAccess(businessId: string): Promise<Busi
     canManageTeam: false,
     isStaffRole: false,
   };
-}
+});
 
 export function canAccessFeature(
   access: BusinessFeatureAccess | null | undefined,

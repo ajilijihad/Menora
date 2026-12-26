@@ -11,6 +11,11 @@ import {
   notificationBody,
   notificationHref,
 } from "@/lib/notifications/format";
+import {
+  forgetBrowserNotifications,
+  loadBrowserNotifications,
+  rememberBrowserNotifications,
+} from "@/lib/notifications/browser-load";
 import type { BusinessNotificationRecord } from "@/lib/notifications/schema";
 import { playNotificationSound } from "@/lib/sound/play";
 import { createBrowserSupabaseClient } from "@/lib/supabase/client";
@@ -46,7 +51,15 @@ export function NotificationsMenu({ locale, businessId, copy, emptyLabel }: Prop
       knownIdsRef.current = new Set();
       return;
     }
-    const result = await loadBusinessNotificationsAction(businessId, DROPDOWN_LIMIT);
+    let browserResult = await loadBrowserNotifications(businessId, DROPDOWN_LIMIT, {
+      fresh: options?.playSound === true,
+    });
+    if (!browserResult.ok) {
+      browserResult = await loadBrowserNotifications(businessId, DROPDOWN_LIMIT, { fresh: true });
+    }
+    const result = browserResult.ok
+      ? browserResult
+      : await loadBusinessNotificationsAction(businessId, DROPDOWN_LIMIT);
     if (!result.ok) return;
 
     const nextIds = new Set(result.notifications.map((item) => item.id));
@@ -142,7 +155,9 @@ export function NotificationsMenu({ locale, businessId, copy, emptyLabel }: Prop
     notifications: BusinessNotificationRecord[];
     unreadCount: number;
   }) {
-    setItems(result.notifications.slice(0, DROPDOWN_LIMIT));
+    const next = result.notifications.slice(0, DROPDOWN_LIMIT);
+    if (businessId) rememberBrowserNotifications(businessId, next, DROPDOWN_LIMIT);
+    setItems(next);
     setUnreadCount(result.unreadCount);
   }
 
@@ -150,7 +165,10 @@ export function NotificationsMenu({ locale, businessId, copy, emptyLabel }: Prop
     if (!businessId) return;
     startTransition(async () => {
       const result = await markNotificationReadAction({ businessId, notificationId });
-      if (result.ok) applyResult(result);
+      if (result.ok) {
+        forgetBrowserNotifications(businessId);
+        applyResult(result);
+      }
     });
   }
 
@@ -158,7 +176,10 @@ export function NotificationsMenu({ locale, businessId, copy, emptyLabel }: Prop
     if (!businessId) return;
     startTransition(async () => {
       const result = await markAllNotificationsReadAction(businessId);
-      if (result.ok) applyResult(result);
+      if (result.ok) {
+        forgetBrowserNotifications(businessId);
+        applyResult(result);
+      }
     });
   }
 

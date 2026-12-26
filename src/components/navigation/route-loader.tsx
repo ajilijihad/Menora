@@ -5,6 +5,42 @@ import { Suspense, useEffect, useRef, useState } from "react";
 
 import { LoadingState } from "@/components/states/loading-state";
 
+function isDashboardPath(pathname: string) {
+  return /^\/(en|ar)\/dashboard(?:\/|$)/.test(pathname);
+}
+
+function DashboardPaneLoader() {
+  const [box, setBox] = useState<{ top: number; left: number; width: number; height: number } | null>(null);
+
+  useEffect(() => {
+    const pane = document.querySelector("[data-dashboard-content]");
+    if (!(pane instanceof HTMLElement)) return;
+    const contentPane = pane;
+
+    function update() {
+      const next = contentPane.getBoundingClientRect();
+      setBox({ top: next.top, left: next.left, width: next.width, height: next.height });
+    }
+
+    update();
+    window.addEventListener("resize", update);
+    return () => window.removeEventListener("resize", update);
+  }, []);
+
+  if (!box) {
+    return <LoadingState fill />;
+  }
+
+  return (
+    <div
+      className="fixed z-[90] grid place-items-center bg-background/55 backdrop-blur-sm"
+      style={{ top: box.top, left: box.left, width: box.width, height: box.height }}
+    >
+      <LoadingState fill />
+    </div>
+  );
+}
+
 function RouteLoaderInner() {
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -56,7 +92,7 @@ function RouteLoaderInner() {
   useEffect(() => {
     if (previousKey.current === routeKey) return;
     previousKey.current = routeKey;
-    // Keep blur spinner until the next paint so loading.tsx can take over seamlessly.
+    // Keep the spinner until the next paint so loading.tsx can take over seamlessly.
     const frame = window.requestAnimationFrame(() => setPending(false));
     return () => window.cancelAnimationFrame(frame);
   }, [routeKey]);
@@ -70,10 +106,14 @@ function RouteLoaderInner() {
 
   if (!pending) return null;
 
+  if (isDashboardPath(pathname)) {
+    return <DashboardPaneLoader />;
+  }
+
   return <LoadingState fullscreen />;
 }
 
-/** Instant blur spinner on link clicks; loading.tsx continues the same look. */
+/** Instant spinner on link clicks; loading.tsx continues the same look. */
 export function RouteLoader() {
   return (
     <Suspense fallback={null}>

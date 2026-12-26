@@ -1,5 +1,7 @@
 import "server-only";
 
+import { cache } from "react";
+
 import { getAuthenticatedUser } from "@/modules/auth";
 import { isBusinessRole, type BusinessRole } from "@/lib/businesses/access";
 import { parseBusinessId } from "@/lib/businesses/ids";
@@ -76,7 +78,7 @@ function toRecord(role: BusinessRole, row: BusinessRow): BusinessRecord {
   };
 }
 
-export async function listMyBusinesses(): Promise<BusinessRecord[]> {
+export const listMyBusinesses = cache(async function listMyBusinesses(): Promise<BusinessRecord[]> {
   const user = await getAuthenticatedUser();
   if (!user) {
     return [];
@@ -104,7 +106,7 @@ export async function listMyBusinesses(): Promise<BusinessRecord[]> {
   }
 
   return businesses;
-}
+});
 
 export type BusinessCardStats = {
   users: number | null;
@@ -159,7 +161,7 @@ export async function loadBusinessCardStats(businessIds: string[]): Promise<Map<
   return stats;
 }
 
-export async function getMyBusiness(businessId: string): Promise<BusinessRecord | null> {
+export const getMyBusiness = cache(async function getMyBusiness(businessId: string): Promise<BusinessRecord | null> {
   const id = parseBusinessId(businessId);
   const user = await getAuthenticatedUser();
   if (!id || !user) {
@@ -184,4 +186,4 @@ export async function getMyBusiness(businessId: string): Promise<BusinessRecord 
   }
 
   return toRecord(data.role, row);
-}
+});

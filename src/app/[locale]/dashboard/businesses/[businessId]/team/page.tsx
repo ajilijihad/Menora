@@ -28,7 +28,7 @@ export default function TeamRolesPage({ params, searchParams }: PageProps) {
     <Suspense
       fallback={
         <main className="flex flex-1 flex-col justify-center">
-          <LoadingState fullscreen />
+          <LoadingState fill />
         </main>
       }
     >

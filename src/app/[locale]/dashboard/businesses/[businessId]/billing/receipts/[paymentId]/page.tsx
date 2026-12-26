@@ -26,7 +26,7 @@ export async function generateMetadata({ params }: ReceiptPageProps): Promise<Me
 
 export default function ReceiptPage({ params }: ReceiptPageProps) {
   return (
-    <Suspense fallback={<main className="flex flex-1 flex-col justify-center"><LoadingState fullscreen /></main>}>
+    <Suspense fallback={<LoadingState fill />}>
       <ReceiptContent params={params} />
     </Suspense>
   );

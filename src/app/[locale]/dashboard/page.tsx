@@ -44,7 +44,7 @@ export default function DashboardPage({ params, searchParams }: DashboardPagePro
     <Suspense
       fallback={
         <main className="flex flex-1 flex-col justify-center">
-          <LoadingState fullscreen />
+          <LoadingState fill />
         </main>
       }
     >

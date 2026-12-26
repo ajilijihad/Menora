@@ -35,7 +35,8 @@ import {
   menuFilters,
 } from "@/lib/menus/schema";
 import type { MenuCopy } from "@/lib/i18n/menu-copy";
-import { canAddCategory, canAddProduct } from "@/modules/billing/queries";
+import { withinLimit } from "@/lib/billing/entitlements";
+import { businessCategoryLimit, businessProductLimit } from "@/modules/billing/queries";
 import { getMyBusiness } from "@/modules/businesses/queries";
 import { businessCurrency, getCategory, getMenuTheme, getProduct, listCategories, listProducts, menuStats, type MenuCategoryRecord, type MenuProductRecord } from "@/modules/menus/queries";
 
@@ -59,7 +60,7 @@ export async function generateMetadata({ params }: MenuPageProps): Promise<Metad
 
 export default function MenuPage({ params, searchParams }: MenuPageProps) {
   return (
-    <Suspense fallback={<main className="flex flex-1 flex-col justify-center"><LoadingState fullscreen /></main>}>
+    <Suspense fallback={<LoadingState fill />}>
       <MenuContent params={params} searchParams={searchParams} />
     </Suspense>
   );
@@ -84,7 +85,7 @@ async function MenuContent({
   params: MenuPageProps["params"];
   searchParams: MenuPageProps["searchParams"];
 }) {
-  const { locale, businessId } = await params;
+  const [{ locale, businessId }, query] = await Promise.all([params, searchParams]);
   if (!isLocale(locale)) {
     notFound();
   }
@@ -93,8 +94,6 @@ async function MenuContent({
   if (!business || !canEditMenu(business.role)) {
     notFound();
   }
-
-  const query = await searchParams;
   const dictionary = getDictionary(locale);
   const copy = dictionary.menu;
   const notice = messageFromMenuQuery(query.notice);
@@ -106,18 +105,20 @@ async function MenuContent({
   const categorySort = first(query.csort) === "name" ? "name" : "order";
   const tab = first(query.tab) === "products" ? "products" : "categories";
   const canManageLimits = canEditBusiness(business.role);
-  const [categories, currency, theme, productAllowed, categoryAllowed] = await Promise.all([
+  const [categories, currency, theme, productLimit, categoryLimit] = await Promise.all([
     listCategories(business.id),
     businessCurrency(business.id),
     getMenuTheme(business.id, business.businessType),
-    canManageLimits ? canAddProduct(business.id) : Promise.resolve(true),
-    canManageLimits ? canAddCategory(business.id) : Promise.resolve(true),
+    canManageLimits ? businessProductLimit(business.id) : Promise.resolve(null),
+    canManageLimits ? businessCategoryLimit(business.id) : Promise.resolve(null),
   ]);
   const selectedCategory = categories.some((category) => category.id === categoryId) ? categoryId : null;
   const [stats, listed] = await Promise.all([
     menuStats(business.id, categories.map((category) => category.id)),
     listProducts(business.id, { term, filter, categoryId: selectedCategory, page }),
   ]);
+  const productAllowed = productLimit === null ? true : withinLimit(stats.products, productLimit);
+  const categoryAllowed = categoryLimit === null ? true : withinLimit(categories.length, categoryLimit);
   const { products, total, pageSize } = listed;
   const pages = Math.max(1, Math.ceil(total / pageSize));
   const base = `/${locale}/dashboard/businesses/${business.id}/menu`;

@@ -37,7 +37,7 @@ export default function HrPage({ params, searchParams }: PageProps) {
     <Suspense
       fallback={
         <main className="flex flex-1 flex-col justify-center">
-          <LoadingState fullscreen />
+          <LoadingState fill />
         </main>
       }
     >
@@ -47,14 +47,13 @@ export default function HrPage({ params, searchParams }: PageProps) {
 }
 
 async function HrOverview({ params, searchParams }: PageProps) {
-  const { locale, businessId } = await params;
+  const [{ locale, businessId }, query] = await Promise.all([params, searchParams]);
   if (!isLocale(locale)) notFound();
   const business = await getMyBusiness(businessId);
   if (!business || !canEditBusiness(business.role)) notFound();
 
   const dict = getDictionary(locale);
   const copy = dict.hr;
-  const query = await searchParams;
   const notice = hrNotice(copy, typeof query.notice === "string" ? query.notice : null);
   const month = currentMonthStart();
   const today = todayIso();

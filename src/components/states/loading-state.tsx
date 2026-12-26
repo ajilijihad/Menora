@@ -62,7 +62,7 @@ export function LoadingState({
       aria-label={label}
       className={
         fill
-          ? "flex h-full min-h-[12rem] w-full flex-col items-center justify-center px-6 py-10"
+          ? "flex min-h-[min(28rem,70dvh)] w-full flex-col items-center justify-center px-6 py-10"
           : "mx-auto flex w-full max-w-lg flex-col items-center justify-center px-6 py-16"
       }
     >

@@ -200,30 +200,48 @@ export async function canAddBusiness(ownerId: string): Promise<boolean> {
   return usage.canAdd;
 }
 
+export async function businessProductLimit(businessId: string): Promise<number> {
+  const supabase = await createServerSupabaseClient();
+  const limitResult = await supabase.rpc("business_product_limit", { target_business_id: businessId });
+  if (limitResult.error || limitResult.data === null) {
+    throw limitResult.error ?? new Error("product limit unavailable");
+  }
+  return limitResult.data;
+}
+
+export async function businessCategoryLimit(businessId: string): Promise<number> {
+  const supabase = await createServerSupabaseClient();
+  const limitResult = await supabase.rpc("business_category_limit", { target_business_id: businessId });
+  if (limitResult.error || limitResult.data === null) {
+    throw limitResult.error ?? new Error("category limit unavailable");
+  }
+  return limitResult.data;
+}
+
 export async function canAddProduct(businessId: string): Promise<boolean> {
   const supabase = await createServerSupabaseClient();
-  const [countResult, limitResult] = await Promise.all([
+  const [countResult, limit] = await Promise.all([
     supabase.from("menu_products").select("id", { count: "exact", head: true }).eq("business_id", businessId),
-    supabase.rpc("business_product_limit", { target_business_id: businessId }),
+    businessProductLimit(businessId),
   ]);
-  if (countResult.error || limitResult.error || limitResult.data === null) {
-    throw countResult.error ?? limitResult.error ?? new Error("product limit unavailable");
+  if (countResult.error) {
+    throw countResult.error;
   }
 
-  return withinLimit(countResult.count ?? 0, limitResult.data);
+  return withinLimit(countResult.count ?? 0, limit);
 }
 
 export async function canAddCategory(businessId: string): Promise<boolean> {
   const supabase = await createServerSupabaseClient();
-  const [countResult, limitResult] = await Promise.all([
+  const [countResult, limit] = await Promise.all([
     supabase.from("menu_categories").select("id", { count: "exact", head: true }).eq("business_id", businessId),
-    supabase.rpc("business_category_limit", { target_business_id: businessId }),
+    businessCategoryLimit(businessId),
   ]);
-  if (countResult.error || limitResult.error || limitResult.data === null) {
-    throw countResult.error ?? limitResult.error ?? new Error("category limit unavailable");
+  if (countResult.error) {
+    throw countResult.error;
   }
 
-  return withinLimit(countResult.count ?? 0, limitResult.data);
+  return withinLimit(countResult.count ?? 0, limit);
 }
 
 export async function themeIsAllowed(businessId: string, theme: string): Promise<boolean> {

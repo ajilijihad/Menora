@@ -70,7 +70,7 @@ export default function BusinessPage({ params, searchParams }: BusinessPageProps
     <Suspense
       fallback={
         <main className="flex flex-1 flex-col justify-center">
-          <LoadingState fullscreen />
+          <LoadingState fill />
         </main>
       }
     >
@@ -90,7 +90,7 @@ async function BusinessContent({
   params: BusinessPageProps["params"];
   searchParams: BusinessPageProps["searchParams"];
 }) {
-  const { locale, businessId } = await params;
+  const [{ locale, businessId }, query] = await Promise.all([params, searchParams]);
   if (!isLocale(locale)) {
     notFound();
   }
@@ -99,8 +99,6 @@ async function BusinessContent({
   if (!business) {
     notFound();
   }
-
-  const query = await searchParams;
   const dict = getDictionary(locale);
   const noticeCode = Array.isArray(query.notice) ? query.notice[0] : query.notice;
   const access = await getBusinessFeatureAccess(business.id);

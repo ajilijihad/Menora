@@ -1,5 +1,5 @@
 import { LoadingState } from "@/components/states/loading-state";
 
 export default function DashboardLoading() {
-  return <LoadingState fullscreen />;
+  return <LoadingState fill />;
 }
