@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
-import { CalendarClock, Plus, Users, Wallet } from "lucide-react";
+import { CalendarClock, Users, Wallet } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense, type ReactNode } from "react";
 
 import { Notice } from "@/components/auth/notice";
+import { HrAddEmployeeDialog } from "@/components/hr/hr-add-employee-dialog";
 import { HrNav } from "@/components/hr/hr-nav";
 import { HrStaffBoard } from "@/components/hr/hr-staff-board";
 import { LoadingState } from "@/components/states/loading-state";
@@ -14,6 +15,7 @@ import { hrNotice } from "@/lib/hr/notice";
 import { getDictionary } from "@/lib/i18n/dictionaries";
 import { formatMoney } from "@/lib/i18n/format";
 import { isLocale } from "@/lib/i18n/locales";
+import { currencyExponent } from "@/lib/menus/money";
 import { getMyBusiness } from "@/modules/businesses/queries";
 import { listHrAbsences, listHrEmployees, listHrLeaves, listHrPayslips } from "@/modules/hr/queries";
 import { listTeamRoleOptions } from "@/modules/team/queries";
@@ -86,13 +88,14 @@ async function HrOverview({ params, searchParams }: PageProps) {
           <h1 className="text-2xl font-semibold tracking-tight">{copy.title}</h1>
           <p className="mt-1 max-w-2xl text-sm text-muted">{copy.description}</p>
         </div>
-        <Link
-          href={`${base}/employees/new`}
-          className="inline-flex h-11 items-center gap-2 rounded-full bg-brand px-5 text-sm font-semibold text-white hover:bg-brand-hover"
-        >
-          <Plus className="size-4" aria-hidden="true" />
-          {copy.addEmployee}
-        </Link>
+        <HrAddEmployeeDialog
+          locale={locale}
+          businessId={business.id}
+          copy={copy}
+          exponent={currencyExponent(currency) ?? 2}
+          currency={currency}
+          initialOpen={query.add === "1"}
+        />
       </div>
       <HrNav locale={locale} businessId={business.id} copy={copy} current="overview" />
       {notice ? <Notice tone={notice.tone}>{notice.text}</Notice> : null}

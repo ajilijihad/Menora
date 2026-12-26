@@ -15,7 +15,7 @@ import { createServerSupabaseClient } from "@/lib/supabase/server";
 
 function teamPath(locale: string, businessId: string, suffix = "", notice?: TeamMessageCode) {
   const base = `/${locale}/dashboard/businesses/${businessId}/team${suffix}`;
-  return notice ? `${base}?notice=${notice}` : base;
+  return notice ? `${base}${base.includes("?") ? "&" : "?"}notice=${notice}` : base;
 }
 
 function text(formData: FormData, key: string, max: number): string | null {
@@ -83,7 +83,7 @@ export async function saveTeamRoleAction(formData: FormData) {
   const description = text(formData, "description", 400);
   const permissions = parsePermissions(formData);
 
-  if (!name) redirect(teamPath(locale, business.id, roleId ? `/${roleId}` : "/new", "name_required"));
+  if (!name) redirect(teamPath(locale, business.id, roleId ? `?role=${roleId}` : "?add=1", "name_required"));
 
   const supabase = await createServerSupabaseClient();
 
@@ -106,14 +106,14 @@ export async function saveTeamRoleAction(formData: FormData) {
         teamPath(
           locale,
           business.id,
-          `/${roleId}`,
+          `?role=${roleId}`,
           error.code === "23505" ? "name_taken" : "invalid",
         ),
       );
     }
     await replacePermissions(roleId, permissions);
     refreshTeam(locale, business.id);
-    redirect(teamPath(locale, business.id, `/${roleId}`, "updated"));
+    redirect(teamPath(locale, business.id, "", "updated"));
   }
 
   const { data: created, error } = await supabase
@@ -127,12 +127,12 @@ export async function saveTeamRoleAction(formData: FormData) {
     .single();
   if (error || !created) {
     redirect(
-      teamPath(locale, business.id, "/new", error?.code === "23505" ? "name_taken" : "invalid"),
+      teamPath(locale, business.id, "?add=1", error?.code === "23505" ? "name_taken" : "invalid"),
     );
   }
   await replacePermissions(created.id, permissions);
   refreshTeam(locale, business.id);
-  redirect(teamPath(locale, business.id, `/${created.id}`, "created"));
+  redirect(teamPath(locale, business.id, "", "created"));
 }
 
 export async function deleteTeamRoleAction(formData: FormData) {

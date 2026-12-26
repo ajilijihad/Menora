@@ -39,6 +39,9 @@ function overviewReturn(formData: FormData, locale: string, businessId: string, 
   if (formData.get("returnTo") !== "overview") return null;
   const panel = formData.get("panel");
   const staff = text(formData, "staffId", 36);
+  if (panel === "add") {
+    return `/${locale}/dashboard/businesses/${businessId}/hr?add=1&notice=${notice}`;
+  }
   if (!staff || (panel !== "absences" && panel !== "leave" && panel !== "payroll" && panel !== "edit")) return null;
   return `/${locale}/dashboard/businesses/${businessId}/hr?staff=${staff}&panel=${panel}&notice=${notice}`;
 }
@@ -162,10 +165,15 @@ export async function saveHrEmployeeAction(formData: FormData) {
     .select("id")
     .maybeSingle();
   if (error || !data) {
-    redirect(hrPath(locale, business.id, "/employees/new", error?.code === "23505" ? "duplicate_code" : "save_failed"));
+    const code = error?.code === "23505" ? "duplicate_code" : "save_failed";
+    redirect(overviewReturn(formData, locale, business.id, code) ?? hrPath(locale, business.id, "/employees/new", code));
   }
   refreshHr(locale, business.id);
-  redirect(hrPath(locale, business.id, `/employees/${data.id}`, "saved"));
+  redirect(
+    formData.get("returnTo") === "overview"
+      ? `/${locale}/dashboard/businesses/${business.id}/hr?notice=saved`
+      : hrPath(locale, business.id, `/employees/${data.id}`, "saved"),
+  );
 }
 
 export async function deleteHrEmployeeAction(formData: FormData) {

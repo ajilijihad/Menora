@@ -141,7 +141,7 @@ export async function saveFixedExpenseAction(formData: FormData) {
   const endDate = dateValue(formData, "endDate");
   const dueRaw = text(formData, "dueDay", 2);
   const dueDay = dueRaw ? Number(dueRaw) : null;
-  const back = expenseId ? `/fixed/${expenseId}` : "/fixed";
+  const back = expenseId ? `/fixed?expense=${expenseId}` : "/fixed?add=1";
 
   if (
     !name ||
@@ -182,7 +182,7 @@ export async function saveFixedExpenseAction(formData: FormData) {
       business_id: business.id,
       is_active: formData.get("isActive") === "on",
     });
-    if (error) redirect(expensePath(locale, business.id, "/fixed", "save_failed"));
+    if (error) redirect(expensePath(locale, business.id, "/fixed?add=1", "save_failed"));
   }
 
   refreshExpenses(locale, business.id);
@@ -218,7 +218,11 @@ export async function saveInvoiceAction(formData: FormData) {
   const status = String(formData.get("paymentStatus") ?? "unpaid");
   const methodRaw = String(formData.get("paymentMethod") ?? "");
   const method = methodRaw ? methodRaw : null;
-  const back = invoiceId ? `/invoices/${invoiceId}` : "/invoices/new";
+  const month = text(formData, "month", 7) ?? "";
+  const list = month ? `/invoices?month=${month}` : "/invoices";
+  const back = invoiceId
+    ? `${list}${month ? "&" : "?"}invoice=${invoiceId}`
+    : `${list}${month ? "&" : "?"}add=1`;
   const file = readImage(formData);
 
   if (
@@ -282,7 +286,7 @@ export async function saveInvoiceAction(formData: FormData) {
       .insert({ ...payload, business_id: business.id })
       .select("id")
       .single();
-    if (error || !data) redirect(expensePath(locale, business.id, "/invoices/new", "save_failed"));
+    if (error || !data) redirect(expensePath(locale, business.id, back, "save_failed"));
     id = data.id;
   }
 
@@ -293,7 +297,7 @@ export async function saveInvoiceAction(formData: FormData) {
     const stored = await storeInvoiceImage(supabase, business.id, id, file);
     if ("error" in stored) {
       refreshExpenses(locale, business.id);
-      redirect(expensePath(locale, business.id, `/invoices/${id}`, stored.error));
+      redirect(expensePath(locale, business.id, `${list}${month ? "&" : "?"}invoice=${id}`, stored.error));
     }
     const { error } = await supabase
       .from("business_invoices")
@@ -303,7 +307,7 @@ export async function saveInvoiceAction(formData: FormData) {
     if (error) {
       await removeInvoiceImage(supabase, business.id, stored.path);
       refreshExpenses(locale, business.id);
-      redirect(expensePath(locale, business.id, `/invoices/${id}`, "image_failed"));
+      redirect(expensePath(locale, business.id, `${list}${month ? "&" : "?"}invoice=${id}`, "image_failed"));
     }
     if (previousPath && previousPath !== stored.path) {
       await removeInvoiceImage(supabase, business.id, previousPath);
@@ -318,7 +322,7 @@ export async function saveInvoiceAction(formData: FormData) {
   }
 
   refreshExpenses(locale, business.id);
-  redirect(expensePath(locale, business.id, `/invoices/${id}`, "saved"));
+  redirect(expensePath(locale, business.id, list, "saved"));
 }
 
 export async function deleteInvoiceAction(formData: FormData) {

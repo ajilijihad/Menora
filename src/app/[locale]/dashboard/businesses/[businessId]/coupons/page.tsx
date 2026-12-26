@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
 import { Notice } from "@/components/auth/notice";
+import { CouponDialog } from "@/components/orders/coupon-dialog";
 import { LoadingState } from "@/components/states/loading-state";
 import { canEditBusiness } from "@/lib/businesses/access";
 import { getDictionary } from "@/lib/i18n/dictionaries";
@@ -117,10 +118,25 @@ async function CouponsContent({ params, searchParams }: PageProps) {
 
       {noticeText ? <Notice tone={notice === "saved" ? "success" : "error"}>{noticeText}</Notice> : null}
 
+      <div className="flex justify-end">
+        <Link
+          href={`${listHref}?add=1`}
+          className="inline-flex h-11 items-center rounded-full bg-brand px-5 text-sm font-semibold text-white"
+        >
+          {copy.couponCreate}
+        </Link>
+      </div>
+
+      {query.add === "1" || editing ? (
+      <CouponDialog
+        title={editing ? copy.couponEdit : copy.couponCreate}
+        closeLabel={copy.couponCancel}
+        closeHref={listHref}
+      >
       <form
         key={editing?.id ?? "create"}
         action={saveCouponAction}
-        className="space-y-4 rounded-3xl border border-line bg-surface p-4 shadow-[var(--shadow-card)] sm:p-5"
+        className="space-y-4"
       >
         <input type="hidden" name="locale" value={locale} />
         <input type="hidden" name="businessId" value={business.id} />
@@ -201,16 +217,10 @@ async function CouponsContent({ params, searchParams }: PageProps) {
           >
             {editing ? copy.couponSave : copy.couponCreate}
           </button>
-          {editing ? (
-            <Link
-              href={listHref}
-              className="inline-flex h-11 items-center justify-center rounded-full border border-line px-5 text-sm font-medium"
-            >
-              {copy.couponCancel}
-            </Link>
-          ) : null}
         </div>
       </form>
+      </CouponDialog>
+      ) : null}
 
       <section className="space-y-3">
         {coupons.length === 0 ? (

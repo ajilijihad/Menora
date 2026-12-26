@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
@@ -51,20 +50,19 @@ async function TeamRolesContent({ params, searchParams }: PageProps) {
 
   return (
     <main className="mx-auto flex w-full flex-1 flex-col gap-6 px-4 py-6 sm:px-6">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight">{copy.title}</h1>
-          <p className="mt-1 text-sm text-muted">{copy.description}</p>
-        </div>
-        <Link
-          href={`/${locale}/dashboard/businesses/${business.id}/team/new`}
-          className="inline-flex h-11 items-center rounded-full bg-brand px-5 text-sm font-semibold text-white hover:bg-brand-hover"
-        >
-          {copy.addRole}
-        </Link>
+      <div>
+        <h1 className="text-2xl font-semibold tracking-tight">{copy.title}</h1>
+        <p className="mt-1 text-sm text-muted">{copy.description}</p>
       </div>
       {notice ? <Notice tone={notice.tone}>{notice.text}</Notice> : null}
-      <TeamRolesList locale={locale} businessId={business.id} copy={copy} roles={roles} />
+      <TeamRolesList
+        locale={locale}
+        businessId={business.id}
+        copy={copy}
+        roles={roles}
+        initialRoleId={typeof query.role === "string" ? query.role : null}
+        initialAdd={query.add === "1"}
+      />
     </main>
   );
 }

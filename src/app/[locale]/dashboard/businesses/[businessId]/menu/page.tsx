@@ -7,8 +7,11 @@ import { Suspense, type ReactNode } from "react";
 import { Notice } from "@/components/auth/notice";
 import { UpgradePrompt } from "@/components/billing/upgrade-prompt";
 import { CopyValue } from "@/components/dashboard/domain-controls";
+import { CategoryForm } from "@/components/menu/category-form";
 import { CategoryGlyph } from "@/components/menu/category-glyph";
 import { CategorySorter } from "@/components/menu/category-sorter";
+import { MenuEditorDialog } from "@/components/menu/menu-editor-dialog";
+import { ProductForm } from "@/components/menu/product-form";
 import { MenuTabs } from "@/components/menu/menu-tabs";
 import { MenuFilters } from "@/components/menu/menu-filters";
 import { Select } from "@/components/ui/select";
@@ -23,7 +26,7 @@ import { getDictionary } from "@/lib/i18n/dictionaries";
 import { formatMoney } from "@/lib/i18n/format";
 import { isLocale, type Locale } from "@/lib/i18n/locales";
 import { menuPhotoUrl } from "@/lib/menus/image-url";
-import { saleMinorUnits } from "@/lib/menus/money";
+import { currencyExponent, formatMinor, saleMinorUnits } from "@/lib/menus/money";
 import {
   messageFromMenuQuery,
   parseMenuFilter,
@@ -34,7 +37,7 @@ import {
 import type { MenuCopy } from "@/lib/i18n/menu-copy";
 import { canAddCategory, canAddProduct } from "@/modules/billing/queries";
 import { getMyBusiness } from "@/modules/businesses/queries";
-import { businessCurrency, getMenuTheme, listCategories, listProducts, menuStats, type MenuCategoryRecord, type MenuProductRecord } from "@/modules/menus/queries";
+import { businessCurrency, getCategory, getMenuTheme, getProduct, listCategories, listProducts, menuStats, type MenuCategoryRecord, type MenuProductRecord } from "@/modules/menus/queries";
 
 type MenuPageProps = {
   params: Promise<{ locale: string; businessId: string }>;
@@ -147,6 +150,12 @@ async function MenuContent({
     ));
   const canReorder = categorySort === "order" && !categoryTerm;
   const unpublished = Math.max(0, stats.products - stats.published);
+  const add = first(query.add);
+  const editCategoryId = first(query.editCategory);
+  const editProductId = first(query.editProduct);
+  const editingCategory = editCategoryId ? await getCategory(business.id, editCategoryId) : null;
+  const editingProduct = editProductId ? await getProduct(business.id, editProductId) : null;
+  const exponent = currencyExponent(currency) ?? 2;
 
   function pageHref(nextPage: number, nextTab = tab) {
     const params = new URLSearchParams();
@@ -247,7 +256,7 @@ async function MenuContent({
                 className="h-10 rounded-xl border border-line bg-surface px-3 text-sm"
               />
             </label>
-              {categoryLimitReached ? null : <Link href={`${base}/categories/new`} className={primaryClassName}><Plus className="size-4" />{copy.addCategory}</Link>}
+              {categoryLimitReached ? null : <Link href={`${base}?add=category`} className={primaryClassName}><Plus className="size-4" />{copy.addCategory}</Link>}
             <button type="submit" className="sr-only">{copy.search}</button>
           </MenuFilters>
         </div>
@@ -256,7 +265,7 @@ async function MenuContent({
             <span className="inline-flex size-14 items-center justify-center rounded-2xl bg-orange-500/10 text-brand"><FolderTree className="size-7" /></span>
             <h3 className="mt-3 font-semibold">{copy.emptyCategoriesTitle}</h3>
             <p className="mt-1 max-w-sm text-sm text-muted">{copy.emptyCategoriesDescription}</p>
-            {!categoryLimitReached ? <Link href={`${base}/categories/new`} className={`${primaryClassName} mt-4`}>{copy.addCategory}</Link> : null}
+            {!categoryLimitReached ? <Link href={`${base}?add=category`} className={`${primaryClassName} mt-4`}>{copy.addCategory}</Link> : null}
           </div>
         ) : shownCategories.length === 0 ? (
           <p className="mt-6 text-sm text-muted">{copy.noMatches}</p>
@@ -281,8 +290,8 @@ async function MenuContent({
                     <p className="text-sm text-muted">{count === 1 ? copy.oneProduct : fill(copy.manyProducts, count)}</p> 
                   </div>
                   <StatusBadge published={category.isPublished} copy={copy} />
-                  <Link href={`${base}/categories/${category.id}`} className={editClassName}><Pencil className="size-3.5" />{copy.edit}</Link>
-                  <RowActions locale={locale} copy={copy} businessId={business.id} recordId={category.id} kind="category" className="ms-auto" isPublished={category.isPublished} editHref={`${base}/categories/${category.id}`} />
+                  <Link href={`${base}?editCategory=${category.id}`} className={editClassName}><Pencil className="size-3.5" />{copy.edit}</Link>
+                  <RowActions locale={locale} copy={copy} businessId={business.id} recordId={category.id} kind="category" className="ms-auto" isPublished={category.isPublished} editHref={`${base}?editCategory=${category.id}`} />
                 </div>
               );
             })}
@@ -320,7 +329,7 @@ async function MenuContent({
                 options={menuFilters.map((item) => ({ value: item, label: copy.filters[item] }))}
                 className="h-10 rounded-xl border border-line bg-surface px-3 text-sm"
               />
-              {productLimitReached ? null : <Link href={`${base}/products/new`} className={primaryClassName}><Plus className="size-4" />{copy.addProduct}</Link>}
+              {productLimitReached ? null : <Link href={`${base}?tab=products&add=product`} className={primaryClassName}><Plus className="size-4" />{copy.addProduct}</Link>}
               <button type="submit" className="sr-only">{copy.search}</button>
             </MenuFilters>
           ) : null}
@@ -330,7 +339,7 @@ async function MenuContent({
             <span className="inline-flex size-14 items-center justify-center rounded-2xl bg-violet-500/10 text-violet-600 dark:text-violet-300"><Box className="size-7" /></span>
             <h3 className="mt-3 font-semibold">{emptyCopy.title}</h3>
             <p className="mt-1 max-w-sm text-sm text-muted">{emptyCopy.body}</p>
-            {!filtered && categories.length > 0 && !productLimitReached ? <Link href={`${base}/products/new`} className={`${primaryClassName} mt-4`}>{copy.addProduct}</Link> : null}
+            {!filtered && categories.length > 0 && !productLimitReached ? <Link href={`${base}?tab=products&add=product`} className={`${primaryClassName} mt-4`}>{copy.addProduct}</Link> : null}
             {filtered ? <Link href={clearProductFilters(base, categoryTerm, categorySort)} className={`${secondaryClassName} mt-4`}>{copy.filters.all}</Link> : null}
           </div>
         ) : (
@@ -352,6 +361,124 @@ async function MenuContent({
           </nav>
         ) : null}
       </section>}
+      {add === "category" && !categoryLimitReached ? (
+        <MenuEditorDialog title={copy.categoryTitle} closeLabel={copy.back}>
+          <CategoryForm
+            locale={locale}
+            copy={copy}
+            businessId={business.id}
+            initial={{ name: "", nameAr: "", description: "", descriptionAr: "", isActive: true, isPublished: false, icon: null, imageUrl: null }}
+          />
+        </MenuEditorDialog>
+      ) : null}
+      {editingCategory ? (
+        <MenuEditorDialog title={copy.categoryEditTitle} closeLabel={copy.back}>
+          <CategoryForm
+            key={`${editingCategory.id}:${editingCategory.icon ?? ""}:${editingCategory.imagePath ?? ""}`}
+            locale={locale}
+            copy={copy}
+            businessId={business.id}
+            categoryId={editingCategory.id}
+            initial={{
+              name: editingCategory.name,
+              nameAr: editingCategory.nameAr ?? "",
+              description: editingCategory.description ?? "",
+              descriptionAr: editingCategory.descriptionAr ?? "",
+              isActive: editingCategory.isActive,
+              isPublished: editingCategory.isPublished,
+              icon: editingCategory.icon,
+              imageUrl: menuPhotoUrl(editingCategory.imagePath),
+            }}
+          />
+        </MenuEditorDialog>
+      ) : null}
+      {add === "product" && !productLimitReached ? (
+        <MenuEditorDialog title={copy.productTitle} closeLabel={copy.back}>
+          {categories.length === 0 ? (
+            <div>
+              <p className="text-sm text-muted">{copy.emptyCategoriesDescription}</p>
+              <Link href={`${base}?add=category`} className={`${primaryClassName} mt-4`}>{copy.addCategory}</Link>
+            </div>
+          ) : (
+            <ProductForm
+              locale={locale}
+              copy={copy}
+              businessId={business.id}
+              currency={currency}
+              categories={categories.map((category) => ({ id: category.id, name: category.name }))}
+              initial={{
+                categoryId: categories[0]?.id ?? "",
+                name: "",
+                nameAr: "",
+                description: "",
+                descriptionAr: "",
+                price: "",
+                discount: "",
+                isActive: true,
+                isPublished: false,
+                isFeatured: false,
+                freeDelivery: false,
+                priceIncludesTva: false,
+                pointsEarn: "0",
+                outOfStock: false,
+                labels: [],
+              }}
+              variants={[]}
+              addons={[]}
+              images={[]}
+            />
+          )}
+        </MenuEditorDialog>
+      ) : null}
+      {editingProduct ? (
+        <MenuEditorDialog title={copy.productEditTitle} closeLabel={copy.back}>
+          <ProductForm
+            locale={locale}
+            copy={copy}
+            businessId={business.id}
+            currency={currency}
+            productId={editingProduct.id}
+            categories={categories.map((category) => ({ id: category.id, name: category.name }))}
+            initial={{
+              categoryId: editingProduct.categoryId,
+              name: editingProduct.name,
+              nameAr: editingProduct.nameAr ?? "",
+              description: editingProduct.description ?? "",
+              descriptionAr: editingProduct.descriptionAr ?? "",
+              price: formatMinor(editingProduct.priceCents, exponent),
+              discount: editingProduct.discountPercent === null ? "" : String(editingProduct.discountPercent),
+              isActive: editingProduct.isActive,
+              isPublished: editingProduct.isPublished,
+              isFeatured: editingProduct.isFeatured,
+              freeDelivery: editingProduct.freeDelivery,
+              priceIncludesTva: editingProduct.priceIncludesTva,
+              pointsEarn: String(editingProduct.pointsEarn),
+              outOfStock: editingProduct.stockStatus === "out_of_stock",
+              labels: editingProduct.dietaryLabels,
+            }}
+            variants={editingProduct.variants.map((variant) => ({
+              key: variant.id,
+              id: variant.id,
+              name: variant.name,
+              nameAr: variant.nameAr ?? "",
+              price: formatMinor(variant.priceCents, exponent),
+              active: variant.isActive,
+            }))}
+            addons={editingProduct.addons.map((addon) => ({
+              key: addon.id,
+              id: addon.id,
+              name: addon.name,
+              nameAr: addon.nameAr ?? "",
+              price: formatMinor(addon.priceCents, exponent),
+              active: addon.isActive,
+            }))}
+            images={editingProduct.images.flatMap((image) => {
+              const url = menuPhotoUrl(image.path);
+              return url ? [{ id: image.id, url, alt: editingProduct.name }] : [];
+            })}
+          />
+        </MenuEditorDialog>
+      ) : null}
     </main>
   );
 }
@@ -449,7 +576,7 @@ function ProductList({
     <ul className="mt-4 divide-y divide-line md:hidden">
       {products.map((product) => {
         const photo = menuPhotoUrl(product.imagePath);
-        const editHref = `${base}/products/${product.id}`;
+        const editHref = `${base}?tab=products&editProduct=${product.id}`;
         return (
           <li key={product.id} className="flex flex-col gap-3 py-3">
             <div className="flex min-w-0 items-start gap-3">
@@ -493,7 +620,7 @@ function ProductList({
         <tbody>
           {products.map((product) => {
             const photo = menuPhotoUrl(product.imagePath);
-            const editHref = `${base}/products/${product.id}`;
+            const editHref = `${base}?tab=products&editProduct=${product.id}`;
             return (
               <tr key={product.id} className="border-b border-line/80 hover:bg-surface-muted">
                 <td className="px-3 py-3">

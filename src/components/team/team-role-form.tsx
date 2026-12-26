@@ -15,6 +15,7 @@ export function TeamRoleForm({
   name,
   description,
   permissions,
+  embedded = false,
 }: {
   locale: Locale;
   businessId: string;
@@ -23,6 +24,7 @@ export function TeamRoleForm({
   name?: string;
   description?: string | null;
   permissions: TeamPermissionKey[];
+  embedded?: boolean;
 }) {
   const base = `/${locale}/dashboard/businesses/${businessId}/team`;
 
@@ -63,12 +65,14 @@ export function TeamRoleForm({
           idleLabel={copy.save}
           pendingLabel={roleId ? copy.saving : copy.creating}
         />
-        <Link
-          href={base}
-          className="inline-flex h-11 items-center rounded-full border border-line px-4 text-sm font-medium hover:bg-surface-muted"
-        >
-          {copy.cancel}
-        </Link>
+        {embedded ? null : (
+          <Link
+            href={base}
+            className="inline-flex h-11 items-center rounded-full border border-line px-4 text-sm font-medium hover:bg-surface-muted"
+          >
+            {copy.cancel}
+          </Link>
+        )}
       </div>
     </form>
   );

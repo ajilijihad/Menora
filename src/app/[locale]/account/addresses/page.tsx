@@ -5,6 +5,7 @@ import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 
 import { Notice } from "@/components/auth/notice";
+import { AddressDialog } from "@/components/customer/address-dialog";
 import { CustomerAppShell } from "@/components/customer/customer-app-shell";
 import { LoadingState } from "@/components/states/loading-state";
 import { getDictionary } from "@/lib/i18n/dictionaries";
@@ -96,8 +97,8 @@ async function AddressesContent({ params, searchParams }: PageProps) {
         </ul>
       )}
 
-      <form action={saveCustomerAddressAction} className="mt-6 space-y-3 rounded-3xl bg-[#f5f5f5] p-4">
-        <h2 className="text-base font-semibold">{copy.addAddress}</h2>
+      <AddressDialog title={copy.addAddress} closeLabel={copy.myAddresses}>
+      <form action={saveCustomerAddressAction} className="space-y-3">
         <input type="hidden" name="locale" value={locale} />
         <label className="grid gap-1.5 text-sm">
           <span className="font-medium">{copy.addressLabel}</span>
@@ -137,6 +138,7 @@ async function AddressesContent({ params, searchParams }: PageProps) {
           {copy.saveAddress}
         </button>
       </form>
+      </AddressDialog>
     </CustomerAppShell>
   );
 }

@@ -471,9 +471,9 @@ export async function saveCategoryAction(_state: unknown, formData: FormData) {
   refreshPublicMenu(access.business.slug);
   const notice = imageError ?? (requestedId ? "saved" : "created");
   const destination = imageError && categoryId
-    ? menuPath(locale, access.business.id, `/categories/${categoryId}`)
-    : menuPath(locale, access.business.id);
-  redirect(`${destination}?notice=${notice}`);
+    ? `${menuPath(locale, access.business.id)}?editCategory=${categoryId}&notice=${notice}`
+    : `${menuPath(locale, access.business.id)}?notice=${notice}`;
+  redirect(destination);
 }
 
 export async function saveProductAction(_state: unknown, formData: FormData) {
@@ -587,7 +587,7 @@ export async function saveProductAction(_state: unknown, formData: FormData) {
     if (!requestedId) {
       revalidatePath(menuPath(locale, access.business.id));
       refreshPublicMenu(access.business.slug);
-      redirect(`${menuPath(locale, access.business.id, `/products/${productId}`)}?notice=${variantError}`);
+      redirect(`${menuPath(locale, access.business.id)}?tab=products&editProduct=${productId}&notice=${variantError}`);
     }
     return { message: variantError };
   }
@@ -602,7 +602,7 @@ export async function saveProductAction(_state: unknown, formData: FormData) {
     if (!requestedId) {
       revalidatePath(menuPath(locale, access.business.id));
       refreshPublicMenu(access.business.slug);
-      redirect(`${menuPath(locale, access.business.id, `/products/${productId}`)}?notice=${addonError}`);
+      redirect(`${menuPath(locale, access.business.id)}?tab=products&editProduct=${productId}&notice=${addonError}`);
     }
     return { message: addonError };
   }
@@ -611,7 +611,11 @@ export async function saveProductAction(_state: unknown, formData: FormData) {
   revalidatePath(menuPath(locale, access.business.id));
   refreshPublicMenu(access.business.slug);
   const notice = imageError ?? (requestedId ? "saved" : "created");
-  redirect(`${menuPath(locale, access.business.id, `/products/${productId}`)}?notice=${notice}`);
+  redirect(
+    imageError
+      ? `${menuPath(locale, access.business.id)}?tab=products&editProduct=${productId}&notice=${notice}`
+      : `${menuPath(locale, access.business.id)}?tab=products&notice=${notice}`,
+  );
 }
 
 export async function deleteCategoryAction(formData: FormData) {

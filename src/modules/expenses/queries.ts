@@ -150,7 +150,21 @@ export async function listInvoices(businessId: string, month: string): Promise<I
     .lte("invoice_date", monthEnd(month))
     .order("invoice_date", { ascending: false });
   if (error) throw error;
-  return (data ?? []).map(mapInvoice);
+  return signInvoiceImages(supabase, businessId, (data ?? []).map(mapInvoice));
+}
+
+async function signInvoiceImages(
+  supabase: Awaited<ReturnType<typeof createServerSupabaseClient>>,
+  businessId: string,
+  invoices: InvoiceRecord[],
+): Promise<InvoiceRecord[]> {
+  return Promise.all(
+    invoices.map(async (invoice) => {
+      if (!invoice.imagePath || !isSafeInvoiceImagePath(businessId, invoice.imagePath)) return invoice;
+      const signed = await supabase.storage.from("invoice-media").createSignedUrl(invoice.imagePath, 60 * 30);
+      return { ...invoice, imageUrl: signed.data?.signedUrl ?? null };
+    }),
+  );
 }
 
 export async function listOpenInvoices(businessId: string): Promise<InvoiceRecord[]> {

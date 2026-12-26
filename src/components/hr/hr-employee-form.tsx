@@ -43,11 +43,11 @@ export function HrEmployeeForm({
       <input type="hidden" name="locale" value={locale} />
       <input type="hidden" name="businessId" value={businessId} />
       {employee ? <input type="hidden" name="employeeId" value={employee.id} /> : null}
-      {embedded && employee ? (
+      {embedded ? (
         <>
           <input type="hidden" name="returnTo" value="overview" />
-          <input type="hidden" name="panel" value="edit" />
-          <input type="hidden" name="staffId" value={employee.id} />
+          <input type="hidden" name="panel" value={employee ? "edit" : "add"} />
+          {employee ? <input type="hidden" name="staffId" value={employee.id} /> : null}
         </>
       ) : null}
 

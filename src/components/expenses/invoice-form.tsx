@@ -19,6 +19,8 @@ export function InvoiceForm({
   invoice,
   exponent,
   today,
+  month,
+  embedded = false,
 }: {
   locale: string;
   businessId: string;
@@ -26,6 +28,8 @@ export function InvoiceForm({
   invoice?: InvoiceRecord | null;
   exponent: number;
   today: string;
+  month?: string;
+  embedded?: boolean;
 }) {
   const { dirty, formProps } = useFormDirty(invoice?.id ?? "new");
   const isEdit = Boolean(invoice);
@@ -35,8 +39,9 @@ export function InvoiceForm({
       <input type="hidden" name="locale" value={locale} />
       <input type="hidden" name="businessId" value={businessId} />
       {invoice ? <input type="hidden" name="invoiceId" value={invoice.id} /> : null}
+      {month ? <input type="hidden" name="month" value={month} /> : null}
 
-      <section className="rounded-3xl border border-line bg-surface p-4 sm:p-5 shadow-[var(--shadow-card)]">
+      <section className={embedded ? "" : "rounded-3xl border border-line bg-surface p-4 shadow-[var(--shadow-card)] sm:p-5"}>
         <div className="grid gap-4 sm:grid-cols-2">
           <label>
             <span className="mb-1.5 block text-sm font-medium">{copy.name}</span>

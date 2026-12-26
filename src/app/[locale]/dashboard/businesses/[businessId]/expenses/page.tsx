@@ -112,7 +112,7 @@ async function ExpensesOverview({ params, searchParams }: PageProps) {
 
       <div className="flex flex-wrap gap-3">
         <Link
-          href={`${base}/invoices/new`}
+          href={`${base}/invoices?add=1`}
           className="inline-flex h-11 items-center rounded-full bg-brand px-5 text-sm font-semibold text-white hover:bg-brand-hover"
         >
           {copy.addInvoice}
@@ -147,7 +147,7 @@ async function ExpensesOverview({ params, searchParams }: PageProps) {
           <ul className="mt-3 divide-y divide-line text-sm">
             {overdue.map((invoice) => (
               <li key={invoice.id} className="flex flex-wrap justify-between gap-2 py-3">
-                <Link href={`${base}/invoices/${invoice.id}`} className="font-medium hover:text-brand">
+                <Link href={`${base}/invoices?invoice=${invoice.id}`} className="font-medium hover:text-brand">
                   {invoice.name}
                 </Link>
                 <span className="tabular-nums">
