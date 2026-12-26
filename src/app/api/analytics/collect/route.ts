@@ -59,6 +59,15 @@ export async function POST(request: Request) {
 
   const pageHost = requestHost(request.headers.get("host"));
   try {
+    if (event === "menu_view") {
+      const { createAdminSupabaseClient } = await import("@/lib/supabase/admin");
+      const { hasPlanRoom } = await import("@/modules/billing/plan-guard");
+      const admin = createAdminSupabaseClient();
+      const business = await admin.from("businesses").select("id").eq("slug", slug).maybeSingle();
+      if (!business.data || !(await hasPlanRoom(business.data.id, "menuViews"))) {
+        return Response.json({ ok: true }, { status: 202 });
+      }
+    }
     const supabase = createPublicSupabaseClient();
     await supabase.rpc("record_public_analytics", {
       target_slug: slug,

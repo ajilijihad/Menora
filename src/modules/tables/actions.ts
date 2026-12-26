@@ -89,6 +89,14 @@ export async function saveFloorPlanAction(payload: {
     if (!gate.ok) return { ok: false, message: "forbidden" };
   }
 
+  const addingTables = parsed.data.tables.filter((table) => table.isNew).length;
+  if (addingTables > 0) {
+    const { hasPlanRoom } = await import("@/modules/billing/plan-guard");
+    if (!(await hasPlanRoom(businessId, "tables", addingTables))) {
+      return { ok: false, message: "plan_limit" };
+    }
+  }
+
   const supabase = await createServerSupabaseClient();
 
   for (const [index, area] of parsed.data.areas.entries()) {

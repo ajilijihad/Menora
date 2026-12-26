@@ -38,6 +38,7 @@ export type HrMessageCode =
   | "deleted"
   | "invalid"
   | "forbidden"
+  | "plan_limit"
   | "not_found"
   | "save_failed"
   | "duplicate_code"

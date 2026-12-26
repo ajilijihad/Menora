@@ -79,6 +79,11 @@ export async function previewCouponAction(payload: {
     return { ok: false, message: "coupon_invalid" };
   }
 
+  const { loadBusinessEntitlement } = await import("@/modules/billing/plan-guard");
+  if (!(await loadBusinessEntitlement(businessId)).featureCoupons) {
+    return { ok: false, message: "coupon_invalid" };
+  }
+
   const supabase = await createServerSupabaseClient();
   const { data, error } = await supabase.rpc("lookup_business_coupon", {
     target_business_id: businessId,
@@ -122,6 +127,13 @@ export async function saveCouponAction(formData: FormData): Promise<void> {
   const parsed = parseCouponForm(Object.fromEntries(formData.entries()), exponent);
   if (!parsed.ok) {
     redirect(couponsPath(locale, businessId, parsed.message));
+  }
+
+  if (!couponId) {
+    const { hasPlanRoom } = await import("@/modules/billing/plan-guard");
+    if (!(await hasPlanRoom(businessId, "coupons"))) {
+      redirect(couponsPath(locale, businessId, "plan_limit"));
+    }
   }
 
   const supabase = await createServerSupabaseClient();

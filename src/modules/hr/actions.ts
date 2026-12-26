@@ -144,6 +144,13 @@ export async function saveHrEmployeeAction(formData: FormData) {
     notes: text(formData, "notes", 2000),
   };
 
+  if (!employeeId) {
+    const { hasPlanRoom } = await import("@/modules/billing/plan-guard");
+    if (!(await hasPlanRoom(business.id, "employees"))) {
+      redirect(overviewReturn(formData, locale, business.id, "plan_limit") ?? hrPath(locale, business.id, "/employees/new", "plan_limit"));
+    }
+  }
+
   const supabase = await createServerSupabaseClient();
   if (employeeId) {
     const { error } = await supabase

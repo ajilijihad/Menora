@@ -4,6 +4,7 @@ export type TeamMessageCode =
   | "deleted"
   | "assigned"
   | "forbidden"
+  | "plan_limit"
   | "no_access"
   | "invalid"
   | "not_found"

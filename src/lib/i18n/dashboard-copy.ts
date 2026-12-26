@@ -66,6 +66,7 @@ export type DashboardCopy = {
   planUnavailable: string;
   publishMenu: string;
   publishedNotice: string;
+  planNotice: string;
   welcome: string;
   homeDescription: string;
   openPublicMenu: string;
@@ -193,6 +194,7 @@ export const dashboardCopyEn: DashboardCopy = {
   planUnavailable: "Plan details are not available for this account.",
   publishMenu: "Publish menu",
   publishedNotice: "Your menu is now public.",
+  planNotice: "This feature is not included in the current plan.",
   welcome: "Welcome back, {name}!",
   homeDescription: "Manage your businesses and digital menus from one place.",
   openPublicMenu: "Open menu",
@@ -320,6 +322,7 @@ export const dashboardCopyAr: DashboardCopy = {
   planUnavailable: "تفاصيل الخطة غير متاحة لهذا الحساب.",
   publishMenu: "نشر المنيو",
   publishedNotice: "أصبح المنيو ظاهرًا للزوار.",
+  planNotice: "هذه الميزة غير مشمولة في الخطة الحالية.",
   welcome: "مرحبًا بعودتك، {name}!",
   homeDescription: "أدر أعمالك وقوائمك الرقمية من مكان واحد.",
   openPublicMenu: "فتح القائمة",

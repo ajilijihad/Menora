@@ -47,6 +47,8 @@ export type SidebarBusiness = {
   role: BusinessRole;
   /** Features the current user may view. Null = unrestricted (owner/manager defaults). */
   viewFeatures: TeamFeature[] | null;
+  /** Features included in the account plan. */
+  planFeatures: TeamFeature[];
 };
 
 type DashboardSidebarProps = {
@@ -95,7 +97,9 @@ export function DashboardSidebar({ locale, copy, brand, pathname: serverPathname
 
   const items = useMemo(() => {
     const allowed = business?.viewFeatures ? new Set(business.viewFeatures) : null;
+    const onPlan = business ? new Set(business.planFeatures) : null;
     const canView = (feature: TeamFeature, fallback: boolean) => {
+      if (onPlan && !onPlan.has(feature)) return false;
       if (!business) return fallback;
       if (business.canManage && allowed === null) return fallback;
       if (allowed) return allowed.has(feature);
@@ -275,7 +279,7 @@ export function DashboardSidebar({ locale, copy, brand, pathname: serverPathname
   const settingsLink = useMemo(() => {
     if (!business) return null;
     const allowed = business.viewFeatures ? new Set(business.viewFeatures) : null;
-    const show = allowed ? allowed.has("settings") : business.canManage;
+    const show = business.planFeatures.includes("settings") && (allowed ? allowed.has("settings") : business.canManage);
     if (!show) return null;
     return {
       href: `${base}/settings`,

@@ -6,6 +6,7 @@ export const reservationMessageCodes = [
   "forbidden",
   "not_found",
   "reservation_disabled",
+  "plan_limit",
   "table_unavailable",
   "no_tables",
   "duration_invalid",

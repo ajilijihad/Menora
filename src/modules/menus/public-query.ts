@@ -2,6 +2,7 @@ import "server-only";
 
 import { cacheLife, cacheTag } from "next/cache";
 
+import { applyPlanToPublicMenu } from "@/lib/billing/plan-features";
 import { EnvConfigError } from "@/lib/env/error";
 import { getPublicEnv } from "@/lib/env/public";
 import { isPublicSlug } from "@/lib/businesses/slug";
@@ -16,6 +17,7 @@ import {
   type PublicTax,
 } from "@/lib/menus/public-menu";
 import { createPublicSupabaseClient } from "@/lib/supabase/public";
+import { loadBusinessEntitlement } from "@/modules/billing/plan-guard";
 import { throwQueryError } from "@/lib/supabase/query-error";
 
 export type PublicMenuResult =
@@ -80,7 +82,12 @@ export async function getPublishedMenu(slug: string): Promise<PublicMenuResult> 
     throw error;
   }
 
-  return loadPublishedMenu(slug);
+  const result = await loadPublishedMenu(slug);
+  if (result.status !== "ready") {
+    return result;
+  }
+  const entitlement = await loadBusinessEntitlement(result.menu.businessId);
+  return { status: "ready", menu: applyPlanToPublicMenu(result.menu, entitlement) };
 }
 
 async function loadPublishedMenu(slug: string): Promise<PublicMenuResult> {

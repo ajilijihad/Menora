@@ -7,7 +7,7 @@ import { LoadingState } from "@/components/states/loading-state";
 import { defaultBrandColor } from "@/lib/businesses/brand-color";
 import { isLocale } from "@/lib/i18n/locales";
 import { getMyBusiness } from "@/modules/businesses/queries";
-import { enforceStaffFeaturePath } from "@/modules/team/guard";
+import { enforcePlanFeaturePath, enforceStaffFeaturePath } from "@/modules/team/guard";
 
 type LayoutProps = {
   children: ReactNode;
@@ -38,6 +38,7 @@ async function StaffFeatureGate({
 }) {
   const { locale, businessId } = await params;
   if (!isLocale(locale)) notFound();
+  await enforcePlanFeaturePath(locale, businessId);
   await enforceStaffFeaturePath(locale, businessId);
   const business = await getMyBusiness(businessId);
   return (

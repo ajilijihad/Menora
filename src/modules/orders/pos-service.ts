@@ -200,6 +200,10 @@ export async function placePosOrder(raw: unknown): Promise<PosPlaceResult> {
   ]);
 
   if (!allowed) return { ok: false, message: "forbidden" };
+  const { loadBusinessEntitlement, hasPlanRoom } = await import("@/modules/billing/plan-guard");
+  const plan = await loadBusinessEntitlement(input.businessId);
+  if (!plan.featurePos) return { ok: false, message: "forbidden" };
+  if (!(await hasPlanRoom(input.businessId, "orders"))) return { ok: false, message: "plan_limit" };
   if (menuResult.status !== "ready" || menuResult.menu.businessId !== input.businessId) {
     return { ok: false, message: "ordering_disabled" };
   }
@@ -213,7 +217,7 @@ export async function placePosOrder(raw: unknown): Promise<PosPlaceResult> {
   // Cashiers can place any fulfillment type regardless of public online toggles.
   const priced = pricePosOrder({
     categories: menu.categories,
-    ordering: menu.ordering,
+    ordering: plan.featureTax ? menu.ordering : { ...menu.ordering, tvaEnabled: false, taxes: [] },
     fulfillment: input.fulfillment,
     lines: input.lines,
   });

@@ -37,6 +37,8 @@ import { isLocale, type Locale } from "@/lib/i18n/locales";
 import { canonicalMenuUrl } from "@/lib/menus/public-url";
 import { loadAnalyticsSummary, type AnalyticsResult } from "@/modules/analytics/queries";
 import { getAuthenticatedUser } from "@/modules/auth";
+import { planNavFeatures } from "@/lib/billing/plan-features";
+import { loadBusinessEntitlement } from "@/modules/billing/plan-guard";
 import { loadBusinessBilling } from "@/modules/billing/queries";
 import { preload } from "@/modules/businesses/preload";
 import { getMyBusiness } from "@/modules/businesses/queries";
@@ -113,7 +115,11 @@ async function BusinessContent({
   }
   const dict = getDictionary(locale);
   const noticeCode = Array.isArray(query.notice) ? query.notice[0] : query.notice;
-  const access = await getBusinessFeatureAccess(business.id);
+  const [access, entitlement] = await Promise.all([
+    getBusinessFeatureAccess(business.id),
+    loadBusinessEntitlement(business.id),
+  ]);
+  const planFeatures = new Set(planNavFeatures(entitlement));
   if (access?.isStaffRole && !canAccessFeature(access, "dashboard", "view")) {
     const features = [...viewableFeatures(access)];
     return (
@@ -169,6 +175,7 @@ async function BusinessContent({
     <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_240px]">
       <div className="grid min-w-0 grid-cols-1 gap-4">
         {notice === "created" ? <Notice tone="success">{dict.business.messages.created}</Notice> : null}
+        {noticeCode === "plan" ? <Notice tone="error">{copy.planNotice}</Notice> : null}
         {publishedNotice ? <Notice tone="success">{copy.publishedNotice}</Notice> : null}
         {!canEditBusiness(business.role) ? <p className="text-sm text-muted">{dict.business.readOnly}</p> : null}
         <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(240px,0.72fr)_minmax(0,1.7fr)]">
@@ -224,7 +231,7 @@ async function BusinessContent({
           businessId={business.id}
           base={base}
           selectedIds={selectedQuickActions}
-          features={[...viewableFeatures(access)]}
+          features={[...viewableFeatures(access)].filter((feature) => planFeatures.has(feature))}
           canAddProduct={canEdit && canAccessFeature(access, "menu", "create")}
         />
       </div>

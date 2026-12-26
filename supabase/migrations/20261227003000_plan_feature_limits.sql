@@ -466,3 +466,133 @@ revoke all on function public.plan_payload_flag(jsonb, text) from public, anon, 
 
 revoke all on function public.admin_save_plan(uuid, text, text, text, integer, text, boolean, integer, integer, integer, integer, integer, boolean, text, jsonb) from public, anon, authenticated;
 grant execute on function public.admin_save_plan(uuid, text, text, text, integer, text, boolean, integer, integer, integer, integer, integer, boolean, text, jsonb) to authenticated, service_role;
+
+create or replace function public.enforce_plan_capacity()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  plan public.subscription_plans%rowtype;
+  used integer;
+  cap integer;
+  allowed boolean := true;
+begin
+  select * into plan
+  from public.subscription_plans
+  where subscription_plans.id = coalesce(
+    public.current_plan_id(new.business_id),
+    (
+      select subscription_plans.id
+      from public.subscription_plans
+      where subscription_plans.code = 'free'
+        and subscription_plans.is_active
+      limit 1
+    )
+  );
+
+  if not found then
+    raise exception 'plan_limit' using errcode = '23514';
+  end if;
+
+  if tg_table_name = 'business_coupons' then
+    allowed := plan.feature_coupons;
+    cap := plan.max_coupons;
+    select count(*) into used from public.business_coupons where business_id = new.business_id;
+  elsif tg_table_name = 'hr_employees' then
+    allowed := plan.feature_hr;
+    cap := plan.max_employees;
+    select count(*) into used from public.hr_employees where business_id = new.business_id;
+  elsif tg_table_name = 'team_roles' then
+    allowed := plan.feature_team;
+    cap := plan.max_team_roles;
+    select count(*) into used from public.team_roles where business_id = new.business_id;
+  elsif tg_table_name = 'restaurant_tables' then
+    allowed := plan.feature_tables;
+    cap := plan.max_tables;
+    select count(*) into used from public.restaurant_tables where business_id = new.business_id;
+  elsif tg_table_name = 'business_fixed_expenses' then
+    allowed := plan.feature_expenses;
+    cap := plan.max_fixed_expenses;
+    select count(*) into used from public.business_fixed_expenses where business_id = new.business_id;
+  elsif tg_table_name = 'business_invoices' then
+    allowed := plan.feature_expenses;
+    cap := plan.max_invoices;
+    select count(*) into used from public.business_invoices where business_id = new.business_id;
+  elsif tg_table_name = 'business_ads' then
+    allowed := plan.feature_ads;
+    cap := case when new.placement = 'intro' then plan.max_intro_ads else plan.max_banner_ads end;
+    select count(*) into used
+    from public.business_ads
+    where business_id = new.business_id
+      and placement = new.placement;
+  elsif tg_table_name = 'menu_orders' then
+    allowed := case when new.order_source = 'pos' then plan.feature_pos else plan.feature_ordering end;
+    cap := plan.max_monthly_orders;
+    select count(*) into used
+    from public.menu_orders
+    where business_id = new.business_id
+      and created_at >= date_trunc('month', now());
+  elsif tg_table_name = 'menu_reservations' then
+    allowed := plan.feature_reservations;
+    cap := plan.max_monthly_reservations;
+    select count(*) into used
+    from public.menu_reservations
+    where business_id = new.business_id
+      and created_at >= date_trunc('month', now());
+  elsif tg_table_name = 'menu_order_reviews' then
+    allowed := plan.feature_reviews;
+    cap := 100000;
+    used := 0;
+  else
+    return new;
+  end if;
+
+  if not allowed or used >= cap then
+    raise exception 'plan_limit' using errcode = '23514';
+  end if;
+
+  return new;
+end;
+$$;
+
+drop trigger if exists tr_plan_capacity_coupons on public.business_coupons;
+create trigger tr_plan_capacity_coupons before insert on public.business_coupons
+  for each row execute function public.enforce_plan_capacity();
+
+drop trigger if exists tr_plan_capacity_employees on public.hr_employees;
+create trigger tr_plan_capacity_employees before insert on public.hr_employees
+  for each row execute function public.enforce_plan_capacity();
+
+drop trigger if exists tr_plan_capacity_roles on public.team_roles;
+create trigger tr_plan_capacity_roles before insert on public.team_roles
+  for each row execute function public.enforce_plan_capacity();
+
+drop trigger if exists tr_plan_capacity_tables on public.restaurant_tables;
+create trigger tr_plan_capacity_tables before insert on public.restaurant_tables
+  for each row execute function public.enforce_plan_capacity();
+
+drop trigger if exists tr_plan_capacity_fixed on public.business_fixed_expenses;
+create trigger tr_plan_capacity_fixed before insert on public.business_fixed_expenses
+  for each row execute function public.enforce_plan_capacity();
+
+drop trigger if exists tr_plan_capacity_invoices on public.business_invoices;
+create trigger tr_plan_capacity_invoices before insert on public.business_invoices
+  for each row execute function public.enforce_plan_capacity();
+
+drop trigger if exists tr_plan_capacity_ads on public.business_ads;
+create trigger tr_plan_capacity_ads before insert on public.business_ads
+  for each row execute function public.enforce_plan_capacity();
+
+drop trigger if exists tr_plan_capacity_orders on public.menu_orders;
+create trigger tr_plan_capacity_orders before insert on public.menu_orders
+  for each row execute function public.enforce_plan_capacity();
+
+drop trigger if exists tr_plan_capacity_reservations on public.menu_reservations;
+create trigger tr_plan_capacity_reservations before insert on public.menu_reservations
+  for each row execute function public.enforce_plan_capacity();
+
+drop trigger if exists tr_plan_capacity_reviews on public.menu_order_reviews;
+create trigger tr_plan_capacity_reviews before insert on public.menu_order_reviews
+  for each row execute function public.enforce_plan_capacity();

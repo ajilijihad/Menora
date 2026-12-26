@@ -125,8 +125,13 @@ export async function placeReservationAction(payload: unknown): Promise<PlaceRes
   if (menuResult.status !== "ready" || menuResult.menu.businessId !== parsed.data.businessId) {
     return { ok: false, message: "not_found" };
   }
-  if (!menuResult.menu.ordering.reservationEnabled) {
+  const { loadBusinessEntitlement, hasPlanRoom } = await import("@/modules/billing/plan-guard");
+  const plan = await loadBusinessEntitlement(parsed.data.businessId);
+  if (!plan.featureReservations || !menuResult.menu.ordering.reservationEnabled) {
     return { ok: false, message: "reservation_disabled" };
+  }
+  if (!(await hasPlanRoom(parsed.data.businessId, "reservations"))) {
+    return { ok: false, message: "plan_limit" };
   }
   if (parsed.data.durationMinutes > menuResult.menu.ordering.reservationMaxDurationMinutes) {
     return { ok: false, message: "duration_invalid" };

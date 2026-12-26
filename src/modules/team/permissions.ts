@@ -1,7 +1,9 @@
 import "server-only";
 
+import { planAllowsFeature } from "@/lib/billing/plan-features";
 import type { BusinessRecord } from "@/lib/businesses/record";
 import type { TeamAction, TeamFeature } from "@/lib/team/features";
+import { loadBusinessEntitlement } from "@/modules/billing/plan-guard";
 import { getMyBusiness } from "@/modules/businesses/queries";
 import { canAccessFeature, getBusinessFeatureAccess } from "@/modules/team/queries";
 
@@ -18,8 +20,11 @@ export async function requireFeaturePermission(
   const business = await getMyBusiness(businessId);
   if (!business) return { ok: false, reason: "not_found" };
 
-  const access = await getBusinessFeatureAccess(businessId);
-  if (!access || !canAccessFeature(access, feature, action)) {
+  const [access, entitlement] = await Promise.all([
+    getBusinessFeatureAccess(businessId),
+    loadBusinessEntitlement(businessId),
+  ]);
+  if (!planAllowsFeature(entitlement, feature) || !access || !canAccessFeature(access, feature, action)) {
     return { ok: false, reason: "forbidden" };
   }
 

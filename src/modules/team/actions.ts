@@ -132,6 +132,11 @@ export async function saveTeamRoleAction(formData: FormData) {
     redirect(teamPath(locale, business.id, "", "updated"));
   }
 
+  const { hasPlanRoom } = await import("@/modules/billing/plan-guard");
+  if (!(await hasPlanRoom(business.id, "roles"))) {
+    redirect(teamPath(locale, business.id, "?add=1", "plan_limit"));
+  }
+
   const inserted = await supabase
     .from("team_roles")
     .insert({

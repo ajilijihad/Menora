@@ -31,6 +31,7 @@ type DashboardSearchProps = {
   copy: DashboardCopy;
   canManage: boolean;
   viewFeatures: TeamFeature[] | null;
+  planFeatures: TeamFeature[];
   includeBilling: boolean;
 };
 
@@ -40,6 +41,7 @@ export function DashboardSearch({
   copy,
   canManage,
   viewFeatures,
+  planFeatures,
   includeBilling,
 }: DashboardSearchProps) {
   const router = useRouter();
@@ -61,9 +63,10 @@ export function DashboardSearch({
         copy,
         canManage,
         viewFeatures,
+        planFeatures,
         includeBilling,
       }),
-    [businessId, canManage, copy, includeBilling, locale, viewFeatures],
+    [businessId, canManage, copy, includeBilling, locale, planFeatures, viewFeatures],
   );
 
   const pageHits = useMemo(

@@ -48,6 +48,10 @@ export async function submitDomainAction(formData: FormData): Promise<void> {
   if (!hostname) {
     redirect(domainPath(locale, businessId, "invalid"));
   }
+  const { loadBusinessEntitlement } = await import("@/modules/billing/plan-guard");
+  if (!(await loadBusinessEntitlement(businessId)).customDomains) {
+    redirect(domainPath(locale, businessId, "forbidden"));
+  }
 
   if (!(await registerHost())) {
     redirect(domainPath(locale, businessId, "unconfigured"));

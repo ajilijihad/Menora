@@ -26,6 +26,7 @@ export const orderMessageCodes = [
   "unconfigured",
   "rate_limited",
   "ordering_disabled",
+  "plan_limit",
   "fulfillment_invalid",
   "table_required",
   "table_inactive",

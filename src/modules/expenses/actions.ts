@@ -177,6 +177,13 @@ export async function saveFixedExpenseAction(formData: FormData) {
     is_active: formData.get("isActive") === "on",
   };
 
+  if (!expenseId) {
+    const { hasPlanRoom } = await import("@/modules/billing/plan-guard");
+    if (!(await hasPlanRoom(business.id, "fixedExpenses"))) {
+      redirect(expensePath(locale, business.id, "/fixed?add=1", "plan_limit"));
+    }
+  }
+
   const supabase = await createServerSupabaseClient();
   if (expenseId) {
     const { error } = await supabase
@@ -268,6 +275,13 @@ export async function saveInvoiceAction(formData: FormData) {
     payment_method: method,
     notes: text(formData, "notes", 500),
   };
+
+  if (!invoiceId) {
+    const { hasPlanRoom } = await import("@/modules/billing/plan-guard");
+    if (!(await hasPlanRoom(business.id, "invoices"))) {
+      redirect(expensePath(locale, business.id, back, "plan_limit"));
+    }
+  }
 
   const supabase = await createServerSupabaseClient();
   let id = invoiceId;

@@ -15,8 +15,6 @@ import { refreshPublicMenu } from "@/lib/menus/refresh-public-menu";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 
 const mediaBucket = "business-media";
-const MAX_BANNERS = 8;
-const MAX_INTROS = 3;
 
 export type AdMessageCode =
   | "saved"
@@ -91,13 +89,8 @@ export async function createAdAction(formData: FormData) {
   }
 
   const supabase = await createServerSupabaseClient();
-  const maxAllowed = placement === "intro" ? MAX_INTROS : MAX_BANNERS;
-  const { count } = await supabase
-    .from("business_ads")
-    .select("id", { count: "exact", head: true })
-    .eq("business_id", business.id)
-    .eq("placement", placement);
-  if ((count ?? 0) >= maxAllowed) {
+  const { hasPlanRoom } = await import("@/modules/billing/plan-guard");
+  if (!(await hasPlanRoom(business.id, placement === "intro" ? "introAds" : "bannerAds"))) {
     redirect(adsPath(locale, business.id, "limit_reached"));
   }
 

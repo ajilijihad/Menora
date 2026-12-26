@@ -75,6 +75,7 @@ export function DashboardTopbar({
           copy={copy}
           canManage={current.canManage}
           viewFeatures={current.viewFeatures}
+          planFeatures={current.planFeatures}
           includeBilling={businesses.some((business) => business.role === "owner")}
         />
       ) : (

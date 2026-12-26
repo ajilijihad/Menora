@@ -125,6 +125,11 @@ export default async function PublicMenuPage({ params, searchParams }: MenuPageP
       result.menu.defaultLanguage,
       locale,
     );
+    const { loadBusinessEntitlement } = await import("@/modules/billing/plan-guard");
+    const plan = await loadBusinessEntitlement(result.menu.businessId);
+    if (!plan.featureBilingual && locale !== result.menu.defaultLanguage) {
+      redirect(`/${result.menu.defaultLanguage}/menu/${result.menu.slug}${menuQuerySuffix(query)}`);
+    }
     if (choice.redirect) {
       redirect(
         `/menu/${result.menu.slug}${menuQuerySuffix(query, { "menu-lang": choice.locale })}`,

@@ -58,6 +58,11 @@ export async function submitOrderReviewAction(formData: FormData): Promise<void>
   if (order.status !== "completed") {
     redirect(`/${locale}/account/orders/${orderId}/rate?notice=order_not_completed`);
   }
+  const { loadBusinessEntitlement } = await import("@/modules/billing/plan-guard");
+  const plan = await loadBusinessEntitlement(order.businessId);
+  if (!plan.featureReviews) {
+    redirect(`/${locale}/account/orders/${orderId}/rate?notice=forbidden`);
+  }
 
   const tags = formData
     .getAll("tags")

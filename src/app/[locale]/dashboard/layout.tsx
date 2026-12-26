@@ -5,6 +5,7 @@ import { DashboardFrame } from "@/components/dashboard/dashboard-frame";
 import { DynamicMarker } from "@/components/navigation/dynamic-marker";
 import { DashboardSidebar } from "@/components/dashboard/dashboard-sidebar";
 import { DashboardTopbar } from "@/components/dashboard/dashboard-topbar";
+import { planNavFeatures } from "@/lib/billing/plan-features";
 import { canEditBusiness } from "@/lib/businesses/access";
 import { profileAvatarUrl } from "@/lib/auth/avatar-url";
 import { businessMediaUrl } from "@/lib/businesses/media-url";
@@ -12,6 +13,7 @@ import { getDictionary } from "@/lib/i18n/dictionaries";
 import { isLocale, type Locale } from "@/lib/i18n/locales";
 import { requestPathname } from "@/middleware-path";
 import { getAuthenticatedUser, getOwnProfile } from "@/modules/auth";
+import { loadBusinessEntitlement } from "@/modules/billing/plan-guard";
 import { listMyBusinesses } from "@/modules/businesses/queries";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import {
@@ -84,12 +86,13 @@ const loadDashboardChrome = cache(async function loadDashboardChrome(locale: Loc
   const businessesWithAccess = await Promise.all(
     scopedBusinesses.map(async (business) => {
       const canManage = canEditBusiness(business.role);
+      const [access, entitlement] = await Promise.all([
+        canManage ? Promise.resolve(null) : getBusinessFeatureAccess(business.id),
+        loadBusinessEntitlement(business.id),
+      ]);
       let viewFeatures: import("@/lib/team/features").TeamFeature[] | null = null;
-      if (!canManage) {
-        const access = await getBusinessFeatureAccess(business.id);
-        if (access?.isStaffRole) {
-          viewFeatures = [...viewableFeatures(access)];
-        }
+      if (!canManage && access?.isStaffRole) {
+        viewFeatures = [...viewableFeatures(access)];
       }
       return {
         id: business.id,
@@ -99,6 +102,7 @@ const loadDashboardChrome = cache(async function loadDashboardChrome(locale: Loc
         canManage,
         role: business.role,
         viewFeatures,
+        planFeatures: planNavFeatures(entitlement),
       };
     }),
   );

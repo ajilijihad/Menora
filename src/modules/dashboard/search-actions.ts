@@ -1,8 +1,10 @@
 "use server";
 
+import { planAllowsFeature } from "@/lib/billing/plan-features";
 import { parseBusinessId } from "@/lib/businesses/ids";
 import { searchTerm } from "@/lib/menus/schema";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { loadBusinessEntitlement } from "@/modules/billing/plan-guard";
 import { getMyBusiness } from "@/modules/businesses/queries";
 import { getBusinessFeatureAccess, canAccessFeature } from "@/modules/team/queries";
 
@@ -26,7 +28,12 @@ export async function searchBusinessRecordsAction(input: {
   const business = await getMyBusiness(businessId);
   if (!business) return [];
 
-  const access = await getBusinessFeatureAccess(businessId);
+  const [access, entitlement] = await Promise.all([
+    getBusinessFeatureAccess(businessId),
+    loadBusinessEntitlement(businessId),
+  ]);
+  const onPlan = (feature: "menu" | "orders" | "coupons" | "hr") =>
+    planAllowsFeature(entitlement, feature) && canAccessFeature(access, feature, "view");
   const locale = input.locale === "ar" ? "ar" : "en";
   const base = `/${locale}/dashboard/businesses/${businessId}`;
   const supabase = await createServerSupabaseClient();
@@ -35,7 +42,7 @@ export async function searchBusinessRecordsAction(input: {
 
   const tasks: Array<Promise<void>> = [];
 
-  if (canAccessFeature(access, "menu", "view")) {
+  if (onPlan("menu")) {
     tasks.push(
       (async () => {
         const { data } = await supabase
@@ -78,7 +85,7 @@ export async function searchBusinessRecordsAction(input: {
     );
   }
 
-  if (canAccessFeature(access, "orders", "view")) {
+  if (onPlan("orders")) {
     tasks.push(
       (async () => {
         const { data } = await supabase
@@ -101,7 +108,7 @@ export async function searchBusinessRecordsAction(input: {
     );
   }
 
-  if (canAccessFeature(access, "coupons", "view")) {
+  if (onPlan("coupons")) {
     tasks.push(
       (async () => {
         const { data } = await supabase
@@ -124,7 +131,7 @@ export async function searchBusinessRecordsAction(input: {
     );
   }
 
-  if (canAccessFeature(access, "hr", "view")) {
+  if (onPlan("hr")) {
     tasks.push(
       (async () => {
         const { data } = await supabase

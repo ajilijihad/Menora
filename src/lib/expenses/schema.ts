@@ -40,6 +40,7 @@ export type ExpenseMessageCode =
   | "deleted"
   | "invalid"
   | "forbidden"
+  | "plan_limit"
   | "not_found"
   | "save_failed"
   | "image_failed"

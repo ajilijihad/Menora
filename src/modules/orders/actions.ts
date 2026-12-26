@@ -317,8 +317,13 @@ export async function placeMenuOrderAction(payload: unknown): Promise<PlaceOrder
   }
 
   const ordering = menuResult.menu.ordering;
-  if (!ordering.enabled) {
+  const { loadBusinessEntitlement, hasPlanRoom } = await import("@/modules/billing/plan-guard");
+  const plan = await loadBusinessEntitlement(menuResult.menu.businessId);
+  if (!plan.featureOrdering || !ordering.enabled) {
     return { ok: false, message: "ordering_disabled" };
+  }
+  if (!(await hasPlanRoom(menuResult.menu.businessId, "orders"))) {
+    return { ok: false, message: "plan_limit" };
   }
   if (parsed.data.fulfillment === "delivery" && !ordering.deliveryEnabled) {
     return { ok: false, message: "fulfillment_invalid" };
@@ -370,7 +375,7 @@ export async function placeMenuOrderAction(payload: unknown): Promise<PlaceOrder
     const unitPriceCents = chargedUnitMinor(
       grossUnitPriceCents,
       ordering.pricesIncludeTva,
-      ordering.tvaEnabled,
+      plan.featureTax && ordering.tvaEnabled,
       ordering.tvaRatePercent,
     );
 
@@ -399,16 +404,18 @@ export async function placeMenuOrderAction(payload: unknown): Promise<PlaceOrder
     parsed.data.fulfillment === "delivery"
       ? deliveryFeeForSubtotal(grossSubtotalCents, ordering.deliveryFeeCents, ordering.freeDeliveryMinCents)
       : 0;
-  const tvaCents = sumLineTva(
-    pricedLines.map((line) => ({
-      priceCents: line.grossUnitPriceCents,
-      quantity: line.quantity,
-    })),
-    ordering.tvaRatePercent,
-    ordering.tvaEnabled,
-    ordering.pricesIncludeTva,
-  );
-  const appliedTaxes = ordering.taxes.map((tax) => ({
+  const tvaCents = plan.featureTax
+    ? sumLineTva(
+        pricedLines.map((line) => ({
+          priceCents: line.grossUnitPriceCents,
+          quantity: line.quantity,
+        })),
+        ordering.tvaRatePercent,
+        ordering.tvaEnabled,
+        ordering.pricesIncludeTva,
+      )
+    : 0;
+  const appliedTaxes = (plan.featureTax ? ordering.taxes : []).map((tax) => ({
     id: tax.id,
     name: tax.name,
     amountCents: tax.amountCents,
@@ -418,6 +425,9 @@ export async function placeMenuOrderAction(payload: unknown): Promise<PlaceOrder
   let discountCents = 0;
   let couponId: string | null = null;
   let couponCode: string | null = null;
+  if (parsed.data.couponCode && !plan.featureCoupons) {
+    return { ok: false, message: "coupon_invalid" };
+  }
   if (parsed.data.couponCode) {
     const couponLookup = await supabase.rpc("lookup_business_coupon", {
       target_business_id: menuResult.menu.businessId,
@@ -434,7 +444,7 @@ export async function placeMenuOrderAction(payload: unknown): Promise<PlaceOrder
   }
 
   const exponent = currencyExponent(menuResult.menu.currency) ?? 2;
-  const pointsEnabled = ordering.pointsEnabled === true;
+  const pointsEnabled = plan.featureLoyalty && ordering.pointsEnabled === true;
   const pointsPerCurrency = ordering.pointsPerCurrency ?? 10;
   const pointsEarnPerCurrency = ordering.pointsEarnPerCurrency ?? 1;
   const pointsEarnMode = ordering.pointsEarnMode === "product" ? "product" : "order_total";

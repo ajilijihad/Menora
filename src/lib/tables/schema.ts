@@ -44,6 +44,7 @@ export const tableMessageCodes = [
   "save_failed",
   "not_found",
   "forbidden",
+  "plan_limit",
   "label_invalid",
   "label_taken",
   "seats_invalid",
