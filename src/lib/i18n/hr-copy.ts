@@ -8,6 +8,10 @@ export type HrCopy = {
   attendance: string;
   leaves: string;
   payroll: string;
+  viewMenu: string;
+  viewAbsences: string;
+  viewLeave: string;
+  viewPayroll: string;
   addEmployee: string;
   editEmployee: string;
   save: string;
@@ -145,6 +149,10 @@ export const hrCopyEn: HrCopy = {
   attendance: "Absences",
   leaves: "Leave",
   payroll: "Payroll",
+  viewMenu: "View",
+  viewAbsences: "View absences",
+  viewLeave: "View leave",
+  viewPayroll: "View payroll",
   addEmployee: "Add employee",
   editEmployee: "Edit employee",
   save: "Save",
@@ -356,6 +364,10 @@ export const hrCopyAr: HrCopy = {
   attendance: "الغيابات",
   leaves: "الإجازات",
   payroll: "الرواتب",
+  viewMenu: "عرض",
+  viewAbsences: "عرض الغيابات",
+  viewLeave: "عرض الإجازات",
+  viewPayroll: "عرض الرواتب",
   addEmployee: "إضافة عامل",
   editEmployee: "تعديل العامل",
   save: "حفظ",

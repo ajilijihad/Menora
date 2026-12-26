@@ -24,6 +24,7 @@ export function HrEmployeeForm({
   employee,
   exponent,
   currency,
+  embedded = false,
 }: {
   locale: string;
   businessId: string;
@@ -31,6 +32,8 @@ export function HrEmployeeForm({
   employee?: HrEmployeeRecord | null;
   exponent: number;
   currency: string;
+  /** Render inside the staff overview popup and return there after save. */
+  embedded?: boolean;
 }) {
   const { dirty, formProps } = useFormDirty(employee?.id ?? "new");
   const isEdit = Boolean(employee);
@@ -40,8 +43,15 @@ export function HrEmployeeForm({
       <input type="hidden" name="locale" value={locale} />
       <input type="hidden" name="businessId" value={businessId} />
       {employee ? <input type="hidden" name="employeeId" value={employee.id} /> : null}
+      {embedded && employee ? (
+        <>
+          <input type="hidden" name="returnTo" value="overview" />
+          <input type="hidden" name="panel" value="edit" />
+          <input type="hidden" name="staffId" value={employee.id} />
+        </>
+      ) : null}
 
-      <section className="rounded-3xl border border-line bg-surface p-4 sm:p-5 shadow-[var(--shadow-card)]">
+      <section className={embedded ? "" : "rounded-3xl border border-line bg-surface p-4 shadow-[var(--shadow-card)] sm:p-5"}>
         <h2 className="text-base font-semibold">{copy.personalInfo}</h2>
         <div className="mt-4 grid gap-4 sm:grid-cols-2">
           <Field label={copy.fullName} name="fullName" required defaultValue={employee?.fullName} />
@@ -57,7 +67,7 @@ export function HrEmployeeForm({
         </div>
       </section>
 
-      <section className="rounded-3xl border border-line bg-surface p-4 sm:p-5 shadow-[var(--shadow-card)]">
+      <section className={embedded ? "" : "rounded-3xl border border-line bg-surface p-4 shadow-[var(--shadow-card)] sm:p-5"}>
         <h2 className="text-base font-semibold">{copy.jobInfo}</h2>
         <div className="mt-4 grid gap-4 sm:grid-cols-2">
           <Field label={copy.jobTitle} name="jobTitle" required defaultValue={employee?.jobTitle} />
@@ -84,7 +94,7 @@ export function HrEmployeeForm({
         </div>
       </section>
 
-      <section className="rounded-3xl border border-line bg-surface p-4 sm:p-5 shadow-[var(--shadow-card)]">
+      <section className={embedded ? "" : "rounded-3xl border border-line bg-surface p-4 shadow-[var(--shadow-card)] sm:p-5"}>
         <h2 className="text-base font-semibold">{copy.payInfo}</h2>
         <div className="mt-4 grid gap-4 sm:grid-cols-2">
           <Field
@@ -108,7 +118,7 @@ export function HrEmployeeForm({
         </div>
       </section>
 
-      <section className="rounded-3xl border border-line bg-surface p-4 sm:p-5 shadow-[var(--shadow-card)]">
+      <section className={embedded ? "" : "rounded-3xl border border-line bg-surface p-4 shadow-[var(--shadow-card)] sm:p-5"}>
         <h2 className="text-base font-semibold">{copy.bankInfo}</h2>
         <div className="mt-4 grid gap-4 sm:grid-cols-2">
           <Field label={copy.bankName} name="bankName" defaultValue={employee?.bankName ?? ""} />

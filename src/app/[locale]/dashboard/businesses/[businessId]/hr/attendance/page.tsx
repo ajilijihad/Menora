@@ -7,13 +7,13 @@ import { HrNav } from "@/components/hr/hr-nav";
 import { HrSubmitButton } from "@/components/hr/hr-submit-button";
 import { LoadingState } from "@/components/states/loading-state";
 import { canEditBusiness } from "@/lib/businesses/access";
-import { currentMonthStart, monthEnd, monthStart, todayIso } from "@/lib/hr/schema";
+import { currentMonthStart, monthEnd, monthStart } from "@/lib/hr/schema";
 import { hrNotice } from "@/lib/hr/notice";
 import { getDictionary } from "@/lib/i18n/dictionaries";
 import { isLocale } from "@/lib/i18n/locales";
 import { getMyBusiness } from "@/modules/businesses/queries";
-import { deleteHrAbsenceAction, saveHrAbsenceAction } from "@/modules/hr/actions";
-import { listHrAbsences, listHrEmployees } from "@/modules/hr/queries";
+import { deleteHrAbsenceAction } from "@/modules/hr/actions";
+import { listHrAbsences } from "@/modules/hr/queries";
 
 type PageProps = {
   params: Promise<{ locale: string; businessId: string }>;
@@ -51,12 +51,7 @@ async function HrAttendanceContent({ params, searchParams }: PageProps) {
   const notice = hrNotice(copy, typeof query.notice === "string" ? query.notice : null);
   const monthRaw = typeof query.month === "string" ? query.month : currentMonthStart();
   const month = monthStart(monthRaw) ?? currentMonthStart();
-  const [employees, absences] = await Promise.all([
-    listHrEmployees(business.id),
-    listHrAbsences(business.id, month, monthEnd(month)),
-  ]);
-  const selectable = employees.filter((employee) => employee.status !== "terminated");
-  const today = todayIso();
+  const absences = await listHrAbsences(business.id, month, monthEnd(month));
 
   return (
     <main className="mx-auto flex w-full flex-1 flex-col gap-6 px-4 py-6 sm:px-6">
@@ -67,56 +62,6 @@ async function HrAttendanceContent({ params, searchParams }: PageProps) {
       </div>
       <HrNav locale={locale} businessId={business.id} copy={copy} current="attendance" />
       {notice ? <Notice tone={notice.tone}>{notice.text}</Notice> : null}
-
-      <section className="rounded-3xl border border-line bg-surface p-5 shadow-[var(--shadow-card)]">
-        <h2 className="text-base font-semibold">{copy.recordAbsence}</h2>
-        {selectable.length === 0 ? (
-          <p className="mt-3 text-sm text-muted">{copy.noEmployeesForAbsence}</p>
-        ) : (
-          <form action={saveHrAbsenceAction} className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            <input type="hidden" name="locale" value={locale} />
-            <input type="hidden" name="businessId" value={business.id} />
-            <label>
-              <span className="mb-1.5 block text-sm font-medium">{copy.employee}</span>
-              <select name="employeeId" required className="h-11 w-full rounded-xl border border-line bg-surface px-3 text-sm">
-                {selectable.map((employee) => (
-                  <option key={employee.id} value={employee.id}>
-                    {employee.fullName}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label>
-              <span className="mb-1.5 block text-sm font-medium">{copy.absenceKind}</span>
-              <select name="absenceKind" className="h-11 w-full rounded-xl border border-line bg-surface px-3 text-sm">
-                <option value="absent">{copy.attendanceStatuses.absent}</option>
-                <option value="half_day">{copy.attendanceStatuses.half_day}</option>
-              </select>
-            </label>
-            <label>
-              <span className="mb-1.5 block text-sm font-medium">{copy.absenceDate}</span>
-              <input
-                type="date"
-                name="absenceDate"
-                required
-                defaultValue={today}
-                className="h-11 w-full rounded-xl border border-line bg-surface px-3 text-sm"
-              />
-            </label>
-            <label>
-              <span className="mb-1.5 block text-sm font-medium">{copy.absenceEndDate}</span>
-              <input type="date" name="absenceEndDate" className="h-11 w-full rounded-xl border border-line bg-surface px-3 text-sm" />
-            </label>
-            <label className="sm:col-span-2">
-              <span className="mb-1.5 block text-sm font-medium">{copy.notes}</span>
-              <input name="notes" className="h-11 w-full rounded-xl border border-line bg-surface px-3 text-sm" />
-            </label>
-            <div className="flex items-end">
-              <HrSubmitButton idleLabel={copy.recordAbsence} pendingLabel={copy.saving} />
-            </div>
-          </form>
-        )}
-      </section>
 
       <form method="get" className="flex flex-wrap items-end gap-3">
         <label>

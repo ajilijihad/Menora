@@ -104,7 +104,7 @@ async function HrEmployeeContent({ params, searchParams }: PageProps) {
           fields={{ locale, businessId: business.id, employeeId: employee.id }}
         />
       </div>
-      <HrNav locale={locale} businessId={business.id} copy={copy} current="employees" />
+      <HrNav locale={locale} businessId={business.id} copy={copy} current="overview" />
       {notice ? <Notice tone={notice.tone}>{notice.text}</Notice> : null}
 
       <section className="rounded-3xl border border-line bg-surface p-5 shadow-[var(--shadow-card)]">

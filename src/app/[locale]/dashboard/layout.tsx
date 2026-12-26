@@ -2,6 +2,7 @@ import { notFound, redirect } from "next/navigation";
 import { cache, Suspense, type ReactNode } from "react";
 
 import { DashboardFrame } from "@/components/dashboard/dashboard-frame";
+import { DynamicMarker } from "@/components/navigation/dynamic-marker";
 import { DashboardSidebar } from "@/components/dashboard/dashboard-sidebar";
 import { DashboardTopbar } from "@/components/dashboard/dashboard-topbar";
 import { canEditBusiness } from "@/lib/businesses/access";
@@ -42,6 +43,7 @@ export default function DashboardLayout({
       }
     >
       {children}
+      <DynamicMarker />
     </DashboardFrame>
   );
 }

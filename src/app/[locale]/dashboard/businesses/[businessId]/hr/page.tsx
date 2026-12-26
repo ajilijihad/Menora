@@ -1,20 +1,22 @@
 import type { Metadata } from "next";
-import { CalendarClock, ChevronRight, Plus, Users, Wallet } from "lucide-react";
+import { CalendarClock, Plus, Users, Wallet } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense, type ReactNode } from "react";
 
 import { Notice } from "@/components/auth/notice";
 import { HrNav } from "@/components/hr/hr-nav";
+import { HrStaffBoard } from "@/components/hr/hr-staff-board";
 import { LoadingState } from "@/components/states/loading-state";
 import { canEditBusiness } from "@/lib/businesses/access";
-import { currentMonthStart, todayIso } from "@/lib/hr/schema";
+import { currentMonthStart, monthEnd, todayIso } from "@/lib/hr/schema";
 import { hrNotice } from "@/lib/hr/notice";
 import { getDictionary } from "@/lib/i18n/dictionaries";
 import { formatMoney } from "@/lib/i18n/format";
 import { isLocale } from "@/lib/i18n/locales";
 import { getMyBusiness } from "@/modules/businesses/queries";
-import { listHrEmployees, listHrLeaves, listHrPayslips } from "@/modules/hr/queries";
+import { listHrAbsences, listHrEmployees, listHrLeaves, listHrPayslips } from "@/modules/hr/queries";
+import { listTeamRoleOptions } from "@/modules/team/queries";
 import { businessCurrency } from "@/modules/menus/queries";
 
 type PageProps = {
@@ -48,17 +50,20 @@ async function HrOverview({ params, searchParams }: PageProps) {
   const business = await getMyBusiness(businessId);
   if (!business || !canEditBusiness(business.role)) notFound();
 
-  const copy = getDictionary(locale).hr;
+  const dict = getDictionary(locale);
+  const copy = dict.hr;
   const query = await searchParams;
   const notice = hrNotice(copy, typeof query.notice === "string" ? query.notice : null);
   const month = currentMonthStart();
   const today = todayIso();
 
-  const [employees, leaves, payslips, currency] = await Promise.all([
+  const [employees, leaves, payslips, absences, currency, teamRoles] = await Promise.all([
     listHrEmployees(business.id),
     listHrLeaves(business.id),
     listHrPayslips(business.id, month),
+    listHrAbsences(business.id, month, monthEnd(month)),
     businessCurrency(business.id),
+    listTeamRoleOptions(business.id),
   ]);
 
   const active = employees.filter((employee) => employee.status === "active").length;
@@ -68,13 +73,11 @@ async function HrOverview({ params, searchParams }: PageProps) {
   const pending = leaves.filter((leave) => leave.status === "pending").length;
   const payrollTotal = payslips.reduce((sum, slip) => sum + slip.netCents, 0);
   const base = `/${locale}/dashboard/businesses/${business.id}/hr`;
-  const pendingLeaves = leaves
-    .filter((leave) => leave.status === "pending")
-    .sort((left, right) => left.startDate.localeCompare(right.startDate))
-    .slice(0, 5);
-  const team = [...employees]
-    .sort((left, right) => right.createdAt.localeCompare(left.createdAt))
-    .slice(0, 6);
+  const panel =
+    query.panel === "absences" || query.panel === "leave" || query.panel === "payroll" || query.panel === "edit"
+      ? query.panel
+      : null;
+  const staffId = typeof query.staff === "string" ? query.staff : null;
 
   return (
     <main className="mx-auto flex w-full flex-1 flex-col gap-6 px-4 py-6 sm:px-6">
@@ -95,7 +98,7 @@ async function HrOverview({ params, searchParams }: PageProps) {
       {notice ? <Notice tone={notice.tone}>{notice.text}</Notice> : null}
 
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard icon={<Users className="size-4" />} label={copy.activeEmployees} value={String(active)} href={`${base}/employees`} />
+        <StatCard icon={<Users className="size-4" />} label={copy.activeEmployees} value={String(active)} href={base} />
         <StatCard icon={<CalendarClock className="size-4" />} label={copy.onLeaveToday} value={String(onLeave)} href={`${base}/leaves`} />
         <StatCard
           icon={<CalendarClock className="size-4" />}
@@ -121,67 +124,49 @@ async function HrOverview({ params, searchParams }: PageProps) {
           <p className="mx-auto mt-1 max-w-md text-sm text-muted">{copy.emptyEmployeesBody}</p>
         </section>
       ) : (
-        <div className="grid items-start gap-4 lg:grid-cols-2">
-          <section className="rounded-3xl border border-line bg-surface p-4 shadow-[var(--shadow-card)] sm:p-5">
-            <PanelHeader title={copy.needsAttention} href={`${base}/leaves`} label={copy.viewAll} />
-            {pendingLeaves.length === 0 ? (
-              <p className="mt-4 text-sm text-muted">{copy.noPendingLeaves}</p>
-            ) : (
-              <ul className="mt-3 divide-y divide-line">
-                {pendingLeaves.map((leave) => (
-                  <li key={leave.id} className="flex items-center justify-between gap-3 py-3 first:pt-1">
-                    <div className="min-w-0">
-                      <p className="truncate text-sm font-medium">{leave.employeeName}</p>
-                      <p className="mt-0.5 text-xs text-muted">
-                        {copy.leaveTypes[leave.leaveType]} · {leave.startDate} – {leave.endDate}
-                      </p>
-                    </div>
-                    <span className="shrink-0 rounded-full bg-amber-500/15 px-2.5 py-1 text-xs font-medium text-amber-700 dark:text-amber-300">
-                      {copy.leaveStatuses.pending}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
-
-          <section className="rounded-3xl border border-line bg-surface p-4 shadow-[var(--shadow-card)] sm:p-5">
-            <PanelHeader title={copy.yourTeam} href={`${base}/employees`} label={copy.viewAll} />
-            <ul className="mt-3 divide-y divide-line">
-              {team.map((employee) => {
-                const name = locale === "ar" && employee.fullNameAr ? employee.fullNameAr : employee.fullName;
-                return (
-                  <li key={employee.id}>
-                    <Link href={`${base}/employees/${employee.id}`} className="flex items-center gap-3 py-3 first:pt-1 hover:text-brand">
-                      <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-surface-muted text-xs font-semibold">
-                        {name.slice(0, 1).toUpperCase()}
-                      </span>
-                      <span className="min-w-0 flex-1">
-                        <span className="block truncate text-sm font-medium">{name}</span>
-                        <span className="block truncate text-xs text-muted">{employee.jobTitle}</span>
-                      </span>
-                      <span className="shrink-0 text-xs text-muted">{copy.statuses[employee.status]}</span>
-                    </Link>
-                  </li>
-                );
-              })}
-            </ul>
-          </section>
-        </div>
+        <HrStaffBoard
+          locale={locale}
+          businessId={business.id}
+          copy={copy}
+          today={today}
+          month={month}
+          currency={currency}
+          initialStaffId={staffId}
+          initialPanel={panel}
+          teamRoles={teamRoles}
+          teamRoleLabel={dict.team.assignRole}
+          noRoleLabel={dict.team.noRole}
+          employees={employees}
+          absences={absences.flatMap((item) =>
+            item.status === "absent" || item.status === "half_day"
+              ? [{ id: item.id, employeeId: item.employeeId, workDate: item.workDate, status: item.status, notes: item.notes }]
+              : [],
+          )}
+          leaves={leaves.map((leave) => ({
+            id: leave.id,
+            employeeId: leave.employeeId,
+            leaveType: leave.leaveType,
+            startDate: leave.startDate,
+            endDate: leave.endDate,
+            days: leave.days,
+            status: leave.status,
+          }))}
+          payslips={payslips.map((slip) => ({
+            id: slip.id,
+            employeeId: slip.employeeId,
+            baseSalaryCents: slip.baseSalaryCents,
+            allowancesCents: slip.allowancesCents,
+            bonusesCents: slip.bonusesCents,
+            overtimeCents: slip.overtimeCents,
+            deductionsCents: slip.deductionsCents,
+            advancesCents: slip.advancesCents,
+            unpaidLeaveCents: slip.unpaidLeaveCents,
+            netCents: slip.netCents,
+            status: slip.status,
+          }))}
+        />
       )}
     </main>
-  );
-}
-
-function PanelHeader({ title, href, label }: { title: string; href: string; label: string }) {
-  return (
-    <div className="flex items-center justify-between gap-3">
-      <h2 className="text-base font-semibold">{title}</h2>
-      <Link href={href} className="inline-flex items-center gap-1 text-sm font-medium text-brand hover:underline">
-        {label}
-        <ChevronRight className="size-4 rtl:-scale-x-100" aria-hidden="true" />
-      </Link>
-    </div>
   );
 }
 

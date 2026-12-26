@@ -7,6 +7,7 @@ import { Notice } from "@/components/auth/notice";
 import { OrderingSettingsForm } from "@/components/orders/ordering-settings-form";
 import { OrdersList } from "@/components/orders/orders-list";
 import { OrdersSearchForm } from "@/components/orders/orders-search-form";
+import { DynamicMarker } from "@/components/navigation/dynamic-marker";
 import { LoadingState } from "@/components/states/loading-state";
 import { canEditBusiness, canEditMenu } from "@/lib/businesses/access";
 import { getDictionary } from "@/lib/i18n/dictionaries";
@@ -36,15 +37,18 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
 export default function OrdersPage({ params, searchParams }: PageProps) {
   return (
-    <Suspense
-      fallback={
-        <main className="flex flex-1 flex-col justify-center">
-          <LoadingState fullscreen />
-        </main>
-      }
-    >
-      <OrdersContent params={params} searchParams={searchParams} />
-    </Suspense>
+    <>
+      <Suspense
+        fallback={
+          <main className="flex flex-1 flex-col justify-center">
+            <LoadingState fullscreen />
+          </main>
+        }
+      >
+        <OrdersContent params={params} searchParams={searchParams} />
+      </Suspense>
+      <DynamicMarker />
+    </>
   );
 }
 

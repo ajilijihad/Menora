@@ -7,13 +7,12 @@ import { HrNav } from "@/components/hr/hr-nav";
 import { HrSubmitButton } from "@/components/hr/hr-submit-button";
 import { LoadingState } from "@/components/states/loading-state";
 import { canEditBusiness } from "@/lib/businesses/access";
-import { hrLeaveTypes } from "@/lib/hr/schema";
 import { hrNotice } from "@/lib/hr/notice";
 import { getDictionary } from "@/lib/i18n/dictionaries";
 import { isLocale } from "@/lib/i18n/locales";
 import { getMyBusiness } from "@/modules/businesses/queries";
-import { reviewHrLeaveAction, saveHrLeaveAction } from "@/modules/hr/actions";
-import { listHrEmployees, listHrLeaves } from "@/modules/hr/queries";
+import { reviewHrLeaveAction } from "@/modules/hr/actions";
+import { listHrLeaves } from "@/modules/hr/queries";
 
 type PageProps = {
   params: Promise<{ locale: string; businessId: string }>;
@@ -49,8 +48,7 @@ async function HrLeavesContent({ params, searchParams }: PageProps) {
   const copy = getDictionary(locale).hr;
   const query = await searchParams;
   const notice = hrNotice(copy, typeof query.notice === "string" ? query.notice : null);
-  const [employees, leaves] = await Promise.all([listHrEmployees(business.id), listHrLeaves(business.id)]);
-  const selectable = employees.filter((employee) => employee.status !== "terminated");
+  const leaves = await listHrLeaves(business.id);
 
   return (
     <main className="mx-auto flex w-full flex-1 flex-col gap-6 px-4 py-6 sm:px-6">
@@ -60,49 +58,6 @@ async function HrLeavesContent({ params, searchParams }: PageProps) {
       </div>
       <HrNav locale={locale} businessId={business.id} copy={copy} current="leaves" />
       {notice ? <Notice tone={notice.tone}>{notice.text}</Notice> : null}
-
-      <section className="rounded-3xl border border-line bg-surface p-5 shadow-[var(--shadow-card)]">
-        <h2 className="text-base font-semibold">{copy.requestLeave}</h2>
-        <form action={saveHrLeaveAction} className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          <input type="hidden" name="locale" value={locale} />
-          <input type="hidden" name="businessId" value={business.id} />
-          <label>
-            <span className="mb-1.5 block text-sm font-medium">{copy.employee}</span>
-            <select name="employeeId" required className="h-11 w-full rounded-xl border border-line bg-surface px-3 text-sm">
-              {selectable.map((employee) => (
-                <option key={employee.id} value={employee.id}>
-                  {employee.fullName}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            <span className="mb-1.5 block text-sm font-medium">{copy.leaveType}</span>
-            <select name="leaveType" className="h-11 w-full rounded-xl border border-line bg-surface px-3 text-sm">
-              {hrLeaveTypes.map((type) => (
-                <option key={type} value={type}>
-                  {copy.leaveTypes[type]}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            <span className="mb-1.5 block text-sm font-medium">{copy.startDate}</span>
-            <input type="date" name="startDate" required className="h-11 w-full rounded-xl border border-line bg-surface px-3 text-sm" />
-          </label>
-          <label>
-            <span className="mb-1.5 block text-sm font-medium">{copy.endDateLeave}</span>
-            <input type="date" name="endDate" required className="h-11 w-full rounded-xl border border-line bg-surface px-3 text-sm" />
-          </label>
-          <label className="sm:col-span-2">
-            <span className="mb-1.5 block text-sm font-medium">{copy.reason}</span>
-            <input name="reason" className="h-11 w-full rounded-xl border border-line bg-surface px-3 text-sm" />
-          </label>
-          <div className="flex items-end">
-            <HrSubmitButton idleLabel={copy.requestLeave} pendingLabel={copy.saving} disabled={selectable.length === 0} />
-          </div>
-        </form>
-      </section>
 
       {leaves.length === 0 ? (
         <p className="text-sm text-muted">{copy.emptyLeaves}</p>

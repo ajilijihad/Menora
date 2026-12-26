@@ -56,7 +56,7 @@ async function HrNewEmployeeContent({ params, searchParams }: PageProps) {
         <h1 className="text-2xl font-semibold tracking-tight">{copy.addEmployee}</h1>
         <p className="mt-1 text-sm text-muted">{copy.description}</p>
       </div>
-      <HrNav locale={locale} businessId={business.id} copy={copy} current="employees" />
+      <HrNav locale={locale} businessId={business.id} copy={copy} current="overview" />
       {notice ? <Notice tone={notice.tone}>{notice.text}</Notice> : null}
       <HrEmployeeForm
         locale={locale}

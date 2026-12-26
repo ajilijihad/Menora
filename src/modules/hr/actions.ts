@@ -34,6 +34,15 @@ function hrPath(locale: string, businessId: string, suffix = "", notice?: HrMess
   return notice ? `${base}?notice=${notice}` : base;
 }
 
+/** When a staff popup submitted the form, return to the overview with that popup open. */
+function overviewReturn(formData: FormData, locale: string, businessId: string, notice: HrMessageCode): string | null {
+  if (formData.get("returnTo") !== "overview") return null;
+  const panel = formData.get("panel");
+  const staff = text(formData, "staffId", 36);
+  if (!staff || (panel !== "absences" && panel !== "leave" && panel !== "payroll" && panel !== "edit")) return null;
+  return `/${locale}/dashboard/businesses/${businessId}/hr?staff=${staff}&panel=${panel}&notice=${notice}`;
+}
+
 function text(formData: FormData, key: string, max: number): string | null {
   const value = formData.get(key);
   if (typeof value !== "string") return null;
@@ -105,7 +114,7 @@ export async function saveHrEmployeeAction(formData: FormData) {
     || leaveDays < 0
     || leaveDays > 365
   ) {
-    redirect(hrPath(locale, business.id, suffix, "invalid"));
+    redirect(overviewReturn(formData, locale, business.id, "invalid") ?? hrPath(locale, business.id, suffix, "invalid"));
   }
 
   const payload = {
@@ -140,10 +149,11 @@ export async function saveHrEmployeeAction(formData: FormData) {
       .eq("id", employeeId)
       .eq("business_id", business.id);
     if (error) {
-      redirect(hrPath(locale, business.id, suffix, error.code === "23505" ? "duplicate_code" : "save_failed"));
+      const code = error.code === "23505" ? "duplicate_code" : "save_failed";
+      redirect(overviewReturn(formData, locale, business.id, code) ?? hrPath(locale, business.id, suffix, code));
     }
     refreshHr(locale, business.id);
-    redirect(hrPath(locale, business.id, suffix, "saved"));
+    redirect(overviewReturn(formData, locale, business.id, "saved") ?? hrPath(locale, business.id, suffix, "saved"));
   }
 
   const { data, error } = await supabase
@@ -161,7 +171,13 @@ export async function saveHrEmployeeAction(formData: FormData) {
 export async function deleteHrEmployeeAction(formData: FormData) {
   const { locale, business } = await requireHrBusiness(formData, "delete");
   const employeeId = text(formData, "employeeId", 36);
-  if (!employeeId) redirect(hrPath(locale, business.id, "/employees", "invalid"));
+  if (!employeeId) {
+    redirect(
+      formData.get("returnTo") === "overview"
+        ? `/${locale}/dashboard/businesses/${business.id}/hr?notice=invalid`
+        : hrPath(locale, business.id, "/employees", "invalid"),
+    );
+  }
   const supabase = await createServerSupabaseClient();
   const { data: employee } = await supabase
     .from("hr_employees")
@@ -174,9 +190,18 @@ export async function deleteHrEmployeeAction(formData: FormData) {
     await admin.auth.admin.deleteUser(employee.auth_user_id);
   }
   const { error } = await supabase.from("hr_employees").delete().eq("id", employeeId).eq("business_id", business.id);
-  if (error) redirect(hrPath(locale, business.id, `/employees/${employeeId}`, "save_failed"));
+  if (error) {
+    redirect(
+      overviewReturn(formData, locale, business.id, "save_failed")
+        ?? hrPath(locale, business.id, `/employees/${employeeId}`, "save_failed"),
+    );
+  }
   refreshHr(locale, business.id);
-  redirect(hrPath(locale, business.id, "/employees", "deleted"));
+  redirect(
+    formData.get("returnTo") === "overview"
+      ? `/${locale}/dashboard/businesses/${business.id}/hr?notice=deleted`
+      : hrPath(locale, business.id, "/employees", "deleted"),
+  );
 }
 
 export async function createHrEmployeeAccountAction(formData: FormData) {
@@ -375,7 +400,7 @@ export async function saveHrLeaveAction(formData: FormData) {
   const startDate = dateValue(formData, "startDate");
   const endDate = dateValue(formData, "endDate");
   if (!employeeId || !startDate || !endDate || !isHrLeaveType(leaveType) || endDate < startDate) {
-    redirect(hrPath(locale, business.id, "/leaves", "invalid"));
+    redirect(overviewReturn(formData, locale, business.id, "invalid") ?? hrPath(locale, business.id, "/leaves", "invalid"));
   }
   const days = inclusiveDays(startDate, endDate);
   const supabase = await createServerSupabaseClient();
@@ -389,9 +414,11 @@ export async function saveHrLeaveAction(formData: FormData) {
     reason: text(formData, "reason", 500),
     status: "pending",
   });
-  if (error) redirect(hrPath(locale, business.id, "/leaves", "save_failed"));
+  if (error) {
+    redirect(overviewReturn(formData, locale, business.id, "save_failed") ?? hrPath(locale, business.id, "/leaves", "save_failed"));
+  }
   refreshHr(locale, business.id);
-  redirect(hrPath(locale, business.id, "/leaves", "leave_saved"));
+  redirect(overviewReturn(formData, locale, business.id, "leave_saved") ?? hrPath(locale, business.id, "/leaves", "leave_saved"));
 }
 
 export async function reviewHrLeaveAction(formData: FormData) {
@@ -399,7 +426,7 @@ export async function reviewHrLeaveAction(formData: FormData) {
   const leaveId = text(formData, "leaveId", 36);
   const status = String(formData.get("status") ?? "");
   if (!leaveId || (status !== "approved" && status !== "rejected" && status !== "cancelled")) {
-    redirect(hrPath(locale, business.id, "/leaves", "invalid"));
+    redirect(overviewReturn(formData, locale, business.id, "invalid") ?? hrPath(locale, business.id, "/leaves", "invalid"));
   }
   const supabase = await createServerSupabaseClient();
   const { data: leave } = await supabase
@@ -408,14 +435,18 @@ export async function reviewHrLeaveAction(formData: FormData) {
     .eq("id", leaveId)
     .eq("business_id", business.id)
     .maybeSingle();
-  if (!leave) redirect(hrPath(locale, business.id, "/leaves", "not_found"));
+  if (!leave) {
+    redirect(overviewReturn(formData, locale, business.id, "not_found") ?? hrPath(locale, business.id, "/leaves", "not_found"));
+  }
 
   const { error } = await supabase
     .from("hr_leave_requests")
     .update({ status, review_note: text(formData, "reviewNote", 500) })
     .eq("id", leaveId)
     .eq("business_id", business.id);
-  if (error) redirect(hrPath(locale, business.id, "/leaves", "save_failed"));
+  if (error) {
+    redirect(overviewReturn(formData, locale, business.id, "save_failed") ?? hrPath(locale, business.id, "/leaves", "save_failed"));
+  }
 
   if (status === "approved") {
     const today = todayIso();
@@ -455,7 +486,7 @@ export async function reviewHrLeaveAction(formData: FormData) {
   }
 
   refreshHr(locale, business.id);
-  redirect(hrPath(locale, business.id, "/leaves", "leave_reviewed"));
+  redirect(overviewReturn(formData, locale, business.id, "leave_reviewed") ?? hrPath(locale, business.id, "/leaves", "leave_reviewed"));
 }
 
 function eachDate(start: string, end: string): string[] {
@@ -482,12 +513,12 @@ export async function saveHrAbsenceAction(formData: FormData) {
   const kind = String(formData.get("absenceKind") ?? "absent");
   const status = kind === "half_day" ? "half_day" : kind === "absent" ? "absent" : null;
   if (!employeeId || !startDate || !status) {
-    redirect(hrPath(locale, business.id, "/attendance", "invalid"));
+    redirect(overviewReturn(formData, locale, business.id, "invalid") ?? hrPath(locale, business.id, "/attendance", "invalid"));
   }
   const endDate = status === "half_day" ? startDate : (endRaw ?? startDate);
   const dates = eachDate(startDate, endDate);
   if (dates.length === 0 || dates.length > 31 || (endRaw && endDate < startDate)) {
-    redirect(absenceMonthPath(locale, business.id, startDate, "invalid"));
+    redirect(overviewReturn(formData, locale, business.id, "invalid") ?? absenceMonthPath(locale, business.id, startDate, "invalid"));
   }
 
   const supabase = await createServerSupabaseClient();
@@ -498,7 +529,7 @@ export async function saveHrAbsenceAction(formData: FormData) {
     .eq("business_id", business.id)
     .maybeSingle();
   if (!employee || employee.status === "terminated") {
-    redirect(absenceMonthPath(locale, business.id, startDate, "not_found"));
+    redirect(overviewReturn(formData, locale, business.id, "not_found") ?? absenceMonthPath(locale, business.id, startDate, "not_found"));
   }
 
   const notes = text(formData, "notes", 300);
@@ -515,17 +546,21 @@ export async function saveHrAbsenceAction(formData: FormData) {
     })),
     { onConflict: "employee_id,work_date" },
   );
-  if (error) redirect(absenceMonthPath(locale, business.id, startDate, "save_failed"));
+  if (error) {
+    redirect(overviewReturn(formData, locale, business.id, "save_failed") ?? absenceMonthPath(locale, business.id, startDate, "save_failed"));
+  }
 
   refreshHr(locale, business.id);
-  redirect(absenceMonthPath(locale, business.id, startDate, "attendance_saved"));
+  redirect(overviewReturn(formData, locale, business.id, "attendance_saved") ?? absenceMonthPath(locale, business.id, startDate, "attendance_saved"));
 }
 
 export async function deleteHrAbsenceAction(formData: FormData) {
   const { locale, business } = await requireHrBusiness(formData, "delete");
   const absenceId = text(formData, "absenceId", 36);
   const month = monthStart(String(formData.get("month") ?? "")) ?? "";
-  if (!absenceId) redirect(hrPath(locale, business.id, "/attendance", "invalid"));
+  if (!absenceId) {
+    redirect(overviewReturn(formData, locale, business.id, "invalid") ?? hrPath(locale, business.id, "/attendance", "invalid"));
+  }
 
   const supabase = await createServerSupabaseClient();
   const { error } = await supabase
@@ -536,13 +571,15 @@ export async function deleteHrAbsenceAction(formData: FormData) {
     .in("status", ["absent", "half_day"]);
   if (error) {
     redirect(
-      `/${locale}/dashboard/businesses/${business.id}/hr/attendance?month=${month.slice(0, 7)}&notice=save_failed`,
+      overviewReturn(formData, locale, business.id, "save_failed") ??
+        `/${locale}/dashboard/businesses/${business.id}/hr/attendance?month=${month.slice(0, 7)}&notice=save_failed`,
     );
   }
 
   refreshHr(locale, business.id);
   redirect(
-    `/${locale}/dashboard/businesses/${business.id}/hr/attendance?month=${month.slice(0, 7)}&notice=attendance_deleted`,
+    overviewReturn(formData, locale, business.id, "attendance_deleted") ??
+      `/${locale}/dashboard/businesses/${business.id}/hr/attendance?month=${month.slice(0, 7)}&notice=attendance_deleted`,
   );
 }
 
@@ -702,16 +739,26 @@ export async function markHrPayslipPaidAction(formData: FormData) {
   const { locale, business } = await requireHrBusiness(formData, "edit");
   const payslipId = text(formData, "payslipId", 36);
   const month = monthStart(String(formData.get("periodMonth") ?? "")) ?? "";
-  if (!payslipId) redirect(hrPath(locale, business.id, "/payroll", "invalid"));
+  if (!payslipId) {
+    redirect(overviewReturn(formData, locale, business.id, "invalid") ?? hrPath(locale, business.id, "/payroll", "invalid"));
+  }
   const supabase = await createServerSupabaseClient();
   const { error } = await supabase
     .from("hr_payslips")
     .update({ status: "paid", paid_at: new Date().toISOString() })
     .eq("id", payslipId)
     .eq("business_id", business.id);
-  if (error) redirect(`/${locale}/dashboard/businesses/${business.id}/hr/payroll?month=${month}&notice=save_failed`);
+  if (error) {
+    redirect(
+      overviewReturn(formData, locale, business.id, "save_failed") ??
+        `/${locale}/dashboard/businesses/${business.id}/hr/payroll?month=${month}&notice=save_failed`,
+    );
+  }
   refreshHr(locale, business.id);
-  redirect(`/${locale}/dashboard/businesses/${business.id}/hr/payroll?month=${month}&notice=payroll_paid`);
+  redirect(
+    overviewReturn(formData, locale, business.id, "payroll_paid") ??
+      `/${locale}/dashboard/businesses/${business.id}/hr/payroll?month=${month}&notice=payroll_paid`,
+  );
 }
 
 export async function markHrPayrollPaidAction(formData: FormData) {

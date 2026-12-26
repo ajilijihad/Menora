@@ -13,6 +13,7 @@ type ConfirmFormProps = {
   pendingLabel: string;
   triggerLabel: string;
   fields: Record<string, string>;
+  triggerClassName?: string;
 };
 
 export function ConfirmForm({
@@ -24,6 +25,7 @@ export function ConfirmForm({
   pendingLabel,
   triggerLabel,
   fields,
+  triggerClassName,
 }: ConfirmFormProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const titleId = useId();
@@ -32,7 +34,10 @@ export function ConfirmForm({
     <>
       <button
         type="button"
-        className="flex min-h-10 w-full items-center rounded-lg px-3 py-2 text-start text-sm font-medium text-red-700 hover:bg-surface-muted dark:text-red-400"
+        className={
+          triggerClassName ??
+          "flex min-h-10 w-full items-center rounded-lg px-3 py-2 text-start text-sm font-medium text-red-700 hover:bg-surface-muted dark:text-red-400"
+        }
         onClick={() => dialogRef.current?.showModal()}
       >
         {triggerLabel}

@@ -1,5 +1,6 @@
 "use client";
 
+import { KeyRound } from "lucide-react";
 import { useId, useState } from "react";
 
 import { HrSubmitButton } from "@/components/hr/hr-submit-button";
@@ -22,6 +23,7 @@ export function HrEmployeeAccountDialog({
   teamRoles = [],
   teamRoleLabel,
   noRoleLabel,
+  iconOnly = false,
 }: {
   locale: Locale;
   businessId: string;
@@ -31,18 +33,26 @@ export function HrEmployeeAccountDialog({
   teamRoles?: { id: string; name: string }[];
   teamRoleLabel?: string;
   noRoleLabel?: string;
+  iconOnly?: boolean;
 }) {
   const titleId = useId();
   const [open, setOpen] = useState(false);
+  const accountLabel = employee.hasAccount ? copy.manageAccount : copy.createAccount;
 
   return (
     <>
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="inline-flex h-10 items-center rounded-full border border-brand/30 bg-brand/10 px-3 text-sm font-medium text-brand transition hover:bg-brand/15"
+        aria-label={iconOnly ? accountLabel : undefined}
+        title={iconOnly ? accountLabel : undefined}
+        className={
+          iconOnly
+            ? "grid size-10 place-items-center rounded-full border border-brand/30 bg-brand/10 text-brand transition hover:bg-brand/15"
+            : "inline-flex h-10 items-center rounded-full border border-brand/30 bg-brand/10 px-3 text-sm font-medium text-brand transition hover:bg-brand/15"
+        }
       >
-        {employee.hasAccount ? copy.manageAccount : copy.createAccount}
+        {iconOnly ? <KeyRound className="size-4" aria-hidden="true" /> : accountLabel}
       </button>
       {open ? (
         <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/45 p-4 sm:items-center">
