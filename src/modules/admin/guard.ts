@@ -2,10 +2,10 @@ import "server-only";
 
 import { canAccessAdmin } from "@/lib/auth/access";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
-import { getAuthenticatedUser } from "@/modules/auth";
+import { getVerifiedUser } from "@/modules/auth";
 
 export async function requirePlatformAdmin() {
-  const user = await getAuthenticatedUser();
+  const user = await getVerifiedUser();
   if (!user) {
     return { ok: false as const, status: 401 as const };
   }

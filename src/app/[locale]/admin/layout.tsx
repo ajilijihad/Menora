@@ -9,7 +9,7 @@ import { canAccessAdmin } from "@/lib/auth/access";
 import { getDictionary } from "@/lib/i18n/dictionaries";
 import { isLocale, type Locale } from "@/lib/i18n/locales";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
-import { getAuthenticatedUser } from "@/modules/auth";
+import { getVerifiedUser } from "@/modules/auth";
 
 export default function AdminLayout({
   children,
@@ -43,7 +43,7 @@ async function AdminGuard({
     notFound();
   }
 
-  const user = await getAuthenticatedUser();
+  const user = await getVerifiedUser();
   if (!user) {
     redirect(`/${locale}/login?next=${encodeURIComponent(`/${locale}/admin`)}`);
   }

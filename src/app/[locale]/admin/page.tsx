@@ -17,6 +17,9 @@ type AdminPageProps = {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 };
 
+/** Always read again on a visit; only dashboard pages are kept in the browser. */
+export const unstable_dynamicStaleTime = 0;
+
 export async function generateMetadata({ params }: AdminPageProps): Promise<Metadata> {
   const { locale } = await params;
   if (!isLocale(locale)) {

@@ -19,6 +19,9 @@ import {
 
 type PageProps = { params: Promise<{ locale: string }> };
 
+/** Always read again on a visit; only dashboard pages are kept in the browser. */
+export const unstable_dynamicStaleTime = 0;
+
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { locale } = await params;
   if (!isLocale(locale)) return {};

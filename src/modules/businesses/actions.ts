@@ -30,7 +30,7 @@ import { EnvConfigError } from "@/lib/env/error";
 import type { Json } from "@/lib/supabase/database.types";
 import { createAdminSupabaseClient } from "@/lib/supabase/admin";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
-import { getAuthenticatedUser, getOwnProfile } from "@/modules/auth";
+import { getVerifiedUser, getOwnProfile } from "@/modules/auth";
 import { canAddBusiness } from "@/modules/billing/queries";
 
 import { getMyBusiness } from "./queries";
@@ -280,7 +280,7 @@ export async function saveBusinessAction(
     return { status: "error", fieldErrors: parsed.fieldErrors, values };
   }
 
-  const user = await getAuthenticatedUser();
+  const user = await getVerifiedUser();
   if (!user) {
     return failure("not_found", values);
   }

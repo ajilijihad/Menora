@@ -38,6 +38,9 @@ const groups: Array<{ id: "account" | "payments" | "reminders"; icon: LucideIcon
   { id: "reminders", icon: Bell, templates: ["reminder_7", "reminder_3", "reminder_1", "subscription_expired"] },
 ];
 
+/** Always read again on a visit; only dashboard pages are kept in the browser. */
+export const unstable_dynamicStaleTime = 0;
+
 export async function generateMetadata({ params }: EmailPreviewPageProps): Promise<Metadata> {
   const { locale } = await params;
   if (!isLocale(locale)) {

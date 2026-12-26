@@ -7,7 +7,7 @@ import { planSelection } from "@/lib/billing/entitlements";
 import { refreshPublicMenu } from "@/lib/menus/refresh-public-menu";
 import { createAdminSupabaseClient } from "@/lib/supabase/admin";
 import { EnvConfigError } from "@/lib/env/error";
-import { getAuthenticatedUser } from "@/modules/auth";
+import { getVerifiedUser } from "@/modules/auth";
 import { getMyBusiness } from "@/modules/businesses/queries";
 
 export type BillingActionState = {
@@ -119,7 +119,7 @@ export async function requestPlanAction(_state: BillingActionState, formData: Fo
   }
 
   if (decision.kind === "free") {
-    const user = await getAuthenticatedUser();
+    const user = await getVerifiedUser();
     if (!user) {
       return failed("forbidden");
     }
@@ -153,7 +153,7 @@ export async function cancelPaidPlanAction(_state: BillingActionState, formData:
   }
 
   const business = await getMyBusiness(businessId);
-  const user = await getAuthenticatedUser();
+  const user = await getVerifiedUser();
   if (!user || !business || business.role !== "owner") {
     return failed(business ? "forbidden" : "not_found");
   }

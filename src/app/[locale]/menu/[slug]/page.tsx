@@ -31,6 +31,9 @@ type MenuPageProps = {
   searchParams: Promise<{ intent?: string | string[]; reorder?: string | string[] }>;
 };
 
+/** Always read again on a visit; only dashboard pages are kept in the browser. */
+export const unstable_dynamicStaleTime = 0;
+
 export async function generateMetadata({ params }: MenuPageProps): Promise<Metadata> {
   const { locale, slug } = await params;
   if (!isLocale(locale)) {

@@ -27,7 +27,7 @@ import { EnvConfigError } from "@/lib/env/error";
 import { getPublicEnv } from "@/lib/env/public";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 
-import { getAuthenticatedUser, getOwnProfile } from "./index";
+import { getVerifiedUser, getOwnProfile } from "./index";
 
 function failure(message: MessageCode, values?: AuthFormState["values"]): AuthFormState {
   return { status: "error", message, values };
@@ -447,7 +447,7 @@ export async function updateProfileAction(
     return failure("unconfigured", values);
   }
 
-  const user = await getAuthenticatedUser();
+  const user = await getVerifiedUser();
   if (!user) {
     redirect(`/${locale}/login?next=${encodeURIComponent(`/${locale}/dashboard/profile`)}`);
   }

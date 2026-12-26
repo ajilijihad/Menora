@@ -8,7 +8,7 @@ import { isLocale } from "@/lib/i18n/locales";
 import { refreshPublicMenu } from "@/lib/menus/refresh-public-menu";
 import { isReviewTagId } from "@/lib/reviews/tags";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
-import { getAuthenticatedUser, getOwnProfile } from "@/modules/auth";
+import { getVerifiedUser, getOwnProfile } from "@/modules/auth";
 import { getCustomerOrder, getOrderingSettings } from "@/modules/orders/queries";
 
 const minBodyLength = 6;
@@ -36,7 +36,7 @@ export async function submitOrderReviewAction(formData: FormData): Promise<void>
     redirect(`/${locale || "en"}/account/orders`);
   }
 
-  const user = await getAuthenticatedUser();
+  const user = await getVerifiedUser();
   if (!user) {
     redirect(
       `/${locale}/account/login?next=${encodeURIComponent(`/${locale}/account/orders/${orderId}/rate`)}`,

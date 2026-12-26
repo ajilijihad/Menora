@@ -41,11 +41,15 @@ function DashboardPaneLoader() {
   );
 }
 
+/** Pages already in the browser open faster than this, so the spinner does not flash over them. */
+const SPINNER_DELAY_MS = 120;
+
 function RouteLoaderInner() {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const routeKey = `${pathname}?${searchParams.toString()}`;
   const previousKey = useRef(routeKey);
+  const spinnerTimer = useRef<number | undefined>(undefined);
   const [pending, setPending] = useState(false);
 
   useEffect(() => {
@@ -82,16 +86,21 @@ function RouteLoaderInner() {
         return;
       }
 
-      setPending(true);
+      window.clearTimeout(spinnerTimer.current);
+      spinnerTimer.current = window.setTimeout(() => setPending(true), SPINNER_DELAY_MS);
     }
 
     document.addEventListener("click", onClick, true);
-    return () => document.removeEventListener("click", onClick, true);
+    return () => {
+      window.clearTimeout(spinnerTimer.current);
+      document.removeEventListener("click", onClick, true);
+    };
   }, []);
 
   useEffect(() => {
     if (previousKey.current === routeKey) return;
     previousKey.current = routeKey;
+    window.clearTimeout(spinnerTimer.current);
     // Keep the spinner until the next paint so loading.tsx can take over seamlessly.
     const frame = window.requestAnimationFrame(() => setPending(false));
     return () => window.cancelAnimationFrame(frame);
@@ -113,7 +122,7 @@ function RouteLoaderInner() {
   return <LoadingState fullscreen />;
 }
 
-/** Instant spinner on link clicks; loading.tsx continues the same look. */
+/** Spinner for link clicks that have to wait; loading.tsx continues the same look. */
 export function RouteLoader() {
   return (
     <Suspense fallback={null}>

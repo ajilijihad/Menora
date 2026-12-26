@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 
 import { parseBusinessId } from "@/lib/businesses/ids";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
-import { getAuthenticatedUser } from "@/modules/auth";
+import { getVerifiedUser } from "@/modules/auth";
 import { getMyBusiness } from "@/modules/businesses/queries";
 import type { BusinessNotificationRecord } from "@/lib/notifications/schema";
 import { listBusinessNotifications } from "@/modules/notifications/queries";
@@ -50,7 +50,7 @@ export async function markNotificationReadAction(input: {
     return { ok: false, message: "not_found" };
   }
 
-  const user = await getAuthenticatedUser();
+  const user = await getVerifiedUser();
   const business = await getMyBusiness(businessId);
   if (!user || !business) {
     return { ok: false, message: "forbidden" };
@@ -95,7 +95,7 @@ export async function markAllNotificationsReadAction(
     return { ok: false, message: "not_found" };
   }
 
-  const user = await getAuthenticatedUser();
+  const user = await getVerifiedUser();
   const business = await getMyBusiness(businessId);
   if (!user || !business) {
     return { ok: false, message: "forbidden" };

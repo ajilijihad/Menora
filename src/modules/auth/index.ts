@@ -6,10 +6,40 @@ import { cache } from "react";
 import { EnvConfigError } from "@/lib/env/error";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 
-export const getAuthenticatedUser = cache(async function getAuthenticatedUser() {
+export type SessionUser = { id: string; email?: string };
+
+/**
+ * The signed-in user, for reading pages. The token's signature and expiry are checked
+ * locally, which saves a round trip to the auth server on every page. Row-level security
+ * trusts the same token, and memberships are still read from the database.
+ *
+ * Use `getVerifiedUser` for writes, admin access and billing.
+ */
+export const getAuthenticatedUser = cache(async function getAuthenticatedUser(): Promise<SessionUser | null> {
   try {
     // Auth token checks read the current time. Opt into the request inside the
     // nearest Suspense boundary (layouts/pages already wrap these reads).
+    await connection();
+    const supabase = await createServerSupabaseClient();
+    const { data, error } = await supabase.auth.getClaims();
+
+    if (error || !data?.claims.sub) {
+      return null;
+    }
+
+    return { id: data.claims.sub, email: data.claims.email };
+  } catch (error) {
+    if (error instanceof EnvConfigError) {
+      return null;
+    }
+
+    throw error;
+  }
+});
+
+/** The signed-in user, confirmed by the auth server, so a revoked session is refused at once. */
+export const getVerifiedUser = cache(async function getVerifiedUser() {
+  try {
     await connection();
     const supabase = await createServerSupabaseClient();
     const { data, error } = await supabase.auth.getUser();

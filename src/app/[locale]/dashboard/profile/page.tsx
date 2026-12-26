@@ -7,7 +7,7 @@ import { ProfileForm } from "@/components/auth/profile-form";
 import { LoadingState } from "@/components/states/loading-state";
 import { getDictionary } from "@/lib/i18n/dictionaries";
 import { isLocale } from "@/lib/i18n/locales";
-import { getAuthenticatedUser, getOwnProfile } from "@/modules/auth";
+import { getVerifiedUser, getOwnProfile } from "@/modules/auth";
 import { profileAvatarUrl } from "@/lib/auth/avatar-url";
 
 type ProfilePageProps = {
@@ -44,7 +44,7 @@ async function ProfileContent({ params }: ProfilePageProps) {
   }
 
   const dict = getDictionary(locale);
-  const user = await getAuthenticatedUser();
+  const user = await getVerifiedUser();
 
   if (!user) {
     redirect(`/${locale}/login?next=${encodeURIComponent(`/${locale}/dashboard/profile`)}`);

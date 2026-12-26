@@ -27,7 +27,7 @@ import {
 } from "@/lib/orders/schema";
 import { isCustomerAccount } from "@/lib/auth/account-kind";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
-import { getAuthenticatedUser, getOwnProfile } from "@/modules/auth";
+import { getVerifiedUser, getOwnProfile } from "@/modules/auth";
 import { chargedUnitMinor, sumActiveTaxes, sumLineTva, taxSnapshotJson } from "@/lib/orders/tax";
 import { getMyBusiness } from "@/modules/businesses/queries";
 import { businessCurrency } from "@/modules/menus/queries";
@@ -230,7 +230,7 @@ export async function saveCustomerAddressAction(formData: FormData): Promise<voi
     redirect("/en/account/addresses");
   }
 
-  const user = await getAuthenticatedUser();
+  const user = await getVerifiedUser();
   if (!user) {
     redirect(`/${locale}/account/login?next=${encodeURIComponent(`/${locale}/account/addresses`)}`);
   }
@@ -281,7 +281,7 @@ export async function deleteCustomerAddressAction(formData: FormData): Promise<v
     redirect("/en/account/addresses");
   }
 
-  const user = await getAuthenticatedUser();
+  const user = await getVerifiedUser();
   if (!user) {
     redirect(`/${locale}/account/login?next=${encodeURIComponent(`/${locale}/account/addresses`)}`);
   }
@@ -297,7 +297,7 @@ export type PlaceOrderResult =
   | { ok: false; message: OrderMessageCode };
 
 export async function placeMenuOrderAction(payload: unknown): Promise<PlaceOrderResult> {
-  const user = await getAuthenticatedUser();
+  const user = await getVerifiedUser();
   if (!user) {
     return { ok: false, message: "auth_required" };
   }
@@ -702,7 +702,7 @@ export async function listOrderingTablesAction(
 export async function getLoyaltyBalanceAction(businessId: string): Promise<number> {
   const id = parseBusinessId(businessId);
   if (!id) return 0;
-  const user = await getAuthenticatedUser();
+  const user = await getVerifiedUser();
   if (!user) return 0;
   return getCustomerLoyaltyBalance(id, user.id);
 }

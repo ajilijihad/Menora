@@ -13,7 +13,7 @@ import { homepageImageUrl } from "@/lib/homepage/media";
 import { localizedText } from "@/lib/homepage/schema";
 import { getDictionary } from "@/lib/i18n/dictionaries";
 import { isLocale, type Locale } from "@/lib/i18n/locales";
-import { getAuthenticatedUser } from "@/modules/auth";
+import { getVerifiedUser } from "@/modules/auth";
 import { loadHomepage } from "@/modules/homepage/queries";
 
 type ResetPasswordPageProps = {
@@ -52,7 +52,7 @@ export default async function ResetPasswordPage({ params }: ResetPasswordPagePro
 
 async function ResetPasswordContent({ locale }: { locale: Locale }) {
   const dict = getDictionary(locale);
-  const user = await getAuthenticatedUser();
+  const user = await getVerifiedUser();
   let brand = dict.brand;
   let logoUrl: string | null = null;
   try {

@@ -9,7 +9,7 @@ import { currencyExponent } from "@/lib/menus/money";
 import { normalizeCouponCode, parseCouponForm } from "@/lib/orders/coupons";
 import type { OrderMessageCode } from "@/lib/orders/schema";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
-import { getAuthenticatedUser } from "@/modules/auth";
+import { getVerifiedUser } from "@/modules/auth";
 import { businessCurrency } from "@/modules/menus/queries";
 
 export type BusinessCouponRecord = {
@@ -67,7 +67,7 @@ export async function previewCouponAction(payload: {
   code: string;
   subtotalCents: number;
 }): Promise<PreviewCouponResult> {
-  const user = await getAuthenticatedUser();
+  const user = await getVerifiedUser();
   if (!user) {
     return { ok: false, message: "auth_required" };
   }

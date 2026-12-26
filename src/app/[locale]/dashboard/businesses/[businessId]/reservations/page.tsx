@@ -8,6 +8,7 @@ import { Suspense } from "react";
 import { Notice } from "@/components/auth/notice";
 import { ReservationSettingsForm } from "@/components/reservations/reservation-settings-form";
 import { ReservationsList } from "@/components/reservations/reservations-list";
+import { RefreshIfStale } from "@/components/navigation/refresh-if-stale";
 import { LoadingState } from "@/components/states/loading-state";
 import { canEditBusiness, canEditMenu } from "@/lib/businesses/access";
 import { getDictionary } from "@/lib/i18n/dictionaries";
@@ -75,6 +76,7 @@ async function ReservationsContent({ params, searchParams }: PageProps) {
       ? Math.floor(requestedPage)
       : 1;
   const showSettings = canEditBusiness(business.role);
+  const renderedAt = new Date().getTime();
 
   const [stats, list, settings] = await Promise.all([
     businessReservationStats(business.id),
@@ -103,6 +105,7 @@ async function ReservationsContent({ params, searchParams }: PageProps) {
 
   return (
     <main className="mx-auto flex w-full flex-1 flex-col gap-6 px-4 py-6 sm:px-6">
+      <RefreshIfStale renderedAt={renderedAt} />
       <div>
         <h1 className="text-2xl font-semibold tracking-tight">{copy.title}</h1>
         <p className="mt-1 text-sm text-muted">{copy.emptyDescription}</p>

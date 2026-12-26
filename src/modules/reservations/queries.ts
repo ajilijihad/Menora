@@ -254,50 +254,49 @@ export async function listBusinessReservationsPaginated(
   const code = normalizeReservationCodeQuery(options.code);
   const supabase = await createServerSupabaseClient();
 
-  let countQuery = supabase
-    .from("menu_reservations")
-    .select("id", { count: "exact", head: true })
-    .eq("business_id", businessId);
-  if (code) {
-    countQuery = countQuery.ilike("public_code", `%${code}%`);
-  }
-
-  const countResult = await countQuery;
-  if (countResult.error) {
-    throw countResult.error;
-  }
-
-  const total = countResult.count ?? 0;
-  const totalPages = Math.max(1, Math.ceil(total / pageSize) || 1);
-  const page = Math.min(requestedPage, totalPages);
-  const from = (page - 1) * pageSize;
-  const to = from + pageSize - 1;
-
-  if (total === 0) {
-    return { reservations: [], total: 0, page: 1, pageSize, totalPages: 1, code };
-  }
-
+  const from = (requestedPage - 1) * pageSize;
   let listQuery = supabase
     .from("menu_reservations")
-    .select(reservationSelect)
+    .select(reservationSelect, { count: "exact" })
     .eq("business_id", businessId)
     .order("reserved_at", { ascending: true })
-    .range(from, to);
+    .range(from, from + pageSize - 1);
   if (code) {
     listQuery = listQuery.ilike("public_code", `%${code}%`);
   }
 
-  const { data, error } = await listQuery;
+  const { data, error, count } = await listQuery;
+
+  // The requested page is past the end: show the last one.
+  if (requestedPage > 1 && (error?.code === "PGRST103" || (!error && data.length === 0))) {
+    let countQuery = supabase
+      .from("menu_reservations")
+      .select("id", { count: "exact", head: true })
+      .eq("business_id", businessId);
+    if (code) {
+      countQuery = countQuery.ilike("public_code", `%${code}%`);
+    }
+    const counted = await countQuery;
+    if (counted.error) {
+      throw counted.error;
+    }
+    const lastPage = Math.max(1, Math.ceil((counted.count ?? 0) / pageSize));
+    return listBusinessReservationsPaginated(businessId, {
+      ...options,
+      page: Math.min(lastPage, requestedPage - 1),
+    });
+  }
   if (error) {
     throw error;
   }
 
+  const total = count ?? data.length;
   return {
-    reservations: (data ?? []).map((row) => mapRow(row as ReservationRow)),
+    reservations: data.map((row) => mapRow(row as ReservationRow)),
     total,
-    page,
+    page: requestedPage,
     pageSize,
-    totalPages,
+    totalPages: Math.max(1, Math.ceil(total / pageSize)),
     code,
   };
 }

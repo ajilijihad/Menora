@@ -28,6 +28,7 @@ import {
 import Link from "next/link";
 import { useMemo, useSyncExternalStore, type ComponentType } from "react";
 
+import { PageWarmer } from "@/components/navigation/page-warmer";
 import type { BusinessRole } from "@/lib/businesses/access";
 import { businessIdFromPath } from "@/lib/businesses/ids";
 import type { DashboardCopy } from "@/lib/i18n/dashboard-copy";
@@ -283,12 +284,18 @@ export function DashboardSidebar({ locale, copy, brand, pathname: serverPathname
     };
   }, [base, business, copy.nav.settings, pathname]);
 
+  // Opening the domain page runs a sync on the server, so it is only loaded on hover or click.
+  const warmHrefs = [...items.map((item) => item.href), ...(settingsLink ? [settingsLink.href] : [])].filter(
+    (href) => href !== `${base}/domain`,
+  );
+
   return (
     <aside
       className={`flex h-full min-h-0 flex-col overflow-hidden border-e border-line bg-sidebar py-4 transition-[width,padding] duration-200 ${
         collapsed ? "px-2 lg:w-[4.5rem]" : "px-3 lg:w-[260px]"
       }`}
     >
+      <PageWarmer hrefs={warmHrefs} />
       <div className={`flex shrink-0 items-center gap-2 px-1 ${collapsed ? "flex-col" : "justify-between"}`}>
         <Link
           href={`/${locale}/dashboard`}

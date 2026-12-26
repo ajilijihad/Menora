@@ -2,6 +2,7 @@
 
 import { Bell } from "lucide-react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 
 import type { NotificationsCopy } from "@/lib/i18n/notifications-copy";
@@ -35,6 +36,7 @@ type Props = {
 const DROPDOWN_LIMIT = 8;
 
 export function NotificationsMenu({ locale, businessId, copy, emptyLabel }: Props) {
+  const router = useRouter();
   const rootRef = useRef<HTMLDivElement>(null);
   const knownIdsRef = useRef<Set<string> | null>(null);
   const [open, setOpen] = useState(false);
@@ -68,13 +70,15 @@ export function NotificationsMenu({ locale, businessId, copy, emptyLabel }: Prop
       const hasFresh = result.notifications.some((item) => !known.has(item.id));
       if (hasFresh) {
         playNotificationSound();
+        // A new order or reservation makes the pages kept in the browser out of date.
+        router.refresh();
       }
     }
     knownIdsRef.current = nextIds;
     setItems(result.notifications);
     setUnreadCount(result.unreadCount);
     setLoaded(true);
-  }, [businessId]);
+  }, [businessId, router]);
 
   useEffect(() => {
     let cancelled = false;

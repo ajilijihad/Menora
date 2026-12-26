@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import type { PublicCategory } from "@/lib/menus/public-menu";
@@ -101,6 +102,25 @@ export function usePosOrders({
   const lastLoadRef = useRef(0);
   const connectedRef = useRef(false);
 
+  // POS saves through an API route, which does not clear the pages kept in the browser.
+  // Do it once when the cashier leaves, so the orders page and the home page are current.
+  const router = useRouter();
+  const openRef = useRef(false);
+  const savedHereRef = useRef(false);
+  const noteSaved = useCallback(() => {
+    if (openRef.current) savedHereRef.current = true;
+    else router.refresh();
+  }, [router]);
+  useEffect(() => {
+    openRef.current = true;
+    return () => {
+      openRef.current = false;
+      if (!savedHereRef.current) return;
+      savedHereRef.current = false;
+      router.refresh();
+    };
+  }, [router]);
+
   const commitSaved = useCallback((next: MenuOrderRecord[]) => {
     savedRef.current = next;
     setSaved(next);
@@ -172,6 +192,7 @@ export function usePosOrders({
           outboxRef.current.map((entry) => (entry.order.id === orderId ? { ...entry, ...change } : entry)),
         );
       const settle = async (order: MenuOrderRecord) => {
+        noteSaved();
         if (savedRef.current) upsert(order);
         else await reload();
         commitOutbox(outboxRef.current.filter((entry) => entry.order.id !== orderId));
@@ -203,7 +224,7 @@ export function usePosOrders({
         update({ state: "failed", message: null });
       }
     },
-    [businessId, commitOutbox, reload, upsert],
+    [businessId, commitOutbox, noteSaved, reload, upsert],
   );
 
   /** Shows the order at once and saves it in the background. Returns an error code if it cannot be sent. */
@@ -314,6 +335,7 @@ export function usePosOrders({
       try {
         const result = await sendPosStatus({ businessId, orderId, from: order.status, to: next });
         if (result.ok) {
+          noteSaved();
           patchStatus(orderId, result.status);
         } else {
           setStatusError({ orderId, message: result.message });
@@ -331,7 +353,7 @@ export function usePosOrders({
         });
       }
     },
-    [businessId, loadOne, patchStatus],
+    [businessId, loadOne, noteSaved, patchStatus],
   );
 
   useEffect(() => {

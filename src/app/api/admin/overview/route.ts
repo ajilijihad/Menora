@@ -1,10 +1,10 @@
 import { adminAccessStatus } from "@/lib/admin/list";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
-import { getAuthenticatedUser } from "@/modules/auth";
+import { getVerifiedUser } from "@/modules/auth";
 import { loadAdminMetrics } from "@/modules/admin/queries";
 
 export async function GET() {
-  const user = await getAuthenticatedUser();
+  const user = await getVerifiedUser();
   let appointed = false;
   if (user) {
     const supabase = await createServerSupabaseClient();

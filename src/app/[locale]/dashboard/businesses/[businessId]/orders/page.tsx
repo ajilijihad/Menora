@@ -8,6 +8,7 @@ import { OrderingSettingsForm } from "@/components/orders/ordering-settings-form
 import { OrdersList } from "@/components/orders/orders-list";
 import { OrdersSearchForm } from "@/components/orders/orders-search-form";
 import { DynamicMarker } from "@/components/navigation/dynamic-marker";
+import { RefreshIfStale } from "@/components/navigation/refresh-if-stale";
 import { LoadingState } from "@/components/states/loading-state";
 import { canEditBusiness, canEditMenu } from "@/lib/businesses/access";
 import { getDictionary } from "@/lib/i18n/dictionaries";
@@ -72,6 +73,7 @@ async function OrdersContent({ params, searchParams }: PageProps) {
   const codeQuery = codeQueryRaw.trim();
 
   const showSettings = canEditBusiness(business.role);
+  const renderedAt = new Date().getTime();
   const [ordersPage, currency, settings] = await Promise.all([
     listBusinessOrdersPaginated(business.id, {
       page,
@@ -111,6 +113,7 @@ async function OrdersContent({ params, searchParams }: PageProps) {
 
   return (
     <main className="mx-auto flex w-full flex-1 flex-col gap-6 px-4 py-6 sm:px-6">
+      <RefreshIfStale renderedAt={renderedAt} />
       <div>
         <h1 className="text-2xl font-semibold tracking-tight">{copy.title}</h1>
         <p className="mt-1 text-sm text-muted">{copy.emptyDescription}</p>

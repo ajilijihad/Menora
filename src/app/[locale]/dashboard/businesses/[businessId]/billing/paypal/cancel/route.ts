@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 
 import { isLocale } from "@/lib/i18n/locales";
 import { cancelOwnedPayment } from "@/modules/billing/paypal";
-import { getAuthenticatedUser } from "@/modules/auth";
+import { getVerifiedUser } from "@/modules/auth";
 import { getMyBusiness } from "@/modules/businesses/queries";
 
 type CancelContext = {
@@ -19,7 +19,7 @@ export async function GET(request: NextRequest, context: CancelContext) {
 
   const billing = `/${locale}/dashboard/billing`;
   const paymentId = request.nextUrl.searchParams.get("payment");
-  const user = await getAuthenticatedUser();
+  const user = await getVerifiedUser();
   if (!user) {
     const next = paymentId
       ? `/${locale}/dashboard/businesses/${businessId}/billing/paypal/cancel?payment=${encodeURIComponent(paymentId)}`

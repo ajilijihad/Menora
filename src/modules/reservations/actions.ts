@@ -16,7 +16,7 @@ import {
 } from "@/lib/reservations/schema";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { isCustomerAccount } from "@/lib/auth/account-kind";
-import { getAuthenticatedUser, getOwnProfile } from "@/modules/auth";
+import { getVerifiedUser, getOwnProfile } from "@/modules/auth";
 import { getPublishedMenu } from "@/modules/menus/public-query";
 import { getOrderingSettings } from "@/modules/orders/queries";
 import { listReservedTableIdsAt } from "@/modules/reservations/queries";
@@ -106,7 +106,7 @@ export async function saveReservationSettingsAction(formData: FormData): Promise
 }
 
 export async function placeReservationAction(payload: unknown): Promise<PlaceReservationResult> {
-  const user = await getAuthenticatedUser();
+  const user = await getVerifiedUser();
   if (!user) {
     return { ok: false, message: "auth_required" };
   }

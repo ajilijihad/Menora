@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 
 import { isLocale } from "@/lib/i18n/locales";
 import { captureOwnedPayment } from "@/modules/billing/paypal";
-import { getAuthenticatedUser } from "@/modules/auth";
+import { getVerifiedUser } from "@/modules/auth";
 import { getMyBusiness } from "@/modules/businesses/queries";
 
 type ReturnContext = {
@@ -21,7 +21,7 @@ export async function GET(request: NextRequest, context: ReturnContext) {
     return NextResponse.redirect(new URL(`${billing}?notice=payment_failed`, request.nextUrl.origin));
   }
 
-  const user = await getAuthenticatedUser();
+  const user = await getVerifiedUser();
   if (!user) {
     const next = `/${locale}/dashboard/businesses/${businessId}/billing/paypal/return?token=${encodeURIComponent(token)}`;
     return NextResponse.redirect(new URL(`/${locale}/login?next=${encodeURIComponent(next)}`, request.nextUrl.origin));
