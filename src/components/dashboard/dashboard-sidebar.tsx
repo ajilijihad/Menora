@@ -28,6 +28,7 @@ import {
 import Link from "next/link";
 import { useMemo, useSyncExternalStore, type ComponentType } from "react";
 
+import { openPlanUpgrade } from "@/components/billing/plan-upgrade-dialog";
 import { PageWarmer } from "@/components/navigation/page-warmer";
 import type { BusinessRole } from "@/lib/businesses/access";
 import { businessIdFromPath } from "@/lib/businesses/ids";
@@ -67,6 +68,7 @@ type NavLink = {
   icon: Icon;
   active: boolean;
   show: boolean;
+  locked: boolean;
 };
 
 const desktopQuery = "(min-width: 1024px)";
@@ -98,13 +100,13 @@ export function DashboardSidebar({ locale, copy, brand, pathname: serverPathname
   const items = useMemo(() => {
     const allowed = business?.viewFeatures ? new Set(business.viewFeatures) : null;
     const onPlan = business ? new Set(business.planFeatures) : null;
-    const canView = (feature: TeamFeature, fallback: boolean) => {
-      if (onPlan && !onPlan.has(feature)) return false;
+    const staffCan = (feature: TeamFeature, fallback: boolean) => {
       if (!business) return fallback;
       if (business.canManage && allowed === null) return fallback;
       if (allowed) return allowed.has(feature);
       return fallback;
     };
+    const planAllows = (feature: TeamFeature) => !onPlan || onPlan.has(feature);
 
     const link = (
       href: string,
@@ -112,9 +114,17 @@ export function DashboardSidebar({ locale, copy, brand, pathname: serverPathname
       icon: Icon,
       active: boolean,
       show: boolean,
-    ): NavLink => ({ href, label, icon, active, show });
+      feature?: TeamFeature,
+    ): NavLink => ({
+      href,
+      label,
+      icon,
+      active,
+      show,
+      locked: Boolean(show && feature && !planAllows(feature)),
+    });
 
-    const canSeeDashboard = canView("dashboard", true);
+    const canSeeDashboard = staffCan("dashboard", true);
     const isStaffNav = Boolean(business && !business.canManage && allowed);
     const homeLabel = canSeeDashboard ? copy.nav.dashboard : copy.nav.home;
     const accountHome = `/${locale}/dashboard`;
@@ -137,133 +147,152 @@ export function DashboardSidebar({ locale, copy, brand, pathname: serverPathname
           && pathname.startsWith(`${base}/menu`)
           && !pathname.includes("/appearance")
           && !pathname.includes("/qr"),
-        canView("menu", Boolean(business)),
+        staffCan("menu", Boolean(business)),
+        "menu",
       ),
       link(
         `${base}/menu/appearance`,
         copy.nav.design,
         Palette,
         Boolean(business) && pathname.includes("/menu/appearance"),
-        canView("design", Boolean(business)),
+        staffCan("design", Boolean(business)),
+        "design",
       ),
       link(
         `${base}/menu/qr`,
         copy.nav.qr,
         QrCode,
         Boolean(business) && pathname.includes("/menu/qr"),
-        canView("qr", Boolean(business)),
+        staffCan("qr", Boolean(business)),
+        "qr",
       ),
       link(
         `${base}/orders`,
         copy.nav.orders,
         ClipboardList,
         Boolean(business) && pathname.startsWith(`${base}/orders`) && !pathname.includes("/pos"),
-        canView("orders", Boolean(business)),
+        staffCan("orders", Boolean(business)),
+        "orders",
       ),
       link(
         `${base}/pos`,
         copy.nav.pos,
         MonitorSmartphone,
         Boolean(business) && pathname.startsWith(`${base}/pos`),
-        canView("pos", Boolean(business)),
+        staffCan("pos", Boolean(business)),
+        "pos",
       ),
       link(
         `${base}/tables`,
         copy.nav.tables,
         SquareStack,
         Boolean(business) && pathname.startsWith(`${base}/tables`),
-        canView("tables", Boolean(business)),
+        staffCan("tables", Boolean(business)),
+        "tables",
       ),
       link(
         `${base}/reservations`,
         copy.nav.reservations,
         Armchair,
         Boolean(business) && pathname.startsWith(`${base}/reservations`),
-        canView("reservations", Boolean(business)),
+        staffCan("reservations", Boolean(business)),
+        "reservations",
       ),
       link(
         `${base}/customers`,
         copy.nav.customers,
         Users,
         Boolean(business) && pathname.startsWith(`${base}/customers`),
-        canView("customers", Boolean(business)),
+        staffCan("customers", Boolean(business)),
+        "customers",
       ),
       link(
         `${base}/ads`,
         copy.nav.ads,
         Megaphone,
         Boolean(business) && pathname.startsWith(`${base}/ads`),
-        canView("ads", Boolean(business?.canManage)),
+        staffCan("ads", Boolean(business?.canManage)),
+        "ads",
       ),
       link(
         `${base}/reviews`,
         copy.nav.reviews,
         Star,
         Boolean(business) && pathname.startsWith(`${base}/reviews`),
-        canView("reviews", Boolean(business)),
+        staffCan("reviews", Boolean(business)),
+        "reviews",
       ),
       link(
         `${base}/coupons`,
         copy.nav.coupons,
         TicketPercent,
         Boolean(business) && pathname.startsWith(`${base}/coupons`),
-        canView("coupons", Boolean(business)),
+        staffCan("coupons", Boolean(business)),
+        "coupons",
       ),
       link(
         `${base}/loyalty`,
         copy.nav.loyalty,
         Gift,
         Boolean(business) && pathname.startsWith(`${base}/loyalty`),
-        canView("loyalty", Boolean(business?.canManage)),
+        staffCan("loyalty", Boolean(business?.canManage)),
+        "loyalty",
       ),
       link(
         `${base}/tax`,
         copy.nav.tax,
         Percent,
         Boolean(business) && pathname.startsWith(`${base}/tax`),
-        canView("tax", Boolean(business?.canManage)),
+        staffCan("tax", Boolean(business?.canManage)),
+        "tax",
       ),
       link(
         `${base}/hr`,
         copy.nav.hr,
         UserCog,
         Boolean(business) && pathname.startsWith(`${base}/hr`),
-        canView("hr", Boolean(business?.canManage)),
+        staffCan("hr", Boolean(business?.canManage)),
+        "hr",
       ),
       link(
         `${base}/expenses`,
         copy.nav.expenses,
         Receipt,
         Boolean(business) && pathname.startsWith(`${base}/expenses`),
-        canView("expenses", Boolean(business?.canManage)),
+        staffCan("expenses", Boolean(business?.canManage)),
+        "expenses",
       ),
       link(
         `${base}/profit`,
         copy.nav.profit,
         TrendingUp,
         Boolean(business) && pathname.startsWith(`${base}/profit`),
-        canView("profit", Boolean(business?.canManage)),
+        staffCan("profit", Boolean(business?.canManage)),
+        "profit",
       ),
       link(
         `${base}/team`,
         copy.nav.team,
         Shield,
         Boolean(business) && pathname.startsWith(`${base}/team`),
-        canView("team", Boolean(business?.canManage)),
+        staffCan("team", Boolean(business?.canManage)),
+        "team",
       ),
       link(
         `${base}/analytics`,
         copy.nav.analytics,
         BarChart3,
         Boolean(business) && pathname.startsWith(`${base}/analytics`),
-        canView("analytics", Boolean(business)),
+        staffCan("analytics", Boolean(business)),
+        "analytics",
       ),
       link(
         `${base}/domain`,
         copy.nav.domain,
         Globe,
         Boolean(business) && pathname.startsWith(`${base}/domain`),
-        canView("domain", Boolean(business?.canManage)),
+        staffCan("domain", Boolean(business?.canManage)),
+        "domain",
       ),
       link(
         `/${locale}/dashboard/billing`,
@@ -421,25 +450,38 @@ function NavItemLink({
   collapsed: boolean;
 }) {
   const Icon = item.icon;
+  const className = `relative flex items-center rounded-xl text-sm font-medium transition ${
+    collapsed ? "justify-center px-2 py-2.5" : "min-h-10 gap-3 px-3 py-2.5"
+  } ${
+    item.active
+      ? "bg-brand/10 text-brand"
+      : "text-muted hover:bg-surface-muted hover:text-foreground"
+  }`;
+  const content = (
+    <>
+      {item.active && !collapsed ? (
+        <span className="absolute inset-y-2 start-0 w-1 rounded-full bg-brand" />
+      ) : null}
+      <Icon className="size-4 shrink-0" />
+      {!collapsed ? <span className="truncate">{item.label}</span> : null}
+    </>
+  );
+  if (item.locked) {
+    return (
+      <button type="button" title={item.label} aria-label={item.label} onClick={() => openPlanUpgrade()} className={className}>
+        {content}
+      </button>
+    );
+  }
   return (
     <Link
       href={item.href}
       title={item.label}
       aria-label={item.label}
       aria-current={item.active ? "page" : undefined}
-      className={`relative flex items-center rounded-xl text-sm font-medium transition ${
-        collapsed ? "justify-center px-2 py-2.5" : "min-h-10 gap-3 px-3 py-2.5"
-      } ${
-        item.active
-          ? "bg-brand/10 text-brand"
-          : "text-muted hover:bg-surface-muted hover:text-foreground"
-      }`}
+      className={className}
     >
-      {item.active && !collapsed ? (
-        <span className="absolute inset-y-2 start-0 w-1 rounded-full bg-brand" />
-      ) : null}
-      <Icon className="size-4 shrink-0" />
-      {!collapsed ? <span className="truncate">{item.label}</span> : null}
+      {content}
     </Link>
   );
 }

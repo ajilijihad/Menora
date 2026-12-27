@@ -67,6 +67,9 @@ export type DashboardCopy = {
   publishMenu: string;
   publishedNotice: string;
   planNotice: string;
+  planUpgradeBody: string;
+  planUpgradeStay: string;
+  planUpgradeChange: string;
   welcome: string;
   homeDescription: string;
   openPublicMenu: string;
@@ -195,6 +198,9 @@ export const dashboardCopyEn: DashboardCopy = {
   publishMenu: "Publish menu",
   publishedNotice: "Your menu is now public.",
   planNotice: "This feature is not included in the current plan.",
+  planUpgradeBody: "You can see where it lives. Using it needs a plan that includes it.",
+  planUpgradeStay: "Keep browsing",
+  planUpgradeChange: "Change plan",
   welcome: "Welcome back, {name}!",
   homeDescription: "Manage your businesses and digital menus from one place.",
   openPublicMenu: "Open menu",
@@ -323,6 +329,9 @@ export const dashboardCopyAr: DashboardCopy = {
   publishMenu: "نشر المنيو",
   publishedNotice: "أصبح المنيو ظاهرًا للزوار.",
   planNotice: "هذه الميزة غير مشمولة في الخطة الحالية.",
+  planUpgradeBody: "يمكنك معرفة مكانها. استخدامها يحتاج خطة تشملها.",
+  planUpgradeStay: "متابعة التصفح",
+  planUpgradeChange: "تغيير الخطة",
   welcome: "مرحبًا بعودتك، {name}!",
   homeDescription: "أدر أعمالك وقوائمك الرقمية من مكان واحد.",
   openPublicMenu: "فتح القائمة",

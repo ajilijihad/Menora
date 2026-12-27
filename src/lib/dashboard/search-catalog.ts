@@ -7,6 +7,7 @@ export type DashboardSearchPage = {
   href: string;
   label: string;
   keywords: string[];
+  locked: boolean;
 };
 
 type BuildPagesInput = {
@@ -23,13 +24,11 @@ function canView(
   feature: TeamFeature | "home" | "billing" | "notifications",
   canManage: boolean,
   viewFeatures: TeamFeature[] | null,
-  planFeatures: TeamFeature[],
   fallback: boolean,
 ): boolean {
   if (feature === "home" || feature === "billing" || feature === "notifications") {
     return fallback;
   }
-  if (!planFeatures.includes(feature)) return false;
   if (canManage && viewFeatures === null) return fallback;
   if (viewFeatures) return viewFeatures.includes(feature);
   return fallback;
@@ -55,7 +54,7 @@ export function buildDashboardSearchPages({
       href: base,
       label: canManage || !viewFeatures ? nav.dashboard : nav.home,
       keywords: ["dashboard", "home", "overview", "لوحة", "رئيسية", "داشبورد"],
-      show: canView("dashboard", canManage, viewFeatures, planFeatures, true) || Boolean(viewFeatures),
+      show: canView("dashboard", canManage, viewFeatures, true) || Boolean(viewFeatures),
     },
     {
       id: "menu",
@@ -63,7 +62,7 @@ export function buildDashboardSearchPages({
       href: `${base}/menu`,
       label: nav.menu,
       keywords: ["menu", "products", "categories", "قائمة", "منتجات", "أقسام", "اصناف"],
-      show: canView("menu", canManage, viewFeatures, planFeatures, true),
+      show: canView("menu", canManage, viewFeatures, true),
     },
     {
       id: "design",
@@ -71,7 +70,7 @@ export function buildDashboardSearchPages({
       href: `${base}/menu/appearance`,
       label: nav.design,
       keywords: ["design", "appearance", "theme", "تصميم", "مظهر", "ثيم"],
-      show: canView("design", canManage, viewFeatures, planFeatures, true),
+      show: canView("design", canManage, viewFeatures, true),
     },
     {
       id: "qr",
@@ -79,7 +78,7 @@ export function buildDashboardSearchPages({
       href: `${base}/menu/qr`,
       label: nav.qr,
       keywords: ["qr", "barcode", "scan", "كيو آر", "باركود"],
-      show: canView("qr", canManage, viewFeatures, planFeatures, true),
+      show: canView("qr", canManage, viewFeatures, true),
     },
     {
       id: "orders",
@@ -87,7 +86,7 @@ export function buildDashboardSearchPages({
       href: `${base}/orders`,
       label: nav.orders,
       keywords: ["orders", "order", "طلبات", "اوردر"],
-      show: canView("orders", canManage, viewFeatures, planFeatures, true),
+      show: canView("orders", canManage, viewFeatures, true),
     },
     {
       id: "pos",
@@ -95,7 +94,7 @@ export function buildDashboardSearchPages({
       href: `${base}/pos`,
       label: nav.pos,
       keywords: ["pos", "cashier", "point of sale", "كاشير", "نقطة بيع"],
-      show: canView("pos", canManage, viewFeatures, planFeatures, true),
+      show: canView("pos", canManage, viewFeatures, true),
     },
     {
       id: "tables",
@@ -103,7 +102,7 @@ export function buildDashboardSearchPages({
       href: `${base}/tables`,
       label: nav.tables,
       keywords: ["tables", "floor", "طاولات", "صالة"],
-      show: canView("tables", canManage, viewFeatures, planFeatures, true),
+      show: canView("tables", canManage, viewFeatures, true),
     },
     {
       id: "reservations",
@@ -111,7 +110,7 @@ export function buildDashboardSearchPages({
       href: `${base}/reservations`,
       label: nav.reservations,
       keywords: ["reservations", "booking", "حجز", "حجوزات"],
-      show: canView("reservations", canManage, viewFeatures, planFeatures, true),
+      show: canView("reservations", canManage, viewFeatures, true),
     },
     {
       id: "customers",
@@ -119,7 +118,7 @@ export function buildDashboardSearchPages({
       href: `${base}/customers`,
       label: nav.customers,
       keywords: ["customers", "clients", "زبائن", "عملاء"],
-      show: canView("customers", canManage, viewFeatures, planFeatures, true),
+      show: canView("customers", canManage, viewFeatures, true),
     },
     {
       id: "ads",
@@ -127,7 +126,7 @@ export function buildDashboardSearchPages({
       href: `${base}/ads`,
       label: nav.ads,
       keywords: ["ads", "advertising", "banner", "إعلانات", "اعلان"],
-      show: canView("ads", canManage, viewFeatures, planFeatures, canManage),
+      show: canView("ads", canManage, viewFeatures, canManage),
     },
     {
       id: "reviews",
@@ -135,7 +134,7 @@ export function buildDashboardSearchPages({
       href: `${base}/reviews`,
       label: nav.reviews,
       keywords: ["reviews", "ratings", "تقييمات", "مراجعات"],
-      show: canView("reviews", canManage, viewFeatures, planFeatures, true),
+      show: canView("reviews", canManage, viewFeatures, true),
     },
     {
       id: "coupons",
@@ -143,7 +142,7 @@ export function buildDashboardSearchPages({
       href: `${base}/coupons`,
       label: nav.coupons,
       keywords: ["coupons", "discount", "promo", "كوبون", "خصم", "كود"],
-      show: canView("coupons", canManage, viewFeatures, planFeatures, true),
+      show: canView("coupons", canManage, viewFeatures, true),
     },
     {
       id: "loyalty",
@@ -151,7 +150,7 @@ export function buildDashboardSearchPages({
       href: `${base}/loyalty`,
       label: nav.loyalty,
       keywords: ["loyalty", "points", "نقاط", "ولاء"],
-      show: canView("loyalty", canManage, viewFeatures, planFeatures, canManage),
+      show: canView("loyalty", canManage, viewFeatures, canManage),
     },
     {
       id: "tax",
@@ -159,7 +158,7 @@ export function buildDashboardSearchPages({
       href: `${base}/tax`,
       label: nav.tax,
       keywords: ["tax", "vat", "tva", "ضريبة", "ضريبة القيمة"],
-      show: canView("tax", canManage, viewFeatures, planFeatures, canManage),
+      show: canView("tax", canManage, viewFeatures, canManage),
     },
     {
       id: "hr",
@@ -167,7 +166,7 @@ export function buildDashboardSearchPages({
       href: `${base}/hr`,
       label: nav.hr,
       keywords: ["hr", "employees", "staff", "payroll", "موظفين", "موارد", "رواتب"],
-      show: canView("hr", canManage, viewFeatures, planFeatures, canManage),
+      show: canView("hr", canManage, viewFeatures, canManage),
     },
     {
       id: "expenses",
@@ -175,7 +174,7 @@ export function buildDashboardSearchPages({
       href: `${base}/expenses`,
       label: nav.expenses,
       keywords: ["expenses", "invoices", "مصاريف", "فواتير"],
-      show: canView("expenses", canManage, viewFeatures, planFeatures, canManage),
+      show: canView("expenses", canManage, viewFeatures, canManage),
     },
     {
       id: "profit",
@@ -183,7 +182,7 @@ export function buildDashboardSearchPages({
       href: `${base}/profit`,
       label: nav.profit,
       keywords: ["profit", "report", "أرباح", "تقرير"],
-      show: canView("profit", canManage, viewFeatures, planFeatures, canManage),
+      show: canView("profit", canManage, viewFeatures, canManage),
     },
     {
       id: "team",
@@ -191,7 +190,7 @@ export function buildDashboardSearchPages({
       href: `${base}/team`,
       label: nav.team,
       keywords: ["team", "roles", "permissions", "أدوار", "صلاحيات", "فريق"],
-      show: canView("team", canManage, viewFeatures, planFeatures, canManage),
+      show: canView("team", canManage, viewFeatures, canManage),
     },
     {
       id: "analytics",
@@ -199,7 +198,7 @@ export function buildDashboardSearchPages({
       href: `${base}/analytics`,
       label: nav.analytics,
       keywords: ["analytics", "stats", "إحصائيات", "تحليلات"],
-      show: canView("analytics", canManage, viewFeatures, planFeatures, true),
+      show: canView("analytics", canManage, viewFeatures, true),
     },
     {
       id: "domain",
@@ -207,7 +206,7 @@ export function buildDashboardSearchPages({
       href: `${base}/domain`,
       label: nav.domain,
       keywords: ["domain", "dns", "نطاق", "دومين"],
-      show: canView("domain", canManage, viewFeatures, planFeatures, canManage),
+      show: canView("domain", canManage, viewFeatures, canManage),
     },
     {
       id: "settings",
@@ -215,7 +214,7 @@ export function buildDashboardSearchPages({
       href: `${base}/settings`,
       label: nav.settings,
       keywords: ["settings", "profile", "business", "إعدادات", "اعدادات"],
-      show: canView("settings", canManage, viewFeatures, planFeatures, canManage),
+      show: canView("settings", canManage, viewFeatures, canManage),
     },
     {
       id: "notifications",
@@ -235,7 +234,10 @@ export function buildDashboardSearchPages({
     },
   ];
 
-  return entries.filter((entry) => entry.show).map(({ show: _show, ...page }) => page);
+  return entries.filter((entry) => entry.show).map(({ show: _show, ...page }) => ({
+    ...page,
+    locked: page.feature !== "home" && page.feature !== "billing" && page.feature !== "notifications" && !planFeatures.includes(page.feature),
+  }));
 }
 
 export function filterDashboardPages(pages: DashboardSearchPage[], query: string): DashboardSearchPage[] {

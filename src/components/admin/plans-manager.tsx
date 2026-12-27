@@ -1,6 +1,6 @@
 "use client";
 
-import { BarChart3, CircleHelp, Crown, Database, Layers, Leaf, MoreHorizontal, Pencil, Plane, Plus, Search, Trash2, Users, type LucideIcon } from "lucide-react";
+import { BarChart3, Check, CircleHelp, Crown, Database, Layers, Leaf, MoreHorizontal, Pencil, Plane, Plus, Search, Trash2, Users, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
@@ -647,7 +647,31 @@ function StyleChecks({
   onHelp: () => void;
 }) {
   const [selected, setSelected] = useState<MenuTheme[]>(normalizeAllowedThemes(initial, initial.length || 1));
+  const [listOpen, setListOpen] = useState(false);
+  const rootRef = useRef<HTMLDivElement>(null);
   const helpId = "plan-styles-help";
+  const listId = "plan-styles-list";
+  useEffect(() => {
+    if (!listOpen) {
+      return;
+    }
+    function onPointer(event: PointerEvent) {
+      if (event.target instanceof Node && !rootRef.current?.contains(event.target)) {
+        setListOpen(false);
+      }
+    }
+    function onKey(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        setListOpen(false);
+      }
+    }
+    document.addEventListener("pointerdown", onPointer);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("pointerdown", onPointer);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [listOpen]);
   function toggle(theme: MenuTheme, checked: boolean) {
     setSelected((current) => {
       const next = checked
@@ -657,24 +681,57 @@ function StyleChecks({
     });
   }
   return (
-    <div className="flex flex-col gap-2">
+    <div ref={rootRef} className="relative flex flex-col gap-2">
       <div className="flex items-center justify-between gap-2">
-        <span className="text-sm font-medium text-foreground">{label}<span className="text-brand"> *</span></span>
+        <span id="plan-styles-label" className="text-sm font-medium text-foreground">{label}<span className="text-brand"> *</span></span>
         <HelpButton open={open} controls={helpId} label={explain} onClick={onHelp} />
       </div>
       {open ? <p id={helpId} className="text-xs leading-5 text-muted">{help}</p> : null}
-      <div className="grid gap-2 sm:grid-cols-2">
-        {menuThemes.map((theme) => (
-          <Checkbox
-            key={theme}
-            name="allowedTheme"
-            value={theme}
-            checked={selected.includes(theme)}
-            onCheckedChange={(checked) => toggle(theme, checked)}
-            label={names[theme]}
-          />
-        ))}
+      <div className="flex min-h-11 items-center gap-2 rounded-xl border border-line bg-surface px-2 py-1.5">
+        <div className="flex min-w-0 flex-1 flex-wrap items-center justify-center gap-1.5">
+          {selected.map((theme) => (
+            <span key={theme} className="rounded-lg bg-brand/10 px-2 py-1 text-xs font-medium text-brand">{names[theme]}</span>
+          ))}
+        </div>
+        <button
+          type="button"
+          aria-label={label}
+          aria-labelledby="plan-styles-label"
+          aria-expanded={listOpen}
+          aria-controls={listId}
+          onClick={() => setListOpen((current) => !current)}
+          className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg border border-line text-foreground transition hover:bg-surface-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+        >
+          <Plus className="size-4" aria-hidden="true" />
+        </button>
       </div>
+      {listOpen ? (
+        <div id={listId} className="absolute inset-x-0 top-full z-20 mt-1 rounded-xl border border-line bg-surface p-2 shadow-[var(--shadow-card)]">
+          <ul className="flex flex-col gap-1">
+            {menuThemes.map((theme) => {
+              const checked = selected.includes(theme);
+              return (
+                <li key={theme}>
+                  <button
+                    type="button"
+                    aria-pressed={checked}
+                    onClick={() => toggle(theme, !checked)}
+                    className="flex w-full items-center gap-3 rounded-lg px-2 py-2 text-start text-sm font-medium text-foreground hover:bg-surface-muted"
+                  >
+                    <span className={`inline-flex size-5 items-center justify-center rounded-md border ${checked ? "border-brand bg-brand text-white" : "border-line bg-surface"}`} aria-hidden="true">
+                      {checked ? <Check className="size-3.5" /> : null}
+                    </span>
+                    {names[theme]}
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      ) : null}
+      {selected.map((theme) => (
+        <input key={theme} type="hidden" name="allowedTheme" value={theme} />
+      ))}
       <input type="hidden" name="maxThemes" value={selected.length} />
     </div>
   );

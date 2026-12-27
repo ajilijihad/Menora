@@ -1,6 +1,6 @@
 "use client";
 
-import { Monitor, Smartphone } from "lucide-react";
+import { Crown, Monitor, Smartphone } from "lucide-react";
 import { useActionState, useEffect, useId, useMemo, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -333,15 +333,18 @@ export function AppearanceEditor({
         ref={planRef}
         aria-labelledby="plan-style-title"
         onClose={() => setPlanLocked(false)}
-        className="w-[calc(100%-2rem)] max-w-sm rounded-xl bg-white p-5 text-zinc-900 backdrop:bg-black/50 dark:bg-zinc-900 dark:text-zinc-100"
+        className="fixed top-1/2 left-1/2 m-0 w-[min(26rem,calc(100%-2rem))] -translate-x-1/2 -translate-y-1/2 rounded-3xl border border-line bg-surface p-6 text-center text-foreground shadow-[var(--shadow-card)] backdrop:bg-slate-950/50"
       >
-        <h2 id="plan-style-title" className="text-lg font-semibold">{copy.planTitle}</h2>
-        <p className="mt-2 text-sm">{copy.planBody}</p>
-        <div className="mt-4 flex flex-wrap gap-2">
-          <button type="button" onClick={() => setPlanLocked(false)} className="h-10 rounded-full border border-zinc-300 px-4 text-sm font-medium dark:border-zinc-700">
+        <span className="mx-auto inline-flex size-12 items-center justify-center rounded-2xl bg-brand/10 text-brand">
+          <Crown className="size-6" aria-hidden="true" />
+        </span>
+        <h2 id="plan-style-title" className="mt-4 text-lg font-semibold">{copy.planTitle}</h2>
+        <p className="mt-2 text-sm leading-6 text-muted">{copy.planBody}</p>
+        <div className="mt-5 flex flex-wrap justify-center gap-2">
+          <button type="button" onClick={() => setPlanLocked(false)} className="inline-flex h-11 items-center rounded-full border border-line px-4 text-sm font-medium">
             {copy.stay}
           </button>
-          <Link href={`/${locale}/dashboard/billing`} className="inline-flex h-10 items-center rounded-full bg-zinc-900 px-4 text-sm font-medium text-white dark:bg-zinc-100 dark:text-zinc-900">
+          <Link href={`/${locale}/dashboard/billing`} className="inline-flex h-11 items-center rounded-full bg-brand px-4 text-sm font-semibold text-white transition hover:bg-brand-hover">
             {copy.changePlan}
           </Link>
         </div>

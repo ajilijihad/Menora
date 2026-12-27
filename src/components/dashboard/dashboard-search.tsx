@@ -12,6 +12,7 @@ import {
   type KeyboardEvent,
 } from "react";
 
+import { openPlanUpgrade } from "@/components/billing/plan-upgrade-dialog";
 import type { DashboardCopy } from "@/lib/i18n/dashboard-copy";
 import type { Locale } from "@/lib/i18n/locales";
 import type { TeamFeature } from "@/lib/team/features";
@@ -78,12 +79,13 @@ export function DashboardSearch({
     deferredQuery ? `?q=${encodeURIComponent(deferredQuery)}` : ""
   }`;
 
-  const flat: Array<{ key: string; label: string; href: string; subtitle?: string | null }> = useMemo(() => {
-    const rows: Array<{ key: string; label: string; href: string; subtitle?: string | null }> = pageHits.map(
+  const flat: Array<{ key: string; label: string; href: string; subtitle?: string | null; locked?: boolean }> = useMemo(() => {
+    const rows: Array<{ key: string; label: string; href: string; subtitle?: string | null; locked?: boolean }> = pageHits.map(
       (page: DashboardSearchPage) => ({
         key: `page:${page.id}`,
         label: page.label,
         href: page.href,
+        locked: page.locked,
       }),
     );
     for (const hit of records) {
