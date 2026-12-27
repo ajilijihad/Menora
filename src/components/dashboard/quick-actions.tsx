@@ -1,5 +1,8 @@
+"use client";
+
 import Link from "next/link";
 
+import { openPlanUpgrade } from "@/components/billing/plan-upgrade-dialog";
 import { QuickActionsEditor } from "@/components/dashboard/quick-actions-editor";
 import {
   DEFAULT_QUICK_ACTIONS,
@@ -16,6 +19,8 @@ type QuickActionsProps = {
   base: string;
   /** Features the viewer may open. */
   features: TeamFeature[];
+  /** Features included in the current plan. */
+  planFeatures: TeamFeature[];
   canAddProduct: boolean;
   /** Saved selection (null = defaults). */
   selectedIds: QuickActionId[] | null;
@@ -27,10 +32,12 @@ export function QuickActions({
   businessId,
   base,
   features,
+  planFeatures,
   canAddProduct,
   selectedIds,
 }: QuickActionsProps) {
   const allowed = new Set(features);
+  const onPlan = new Set(planFeatures);
   const available = QUICK_ACTION_CATALOG.filter(
     (action) => allowed.has(action.feature) && (action.id !== "add_product" || canAddProduct),
   );
@@ -61,20 +68,30 @@ export function QuickActions({
         <ul className="mt-3 space-y-2">
           {visible.map((action) => {
             const Icon = action.icon;
+            const locked = !onPlan.has(action.feature);
+            const className = "flex w-full items-center gap-3 rounded-2xl border border-line px-3 py-2.5 text-sm font-medium transition hover:border-brand/30 hover:bg-surface-muted";
+            const content = (
+              <>
+                <span
+                  className="grid size-8 shrink-0 place-items-center rounded-xl"
+                  style={{ backgroundColor: `${action.tone}1A`, color: action.tone }}
+                >
+                  <Icon className="size-4" />
+                </span>
+                <span className="min-w-0 break-words">{action.label(copy)}</span>
+              </>
+            );
             return (
               <li key={action.id}>
-                <Link
-                  href={`${base}${action.path}`}
-                  className="flex items-center gap-3 rounded-2xl border border-line px-3 py-2.5 text-sm font-medium transition hover:border-brand/30 hover:bg-surface-muted"
-                >
-                  <span
-                    className="grid size-8 shrink-0 place-items-center rounded-xl"
-                    style={{ backgroundColor: `${action.tone}1A`, color: action.tone }}
-                  >
-                    <Icon className="size-4" />
-                  </span>
-                  <span className="min-w-0 break-words">{action.label(copy)}</span>
-                </Link>
+                {locked ? (
+                  <button type="button" onClick={() => openPlanUpgrade()} className={className}>
+                    {content}
+                  </button>
+                ) : (
+                  <Link href={`${base}${action.path}`} className={className}>
+                    {content}
+                  </Link>
+                )}
               </li>
             );
           })}

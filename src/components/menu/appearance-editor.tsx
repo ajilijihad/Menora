@@ -1,10 +1,11 @@
 "use client";
 
-import { Crown, Monitor, Smartphone } from "lucide-react";
+import { Monitor, Smartphone } from "lucide-react";
 import { useActionState, useEffect, useId, useMemo, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 
+import { openPlanUpgrade } from "@/components/billing/plan-upgrade-dialog";
 import { ThemePicker } from "@/components/menu/theme-picker";
 import { Select } from "@/components/ui/select";
 import { MenuView } from "@/components/public-menu/menu-view";
@@ -61,10 +62,8 @@ export function AppearanceEditor({
   const [baseMenu, setBaseMenu] = useState(menu);
   const [previewMode, setPreviewMode] = useState<PreviewMode>("desktop");
   const [confirming, setConfirming] = useState(false);
-  const [planLocked, setPlanLocked] = useState(false);
   const router = useRouter();
   const dialogRef = useRef<HTMLDialogElement>(null);
-  const planRef = useRef<HTMLDialogElement>(null);
   const [state, formAction, pending] = useActionState(saveAppearanceAction, null);
   const [appliedSave, setAppliedSave] = useState<typeof state>(null);
   const titleId = useId();
@@ -102,18 +101,9 @@ export function AppearanceEditor({
     }
   }, [confirming]);
 
-  useEffect(() => {
-    const dialog = planRef.current;
-    if (!dialog) {
-      return;
-    }
-    if (planLocked && !dialog.open) {
-      dialog.showModal();
-    }
-    if (!planLocked && dialog.open) {
-      dialog.close();
-    }
-  }, [planLocked]);
+  function lockStyle() {
+    openPlanUpgrade({ title: copy.planTitle, body: copy.planBody });
+  }
 
   function guardTheme(event: FormEvent<HTMLFormElement>) {
     const submitter = event.nativeEvent instanceof SubmitEvent ? event.nativeEvent.submitter : null;
@@ -122,7 +112,7 @@ export function AppearanceEditor({
       : draft.theme;
     if (!allowedThemes.includes(theme as (typeof menuThemes)[number])) {
       event.preventDefault();
-      setPlanLocked(true);
+      lockStyle();
     }
   }
 
@@ -233,7 +223,7 @@ export function AppearanceEditor({
                     applyLabel={copy.applyTheme}
                     allowed={allowedThemes}
                     onPreview={(theme) => setDraft(defaultAppearance(theme))}
-                    onLocked={() => setPlanLocked(true)}
+                    onLocked={lockStyle}
                   />
                 </div>
                 <div role="radiogroup" aria-label={copy.preview} className="flex gap-2">
@@ -326,26 +316,6 @@ export function AppearanceEditor({
           </button>
           <Link href={backHref} className="inline-flex h-10 items-center rounded-full border border-zinc-300 px-4 text-sm font-medium dark:border-zinc-700">
             {copy.discardConfirm}
-          </Link>
-        </div>
-      </dialog>
-      <dialog
-        ref={planRef}
-        aria-labelledby="plan-style-title"
-        onClose={() => setPlanLocked(false)}
-        className="fixed top-1/2 left-1/2 m-0 w-[min(26rem,calc(100%-2rem))] -translate-x-1/2 -translate-y-1/2 rounded-3xl border border-line bg-surface p-6 text-center text-foreground shadow-[var(--shadow-card)] backdrop:bg-slate-950/50"
-      >
-        <span className="mx-auto inline-flex size-12 items-center justify-center rounded-2xl bg-brand/10 text-brand">
-          <Crown className="size-6" aria-hidden="true" />
-        </span>
-        <h2 id="plan-style-title" className="mt-4 text-lg font-semibold">{copy.planTitle}</h2>
-        <p className="mt-2 text-sm leading-6 text-muted">{copy.planBody}</p>
-        <div className="mt-5 flex flex-wrap justify-center gap-2">
-          <button type="button" onClick={() => setPlanLocked(false)} className="inline-flex h-11 items-center rounded-full border border-line px-4 text-sm font-medium">
-            {copy.stay}
-          </button>
-          <Link href={`/${locale}/dashboard/billing`} className="inline-flex h-11 items-center rounded-full bg-brand px-4 text-sm font-semibold text-white transition hover:bg-brand-hover">
-            {copy.changePlan}
           </Link>
         </div>
       </dialog>

@@ -175,7 +175,6 @@ async function BusinessContent({
     <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_240px]">
       <div className="grid min-w-0 grid-cols-1 gap-4">
         {notice === "created" ? <Notice tone="success">{dict.business.messages.created}</Notice> : null}
-        {noticeCode === "plan" ? <Notice tone="error">{copy.planNotice}</Notice> : null}
         {publishedNotice ? <Notice tone="success">{copy.publishedNotice}</Notice> : null}
         {!canEditBusiness(business.role) ? <p className="text-sm text-muted">{dict.business.readOnly}</p> : null}
         <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(240px,0.72fr)_minmax(0,1.7fr)]">
@@ -195,6 +194,7 @@ async function BusinessContent({
             published={business.isPublished && business.status === "active"}
             previewHref={`/menu/${business.slug}`}
             qrHref={`${base}/menu/qr`}
+            qrLocked={!planFeatures.has("qr")}
             coverHref={canEditBusiness(business.role) ? `${base}/settings` : null}
           />
         </div>
@@ -231,7 +231,8 @@ async function BusinessContent({
           businessId={business.id}
           base={base}
           selectedIds={selectedQuickActions}
-          features={[...viewableFeatures(access)].filter((feature) => planFeatures.has(feature))}
+          features={[...viewableFeatures(access)]}
+          planFeatures={[...planFeatures]}
           canAddProduct={canEdit && canAccessFeature(access, "menu", "create")}
         />
       </div>

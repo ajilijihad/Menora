@@ -1,6 +1,7 @@
 import { notFound, redirect } from "next/navigation";
 import { cache, Suspense, type ReactNode } from "react";
 
+import { PlanUpgradeDialog } from "@/components/billing/plan-upgrade-dialog";
 import { DashboardFrame } from "@/components/dashboard/dashboard-frame";
 import { DynamicMarker } from "@/components/navigation/dynamic-marker";
 import { DashboardSidebar } from "@/components/dashboard/dashboard-sidebar";
@@ -45,6 +46,9 @@ export default function DashboardLayout({
       }
     >
       {children}
+      <Suspense fallback={null}>
+        <PlanUpgradeSlot params={params} />
+      </Suspense>
       <DynamicMarker />
     </DashboardFrame>
   );
@@ -130,6 +134,20 @@ async function dashboardChromePathname(locale: Locale): Promise<string> {
     return pathname;
   }
   return `/${locale}/dashboard`;
+}
+
+async function PlanUpgradeSlot({ params }: { params: Promise<{ locale: string }> }) {
+  const locale = await resolveLocale(params);
+  const copy = getDictionary(locale).dashboard;
+  return (
+    <PlanUpgradeDialog
+      locale={locale}
+      title={copy.planNotice}
+      body={copy.planUpgradeBody}
+      stay={copy.planUpgradeStay}
+      changePlan={copy.planUpgradeChange}
+    />
+  );
 }
 
 async function DashboardSidebarSlot({ params }: { params: Promise<{ locale: string }> }) {

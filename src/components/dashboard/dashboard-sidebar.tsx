@@ -318,7 +318,7 @@ export function DashboardSidebar({ locale, copy, brand, pathname: serverPathname
   }, [base, business, copy.nav.settings, pathname]);
 
   // Opening the domain page runs a sync on the server, so it is only loaded on hover or click.
-  const warmHrefs = [...items.map((item) => item.href), ...(settingsLink ? [settingsLink.href] : [])].filter(
+  const warmHrefs = [...items.filter((item) => !item.locked).map((item) => item.href), ...(settingsLink ? [settingsLink.href] : [])].filter(
     (href) => href !== `${base}/domain`,
   );
 

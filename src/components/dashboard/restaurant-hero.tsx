@@ -1,6 +1,9 @@
+"use client";
+
 import Link from "next/link";
 import { ImagePlus, QrCode } from "lucide-react";
 
+import { openPlanUpgrade } from "@/components/billing/plan-upgrade-dialog";
 import { CopyLink } from "@/components/dashboard/copy-link";
 import type { DashboardCopy } from "@/lib/i18n/dashboard-copy";
 
@@ -14,6 +17,7 @@ type RestaurantHeroProps = {
   published: boolean;
   previewHref: string;
   qrHref: string;
+  qrLocked?: boolean;
   coverHref: string | null;
 };
 
@@ -27,6 +31,7 @@ export function RestaurantHero({
   published,
   previewHref,
   qrHref,
+  qrLocked = false,
   coverHref,
 }: RestaurantHeroProps) {
   return (
@@ -41,10 +46,21 @@ export function RestaurantHero({
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <CopyLink value={publicUrl} label={menuPathLabel} copiedLabel={copy.copied} />
-          <Link href={qrHref} className="inline-flex h-10 shrink-0 items-center gap-2 rounded-full bg-white/10 px-3 text-sm font-medium">
-            <QrCode className="size-4" />
-            {copy.nav.qr}
-          </Link>
+          {qrLocked ? (
+            <button
+              type="button"
+              onClick={() => openPlanUpgrade()}
+              className="inline-flex h-10 shrink-0 items-center gap-2 rounded-full bg-white/10 px-3 text-sm font-medium"
+            >
+              <QrCode className="size-4" />
+              {copy.nav.qr}
+            </button>
+          ) : (
+            <Link href={qrHref} className="inline-flex h-10 shrink-0 items-center gap-2 rounded-full bg-white/10 px-3 text-sm font-medium">
+              <QrCode className="size-4" />
+              {copy.nav.qr}
+            </Link>
+          )}
           <Link href={previewHref} className="inline-flex h-10 shrink-0 items-center rounded-full bg-brand px-4 text-sm font-medium text-white hover:bg-brand-hover">
             {copy.previewMenu}
           </Link>

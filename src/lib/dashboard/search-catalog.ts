@@ -47,7 +47,7 @@ export function buildDashboardSearchPages({
   const base = `/${locale}/dashboard/businesses/${businessId}`;
   const nav = copy.nav;
 
-  const entries: Array<DashboardSearchPage & { show: boolean }> = [
+  const entries: Array<Omit<DashboardSearchPage, "locked"> & { show: boolean }> = [
     {
       id: "home",
       feature: "home",

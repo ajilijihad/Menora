@@ -146,10 +146,14 @@ export function DashboardSearch({
     return () => document.removeEventListener("mousedown", onPointerDown);
   }, []);
 
-  function go(href: string) {
+  function go(row: { href: string; locked?: boolean }) {
     setOpen(false);
     setQuery("");
-    router.push(href);
+    if (row.locked) {
+      openPlanUpgrade();
+      return;
+    }
+    router.push(row.href);
   }
 
   function onKeyDown(event: KeyboardEvent<HTMLInputElement>) {
@@ -170,7 +174,7 @@ export function DashboardSearch({
     } else if (event.key === "Enter") {
       event.preventDefault();
       const target = flat[activeIndex] ?? flat[0];
-      if (target) go(target.href);
+      if (target) go(target);
     }
   }
 
@@ -246,7 +250,7 @@ export function DashboardSearch({
                       role="option"
                       aria-selected={index === activeIndex}
                       onMouseEnter={() => setActiveIndex(index)}
-                      onClick={() => go(row.href)}
+                      onClick={() => go(row)}
                       className={`flex min-h-10 w-full flex-col justify-center rounded-xl px-3 py-2 text-start text-sm transition ${
                         index === activeIndex ? "bg-brand/10 text-brand" : "hover:bg-surface-muted"
                       }`}
