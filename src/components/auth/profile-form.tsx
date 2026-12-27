@@ -76,7 +76,7 @@ export function ProfileForm({ locale, copy, name, email, roleLabel, emailConfirm
         </div>
       ) : null}
       <div className="grid lg:grid-cols-[17.5rem_minmax(0,1fr)]">
-        <aside className="flex flex-col items-center bg-[#fff7f2] px-6 py-8 text-center dark:bg-brand/10 lg:border-e lg:border-brand/10">
+        <aside className="flex flex-col items-center bg-brand/5 px-6 py-8 text-center dark:bg-brand/10 lg:border-e lg:border-brand/10">
           <span className="relative">
             {shownPicture ? (
               <img src={shownPicture} alt="" className="size-20 rounded-full object-cover" />
@@ -85,7 +85,7 @@ export function ProfileForm({ locale, copy, name, email, roleLabel, emailConfirm
                 {initial}
               </span>
             )}
-            <label className="absolute -bottom-0.5 -end-0.5 inline-flex size-7 cursor-pointer items-center justify-center rounded-full border border-[#ffd7c4] bg-white text-brand shadow-sm dark:border-brand/30 dark:bg-surface">
+            <label className="absolute -bottom-0.5 -end-0.5 inline-flex size-7 cursor-pointer items-center justify-center rounded-full border border-brand/30 bg-white text-brand shadow-sm dark:border-brand/30 dark:bg-surface">
               <Camera className="size-3.5" aria-hidden="true" />
               <span className="sr-only">{copy.auth.changePicture}</span>
               <input
@@ -109,7 +109,7 @@ export function ProfileForm({ locale, copy, name, email, roleLabel, emailConfirm
             </label>
           </span>
           <p className="mt-4 text-lg font-semibold text-foreground">{displayName}</p>
-          <span className="mt-2 inline-flex rounded-full bg-[#ffe4d4] px-2.5 py-0.5 text-xs font-medium text-brand dark:bg-brand/15">{roleLabel}</span>
+          <span className="mt-2 inline-flex rounded-full bg-brand/15 px-2.5 py-0.5 text-xs font-medium text-brand dark:bg-brand/15">{roleLabel}</span>
           {shownPicture ? (
             <button
               type="button"

@@ -8,7 +8,6 @@ import {
   Globe,
   ImageIcon,
   Languages,
-  Palette,
   Link2,
   MapPin,
   Phone,
@@ -25,8 +24,6 @@ import { Select } from "@/components/ui/select";
 import { Checkbox } from "@/components/ui/checkbox";
 
 import { Notice } from "@/components/auth/notice";
-import { BrandColorField } from "@/components/business/brand-color-field";
-import { defaultBrandColor, parseBrandColor } from "@/lib/businesses/brand-color";
 import { useFormDirty } from "@/hooks/use-form-dirty";
 import { useSoundPreference } from "@/hooks/use-sound-preference";
 import { useSoundVolume } from "@/hooks/use-sound-volume";
@@ -40,7 +37,7 @@ import { saveBusinessAction } from "@/modules/businesses/actions";
 const fieldClassName =
   "h-11 w-full rounded-xl border border-line bg-surface px-3 text-sm text-foreground outline-none transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:cursor-not-allowed disabled:bg-surface-muted disabled:text-muted";
 
-const sections = ["business-info", "opening-hours", "social-links", "media", "localization", "currency", "brand-color", "sound", "advanced"] as const;
+const sections = ["business-info", "opening-hours", "social-links", "media", "localization", "currency", "sound", "advanced"] as const;
 const createSections = ["business-info", "opening-hours", "social-links", "media", "localization"] as const;
 
 type SettingsEditorProps = {
@@ -57,7 +54,6 @@ type SettingsEditorProps = {
   notice: BusinessMessageCode | null;
   currency?: string;
   currencyOptions?: { value: string; label: string }[];
-  dashboardColor?: string;
 };
 
 export function SettingsEditor({
@@ -74,9 +70,7 @@ export function SettingsEditor({
   notice,
   currency,
   currencyOptions,
-  dashboardColor,
 }: SettingsEditorProps) {
-  const [brandColor, setBrandColor] = useState(parseBrandColor(dashboardColor) ?? defaultBrandColor);
   const creating = mode === "create";
   const visibleSections = creating ? createSections : sections;
   const [state, action, pending] = useActionState(saveBusinessAction, idleBusinessState);
@@ -171,7 +165,6 @@ export function SettingsEditor({
           ...(currency && currencyOptions
             ? [{ id: "currency" as const, label: copy.tabs.currency, icon: Coins }]
             : []),
-          { id: "brand-color" as const, label: copy.tabs.color, icon: Palette },
           { id: "sound" as const, label: copy.tabs.sound, icon: Volume2 },
           { id: "advanced" as const, label: copy.tabs.advanced, icon: SlidersHorizontal },
         ]),
@@ -378,18 +371,6 @@ export function SettingsEditor({
               </div>
             </Section>
           ) : null}
-          <Section id="brand-color" icon={<Palette className="size-4" aria-hidden="true" />} title={copy.colorTitle} hint={copy.colorHint}>
-            <BrandColorField
-              businessId={businessId ?? ""}
-              value={brandColor}
-              customLabel={copy.colorCustom}
-              onChange={setBrandColor}
-              onSelect={(color) => {
-                setBrandColor(color);
-                markDirty();
-              }}
-            />
-          </Section>
           <SoundPreferencesSection copy={copy} />
           <Section id="advanced" icon={<SlidersHorizontal className="size-4" aria-hidden="true" />} title={copy.advancedTitle} hint={copy.advancedHint}>
             {canDelete ? (

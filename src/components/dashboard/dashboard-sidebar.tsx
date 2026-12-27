@@ -56,6 +56,7 @@ type DashboardSidebarProps = {
   locale: Locale;
   copy: DashboardCopy;
   brand: string;
+  logoUrl: string | null;
   pathname: string;
   businesses: SidebarBusiness[];
 };
@@ -87,7 +88,7 @@ function useIsDesktop() {
   );
 }
 
-export function DashboardSidebar({ locale, copy, brand, pathname: serverPathname, businesses }: DashboardSidebarProps) {
+export function DashboardSidebar({ locale, copy, brand, logoUrl, pathname: serverPathname, businesses }: DashboardSidebarProps) {
   const pathname = useSyncedPathname(serverPathname);
   const { collapsed: storedCollapsed, toggle } = useSidebarCollapse();
   // The collapsed (icon-only) rail only exists on desktop; the mobile drawer is always full width.
@@ -335,9 +336,15 @@ export function DashboardSidebar({ locale, copy, brand, pathname: serverPathname
           className={`flex min-w-0 items-center gap-2 py-1 ${collapsed ? "justify-center" : "px-1"}`}
           title={brand}
         >
-          <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-brand text-sm font-semibold text-white">
-            M
-          </span>
+          {logoUrl ? (
+            // The platform logo comes from the homepage editor and is already public.
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={logoUrl} alt="" className="size-9 shrink-0 rounded-xl object-contain" />
+          ) : (
+            <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-brand text-sm font-semibold text-white">
+              {brand.trim().slice(0, 1).toUpperCase() || "M"}
+            </span>
+          )}
           {!collapsed ? (
             <span className="truncate text-lg font-semibold tracking-tight">{brand}</span>
           ) : null}

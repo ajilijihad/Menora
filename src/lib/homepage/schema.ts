@@ -271,13 +271,15 @@ export const homepageSchema = z.object({
       ),
       logoPath: z.string().optional().default(""),
       iconPath: z.string().optional().default(""),
+      brandColor: z.string().optional().default("#ff5a24"),
     })
     .optional()
-    .default({ name: { en: "", ar: "" }, logoPath: "", iconPath: "" })
+    .default({ name: { en: "", ar: "" }, logoPath: "", iconPath: "", brandColor: "#ff5a24" })
     .transform((site) => ({
       name: site.name,
       logoPath: site.logoPath && isHomepageImagePath(site.logoPath) ? site.logoPath : "",
       iconPath: site.iconPath && isHomepageImagePath(site.iconPath) ? site.iconPath : "",
+      brandColor: /^#[0-9A-Fa-f]{6}$/.test(site.brandColor) ? site.brandColor.toLowerCase() : "#ff5a24",
     })),
   seo: z.object({
     title: localized(70),
@@ -450,6 +452,7 @@ export function defaultHomepageContent(): HomepageContent {
       name: text("", ""),
       logoPath: "",
       iconPath: "",
+      brandColor: "#ff5a24",
     },
     contact: {
       email: "",

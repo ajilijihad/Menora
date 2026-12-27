@@ -42,6 +42,9 @@ export type HomepageEditorCopy = {
   iconTitle: string;
   iconHint: string;
   changeIcon: string;
+  colorTitle: string;
+  colorHint: string;
+  colorCustom: string;
   contactTitle: string;
   contactHint: string;
   socialHint: string;
@@ -172,6 +175,9 @@ const english: HomepageEditorCopy = {
   iconTitle: "Website icon",
   iconHint: "Upload the icon shown in the browser tab. ICO, PNG, JPG, or WebP. Maximum 1.5 MB. Save the homepage after uploading.",
   changeIcon: "Change icon",
+  colorTitle: "Main color",
+  colorHint: "Default color for the site and for accounts that have not chosen their own color.",
+  colorCustom: "Custom color",
   contactTitle: "Contact information",
   contactHint: "This information will appear on your public website.",
   socialHint: "Add your social media links. Only enabled links will appear on your website.",
@@ -309,6 +315,9 @@ const arabic: HomepageEditorCopy = {
   iconTitle: "أيقونة الموقع",
   iconHint: "ارفع الأيقونة التي تظهر في تبويب المتصفح. ICO أو PNG أو JPG أو WebP. الحد الأقصى 1.5 ميغابايت. احفظ الصفحة بعد الرفع.",
   changeIcon: "تغيير الأيقونة",
+  colorTitle: "اللون الرئيسي",
+  colorHint: "اللون الافتراضي للموقع وللحسابات التي لم تختر لونها بعد.",
+  colorCustom: "لون مخصص",
   contactTitle: "معلومات التواصل",
   contactHint: "ستظهر هذه المعلومات في الموقع العام.",
   socialHint: "أضف روابط التواصل. تظهر الروابط المفعّلة فقط في الموقع.",

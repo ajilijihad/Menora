@@ -71,11 +71,13 @@ type PlansManagerProps = {
 export function PlansManager({ locale, copy, plans, total, pageSize, counts, filters, summary }: PlansManagerProps) {
   const page = copy.plansPage;
   const [editing, setEditing] = useState<AdminPlan | null>(null);
+  const [formOpen, setFormOpen] = useState(false);
   const [reset, setReset] = useState(0);
   const [change, setChange] = useState<{ plan: AdminPlan; active: boolean } | null>(null);
   const [removing, setRemoving] = useState<AdminPlan | null>(null);
   const dialogRef = useRef<HTMLDialogElement>(null);
   const deleteRef = useRef<HTMLDialogElement>(null);
+  const formRef = useRef<HTMLDialogElement>(null);
   const pathname = `/${locale}/admin/plans`;
 
   useEffect(() => {
@@ -104,12 +106,29 @@ export function PlansManager({ locale, copy, plans, total, pageSize, counts, fil
     }
   }, [removing]);
 
-  function focusForm(plan: AdminPlan | null) {
+  useEffect(() => {
+    const dialog = formRef.current;
+    if (!dialog) {
+      return;
+    }
+    if (formOpen && !dialog.open) {
+      dialog.showModal();
+    }
+    if (!formOpen && dialog.open) {
+      dialog.close();
+    }
+  }, [formOpen]);
+
+  function openForm(plan: AdminPlan | null) {
     setEditing(plan);
     if (!plan) {
       setReset((value) => value + 1);
     }
-    document.getElementById("plan-form")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    setFormOpen(true);
+  }
+
+  function closeForm() {
+    setFormOpen(false);
   }
 
   return (
@@ -119,7 +138,7 @@ export function PlansManager({ locale, copy, plans, total, pageSize, counts, fil
           <h1 className="text-3xl font-semibold tracking-tight text-foreground">{copy.navPlans}</h1>
           <p className="mt-1 max-w-2xl text-sm text-muted">{page.description}</p>
         </div>
-        <button type="button" onClick={() => focusForm(null)} className={primaryClassName}>
+        <button type="button" onClick={() => openForm(null)} className={primaryClassName}>
           <Plus className="me-2 size-4" aria-hidden="true" />
           {copy.create}
         </button>
@@ -207,7 +226,7 @@ export function PlansManager({ locale, copy, plans, total, pageSize, counts, fil
                     </td>
                     <td className="px-4 py-3">
                       <div className="flex items-center justify-end gap-2">
-                        <button type="button" onClick={() => focusForm(plan)} className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-line px-3 text-sm font-medium hover:bg-surface-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand">
+                        <button type="button" onClick={() => openForm(plan)} className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-line px-3 text-sm font-medium hover:bg-surface-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand">
                           <Pencil className="size-3.5" aria-hidden="true" />
                           {page.edit}
                         </button>
@@ -254,7 +273,24 @@ export function PlansManager({ locale, copy, plans, total, pageSize, counts, fil
         </div>
       </section>
 
-      <PlanEditor key={`${editing?.id ?? "new"}:${reset}`} locale={locale} copy={page} createLabel={copy.create} plan={editing} filters={filters} onCancel={() => focusForm(null)} />
+      <dialog
+        ref={formRef}
+        aria-labelledby="plan-form-title"
+        onClose={closeForm}
+        className="m-auto max-h-[min(92dvh,56rem)] w-[min(64rem,calc(100%-1.5rem))] overflow-hidden rounded-3xl border border-line bg-surface p-0 text-foreground shadow-[var(--shadow-card)] backdrop:bg-slate-950/50"
+      >
+        {formOpen ? (
+          <PlanEditor
+            key={`${editing?.id ?? "new"}:${reset}`}
+            locale={locale}
+            copy={page}
+            createLabel={copy.create}
+            plan={editing}
+            filters={filters}
+            onCancel={closeForm}
+          />
+        ) : null}
+      </dialog>
 
       <dialog
         ref={dialogRef}
@@ -268,11 +304,6 @@ export function PlansManager({ locale, copy, plans, total, pageSize, counts, fil
               <h2 className="text-lg font-semibold">{page.confirmTitle}</h2>
               <p className="mt-1 text-sm text-muted">{page.confirmBody}</p>
             </div>
-            <label className="flex flex-col gap-1.5 text-sm">
-              <span className="font-medium">{page.reason} <span className="text-brand">*</span></span>
-              <textarea name="reason" required minLength={8} maxLength={500} rows={3} autoFocus placeholder={page.reasonPlaceholder} className="w-full rounded-xl border border-line bg-surface px-3 py-2 text-sm outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand" />
-              <span className="text-xs text-muted">{page.reasonHint}</span>
-            </label>
             <div className="flex justify-end gap-2">
               <button type="button" onClick={() => setChange(null)} className={secondaryClassName}>{page.cancel}</button>
               <button type="submit" className={primaryClassName}>{page.confirm}</button>
@@ -296,11 +327,6 @@ export function PlansManager({ locale, copy, plans, total, pageSize, counts, fil
               <h2 className="text-lg font-semibold">{page.deleteTitle}</h2>
               <p className="mt-1 text-sm text-muted">{page.deleteBody.replace("{plan}", removing.name)}</p>
             </div>
-            <label className="flex flex-col gap-1.5 text-sm">
-              <span className="font-medium">{page.reason} <span className="text-brand">*</span></span>
-              <textarea name="reason" required minLength={8} maxLength={500} rows={3} autoFocus placeholder={page.reasonPlaceholder} className="w-full rounded-xl border border-line bg-surface px-3 py-2 text-sm outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand" />
-              <span className="text-xs text-muted">{page.reasonHint}</span>
-            </label>
             <div className="flex justify-end gap-2">
               <button type="button" onClick={() => setRemoving(null)} className={secondaryClassName}>{page.cancel}</button>
               <button type="submit" className="inline-flex h-11 items-center justify-center rounded-xl bg-rose-600 px-4 text-sm font-semibold text-white transition hover:bg-rose-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-600">
@@ -332,7 +358,6 @@ function PlanEditor({
   const [amount, setAmount] = useState(String(plan?.amount_cents ?? 0));
   const [currency, setCurrency] = useState(plan?.currency ?? "USD");
   const [descriptionCount, setDescriptionCount] = useState(plan?.description?.length ?? 0);
-  const [reasonCount, setReasonCount] = useState(0);
   const [openHelp, setOpenHelp] = useState<string | null>(null);
   const preview = formatMoney(Number(amount), currency, locale);
   function toggleHelp(id: string) {
@@ -342,20 +367,20 @@ function PlanEditor({
   const { dirty, markDirty, formProps } = useFormDirty(plan?.id ?? "new");
 
   return (
-    <form id="plan-form" action={savePlanFormAction} className="scroll-mt-24 rounded-2xl border border-line bg-surface p-4 shadow-[var(--shadow-card)] sm:p-5" {...formProps}>
+    <form id="plan-form" action={savePlanFormAction} className="flex max-h-[min(92dvh,56rem)] flex-col" {...formProps}>
       <input type="hidden" name="locale" value={locale} />
       <input type="hidden" name="planId" value={plan?.id ?? ""} />
       <FilterFields filters={filters} />
-      <div className="mb-5 flex items-start gap-3">
+      <div className="flex shrink-0 items-start gap-3 border-b border-line px-4 py-4 sm:px-5">
         <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-2xl bg-brand/10 text-brand">
           <Plus className="size-5" aria-hidden="true" />
         </span>
-        <span>
-          <h2 className="text-lg font-semibold text-foreground">{plan ? copy.editTitle : copy.createTitle}</h2>
+        <span className="min-w-0">
+          <h2 id="plan-form-title" className="text-lg font-semibold text-foreground">{plan ? copy.editTitle : copy.createTitle}</h2>
           <p className="mt-0.5 text-sm text-muted">{plan ? copy.editHint : copy.createHint}</p>
         </span>
       </div>
-      <div className="grid items-start gap-4">
+      <div className="grid min-h-0 flex-1 items-start gap-4 overflow-y-auto px-4 py-4 sm:px-5">
       <div className="grid items-start gap-4 xl:grid-cols-2">
         <fieldset className="rounded-2xl border border-line p-4">
           <legend className="px-1 text-sm font-semibold text-foreground">{copy.basic}</legend>
@@ -510,27 +535,10 @@ function PlanEditor({
                 />
               ))}
             </div>
-            <Field label={copy.reason} htmlFor="plan-reason" required>
-              <textarea
-                id="plan-reason"
-                name="reason"
-                required
-                minLength={8}
-                maxLength={500}
-                rows={4}
-                placeholder={copy.reasonPlaceholder}
-                onChange={(event) => setReasonCount(event.target.value.length)}
-                className="w-full rounded-xl border border-line bg-surface px-3 py-2 text-sm outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
-              />
-              <span className="flex justify-between gap-3 text-xs text-muted">
-                <span>{copy.reasonHint}</span>
-                <span>{reasonCount}/500</span>
-              </span>
-            </Field>
           </div>
         </fieldset>
       </div>
-      <div className="mt-4 flex justify-end gap-2">
+      <div className="flex shrink-0 justify-end gap-2 border-t border-line px-4 py-4 sm:px-5">
         <button type="button" onClick={onCancel} className={secondaryClassName}>{copy.cancel}</button>
         <button
           type="submit"
@@ -662,14 +670,16 @@ function StyleChecks({
     }
     function onKey(event: KeyboardEvent) {
       if (event.key === "Escape") {
+        event.preventDefault();
+        event.stopPropagation();
         setListOpen(false);
       }
     }
     document.addEventListener("pointerdown", onPointer);
-    document.addEventListener("keydown", onKey);
+    document.addEventListener("keydown", onKey, true);
     return () => {
       document.removeEventListener("pointerdown", onPointer);
-      document.removeEventListener("keydown", onKey);
+      document.removeEventListener("keydown", onKey, true);
     };
   }, [listOpen]);
   function toggle(theme: MenuTheme, checked: boolean) {
@@ -706,7 +716,7 @@ function StyleChecks({
         </button>
       </div>
       {listOpen ? (
-        <div id={listId} className="absolute inset-x-0 top-full z-20 mt-1 rounded-xl border border-line bg-surface p-2 shadow-[var(--shadow-card)]">
+        <div id={listId} className="rounded-xl border border-line bg-surface p-2 shadow-[var(--shadow-card)]">
           <ul className="flex flex-col gap-1">
             {menuThemes.map((theme) => {
               const checked = selected.includes(theme);

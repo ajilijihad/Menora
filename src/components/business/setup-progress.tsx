@@ -30,11 +30,11 @@ const stepIcon: Record<SetupStepId, LucideIcon> = {
 };
 
 const stepTone: Record<SetupStepId, string> = {
-  description: "bg-orange-50 text-orange-500 dark:bg-orange-950/40 dark:text-orange-300",
+  description: "bg-brand/10 text-brand dark:bg-brand/15",
   address: "bg-sky-50 text-sky-500 dark:bg-sky-950/40 dark:text-sky-300",
   hours: "bg-violet-50 text-violet-500 dark:bg-violet-950/40 dark:text-violet-300",
   cover: "bg-emerald-50 text-emerald-500 dark:bg-emerald-950/40 dark:text-emerald-300",
-  phone: "bg-orange-50 text-orange-500 dark:bg-orange-950/40 dark:text-orange-300",
+  phone: "bg-brand/10 text-brand dark:bg-brand/15",
   map: "bg-amber-50 text-amber-500 dark:bg-amber-950/40 dark:text-amber-300",
   logo: "bg-violet-50 text-violet-500 dark:bg-violet-950/40 dark:text-violet-300",
   social: "bg-pink-50 text-pink-500 dark:bg-pink-950/40 dark:text-pink-300",
@@ -68,7 +68,7 @@ export function SetupProgress({ copy, business, hint, completedLabel, allDoneLab
   const remaining = steps.filter((step) => !step.done).length;
 
   return (
-    <section className="rounded-3xl border border-orange-100 bg-orange-50/40 p-4 shadow-[var(--shadow-card)] dark:border-orange-950/40 dark:bg-orange-950/10 sm:p-5">
+    <section className="rounded-3xl border border-brand/20 bg-brand/5 p-4 shadow-[var(--shadow-card)] dark:border-brand/30 dark:bg-brand/10 sm:p-5">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div className="flex min-w-0 gap-3">
           <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-2xl bg-brand/10 text-brand">
@@ -91,7 +91,7 @@ export function SetupProgress({ copy, business, hint, completedLabel, allDoneLab
         <span className={`absolute start-[6.25%] end-[6.25%] top-3 h-0.5 ${percent === 100 ? "bg-brand" : "bg-brand/25"}`} />
         {steps.map((step) => (
           <li key={step.id} className="relative flex justify-center">
-            <span className={`inline-flex size-6 items-center justify-center rounded-full border-2 border-orange-50 dark:border-orange-950 ${step.done ? "bg-brand text-white" : "border-line bg-surface text-muted"}`}>
+            <span className={`inline-flex size-6 items-center justify-center rounded-full border-2 border-brand/10 dark:border-brand/20 ${step.done ? "bg-brand text-white" : "border-line bg-surface text-muted"}`}>
               {step.done ? <Check className="size-3.5" /> : null}
             </span>
           </li>

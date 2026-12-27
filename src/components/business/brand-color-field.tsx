@@ -2,42 +2,59 @@
 
 import { useEffect, useRef } from "react";
 
-import { applyBrandColor, brandColorPresets, parseBrandColor, readStoredBrandColor, storeBrandColor } from "@/lib/businesses/brand-color";
+import {
+  applyBrandColor,
+  brandColorPresets,
+  parseBrandColor,
+  readStoredAccountColor,
+  readStoredBrandColor,
+  storeAccountColor,
+  storeBrandColor,
+} from "@/lib/businesses/brand-color";
 
 export function BrandColorField({
   businessId,
+  accountId,
   value,
   onChange,
   onSelect,
   customLabel,
+  compact = false,
 }: {
-  businessId: string;
+  businessId?: string;
+  accountId?: string;
   value: string;
   onChange: (color: string) => void;
   onSelect: (color: string) => void;
   customLabel: string;
+  compact?: boolean;
 }) {
   const current = parseBrandColor(value) ?? brandColorPresets[0];
   const onChangeRef = useRef(onChange);
   onChangeRef.current = onChange;
 
   useEffect(() => {
-    const stored = readStoredBrandColor(businessId);
+    const stored = businessId
+      ? readStoredBrandColor(businessId)
+      : accountId
+        ? readStoredAccountColor(accountId)
+        : null;
     if (stored) onChangeRef.current(stored);
-  }, [businessId]);
+  }, [accountId, businessId]);
 
   function choose(next: string) {
     const color = parseBrandColor(next);
     if (!color) return;
     applyBrandColor(color);
-    storeBrandColor(businessId, color);
+    if (businessId) storeBrandColor(businessId, color);
+    if (accountId) storeAccountColor(accountId, color);
     onSelect(color);
   }
 
   return (
-    <div className="flex flex-col gap-3">
+    <div className={`flex flex-col ${compact ? "gap-2.5" : "gap-3"}`}>
       <input type="hidden" name="dashboardColor" value={current} />
-      <div className="flex flex-wrap gap-2">
+      <div className={compact ? "flex flex-nowrap items-center justify-between gap-1" : "flex flex-wrap gap-2"}>
         {brandColorPresets.map((color) => {
           const selected = current === color;
           return (
@@ -47,19 +64,19 @@ export function BrandColorField({
               aria-label={color}
               aria-pressed={selected}
               onClick={() => choose(color)}
-              className={`size-10 rounded-full border-2 transition ${selected ? "scale-105 border-foreground" : "border-transparent"}`}
+              className={`${compact ? "size-7 sm:size-8" : "size-10"} shrink-0 rounded-full border-2 transition ${selected ? "scale-105 border-foreground" : "border-transparent"}`}
               style={{ backgroundColor: color }}
             />
           );
         })}
       </div>
-      <label className="flex max-w-xs items-center gap-3 text-sm font-medium text-foreground">
+      <label className={`flex max-w-full flex-wrap items-center text-sm font-medium text-foreground ${compact ? "gap-2" : "gap-3"}`}>
         <input
           type="color"
           value={current}
           aria-label={customLabel}
           onChange={(event) => choose(event.target.value)}
-          className="h-11 w-14 cursor-pointer rounded-xl border border-line bg-surface p-1"
+          className={`${compact ? "h-9 w-12" : "h-11 w-14"} cursor-pointer rounded-xl border border-line bg-surface p-1`}
         />
         <span>{customLabel}</span>
         <span className="font-mono text-xs text-muted" dir="ltr">{current}</span>

@@ -183,9 +183,9 @@ function BillingBody({
       </div>
       {notice ? <Notice tone={notice.tone}>{notice.text}</Notice> : null}
       <section className="grid items-start gap-4 xl:grid-cols-[minmax(0,1.7fr)_minmax(16rem,0.85fr)]">
-        <article className="relative overflow-hidden rounded-3xl border border-orange-100 bg-[linear-gradient(120deg,#fff8f4_0%,#ffffff_58%)] p-5 shadow-[var(--shadow-card)] dark:border-orange-900/40 dark:bg-[linear-gradient(120deg,#2a160f_0%,#101c2d_62%)] sm:p-6">
-          <div className="pointer-events-none absolute -end-8 -top-10 size-40 rounded-full bg-orange-200/70 blur-2xl dark:bg-orange-500/20" aria-hidden="true" />
-          <div className="pointer-events-none absolute end-16 top-8 size-16 rounded-full border border-orange-200/80 dark:border-orange-400/20" aria-hidden="true" />
+        <article className="relative overflow-hidden rounded-3xl border border-brand/20 bg-[linear-gradient(120deg,color-mix(in_srgb,var(--brand)_8%,white)_0%,#ffffff_58%)] p-5 shadow-[var(--shadow-card)] dark:border-brand/30 dark:bg-[linear-gradient(120deg,color-mix(in_srgb,var(--brand)_18%,#101c2d)_0%,#101c2d_62%)] sm:p-6">
+          <div className="pointer-events-none absolute -end-8 -top-10 size-40 rounded-full bg-brand/20 blur-2xl dark:bg-brand/20" aria-hidden="true" />
+          <div className="pointer-events-none absolute end-16 top-8 size-16 rounded-full border border-brand/20 dark:border-brand/20" aria-hidden="true" />
           <p className="text-xs font-semibold tracking-[0.14em] text-muted">{copy.current}</p>
           <div className="mt-2 flex flex-wrap items-center gap-2">
             <h2 className="text-2xl font-semibold">{billing.entitlement.name}</h2>
@@ -243,7 +243,7 @@ function BillingBody({
             const Icon = plan.code === "starter" ? Crown : plan.code === "pro" ? Zap : Leaf;
             return (
               <li key={plan.code} className="flex flex-col rounded-3xl border border-line bg-surface p-5 shadow-[var(--shadow-card)]">
-                <span className="grid size-10 place-items-center rounded-2xl bg-orange-50 text-brand dark:bg-orange-500/10">
+                <span className="grid size-10 place-items-center rounded-2xl bg-brand/10 text-brand dark:bg-brand/15">
                   <Icon className="size-5" />
                 </span>
                 <h3 className="mt-4 text-lg font-semibold">{plan.name}</h3>
@@ -318,7 +318,7 @@ function BillingBody({
 function SummaryRow({ icon, label, value }: { icon: ReactNode; label: string; value: string }) {
   return (
     <div className="mt-4 flex items-start gap-3 first:mt-0">
-      <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-orange-50 text-brand dark:bg-orange-500/10">{icon}</span>
+      <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-brand/10 text-brand dark:bg-brand/15">{icon}</span>
       <div className="min-w-0 break-words">
         <p className="text-sm text-muted">{label}</p>
         <p className="font-semibold">{value}</p>
@@ -336,7 +336,7 @@ function UsageMeter({ label, value, percent }: { label: string; value: string; p
         {percent !== null ? <span className="text-muted">{percent}%</span> : null}
       </div>
       {percent !== null ? (
-        <div className="mt-2 h-2 overflow-hidden rounded-full bg-orange-100 dark:bg-white/10">
+        <div className="mt-2 h-2 overflow-hidden rounded-full bg-brand/15 dark:bg-white/10">
           <div className="h-full rounded-full bg-brand" style={{ width: `${percent}%` }} />
         </div>
       ) : null}

@@ -93,15 +93,17 @@ export function Select({
     }
     function onKey(event: globalThis.KeyboardEvent) {
       if (event.key === "Escape") {
+        event.preventDefault();
+        event.stopPropagation();
         setOpen(false);
         buttonRef.current?.focus();
       }
     }
     document.addEventListener("pointerdown", onPointer);
-    document.addEventListener("keydown", onKey);
+    document.addEventListener("keydown", onKey, true);
     return () => {
       document.removeEventListener("pointerdown", onPointer);
-      document.removeEventListener("keydown", onKey);
+      document.removeEventListener("keydown", onKey, true);
     };
   }, [open]);
 
@@ -309,7 +311,9 @@ export function Select({
           className="pointer-events-none absolute h-px w-px opacity-0"
         />
       ) : null}
-      {panel && typeof document !== "undefined" ? createPortal(panel, document.body) : null}
+      {panel && typeof document !== "undefined"
+        ? createPortal(panel, buttonRef.current?.closest("dialog") ?? document.body)
+        : null}
     </div>
   );
 }

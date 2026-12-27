@@ -38,19 +38,39 @@ export function brandStorageKey(businessId: string) {
   return `menor-dashboard-color:${businessId}`;
 }
 
+export function accountBrandStorageKey(userId: string) {
+  return `menor-account-color:${userId}`;
+}
+
 export function readStoredBrandColor(businessId: string): string | null {
+  return readStoredColor(brandStorageKey(businessId));
+}
+
+export function storeBrandColor(businessId: string, color: string) {
+  storeColor(brandStorageKey(businessId), color);
+}
+
+export function readStoredAccountColor(userId: string): string | null {
+  return readStoredColor(accountBrandStorageKey(userId));
+}
+
+export function storeAccountColor(userId: string, color: string) {
+  storeColor(accountBrandStorageKey(userId), color);
+}
+
+function readStoredColor(key: string): string | null {
   try {
-    return parseBrandColor(window.localStorage.getItem(brandStorageKey(businessId)));
+    return parseBrandColor(window.localStorage.getItem(key));
   } catch {
     return null;
   }
 }
 
-export function storeBrandColor(businessId: string, color: string) {
+function storeColor(key: string, color: string) {
   const parsed = parseBrandColor(color);
   if (!parsed) return;
   try {
-    window.localStorage.setItem(brandStorageKey(businessId), parsed);
+    window.localStorage.setItem(key, parsed);
   } catch {
     // The color still applies for this page if storage is unavailable.
   }

@@ -71,7 +71,7 @@ async function Plans({ locale, searchParams }: { locale: Locale; searchParams: P
   const status = allowedFilter(list.status, ["active", "draft"]);
 
   return (
-    <main className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-5 px-4 py-8 sm:px-6">
+    <main className="mx-auto flex w-full max-w-[90%] flex-1 flex-col gap-5 px-4 py-8 sm:px-6">
       <AdminNotice copy={copy} notice={first(query.notice)} />
       <PlansManager
         locale={locale}

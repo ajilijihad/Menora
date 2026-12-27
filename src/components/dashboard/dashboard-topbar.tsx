@@ -9,6 +9,7 @@ import type { DashboardCopy } from "@/lib/i18n/dashboard-copy";
 import type { NotificationsCopy } from "@/lib/i18n/notifications-copy";
 import type { Locale } from "@/lib/i18n/locales";
 
+import { AccountColorEditor } from "./account-color-editor";
 import { AccountMenu } from "./account-menu";
 import { BusinessSwitcher } from "./business-switcher";
 import type { SidebarBusiness } from "./dashboard-sidebar";
@@ -25,6 +26,8 @@ type DashboardTopbarProps = {
   logoutLabel: string;
   languageLabel: string;
   displayName: string;
+  accountId: string;
+  accountColor: string;
   avatarUrl: string | null;
   isAdmin: boolean;
   businesses: SidebarBusiness[];
@@ -41,6 +44,8 @@ export function DashboardTopbar({
   logoutLabel,
   languageLabel,
   displayName,
+  accountId,
+  accountColor,
   avatarUrl,
   isAdmin,
   businesses,
@@ -81,12 +86,20 @@ export function DashboardTopbar({
       ) : (
         <p className="min-w-0 flex-1 truncate text-sm text-muted">{copy.searchNeedsBusiness}</p>
       )}
-      <NotificationsMenu
+      <AccountColorEditor
         locale={locale}
-        businessId={current?.id ?? null}
-        copy={notificationsCopy}
-        emptyLabel={copy.noNotifications}
+        copy={copy}
+        accountId={accountId}
+        color={accountColor}
       />
+      {current ? (
+        <NotificationsMenu
+          locale={locale}
+          businessId={current.id}
+          copy={notificationsCopy}
+          emptyLabel={copy.noNotifications}
+        />
+      ) : null}
       <LocaleSwitchLink
         href={languageHref}
         className="hidden rounded-full border border-line bg-surface px-3 py-2 text-xs font-medium text-muted md:inline-flex"

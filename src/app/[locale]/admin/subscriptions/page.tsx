@@ -55,7 +55,7 @@ async function Subscriptions({ locale, searchParams }: { locale: Locale; searchP
   }
 
   return (
-    <main className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-5 px-4 py-8 sm:px-6">
+    <main className="mx-auto flex w-full  max-w-[90%] flex-1 flex-col gap-5 px-4 py-8 sm:px-6">
       <AdminNotice copy={dict.admin} notice={first(query.notice)} />
       <SubscriptionsManager
         locale={locale}

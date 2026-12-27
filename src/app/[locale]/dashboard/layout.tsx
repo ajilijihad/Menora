@@ -1,6 +1,7 @@
 import { notFound, redirect } from "next/navigation";
 import { cache, Suspense, type ReactNode } from "react";
 
+import { BrandStyle } from "@/components/business/brand-style";
 import { PlanUpgradeDialog } from "@/components/billing/plan-upgrade-dialog";
 import { DashboardFrame } from "@/components/dashboard/dashboard-frame";
 import { DynamicMarker } from "@/components/navigation/dynamic-marker";
@@ -8,12 +9,18 @@ import { DashboardSidebar } from "@/components/dashboard/dashboard-sidebar";
 import { DashboardTopbar } from "@/components/dashboard/dashboard-topbar";
 import { planNavFeatures } from "@/lib/billing/plan-features";
 import { canEditBusiness } from "@/lib/businesses/access";
+import { defaultBrandColor } from "@/lib/businesses/brand-color";
 import { profileAvatarUrl } from "@/lib/auth/avatar-url";
 import { businessMediaUrl } from "@/lib/businesses/media-url";
+import { EnvConfigError } from "@/lib/env/error";
+import { getPublicEnv } from "@/lib/env/public";
+import { homepageImageUrl } from "@/lib/homepage/media";
+import { localizedText } from "@/lib/homepage/schema";
 import { getDictionary } from "@/lib/i18n/dictionaries";
 import { isLocale, type Locale } from "@/lib/i18n/locales";
 import { requestPathname } from "@/middleware-path";
-import { getAuthenticatedUser, getOwnProfile } from "@/modules/auth";
+import { getAuthenticatedUser, getOwnProfile, readOwnDashboardColor } from "@/modules/auth";
+import { loadHomepage } from "@/modules/homepage/queries";
 import { loadBusinessEntitlement } from "@/modules/billing/plan-guard";
 import { listMyBusinesses } from "@/modules/businesses/queries";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
@@ -47,6 +54,9 @@ export default function DashboardLayout({
     >
       {children}
       <Suspense fallback={null}>
+        <AccountBrandSlot />
+      </Suspense>
+      <Suspense fallback={null}>
         <PlanUpgradeSlot params={params} />
       </Suspense>
       <DynamicMarker />
@@ -61,12 +71,23 @@ const loadDashboardChrome = cache(async function loadDashboardChrome(locale: Loc
   }
 
   const dict = getDictionary(locale);
-  const [businesses, profile, staffOnly, staffAssignments] = await Promise.all([
+  const [businesses, profile, staffOnly, staffAssignments, homepage, accountColor] = await Promise.all([
     listMyBusinesses(),
     getOwnProfile(),
     isStaffOnlyAccount(),
     listMyStaffAssignments(),
+    loadHomepage(),
+    readOwnDashboardColor(),
   ]);
+  const brand = localizedText(homepage.content.site.name, locale).trim() || dict.brand;
+  let logoUrl: string | null = null;
+  try {
+    logoUrl = homepageImageUrl(getPublicEnv().NEXT_PUBLIC_SUPABASE_URL, homepage.content.site.logoPath);
+  } catch (error) {
+    if (!(error instanceof EnvConfigError)) {
+      throw error;
+    }
+  }
   if (profile?.account_kind === "customer") {
     redirect(`/${locale}/account`);
   }
@@ -113,7 +134,11 @@ const loadDashboardChrome = cache(async function loadDashboardChrome(locale: Loc
 
   return {
     dict,
+    brand,
+    logoUrl,
     displayName,
+    accountId: user.id,
+    accountColor: accountColor ?? homepage.content.site.brandColor ?? defaultBrandColor,
     avatarUrl: profileAvatarUrl(profile?.avatar_path ?? null),
     isAdmin,
     businesses: businessesWithAccess,
@@ -134,6 +159,19 @@ async function dashboardChromePathname(locale: Locale): Promise<string> {
     return pathname;
   }
   return `/${locale}/dashboard`;
+}
+
+async function AccountBrandSlot() {
+  const user = await getAuthenticatedUser();
+  const [accountColor, homepage] = await Promise.all([readOwnDashboardColor(), loadHomepage()]);
+  const platformColor = homepage.content.site.brandColor || defaultBrandColor;
+  return (
+    <BrandStyle
+      accountId={user?.id}
+      color={accountColor ?? platformColor}
+      fallback={platformColor}
+    />
+  );
 }
 
 async function PlanUpgradeSlot({ params }: { params: Promise<{ locale: string }> }) {
@@ -157,7 +195,8 @@ async function DashboardSidebarSlot({ params }: { params: Promise<{ locale: stri
     <DashboardSidebar
       locale={locale}
       copy={chrome.dict.dashboard}
-      brand="Menor"
+      brand={chrome.brand}
+      logoUrl={chrome.logoUrl}
       pathname={pathname}
       businesses={chrome.businesses}
     />
@@ -178,6 +217,8 @@ async function DashboardTopbarSlot({ params }: { params: Promise<{ locale: strin
       logoutLabel={dict.nav.logout}
       languageLabel={dict.language.switchTo}
       displayName={chrome.displayName}
+      accountId={chrome.accountId}
+      accountColor={chrome.accountColor}
       avatarUrl={chrome.avatarUrl}
       isAdmin={chrome.isAdmin}
       businesses={chrome.businesses}

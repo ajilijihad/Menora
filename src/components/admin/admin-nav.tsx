@@ -38,7 +38,7 @@ export function AdminNav({ locale, copy }: { locale: Locale; copy: AdminCopy }) 
   const pathname = usePathname();
 
   return (
-    <nav aria-label={copy.title} className="border-b border-line bg-surface">
+    <nav aria-label={copy.title} className="sticky top-0 z-30 border-b border-line bg-surface/95 backdrop-blur">
       <div className="mx-auto flex w-full max-w-[90rem] gap-1 overflow-x-auto px-4 py-2.5 lg:px-6">
         {items.map((item) => {
           const href = item.segment ? `/${locale}/admin/${item.segment}` : `/${locale}/admin`;

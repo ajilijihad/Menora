@@ -70,7 +70,7 @@ export function OverviewDashboard({
   const alerts = attentionItems(overview, copy, locale);
 
   return (
-    <main className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-4 px-4 py-6 sm:px-6">
+    <main className="mx-auto flex w-full max-w-[90%] flex-1 flex-col gap-4 px-4 py-6 sm:px-6">
       <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight text-foreground">{copy.title}</h1>

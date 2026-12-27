@@ -118,10 +118,10 @@ async function DashboardContent({
           <Notice tone="success">{copy.messages.deleted}</Notice>
         </div>
       ) : null}
-      <section className="mt-6 rounded-3xl border border-dashed border-orange-200 bg-orange-50/40 p-4 dark:border-orange-950/50 dark:bg-orange-950/10 sm:p-5">
+      <section className="mt-6 rounded-3xl border border-dashed border-brand/30 bg-brand/5 p-4 dark:border-brand/30 dark:bg-brand/10 sm:p-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex min-w-0 gap-3">
-            <span className="inline-flex size-11 shrink-0 items-center justify-center rounded-2xl bg-orange-100 text-brand dark:bg-orange-950/50">
+            <span className="inline-flex size-11 shrink-0 items-center justify-center rounded-2xl bg-brand/10 text-brand dark:bg-brand/15">
               <Store className="size-5" aria-hidden="true" />
             </span>
             <span className="min-w-0">
@@ -250,7 +250,7 @@ function PlanUsage({ used, limit, label, value }: { used: number; limit: number;
         <span className="font-medium text-muted">{label}</span>
         <span className="font-semibold">{text}</span>
       </p>
-      <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-orange-100 dark:bg-orange-950" aria-hidden="true">
+      <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-brand/15 dark:bg-brand/20" aria-hidden="true">
         <div className="h-full rounded-full bg-brand" style={{ width: `${percent}%` }} />
       </div>
     </div>

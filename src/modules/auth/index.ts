@@ -3,6 +3,7 @@ import "server-only";
 import { connection } from "next/server";
 import { cache } from "react";
 
+import { parseBrandColor } from "@/lib/businesses/brand-color";
 import { EnvConfigError } from "@/lib/env/error";
 import { throwQueryError } from "@/lib/supabase/query-error";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
@@ -77,4 +78,24 @@ export const getOwnProfile = cache(async function getOwnProfile() {
   }
 
   return data;
+});
+
+export const readOwnDashboardColor = cache(async function readOwnDashboardColor(): Promise<string | null> {
+  const user = await getAuthenticatedUser();
+  if (!user) {
+    return null;
+  }
+
+  const supabase = await createServerSupabaseClient();
+  const { data, error } = await supabase
+    .from("profiles")
+    .select("dashboard_color")
+    .eq("id", user.id)
+    .maybeSingle();
+
+  if (error) {
+    return null;
+  }
+
+  return parseBrandColor(data?.dashboard_color);
 });

@@ -95,7 +95,6 @@ async function SettingsContent({
           deleteHref={`/${locale}/dashboard/businesses/${business.id}/delete`}
           notice={notice}
           currency={currency}
-          dashboardColor={business.dashboardColor}
           currencyOptions={currencies.map((item) => ({
             value: item.code,
             label: `${item.code} · ${menuCopy.currencies[item.code]}`,

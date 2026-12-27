@@ -10,6 +10,7 @@ import { idleAuthState, type AuthFormState } from "@/lib/auth/form-state";
 import { buildAvatarPath, isSafeAvatarPath, profileMediaBucket } from "@/lib/auth/avatar";
 import { parseAccountKind, postAuthPath } from "@/lib/auth/account-kind";
 import { profileUpdatePayload, signUpOptions } from "@/lib/auth/metadata";
+import { parseBrandColor } from "@/lib/businesses/brand-color";
 import { imageExtension, maxImageBytes } from "@/lib/businesses/media";
 import { sendWelcomeEmail } from "@/modules/email/account";
 import type { MessageCode } from "@/lib/auth/messages";
@@ -487,6 +488,36 @@ export async function updateProfileAction(
   revalidatePath(`/${locale}/dashboard/profile`);
 
   return { status: "success", message: "profile_saved", values };
+}
+
+export async function updateAccountColorAction(formData: FormData): Promise<{ ok: true } | { ok: false }> {
+  const locale = parseLocale(formData.get("locale"));
+  if (!locale) {
+    return { ok: false };
+  }
+
+  const nextColor = parseBrandColor(formData.get("dashboardColor"));
+  if (!nextColor) {
+    return { ok: false };
+  }
+
+  const { supabase, unconfigured } = await sessionClient();
+  if (!supabase || unconfigured) {
+    return { ok: false };
+  }
+
+  const user = await getVerifiedUser();
+  if (!user) {
+    redirect(`/${locale}/login?next=${encodeURIComponent(`/${locale}/dashboard`)}`);
+  }
+
+  const colorSave = await supabase.from("profiles").update({ dashboard_color: nextColor }).eq("id", user.id);
+  if (colorSave.error && colorSave.error.code !== "42703" && colorSave.error.code !== "PGRST204" && !colorSave.error.message.includes("dashboard_color")) {
+    return { ok: false };
+  }
+
+  revalidatePath(`/${locale}/dashboard`, "layout");
+  return { ok: true };
 }
 
 export async function resendConfirmationAction(

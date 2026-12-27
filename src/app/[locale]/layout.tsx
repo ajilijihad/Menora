@@ -3,6 +3,7 @@ import { Geist, Geist_Mono, IBM_Plex_Sans_Arabic, Noto_Sans_Arabic } from "next/
 import { notFound } from "next/navigation";
 import { Suspense, type ReactNode } from "react";
 
+import { PlatformBrandStyle } from "@/components/business/platform-brand-style";
 import { RouteLoader } from "@/components/navigation/route-loader";
 import { SiteHeader } from "@/components/site-header";
 import { ThemeSync } from "@/components/theme/theme-toggle";
@@ -101,6 +102,8 @@ export default async function LocaleLayout({
     notFound();
   }
 
+  const page = await loadHomepage();
+
   return (
     <html
       lang={locale}
@@ -109,6 +112,7 @@ export default async function LocaleLayout({
       className={`${geistSans.variable} ${geistMono.variable} ${notoArabic.variable} ${plex.variable} h-full antialiased`}
     >
       <body data-locale={locale} className="flex min-h-full flex-col">
+        <PlatformBrandStyle color={page.content.site.brandColor} />
         <ThemeSync />
         <RouteLoader />
         <Suspense fallback={<header className="hidden" />}>

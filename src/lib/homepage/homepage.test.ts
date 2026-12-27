@@ -46,6 +46,9 @@ test("homepage content", async (t) => {
     assert.deepEqual(kept.content.site.name, { en: "", ar: "" });
     assert.equal(kept.content.site.logoPath, "");
     assert.equal(kept.content.site.iconPath, "");
+    assert.equal(kept.content.site.brandColor, "#ff5a24");
+    assert.equal(readHomepage({ ...content, site: { ...content.site, brandColor: "#2563EB" } }).content.site.brandColor, "#2563eb");
+    assert.equal(readHomepage({ ...content, site: { ...content.site, brandColor: "orange" } }).content.site.brandColor, "#ff5a24");
     const named = readHomepage({ ...content, site: { name: "  Grill  ", logoPath: "not-a-logo" } });
     assert.equal(named.valid, true);
     assert.equal(named.content.site.name.en, "Grill");

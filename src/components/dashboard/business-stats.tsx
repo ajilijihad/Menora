@@ -28,8 +28,8 @@ const cards: Array<{
   {
     key: "users",
     icon: Users,
-    card: "bg-orange-50 dark:bg-orange-950/25",
-    iconWrap: "bg-orange-100 text-orange-500 dark:bg-orange-950/60 dark:text-orange-300",
+    card: "bg-brand/5 dark:bg-brand/10",
+    iconWrap: "bg-brand/10 text-brand dark:bg-brand/15",
   },
   {
     key: "scans",

@@ -62,6 +62,8 @@ export type DashboardCopy = {
   addProduct: string;
   addCategory: string;
   daysLeft: string;
+  daysLeftOne: string;
+  daysLeftToday: string;
   upgrade: string;
   planUnavailable: string;
   publishMenu: string;
@@ -72,6 +74,13 @@ export type DashboardCopy = {
   planUpgradeChange: string;
   welcome: string;
   homeDescription: string;
+  colorTitle: string;
+  colorHint: string;
+  colorCustom: string;
+  colorSave: string;
+  colorSaving: string;
+  colorSaved: string;
+  colorFailed: string;
   openPublicMenu: string;
   moreActions: string;
   openDashboard: string;
@@ -192,7 +201,9 @@ export const dashboardCopyEn: DashboardCopy = {
   quickActions: "Quick actions",
   addProduct: "Add product",
   addCategory: "Add category",
-  daysLeft: "days left",
+  daysLeft: "{count} days left",
+  daysLeftOne: "1 day left",
+  daysLeftToday: "Expires today",
   upgrade: "Upgrade plan",
   planUnavailable: "Plan details are not available for this account.",
   publishMenu: "Publish menu",
@@ -203,6 +214,13 @@ export const dashboardCopyEn: DashboardCopy = {
   planUpgradeChange: "Change plan",
   welcome: "Welcome back, {name}!",
   homeDescription: "Manage your businesses and digital menus from one place.",
+  colorTitle: "Main color",
+  colorHint: "This color is used on your account dashboard, business dashboards, buttons, and sidebar highlight.",
+  colorCustom: "Custom color",
+  colorSave: "Save color",
+  colorSaving: "Saving…",
+  colorSaved: "Color saved.",
+  colorFailed: "The color could not be saved.",
   openPublicMenu: "Open menu",
   moreActions: "More actions",
   openDashboard: "Open dashboard",
@@ -323,7 +341,9 @@ export const dashboardCopyAr: DashboardCopy = {
   quickActions: "إجراءات سريعة",
   addProduct: "إضافة منتج",
   addCategory: "إضافة قسم",
-  daysLeft: "يوم متبقي",
+  daysLeft: "{count} أيام متبقية",
+  daysLeftOne: "يوم واحد متبقي",
+  daysLeftToday: "ينتهي اليوم",
   upgrade: "ترقية الخطة",
   planUnavailable: "تفاصيل الخطة غير متاحة لهذا الحساب.",
   publishMenu: "نشر المنيو",
@@ -334,6 +354,13 @@ export const dashboardCopyAr: DashboardCopy = {
   planUpgradeChange: "تغيير الخطة",
   welcome: "مرحبًا بعودتك، {name}!",
   homeDescription: "أدر أعمالك وقوائمك الرقمية من مكان واحد.",
+  colorTitle: "اللون الرئيسي",
+  colorHint: "يُستخدم هذا اللون في لوحة حسابك ولوحات الأعمال والأزرار وتمييز الشريط الجانبي.",
+  colorCustom: "لون مخصص",
+  colorSave: "حفظ اللون",
+  colorSaving: "جار الحفظ…",
+  colorSaved: "تم حفظ اللون.",
+  colorFailed: "تعذر حفظ اللون.",
   openPublicMenu: "فتح القائمة",
   moreActions: "المزيد",
   openDashboard: "فتح لوحة العمل",

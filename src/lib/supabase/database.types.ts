@@ -45,6 +45,7 @@ export type Database = {
           is_platform_admin: boolean;
           account_kind: "customer" | "business";
           avatar_path: string | null;
+          dashboard_color: string | null;
           created_at: string;
           updated_at: string;
         };
@@ -55,6 +56,7 @@ export type Database = {
           is_platform_admin?: boolean;
           account_kind?: "customer" | "business";
           avatar_path?: string | null;
+          dashboard_color?: string | null;
           created_at?: string;
           updated_at?: string;
         };
@@ -64,6 +66,7 @@ export type Database = {
           is_platform_admin?: boolean;
           account_kind?: "customer" | "business";
           avatar_path?: string | null;
+          dashboard_color?: string | null;
           updated_at?: string;
         };
         Relationships: [];

@@ -63,6 +63,21 @@ function usersNotice(locale: string, notice: string, formData: FormData): string
   return `/${locale}/admin/users?${params.toString()}`;
 }
 
+function subscriptionAuditReason(operation: string): string {
+  if (operation === "renew") return "Subscription renewed from the admin catalog.";
+  if (operation === "expire") return "Subscription expired from the admin catalog.";
+  if (operation === "cancel") return "Subscription canceled from the admin catalog.";
+  return "Subscription activated from the admin catalog.";
+}
+
+function planAuditReason(formData: FormData, fallback: string): string {
+  const reason = String(formData.get("reason") ?? "").trim();
+  if (reason.length >= 8 && reason.length <= 500) {
+    return reason;
+  }
+  return fallback;
+}
+
 function readBounded(value: FormDataEntryValue | null, min: number, max: number): number | null {
   const parsed = typeof value === "string" ? Number(value) : Number.NaN;
   if (!Number.isInteger(parsed) || parsed < min || parsed > max) {
@@ -121,7 +136,7 @@ export async function savePlanFormAction(formData: FormData): Promise<void> {
   const maxCategories = readBounded(formData.get("maxCategories"), 1, 100000);
   const maxThemes = readBounded(formData.get("maxThemes"), 1, 5);
   const retention = readBounded(formData.get("analyticsRetentionDays"), 1, 3650);
-  const reason = String(formData.get("reason") ?? "");
+  const reason = planAuditReason(formData, creating ? "Plan created from the admin catalog." : "Plan updated from the admin catalog.");
   const picked = formData.getAll("allowedTheme").flatMap((value) => (
     typeof value === "string" && menuThemes.includes(value as MenuTheme) ? [value as MenuTheme] : []
   ));
@@ -163,8 +178,6 @@ export async function savePlanFormAction(formData: FormData): Promise<void> {
     || picked.length === 0
     || retention === null
     || !limitsValid
-    || reason.trim().length < 8
-    || reason.length > 500
   ) {
     redirect(plansNotice(locale, "invalid", formData));
   }
@@ -213,8 +226,8 @@ export async function deletePlanFormAction(formData: FormData): Promise<void> {
   }
 
   const planId = String(formData.get("planId") ?? "").trim();
-  const reason = String(formData.get("reason") ?? "");
-  if (!uuidPattern.test(planId) || reason.trim().length < 8 || reason.length > 500 || formData.get("confirm") !== "yes") {
+  const reason = planAuditReason(formData, "Plan deleted from the admin catalog.");
+  if (!uuidPattern.test(planId) || formData.get("confirm") !== "yes") {
     redirect(plansNotice(locale, "invalid", formData));
   }
 
@@ -256,13 +269,13 @@ export async function adjustSubscriptionFormAction(
   }
   const subscriptionId = String(formData.get("subscriptionId") ?? "").trim();
   const operation = String(formData.get("operation") ?? "");
-  const reason = String(formData.get("reason") ?? "");
-  if (formData.get("confirm") !== "yes" || !uuidPattern.test(subscriptionId) || reason.trim().length < 8 || reason.length > 500) {
+  if (formData.get("confirm") !== "yes" || !uuidPattern.test(subscriptionId)) {
     return adjustResult("error", "invalid");
   }
   if (operation !== "activate" && operation !== "renew" && operation !== "expire" && operation !== "cancel") {
     return adjustResult("error", "invalid");
   }
+  const reason = planAuditReason(formData, subscriptionAuditReason(operation));
 
   const current = await access.supabase.from("subscriptions").select("business_id").eq("id", subscriptionId).maybeSingle();
   const adjusted = await access.supabase.rpc("admin_adjust_subscription", {

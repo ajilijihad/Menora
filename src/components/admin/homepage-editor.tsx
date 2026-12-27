@@ -32,6 +32,7 @@ import Link from "next/link";
 import { createPortal } from "react-dom";
 import { useEffect, useState, type ReactNode } from "react";
 
+import { BrandColorField } from "@/components/business/brand-color-field";
 import { LandingPage } from "@/components/home/landing-page";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Select } from "@/components/ui/select";
@@ -498,6 +499,14 @@ function WebsiteFields({ copy, content, mediaBase, update, onNotice }: { copy: H
       </EditorCard>
       <EditorCard title={copy.iconTitle} description={copy.iconHint}>
         <LogoField copy={copy} path={content.site.iconPath} mediaBase={mediaBase} changeLabel={copy.changeIcon} accept="image/jpeg,image/png,image/webp,image/x-icon,image/vnd.microsoft.icon,.ico" icon onNotice={onNotice} onPath={(path) => update((draft) => { draft.site.iconPath = path; })} />
+      </EditorCard>
+      <EditorCard title={copy.colorTitle} description={copy.colorHint}>
+        <BrandColorField
+          value={content.site.brandColor}
+          customLabel={copy.colorCustom}
+          onChange={(color) => update((draft) => { draft.site.brandColor = color; })}
+          onSelect={(color) => update((draft) => { draft.site.brandColor = color; })}
+        />
       </EditorCard>
       <EditorCard icon={<Phone className="size-4" aria-hidden="true" />} iconClassName="bg-brand/10 text-brand" title={copy.contactTitle} description={copy.contactHint}>
         <div className="grid gap-4 md:grid-cols-2">

@@ -19,7 +19,6 @@ type BusinessFormProps = {
   notice?: BusinessMessageCode | null;
   currency?: string;
   currencyOptions?: { value: string; label: string }[];
-  dashboardColor?: string;
 };
 
 export function BusinessForm({
@@ -36,7 +35,6 @@ export function BusinessForm({
   notice = null,
   currency,
   currencyOptions,
-  dashboardColor,
 }: BusinessFormProps) {
   return (
     <SettingsEditor
@@ -53,7 +51,6 @@ export function BusinessForm({
       notice={notice}
       currency={currency}
       currencyOptions={currencyOptions}
-      dashboardColor={dashboardColor}
     />
   );
 }

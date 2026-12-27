@@ -384,6 +384,8 @@ export type AdminCopy = {
     confirmBody: string;
     confirm: string;
     clear: string;
+    cancel: string;
+    unmatched: string;
   };
   messages: {
     saved: string;
@@ -782,7 +784,7 @@ export const adminCopyEn: AdminCopy = {
     showing: "Showing {from} to {to} of {total} results",
     perPage: "{count} / page",
     updateTitle: "Update subscription",
-    updateHint: "Make a manual change to the subscription. A reason is required and the change will be recorded.",
+    updateHint: "Make a manual change to the subscription. The change is recorded.",
     idPlaceholder: "Select a subscription from the table or enter the record ID",
     selected: "{account} · {plan} · {status}",
     reasonPlaceholder: "Enter the reason for this change...",
@@ -791,6 +793,8 @@ export const adminCopyEn: AdminCopy = {
     confirmBody: "This updates the subscription and writes an audit record. It does not create a payment.",
     confirm: "Save change",
     clear: "Clear",
+    cancel: "Cancel",
+    unmatched: "This ID is not on the current page. The change still applies if the record exists.",
   },
   messages: {
     saved: "The plan was saved.",
@@ -1189,7 +1193,7 @@ export const adminCopyAr: AdminCopy = {
     showing: "عرض {from} إلى {to} من {total}",
     perPage: "{count} / الصفحة",
     updateTitle: "تحديث الاشتراك",
-    updateHint: "أجرِ تغييرًا يدويًا على الاشتراك. السبب مطلوب وسيُسجَّل التغيير.",
+    updateHint: "أجرِ تغييرًا يدويًا على الاشتراك. يُسجَّل التغيير.",
     idPlaceholder: "اختر اشتراكًا من الجدول أو أدخل معرّف السجل",
     selected: "{account} · {plan} · {status}",
     reasonPlaceholder: "اكتب سبب هذا التغيير...",
@@ -1198,6 +1202,8 @@ export const adminCopyAr: AdminCopy = {
     confirmBody: "يحدّث هذا الاشتراك ويكتب سجل مراجعة. لا ينشئ دفعة.",
     confirm: "حفظ التغيير",
     clear: "مسح",
+    cancel: "إلغاء",
+    unmatched: "هذا المعرّف ليس في الصفحة الحالية. يُطبَّق التغيير إذا كان السجل موجودًا.",
   },
   messages: {
     saved: "تم حفظ الخطة.",

@@ -2,7 +2,7 @@
 
 import { Check, CheckCircle2, Clipboard, Clock, MoreHorizontal, Pencil, Users, XCircle } from "lucide-react";
 import Link from "next/link";
-import { useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useActionState } from "react";
 
 import { adminHref, adminPageSize } from "@/lib/admin/list";
@@ -76,18 +76,48 @@ export function SubscriptionsManager({
   const pathname = `/${locale}/admin/subscriptions`;
   const [state, action, pending] = useActionState(adjustSubscriptionFormAction, idleAdjustState);
   const [pick, setPick] = useState<{ nonce: number; id: string; operation: Operation } | null>(null);
+  const [formOpen, setFormOpen] = useState(false);
+  const formRef = useRef<HTMLDialogElement>(null);
   const [copied, setCopied] = useState("");
   const from = total === 0 ? 0 : (page - 1) * pageSize + 1;
   const to = Math.min(page * pageSize, total);
   const pages = Math.max(1, Math.ceil(total / pageSize));
 
+  useEffect(() => {
+    const dialog = formRef.current;
+    if (!dialog) {
+      return;
+    }
+    if (formOpen && !dialog.open) {
+      dialog.showModal();
+    }
+    if (!formOpen && dialog.open) {
+      dialog.close();
+    }
+  }, [formOpen]);
+
+  useEffect(() => {
+    if (state.status === "success") {
+      setFormOpen(false);
+    }
+  }, [state.status, state.revision]);
+
   function choose(row: AdminSubscriptionRow, nextOperation?: Operation) {
     setPick((current) => ({
       nonce: (current?.nonce ?? 0) + 1,
       id: row.accountSubscriptionId,
-      operation: nextOperation ?? current?.operation ?? "activate",
+      operation: nextOperation ?? "activate",
     }));
-    document.getElementById("subscription-form")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    setFormOpen(true);
+  }
+
+  function openBlank() {
+    setPick((current) => ({
+      nonce: (current?.nonce ?? 0) + 1,
+      id: "",
+      operation: "activate",
+    }));
+    setFormOpen(true);
   }
 
   async function copyRecord(id: string) {
@@ -102,9 +132,15 @@ export function SubscriptionsManager({
 
   return (
     <div className="flex flex-col gap-5">
-      <div>
-        <h1 className="text-3xl font-semibold tracking-tight text-foreground">{copy.navSubscriptions}</h1>
-        <p className="mt-1 max-w-3xl text-sm text-muted">{text.description}</p>
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+        <div>
+          <h1 className="text-3xl font-semibold tracking-tight text-foreground">{copy.navSubscriptions}</h1>
+          <p className="mt-1 max-w-3xl text-sm text-muted">{text.description}</p>
+        </div>
+        <button type="button" onClick={openBlank} className={primaryClassName}>
+          <Pencil className="me-2 size-4" aria-hidden="true" />
+          {text.updateTitle}
+        </button>
       </div>
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <Metric icon={<Users className="size-5" />} tone="bg-orange-100 text-brand dark:bg-orange-950/50" label={text.total} value={summary.total} hint={text.totalHint} empty={text.unavailable} />
@@ -222,31 +258,34 @@ export function SubscriptionsManager({
         </div>
       </section>
 
-      <section id="subscription-form" className="scroll-mt-24 rounded-2xl border border-line bg-surface p-4 shadow-[var(--shadow-card)] sm:p-5">
-        <div className="mb-4 flex items-start gap-3">
-          <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-2xl bg-brand/10 text-brand">
-            <Pencil className="size-5" aria-hidden="true" />
-          </span>
-          <span>
-            <h2 className="text-lg font-semibold">{text.updateTitle}</h2>
-            <p className="mt-0.5 text-sm text-muted">{text.updateHint}</p>
-          </span>
-        </div>
-        {state.notice ? <div className="mb-4"><Notice tone={state.status === "success" ? "success" : "error"}>{copy.messages[state.notice]}</Notice></div> : null}
-        <AdjustFields
-          locale={locale}
-          copy={copy}
-          text={text}
-          rows={rows}
-          statusLabels={statusLabels}
-          action={action}
-          pending={pending}
-          pick={pick}
-          resetRevision={state.status === "success" ? state.revision : ""}
-          copied={copied}
-          onCopy={copyRecord}
-        />
-      </section>
+      {state.notice && !formOpen ? (
+        <Notice tone={state.status === "success" ? "success" : "error"}>{copy.messages[state.notice]}</Notice>
+      ) : null}
+
+      <dialog
+        ref={formRef}
+        aria-labelledby="subscription-form-title"
+        onClose={() => setFormOpen(false)}
+        className="m-auto max-h-[min(92dvh,44rem)] w-[min(40rem,calc(100%-1.5rem))] overflow-hidden rounded-3xl border border-line bg-surface p-0 text-foreground shadow-[var(--shadow-card)] backdrop:bg-slate-950/50"
+      >
+        {formOpen ? (
+          <AdjustFields
+            locale={locale}
+            copy={copy}
+            text={text}
+            rows={rows}
+            statusLabels={statusLabels}
+            action={action}
+            pending={pending}
+            pick={pick}
+            resetRevision={state.status === "success" ? state.revision : ""}
+            notice={state.notice ? { tone: state.status === "success" ? "success" : "error", text: copy.messages[state.notice] } : null}
+            copied={copied}
+            onCopy={copyRecord}
+            onClose={() => setFormOpen(false)}
+          />
+        ) : null}
+      </dialog>
     </div>
   );
 }
@@ -261,8 +300,10 @@ function AdjustFields({
   pending,
   pick,
   resetRevision,
+  notice,
   copied,
   onCopy,
+  onClose,
 }: {
   locale: Locale;
   copy: AdminCopy;
@@ -273,106 +314,102 @@ function AdjustFields({
   pending: boolean;
   pick: { nonce: number; id: string; operation: Operation } | null;
   resetRevision: string;
+  notice: { tone: "success" | "error"; text: string } | null;
   copied: string;
   onCopy: (id: string) => void;
+  onClose: () => void;
 }) {
   const [applied, setApplied] = useState(pick?.nonce ?? 0);
   const [seenReset, setSeenReset] = useState(resetRevision);
-  const [subscriptionId, setSubscriptionId] = useState("");
-  const [operation, setOperation] = useState<Operation>("activate");
-  const [reason, setReason] = useState("");
+  const [subscriptionId, setSubscriptionId] = useState(pick?.id ?? "");
+  const [operation, setOperation] = useState<Operation>(pick?.operation ?? "activate");
   const [confirmed, setConfirmed] = useState(false);
-  const dialogRef = useRef<HTMLDialogElement>(null);
   if (resetRevision && seenReset !== resetRevision) {
     setSeenReset(resetRevision);
     setApplied(pick?.nonce ?? 0);
     setSubscriptionId("");
     setOperation("activate");
-    setReason("");
     setConfirmed(false);
   } else if (pick && pick.nonce !== applied) {
     setApplied(pick.nonce);
     setSubscriptionId(pick.id);
     setOperation(pick.operation);
-  }
-  const selected = rows.find((row) => row.id === subscriptionId.trim()) ?? null;
-  const valid = recordPattern.test(subscriptionId.trim()) && reason.trim().length >= 8 && reason.length <= 500 && confirmed;
-
-  function clearForm() {
-    setSubscriptionId("");
-    setOperation("activate");
-    setReason("");
     setConfirmed(false);
   }
+  const selected = rows.find((row) => row.id === subscriptionId.trim() || row.accountSubscriptionId === subscriptionId.trim()) ?? null;
+  const valid = recordPattern.test(subscriptionId.trim()) && confirmed;
 
   return (
-    <>
-      <form id="subscription-adjust" action={action} className="grid gap-4 lg:grid-cols-2">
-        <input type="hidden" name="locale" value={locale} />
-        <div className="flex flex-col gap-4">
-          <label className="flex flex-col gap-1.5 text-sm" htmlFor="subscription-id">
-            <span className="font-medium">{text.recordId}</span>
-            <span className="relative block">
-              <input id="subscription-id" name="subscriptionId" required value={subscriptionId} onChange={(event) => setSubscriptionId(event.target.value)} placeholder={text.idPlaceholder} className={`${fieldClassName} pe-11 font-mono text-xs`} />
-              <button type="button" onClick={() => subscriptionId && onCopy(subscriptionId.trim())} aria-label={text.copyId} className="absolute end-2 top-2 inline-flex size-7 items-center justify-center rounded-md text-muted hover:bg-surface-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand">
-                {copied === subscriptionId.trim() ? <Check className="size-3.5 text-emerald-600" aria-hidden="true" /> : <Clipboard className="size-3.5" aria-hidden="true" />}
-              </button>
-            </span>
-            {selected ? (
-              <span className="text-xs text-muted">{text.selected.replace("{account}", selected.account.name).replace("{plan}", selected.plan?.name ?? copy.empty).replace("{status}", statusLabels[selected.status])}</span>
-            ) : null}
-          </label>
-          <label className="flex flex-col gap-1.5 text-sm" htmlFor="subscription-operation">
-            <span className="font-medium">{copy.operation}</span>
-            <Select
-              id="subscription-operation"
-              name="operation"
-              value={operation}
-              onValueChange={(next) => setOperation(next as Operation)}
-              options={operations.map((value) => ({ value, label: copy[value] }))}
-              className={fieldClassName}
-            />
-          </label>
-          <label className="flex items-center gap-2 text-sm">
-            <Checkbox name="confirm" value="yes" checked={confirmed} onCheckedChange={setConfirmed} />
-            {copy.confirm}
-          </label>
-          <div className="flex flex-wrap gap-2">
-            <button type="button" disabled={!valid || pending} onClick={() => dialogRef.current?.showModal()} className={primaryClassName}>{copy.applyChange}</button>
-            <button type="button" onClick={clearForm} className="inline-flex h-11 items-center justify-center rounded-xl border border-line px-4 text-sm font-medium hover:bg-surface-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand">{text.clear}</button>
+    <form id="subscription-adjust" action={action} className="flex max-h-[min(92dvh,44rem)] flex-col">
+      <input type="hidden" name="locale" value={locale} />
+      <input type="hidden" name="operation" value={operation} />
+      <div className="flex shrink-0 items-start gap-3 border-b border-line px-4 py-4 sm:px-5">
+        <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-2xl bg-brand/10 text-brand">
+          <Pencil className="size-5" aria-hidden="true" />
+        </span>
+        <span className="min-w-0">
+          <h2 id="subscription-form-title" className="text-lg font-semibold">{text.updateTitle}</h2>
+          <p className="mt-0.5 text-sm text-muted">{text.updateHint}</p>
+        </span>
+      </div>
+      <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-4 py-4 sm:px-5">
+        {notice ? <Notice tone={notice.tone}>{notice.text}</Notice> : null}
+        {selected ? (
+          <div className="rounded-2xl border border-line bg-surface-muted/60 p-3">
+            <div className="flex items-center gap-3">
+              <AccountMark name={selected.account.name} />
+              <span className="min-w-0 flex-1">
+                <span className="block truncate font-semibold text-foreground">{selected.account.name}</span>
+                <span className="block truncate text-xs text-muted">{selected.account.email || text.businessCount.replace("{count}", String(selected.account.businessCount))}</span>
+              </span>
+              <PlanBadge name={selected.plan?.name ?? copy.empty} code={selected.plan?.code ?? ""} />
+            </div>
+            <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted">
+              <StatusBadge status={selected.status} label={statusLabels[selected.status]} />
+              <span>{text.expiration}: {adminWhen(selected.current_period_end, locale, text.noExpiration)}</span>
+            </div>
           </div>
-        </div>
-        <label className="flex flex-col gap-1.5 text-sm" htmlFor="subscription-reason">
-          <span className="font-medium">{copy.reason} <span className="text-brand">*</span></span>
-          <textarea id="subscription-reason" name="reason" required minLength={8} maxLength={500} rows={7} value={reason} onChange={(event) => setReason(event.target.value)} placeholder={text.reasonPlaceholder} className="min-h-40 w-full rounded-xl border border-line bg-surface px-3 py-2 text-sm outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand" />
-          <span className="flex justify-between gap-3 text-xs text-muted">
-            <span>{text.reasonHint}</span>
-            <span>{reason.length}/500</span>
+        ) : null}
+        <label className="flex flex-col gap-1.5 text-sm" htmlFor="subscription-id">
+          <span className="font-medium">{text.recordId}</span>
+          <span className="relative block">
+            <input id="subscription-id" name="subscriptionId" required value={subscriptionId} onChange={(event) => setSubscriptionId(event.target.value)} placeholder={text.idPlaceholder} className={`${fieldClassName} pe-11 font-mono text-xs`} />
+            <button type="button" onClick={() => subscriptionId && onCopy(subscriptionId.trim())} aria-label={text.copyId} className="absolute end-2 top-2 inline-flex size-7 items-center justify-center rounded-md text-muted hover:bg-surface-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand">
+              {copied === subscriptionId.trim() ? <Check className="size-3.5 text-emerald-600" aria-hidden="true" /> : <Clipboard className="size-3.5" aria-hidden="true" />}
+            </button>
           </span>
+          {!selected && recordPattern.test(subscriptionId.trim()) ? <span className="text-xs text-muted">{text.unmatched}</span> : null}
         </label>
-      </form>
-      <dialog ref={dialogRef} className="w-[min(28rem,calc(100%-2rem))] rounded-2xl border border-line bg-surface p-5 text-foreground shadow-[var(--shadow-card)] backdrop:bg-slate-950/40">
-        <h2 className="text-lg font-semibold">{text.confirmTitle}</h2>
-        <p className="mt-1 text-sm text-muted">{text.confirmBody}</p>
-        <div className="mt-4 flex justify-end gap-2">
-          <button type="button" onClick={() => dialogRef.current?.close()} className="inline-flex h-11 items-center rounded-xl border border-line px-4 text-sm font-medium">{text.clear}</button>
-          <button
-            type="button"
-            disabled={pending}
-            onClick={() => {
-              dialogRef.current?.close();
-              const form = document.getElementById("subscription-adjust");
-              if (form instanceof HTMLFormElement) {
-                form.requestSubmit();
-              }
-            }}
-            className={primaryClassName}
-          >
-            {copy.applyChange}
-          </button>
+        <fieldset className="flex flex-col gap-2">
+          <legend className="text-sm font-medium">{copy.operation}</legend>
+          <div className="grid gap-2 sm:grid-cols-2">
+            {operations.map((value) => {
+              const active = operation === value;
+              return (
+                <button
+                  key={value}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => setOperation(value)}
+                  className={`min-h-11 rounded-xl border px-3 py-2 text-start text-sm font-medium transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand ${
+                    active ? "border-brand bg-brand/10 text-brand" : "border-line bg-surface text-foreground hover:bg-surface-muted"
+                  }`}
+                >
+                  {copy[value]}
+                </button>
+              );
+            })}
+          </div>
+        </fieldset>
+        <div className="rounded-2xl border border-line px-3 py-3">
+          <Checkbox name="confirm" value="yes" checked={confirmed} onCheckedChange={setConfirmed} label={copy.confirm} description={text.confirmBody} />
         </div>
-      </dialog>
-    </>
+      </div>
+      <div className="flex shrink-0 justify-end gap-2 border-t border-line px-4 py-4 sm:px-5">
+        <button type="button" onClick={onClose} className="inline-flex h-11 items-center justify-center rounded-xl border border-line px-4 text-sm font-medium hover:bg-surface-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand">{text.cancel}</button>
+        <button type="submit" disabled={!valid || pending} className={primaryClassName}>{copy.applyChange}</button>
+      </div>
+    </form>
   );
 }
 
