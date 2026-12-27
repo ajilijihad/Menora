@@ -6,8 +6,10 @@ import { Suspense } from "react";
 
 import { LoadingState } from "@/components/states/loading-state";
 import { canEditBusiness, canEditMenu } from "@/lib/businesses/access";
+import { menuThemes } from "@/lib/menus/appearance";
 import { getDictionary } from "@/lib/i18n/dictionaries";
 import { isLocale } from "@/lib/i18n/locales";
+import { loadBusinessEntitlement } from "@/modules/billing/plan-guard";
 import { preload } from "@/modules/businesses/preload";
 import { getMyBusiness } from "@/modules/businesses/queries";
 import { appearancePreview, loadAppearanceRows } from "@/modules/menus/appearance-query";
@@ -59,7 +61,9 @@ async function AppearanceContent({ params }: AppearancePageProps) {
   }
 
   const dict = getDictionary(locale);
-  const preview = appearancePreview(business, await loading);
+  const [rows, entitlement] = await Promise.all([loading, loadBusinessEntitlement(business.id)]);
+  const preview = appearancePreview(business, rows);
+  const allowedThemes = entitlement.allowedThemes.length > 0 ? entitlement.allowedThemes : menuThemes;
   const backHref = `/${locale}/dashboard/businesses/${business.id}/menu`;
 
   return (
@@ -79,6 +83,7 @@ async function AppearanceContent({ params }: AppearancePageProps) {
         backHref={backHref}
         appearance={preview.appearance}
         menu={preview.menu}
+        allowedThemes={allowedThemes}
         canEdit={canEditBusiness(business.role)}
       />
     </main>

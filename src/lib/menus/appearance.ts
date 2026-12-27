@@ -121,6 +121,21 @@ const themeDefaults: Record<MenuTheme, MenuAppearance> = {
   },
 };
 
+export function allowedMenuThemes(maxThemes: number): readonly MenuTheme[] {
+  const count = Number.isInteger(maxThemes) && maxThemes > 0 ? Math.min(maxThemes, menuThemes.length) : 1;
+  return menuThemes.slice(0, count);
+}
+
+export function normalizeAllowedThemes(raw: unknown, maxThemes: number): MenuTheme[] {
+  if (Array.isArray(raw)) {
+    const picked = menuThemes.filter((theme) => raw.includes(theme));
+    if (picked.length > 0) {
+      return [...picked];
+    }
+  }
+  return [...allowedMenuThemes(maxThemes)];
+}
+
 export function defaultAppearance(theme: MenuTheme = "modern-dark"): MenuAppearance {
   return { ...themeDefaults[theme] };
 }

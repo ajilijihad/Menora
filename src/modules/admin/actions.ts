@@ -6,6 +6,7 @@ import { redirect } from "next/navigation";
 import { adminPage, adminSearch, allowedFilter } from "@/lib/admin/list";
 import { parseLocale } from "@/lib/auth/schemas";
 import { planCountFields, planFlagFields } from "@/lib/billing/plan-catalog";
+import { menuThemes, normalizeAllowedThemes, type MenuTheme } from "@/lib/menus/appearance";
 import { isCurrencyCode } from "@/lib/menus/money";
 import { refreshPublicMenu } from "@/lib/menus/refresh-public-menu";
 import { refundCapturedPayment } from "@/modules/billing/paypal";
@@ -121,7 +122,11 @@ export async function savePlanFormAction(formData: FormData): Promise<void> {
   const maxThemes = readBounded(formData.get("maxThemes"), 1, 5);
   const retention = readBounded(formData.get("analyticsRetentionDays"), 1, 3650);
   const reason = String(formData.get("reason") ?? "");
-  const limits: Record<string, number | boolean | null> = {};
+  const picked = formData.getAll("allowedTheme").flatMap((value) => (
+    typeof value === "string" && menuThemes.includes(value as MenuTheme) ? [value as MenuTheme] : []
+  ));
+  const allowedThemes = normalizeAllowedThemes(picked, maxThemes ?? 1);
+  const limits: Record<string, number | boolean | null | string[]> = {};
   let limitsValid = true;
   for (const field of planCountFields) {
     const raw = formData.get(field.form);
@@ -144,6 +149,7 @@ export async function savePlanFormAction(formData: FormData): Promise<void> {
     for (const field of planFlagFields) {
       limits[field.column] = formData.get(field.form) === "on";
     }
+    limits.allowed_themes = allowedThemes;
   }
   if (
     (!creating && !uuidPattern.test(planId))
@@ -154,6 +160,7 @@ export async function savePlanFormAction(formData: FormData): Promise<void> {
     || maxProducts === null
     || maxCategories === null
     || maxThemes === null
+    || picked.length === 0
     || retention === null
     || !limitsValid
     || reason.trim().length < 8
@@ -173,13 +180,24 @@ export async function savePlanFormAction(formData: FormData): Promise<void> {
     target_businesses: maxBusinesses,
     target_products: maxProducts,
     target_categories: maxCategories,
-    target_themes: maxThemes,
+    target_themes: allowedThemes.length,
     target_retention: retention,
     target_domains: formData.get("customDomains") === "on",
     target_reason: reason,
     target_limits: limits,
   });
-  const failure = rpcNotice(saved.error);
+  let failure = rpcNotice(saved.error);
+  if (!failure && saved.data) {
+    const themes = await access.supabase.rpc("admin_set_plan_themes", {
+      target_id: saved.data,
+      target_themes: allowedThemes,
+      target_reason: reason,
+    });
+    const missing = themes.error?.code === "PGRST202" || themes.error?.code === "42883";
+    if (!missing) {
+      failure = rpcNotice(themes.error);
+    }
+  }
   revalidatePath(`/${locale}/admin/plans`);
   redirect(plansNotice(locale, failure ?? (creating ? "created" : "saved"), formData));
 }

@@ -256,6 +256,13 @@ export type AdminCopy = {
     productLimit: string;
     categoryLimit: string;
     layoutLimit: string;
+    styles: {
+      "modern-dark": string;
+      "clean-light": string;
+      "premium-gold": string;
+      "fresh-green": string;
+      "traditional-beige": string;
+    };
     retention: string;
     usage: string;
     usageHint: string;
@@ -655,7 +662,14 @@ export const adminCopyEn: AdminCopy = {
     businessLimit: "Businesses limit",
     productLimit: "Products limit",
     categoryLimit: "Categories limit",
-    layoutLimit: "Layouts limit",
+    layoutLimit: "Menu styles",
+    styles: {
+      "modern-dark": "Modern App",
+      "clean-light": "Clean Light",
+      "premium-gold": "Premium Gold",
+      "fresh-green": "Fresh Green",
+      "traditional-beige": "Traditional Beige",
+    },
     retention: "Analytics retention (days)",
     usage: "Usage counts",
     usageHint: "Enter a number, or turn on Unlimited. Zero means none of that item can be added.",
@@ -690,7 +704,7 @@ export const adminCopyEn: AdminCopy = {
       businesses: "How many businesses one account on this plan can own.",
       products: "How many products one business can publish.",
       categories: "How many menu categories one business can create.",
-      layouts: "How many menu layouts this plan can use, from 1 to 5.",
+      layouts: "Choose the styles this plan can apply. A business can still preview every style.",
       retention: "How many days of analytics stay visible.",
     },
     switches: {
@@ -1055,7 +1069,14 @@ export const adminCopyAr: AdminCopy = {
     businessLimit: "حد الأعمال",
     productLimit: "حد المنتجات",
     categoryLimit: "حد الأصناف",
-    layoutLimit: "حد التخطيطات",
+    layoutLimit: "أنماط القائمة",
+    styles: {
+      "modern-dark": "تطبيق حديث",
+      "clean-light": "فاتح نظيف",
+      "premium-gold": "ذهبي فاخر",
+      "fresh-green": "أخضر منعش",
+      "traditional-beige": "بيج تقليدي",
+    },
     retention: "الاحتفاظ بالتحليلات (أيام)",
     usage: "حدود الاستخدام",
     usageHint: "اكتب رقمًا، أو فعّل غير محدود. الصفر يعني لا يمكن إضافة أي عنصر من هذا النوع.",
@@ -1090,7 +1111,7 @@ export const adminCopyAr: AdminCopy = {
       businesses: "عدد الأعمال التي يملكها حساب واحد على هذه الخطة.",
       products: "عدد المنتجات التي ينشرها عمل واحد.",
       categories: "عدد أصناف القائمة التي ينشئها عمل واحد.",
-      layouts: "عدد تخطيطات القائمة المتاحة لهذه الخطة، من 1 إلى 5.",
+      layouts: "اختر الأنماط التي تستطيع هذه الخطة تطبيقها. المعاينة تبقى متاحة لكل الأنماط.",
       retention: "عدد أيام التحليلات التي تبقى ظاهرة.",
     },
     switches: {

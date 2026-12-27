@@ -1,7 +1,7 @@
 "use client";
 
 import { Monitor, Smartphone } from "lucide-react";
-import { useActionState, useEffect, useId, useMemo, useRef, useState } from "react";
+import { useActionState, useEffect, useId, useMemo, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 
@@ -38,6 +38,7 @@ type AppearanceEditorProps = {
   backHref: string;
   appearance: MenuAppearance;
   menu: PublicMenu;
+  allowedThemes: readonly (typeof menuThemes)[number][];
   canEdit: boolean;
 };
 
@@ -52,6 +53,7 @@ export function AppearanceEditor({
   backHref,
   appearance,
   menu,
+  allowedThemes,
   canEdit,
 }: AppearanceEditorProps) {
   const [saved, setSaved] = useState(appearance);
@@ -59,8 +61,10 @@ export function AppearanceEditor({
   const [baseMenu, setBaseMenu] = useState(menu);
   const [previewMode, setPreviewMode] = useState<PreviewMode>("desktop");
   const [confirming, setConfirming] = useState(false);
+  const [planLocked, setPlanLocked] = useState(false);
   const router = useRouter();
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const planRef = useRef<HTMLDialogElement>(null);
   const [state, formAction, pending] = useActionState(saveAppearanceAction, null);
   const [appliedSave, setAppliedSave] = useState<typeof state>(null);
   const titleId = useId();
@@ -98,6 +102,30 @@ export function AppearanceEditor({
     }
   }, [confirming]);
 
+  useEffect(() => {
+    const dialog = planRef.current;
+    if (!dialog) {
+      return;
+    }
+    if (planLocked && !dialog.open) {
+      dialog.showModal();
+    }
+    if (!planLocked && dialog.open) {
+      dialog.close();
+    }
+  }, [planLocked]);
+
+  function guardTheme(event: FormEvent<HTMLFormElement>) {
+    const submitter = event.nativeEvent instanceof SubmitEvent ? event.nativeEvent.submitter : null;
+    const theme = submitter instanceof HTMLButtonElement && submitter.name === "applyTheme"
+      ? submitter.value
+      : draft.theme;
+    if (!allowedThemes.includes(theme as (typeof menuThemes)[number])) {
+      event.preventDefault();
+      setPlanLocked(true);
+    }
+  }
+
   function update<K extends keyof MenuAppearance>(key: K, value: MenuAppearance[K]) {
     setDraft((current) => ({ ...current, [key]: value }));
   }
@@ -117,7 +145,7 @@ export function AppearanceEditor({
 
   return (
     <div className="flex flex-col">
-      <form action={formAction} className="flex flex-col gap-4">
+      <form action={formAction} onSubmit={guardTheme} className="flex flex-col gap-4">
         <input type="hidden" name="locale" value={locale} />
         <input type="hidden" name="businessId" value={businessId} />
         <input type="hidden" name="theme" value={draft.theme} />
@@ -203,7 +231,9 @@ export function AppearanceEditor({
                     label={menuCopy.displayStyle}
                     previewLabel={copy.previewTheme}
                     applyLabel={copy.applyTheme}
+                    allowed={allowedThemes}
                     onPreview={(theme) => setDraft(defaultAppearance(theme))}
+                    onLocked={() => setPlanLocked(true)}
                   />
                 </div>
                 <div role="radiogroup" aria-label={copy.preview} className="flex gap-2">
@@ -296,6 +326,23 @@ export function AppearanceEditor({
           </button>
           <Link href={backHref} className="inline-flex h-10 items-center rounded-full border border-zinc-300 px-4 text-sm font-medium dark:border-zinc-700">
             {copy.discardConfirm}
+          </Link>
+        </div>
+      </dialog>
+      <dialog
+        ref={planRef}
+        aria-labelledby="plan-style-title"
+        onClose={() => setPlanLocked(false)}
+        className="w-[calc(100%-2rem)] max-w-sm rounded-xl bg-white p-5 text-zinc-900 backdrop:bg-black/50 dark:bg-zinc-900 dark:text-zinc-100"
+      >
+        <h2 id="plan-style-title" className="text-lg font-semibold">{copy.planTitle}</h2>
+        <p className="mt-2 text-sm">{copy.planBody}</p>
+        <div className="mt-4 flex flex-wrap gap-2">
+          <button type="button" onClick={() => setPlanLocked(false)} className="h-10 rounded-full border border-zinc-300 px-4 text-sm font-medium dark:border-zinc-700">
+            {copy.stay}
+          </button>
+          <Link href={`/${locale}/dashboard/billing`} className="inline-flex h-10 items-center rounded-full bg-zinc-900 px-4 text-sm font-medium text-white dark:bg-zinc-100 dark:text-zinc-900">
+            {copy.changePlan}
           </Link>
         </div>
       </dialog>

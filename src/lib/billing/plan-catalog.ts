@@ -1,3 +1,5 @@
+import { normalizeAllowedThemes, type MenuTheme } from "@/lib/menus/appearance";
+
 export const basePlanColumns =
   "id, code, name, description, amount_cents, currency, is_active, max_businesses, max_products, max_categories, max_themes, analytics_retention_days, custom_domains" as const;
 
@@ -34,6 +36,9 @@ export const planFlagFields = [
   { form: "featureBilingual", column: "feature_bilingual", label: "bilingual", free: true, starter: true, pro: true },
 ] as const;
 
+export const themePlanColumns =
+  "id, code, name, description, amount_cents, currency, is_active, max_businesses, max_products, max_categories, max_themes, analytics_retention_days, custom_domains, max_menu_views, max_employees, max_team_roles, max_tables, max_banner_ads, max_intro_ads, max_coupons, max_fixed_expenses, max_invoices, max_monthly_orders, max_monthly_reservations, feature_ordering, feature_pos, feature_reservations, feature_tables, feature_coupons, feature_loyalty, feature_ads, feature_reviews, feature_tax, feature_hr, feature_expenses, feature_profit, feature_team, feature_analytics, feature_qr, feature_bilingual, allowed_themes" as const;
+
 export const fullPlanColumns =
   "id, code, name, description, amount_cents, currency, is_active, max_businesses, max_products, max_categories, max_themes, analytics_retention_days, custom_domains, max_menu_views, max_employees, max_team_roles, max_tables, max_banner_ads, max_intro_ads, max_coupons, max_fixed_expenses, max_invoices, max_monthly_orders, max_monthly_reservations, feature_ordering, feature_pos, feature_reservations, feature_tables, feature_coupons, feature_loyalty, feature_ads, feature_reviews, feature_tax, feature_hr, feature_expenses, feature_profit, feature_team, feature_analytics, feature_qr, feature_bilingual" as const;
 
@@ -69,6 +74,7 @@ export type PlanCapabilities = {
   featureAnalytics: boolean;
   featureQr: boolean;
   featureBilingual: boolean;
+  allowedThemes: MenuTheme[];
 };
 
 export type StoredPlan = {
@@ -99,7 +105,12 @@ export type PlanLimitSource = {
   max_themes: number;
   analytics_retention_days: number;
   custom_domains: boolean;
+  allowed_themes?: string[] | null;
 } & Partial<Record<CountColumn, number | null>> & Partial<Record<FlagColumn, boolean>>;
+
+export function isMissingAllowedThemesColumn(error: { code?: string; message?: string } | null): boolean {
+  return (error?.message ?? "").includes("allowed_themes");
+}
 
 export function isMissingPlanCapabilityColumn(error: { code?: string; message?: string } | null): boolean {
   const message = error?.message ?? "";
@@ -141,6 +152,7 @@ export function planLimitsFromRow(row: PlanLimitSource): StoredPlan {
     maxThemes: row.max_themes,
     analyticsRetentionDays: row.analytics_retention_days,
     customDomains: row.custom_domains,
+    allowedThemes: normalizeAllowedThemes(row.allowed_themes, row.max_themes),
     ...counts,
     ...flags,
   };

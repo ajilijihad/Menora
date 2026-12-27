@@ -525,6 +525,7 @@ export type Database = {
           max_products: number;
           max_categories: number;
           max_themes: number;
+          allowed_themes: string[];
           analytics_retention_days: number;
           custom_domains: boolean;
           max_menu_views: number | null;
@@ -570,6 +571,7 @@ export type Database = {
           max_products?: number;
           max_categories?: number;
           max_themes?: number;
+          allowed_themes?: string[];
           analytics_retention_days?: number;
           custom_domains?: boolean;
           max_menu_views?: number | null;
@@ -612,6 +614,7 @@ export type Database = {
           max_products?: number;
           max_categories?: number;
           max_themes?: number;
+          allowed_themes?: string[];
           analytics_retention_days?: number;
           custom_domains?: boolean;
           max_menu_views?: number | null;
@@ -2444,6 +2447,14 @@ export type Database = {
           target_limits: Json;
         };
         Returns: string;
+      };
+      admin_set_plan_themes: {
+        Args: {
+          target_id: string;
+          target_themes: string[];
+          target_reason: string;
+        };
+        Returns: undefined;
       };
       admin_delete_plan: {
         Args: {

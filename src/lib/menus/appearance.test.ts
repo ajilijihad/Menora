@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
 import {
+  allowedMenuThemes,
+  normalizeAllowedThemes,
   appearanceFromRow,
   appearanceRecord,
   appearanceStyle,
@@ -98,5 +100,17 @@ describe("theme appearance parsing", () => {
     assert.equal(preview.theme, "clean-light");
     assert.equal(preview.categories.length, 1);
     assert.equal(preview.categories[0]?.products[0]?.name, "Sample dish");
+  });
+
+  it("keeps only the layouts included in the plan", () => {
+    assert.deepEqual(allowedMenuThemes(1), ["modern-dark"]);
+    assert.deepEqual(allowedMenuThemes(3), ["modern-dark", "clean-light", "premium-gold"]);
+    assert.equal(allowedMenuThemes(5).length, 5);
+    assert.equal(allowedMenuThemes(0).length, 1);
+  });
+
+  it("keeps the named styles selected for a plan", () => {
+    assert.deepEqual(normalizeAllowedThemes(["traditional-beige", "modern-dark", "nope"], 1), ["modern-dark", "traditional-beige"]);
+    assert.deepEqual(normalizeAllowedThemes([], 2), ["modern-dark", "clean-light"]);
   });
 });

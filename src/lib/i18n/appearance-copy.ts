@@ -49,6 +49,9 @@ export type AppearanceCopy = {
   back: string;
   previewTheme: string;
   applyTheme: string;
+  planTitle: string;
+  planBody: string;
+  changePlan: string;
   themes: Record<MenuTheme, string>;
   fonts: Record<FontChoice, string>;
   scales: Record<TypeScale, string>;
@@ -99,6 +102,9 @@ export const appearanceCopyEn: AppearanceCopy = {
   back: "Back to menu",
   previewTheme: "Preview",
   applyTheme: "Apply",
+  planTitle: "This style is not in your plan",
+  planBody: "You can preview it. Applying it needs a plan that includes this style.",
+  changePlan: "Change plan",
   themes: {
     "modern-dark": "Modern App",
     "clean-light": "Clean Light",
@@ -155,6 +161,9 @@ export const appearanceCopyAr: AppearanceCopy = {
   back: "العودة إلى القائمة",
   previewTheme: "معاينة",
   applyTheme: "تطبيق",
+  planTitle: "هذا النمط غير مشمول في خطتك",
+  planBody: "تستطيع معاينته. تطبيقه يحتاج خطة تشمل هذا النمط.",
+  changePlan: "تغيير الخطة",
   themes: {
     "modern-dark": "تطبيق حديث",
     "clean-light": "فاتح نظيف",

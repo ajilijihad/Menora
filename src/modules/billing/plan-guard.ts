@@ -6,7 +6,10 @@ import { resolveEntitlement, type Entitlement, type SubscriptionSnapshot } from 
 import {
   basePlanColumns,
   fullPlanColumns,
+  isMissingAllowedThemesColumn,
+  isMissingPlanCapabilityColumn,
   planLimitsFromRow,
+  themePlanColumns,
   type PlanLimitSource,
 } from "@/lib/billing/plan-catalog";
 import { EnvConfigError } from "@/lib/env/error";
@@ -27,9 +30,18 @@ async function planReader(): Promise<PlanReader> {
 }
 
 async function readPlanRows(client: PlanReader): Promise<Array<PlanLimitSource & { id: string }>> {
-  const full = await client.from("subscription_plans").select(fullPlanColumns);
+  const themed = await client.from("subscription_plans").select(themePlanColumns);
+  if (!themed.error) {
+    return (themed.data ?? []) as Array<PlanLimitSource & { id: string }>;
+  }
+  const full = isMissingAllowedThemesColumn(themed.error)
+    ? await client.from("subscription_plans").select(fullPlanColumns)
+    : themed;
   if (!full.error) {
     return (full.data ?? []) as Array<PlanLimitSource & { id: string }>;
+  }
+  if (!isMissingPlanCapabilityColumn(full.error) && !isMissingAllowedThemesColumn(themed.error)) {
+    return [];
   }
   const basic = await client.from("subscription_plans").select(basePlanColumns);
   if (basic.error) {

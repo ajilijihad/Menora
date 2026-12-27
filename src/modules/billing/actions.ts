@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 
 import { parseLocale } from "@/lib/auth/schemas";
 import { planSelection } from "@/lib/billing/entitlements";
-import { basePlanColumns, fullPlanColumns, isMissingPlanCapabilityColumn, planLimitsFromRow, type PlanLimitSource } from "@/lib/billing/plan-catalog";
+import { basePlanColumns, fullPlanColumns, isMissingAllowedThemesColumn, isMissingPlanCapabilityColumn, planLimitsFromRow, themePlanColumns, type PlanLimitSource } from "@/lib/billing/plan-catalog";
 import { refreshPublicMenu } from "@/lib/menus/refresh-public-menu";
 import { createAdminSupabaseClient } from "@/lib/supabase/admin";
 import { EnvConfigError } from "@/lib/env/error";
@@ -67,7 +67,7 @@ export async function requestPlanAction(_state: BillingActionState, formData: Fo
   const [planQuery, subscriptionResult] = await Promise.all([
     admin
       .from("subscription_plans")
-      .select(fullPlanColumns)
+      .select(themePlanColumns)
       .eq("code", planCode)
       .maybeSingle(),
     admin
@@ -77,9 +77,12 @@ export async function requestPlanAction(_state: BillingActionState, formData: Fo
       .in("status", ["pending", "active", "past_due"])
       .maybeSingle(),
   ]);
-  const planResult = planQuery.error && isMissingPlanCapabilityColumn(planQuery.error)
-    ? await admin.from("subscription_plans").select(basePlanColumns).eq("code", planCode).maybeSingle()
+  const fullPlan = planQuery.error && isMissingAllowedThemesColumn(planQuery.error)
+    ? await admin.from("subscription_plans").select(fullPlanColumns).eq("code", planCode).maybeSingle()
     : planQuery;
+  const planResult = fullPlan.error && isMissingPlanCapabilityColumn(fullPlan.error)
+    ? await admin.from("subscription_plans").select(basePlanColumns).eq("code", planCode).maybeSingle()
+    : fullPlan;
   if (planResult.error || subscriptionResult.error || !planResult.data || !subscriptionResult.data) {
     return failed("plan_invalid");
   }

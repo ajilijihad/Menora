@@ -10,6 +10,7 @@ import { Select } from "@/components/ui/select";
 import { useFormDirty } from "@/hooks/use-form-dirty";
 import { adminHref } from "@/lib/admin/list";
 import { planCountFields, planFlagFields } from "@/lib/billing/plan-catalog";
+import { menuThemes, normalizeAllowedThemes, type MenuTheme } from "@/lib/menus/appearance";
 import type { AdminCopy } from "@/lib/i18n/admin-copy";
 import { formatMoney } from "@/lib/i18n/format";
 import type { Locale } from "@/lib/i18n/locales";
@@ -38,6 +39,7 @@ export type AdminPlan = {
   max_themes: number;
   analytics_retention_days: number;
   custom_domains: boolean;
+  allowed_themes: MenuTheme[];
 } & Record<(typeof planCountFields)[number]["column"], number | null>
   & Record<(typeof planFlagFields)[number]["column"], boolean>;
 
@@ -449,9 +451,17 @@ function PlanEditor({
             <Field label={copy.categoryLimit} htmlFor="plan-categories" required help={copy.limitHelp.categories} explain={copy.explain.replace("{name}", copy.categoryLimit)} open={openHelp === "categories"} onHelp={() => toggleHelp("categories")}>
               <input id="plan-categories" name="maxCategories" required type="number" min={1} max={100000} step={1} defaultValue={plan?.max_categories ?? 10} className={fieldClassName} />
             </Field>
-            <Field label={copy.layoutLimit} htmlFor="plan-layouts" required help={copy.limitHelp.layouts} explain={copy.explain.replace("{name}", copy.layoutLimit)} open={openHelp === "layouts"} onHelp={() => toggleHelp("layouts")}>
-              <input id="plan-layouts" name="maxThemes" required type="number" min={1} max={5} step={1} defaultValue={plan?.max_themes ?? 1} className={fieldClassName} />
-            </Field>
+            <div className="sm:col-span-2 xl:col-span-3">
+              <StyleChecks
+                label={copy.layoutLimit}
+                help={copy.limitHelp.layouts}
+                explain={copy.explain.replace("{name}", copy.layoutLimit)}
+                names={copy.styles}
+                initial={plan ? plan.allowed_themes : [...menuThemes]}
+                open={openHelp === "layouts"}
+                onHelp={() => toggleHelp("layouts")}
+              />
+            </div>
             <Field label={copy.retention} htmlFor="plan-retention" required help={copy.limitHelp.retention} explain={copy.explain.replace("{name}", copy.retention)} open={openHelp === "retention"} onHelp={() => toggleHelp("retention")}>
               <input id="plan-retention" name="analyticsRetentionDays" required type="number" min={1} max={3650} step={1} defaultValue={plan?.analytics_retention_days ?? 7} className={fieldClassName} />
             </Field>
@@ -557,7 +567,10 @@ function HiddenPlan({
       <input type="hidden" name="maxBusinesses" value={plan.max_businesses} />
       <input type="hidden" name="maxProducts" value={plan.max_products} />
       <input type="hidden" name="maxCategories" value={plan.max_categories} />
-      <input type="hidden" name="maxThemes" value={plan.max_themes} />
+      <input type="hidden" name="maxThemes" value={plan.allowed_themes.length} />
+      {plan.allowed_themes.map((theme) => (
+        <input key={theme} type="hidden" name="allowedTheme" value={theme} />
+      ))}
       <input type="hidden" name="analyticsRetentionDays" value={plan.analytics_retention_days} />
       {planCountFields.map((field) => (
         <input key={field.form} type="hidden" name={field.form} value={plan[field.column] ?? ""} />
@@ -612,6 +625,57 @@ function Field({
       </div>
       {open && help ? <p id={helpId} className="text-xs leading-5 text-muted">{help}</p> : null}
       {children}
+    </div>
+  );
+}
+
+function StyleChecks({
+  label,
+  help,
+  explain,
+  names,
+  initial,
+  open,
+  onHelp,
+}: {
+  label: string;
+  help: string;
+  explain: string;
+  names: Record<MenuTheme, string>;
+  initial: MenuTheme[];
+  open: boolean;
+  onHelp: () => void;
+}) {
+  const [selected, setSelected] = useState<MenuTheme[]>(normalizeAllowedThemes(initial, initial.length || 1));
+  const helpId = "plan-styles-help";
+  function toggle(theme: MenuTheme, checked: boolean) {
+    setSelected((current) => {
+      const next = checked
+        ? menuThemes.filter((item) => item === theme || current.includes(item))
+        : current.filter((item) => item !== theme);
+      return next.length > 0 ? [...next] : current;
+    });
+  }
+  return (
+    <div className="flex flex-col gap-2">
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-sm font-medium text-foreground">{label}<span className="text-brand"> *</span></span>
+        <HelpButton open={open} controls={helpId} label={explain} onClick={onHelp} />
+      </div>
+      {open ? <p id={helpId} className="text-xs leading-5 text-muted">{help}</p> : null}
+      <div className="grid gap-2 sm:grid-cols-2">
+        {menuThemes.map((theme) => (
+          <Checkbox
+            key={theme}
+            name="allowedTheme"
+            value={theme}
+            checked={selected.includes(theme)}
+            onCheckedChange={(checked) => toggle(theme, checked)}
+            label={names[theme]}
+          />
+        ))}
+      </div>
+      <input type="hidden" name="maxThemes" value={selected.length} />
     </div>
   );
 }

@@ -11,7 +11,7 @@ import {
   type SubscriptionSnapshot,
   type SubscriptionStatus,
 } from "@/lib/billing/entitlements";
-import { basePlanColumns, fullPlanColumns, isMissingPlanCapabilityColumn, planLimitsFromRow, type PlanLimitSource } from "@/lib/billing/plan-catalog";
+import { basePlanColumns, fullPlanColumns, isMissingAllowedThemesColumn, isMissingPlanCapabilityColumn, planLimitsFromRow, themePlanColumns, type PlanLimitSource } from "@/lib/billing/plan-catalog";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import type { Database } from "@/lib/supabase/database.types";
 import { throwQueryError } from "@/lib/supabase/query-error";
@@ -47,7 +47,13 @@ function toPlan(row: PlanRow): PlanLimits {
 }
 
 async function loadPlanCatalog(supabase: Awaited<ReturnType<typeof createServerSupabaseClient>>): Promise<PlanRow[]> {
-  const full = await supabase.from("subscription_plans").select(fullPlanColumns).order("amount_cents");
+  const themed = await supabase.from("subscription_plans").select(themePlanColumns).order("amount_cents");
+  if (!themed.error) {
+    return (themed.data ?? []) as PlanRow[];
+  }
+  const full = isMissingAllowedThemesColumn(themed.error)
+    ? await supabase.from("subscription_plans").select(fullPlanColumns).order("amount_cents")
+    : themed;
   if (!full.error) {
     return (full.data ?? []) as PlanRow[];
   }

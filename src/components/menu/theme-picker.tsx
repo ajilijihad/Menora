@@ -18,7 +18,9 @@ type ThemePickerProps = {
   label: string;
   previewLabel: string;
   applyLabel: string;
+  allowed: readonly MenuTheme[];
   onPreview: (theme: MenuTheme) => void;
+  onLocked: () => void;
 };
 
 function Thumb({ theme }: { theme: MenuTheme }) {
@@ -41,7 +43,9 @@ export function ThemePicker({
   label,
   previewLabel,
   applyLabel,
+  allowed,
   onPreview,
+  onLocked,
 }: ThemePickerProps) {
   const listId = useId();
   const rootRef = useRef<HTMLDivElement>(null);
@@ -120,15 +124,25 @@ export function ThemePicker({
                     {previewLabel}
                   </button>
                   {canEdit ? (
-                    <button
-                      type="submit"
-                      name="applyTheme"
-                      value={theme}
-                      disabled={pending}
-                      className="h-10 rounded-full bg-brand px-3 text-xs font-semibold text-white disabled:opacity-60"
-                    >
-                      {applyLabel}
-                    </button>
+                    allowed.includes(theme) ? (
+                      <button
+                        type="submit"
+                        name="applyTheme"
+                        value={theme}
+                        disabled={pending}
+                        className="h-10 rounded-full bg-brand px-3 text-xs font-semibold text-white disabled:opacity-60"
+                      >
+                        {applyLabel}
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={onLocked}
+                        className="h-10 rounded-full bg-brand px-3 text-xs font-semibold text-white"
+                      >
+                        {applyLabel}
+                      </button>
+                    )
                   ) : null}
                 </span>
               </li>

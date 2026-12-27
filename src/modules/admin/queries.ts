@@ -6,7 +6,8 @@ import { isCurrencyCode } from "@/lib/menus/money";
 import { previousWindow } from "@/lib/analytics/present";
 
 import type { AdminPlan } from "@/components/admin/plans-manager";
-import { basePlanColumns, fullPlanColumns, isMissingPlanCapabilityColumn, planCountFields, planFlagFields } from "@/lib/billing/plan-catalog";
+import { normalizeAllowedThemes } from "@/lib/menus/appearance";
+import { basePlanColumns, fullPlanColumns, isMissingAllowedThemesColumn, isMissingPlanCapabilityColumn, planCountFields, planFlagFields, themePlanColumns } from "@/lib/billing/plan-catalog";
 
 import { requirePlatformAdmin } from "./guard";
 
@@ -477,7 +478,11 @@ function completeAdminPlan(row: {
     const value = row[field.column];
     extra[field.column] = typeof value === "boolean" ? value : field[tier];
   }
-  return { ...row, ...extra } as AdminPlan;
+  return {
+    ...row,
+    ...extra,
+    allowed_themes: normalizeAllowedThemes(row.allowed_themes, row.max_themes),
+  } as AdminPlan;
 }
 
 export async function loadPlans(input: { q?: string; page?: string; status?: string; currency?: string }) {
@@ -520,11 +525,14 @@ export async function loadPlans(input: { q?: string; page?: string; status?: str
     exactCount(filtered()),
     exactCount(filtered().eq("is_active", true)),
     exactCount(filtered().eq("is_active", false)),
-    pageQuery(fullPlanColumns),
+    pageQuery(themePlanColumns),
   ]);
-  const result = fullResult.error && isMissingPlanCapabilityColumn(fullResult.error)
-    ? await pageQuery(basePlanColumns)
+  const narrowed = fullResult.error && isMissingAllowedThemesColumn(fullResult.error)
+    ? await pageQuery(fullPlanColumns)
     : fullResult;
+  const result = narrowed.error && isMissingPlanCapabilityColumn(narrowed.error)
+    ? await pageQuery(basePlanColumns)
+    : narrowed;
   if (result.error || allCount === null || activeCount === null || draftCount === null) {
     return { failed: true as const };
   }
