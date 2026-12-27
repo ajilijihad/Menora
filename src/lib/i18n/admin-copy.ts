@@ -12,6 +12,7 @@ export type AdminCopy = {
   navPayments: string;
   navEmails: string;
   navDomains: string;
+  domainsDescription: string;
   navAnalytics: string;
   navPreview: string;
   navHome: string;
@@ -421,6 +422,7 @@ export const adminCopyEn: AdminCopy = {
   navPayments: "Payments",
   navEmails: "Email logs",
   navDomains: "Domains",
+  domainsDescription: "Review custom hostnames, the business they belong to, and whether DNS verification is still pending.",
   navAnalytics: "Analytics",
   navPreview: "Email",
   navHome: "Home page",
@@ -830,6 +832,7 @@ export const adminCopyAr: AdminCopy = {
   navPayments: "الدفعات",
   navEmails: "سجل البريد",
   navDomains: "النطاقات",
+  domainsDescription: "راجع أسماء النطاقات الخاصة والنشاط التجاري الذي تتبعه، وما إذا كان توثيق DNS ما زال قيد الانتظار.",
   navAnalytics: "التحليلات",
   navPreview: " البريد",
   navHome: "الصفحة الرئيسية",

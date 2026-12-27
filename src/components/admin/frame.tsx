@@ -21,7 +21,7 @@ export function AdminSection({
   children: ReactNode;
 }) {
   return (
-    <main className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-6 px-4 py-8 sm:px-6">
+    <main className="mx-auto flex w-full max-w-[90%] flex-1 flex-col gap-6 px-4 py-8 sm:px-6">
       <div>
         <h1 className="text-3xl font-semibold tracking-tight">{title}</h1>
         {description ? <p className="mt-3 max-w-2xl text-zinc-600 dark:text-zinc-400">{description}</p> : null}
