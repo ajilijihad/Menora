@@ -264,7 +264,7 @@ async function loadPublishedMenu(slug: string): Promise<PublicMenuResult> {
   return { status: "ready", menu };
 }
 
-function toPublicOrdering(row: {
+export function toPublicOrdering(row: {
   ordering_enabled?: boolean;
   delivery_enabled?: boolean;
   dine_in_enabled?: boolean;

@@ -46,6 +46,11 @@ export type PublicMenuCopy = {
   retry: string;
   switchLanguage: string;
   skipToMenu: string;
+  bookOpen: string;
+  bookNext: string;
+  bookPrev: string;
+  bookContents: string;
+  bookPage: string;
   viewAll: string;
   openMenu: string;
   closeMenu: string;
@@ -170,6 +175,11 @@ export const publicMenuCopyEn: PublicMenuCopy = {
   retry: "Try again",
   switchLanguage: "العربية",
   skipToMenu: "Skip to menu",
+  bookOpen: "Open the menu",
+  bookNext: "Next page",
+  bookPrev: "Previous page",
+  bookContents: "Contents",
+  bookPage: "{current} / {total}",
   viewAll: "View all",
   openMenu: "Open menu details",
   closeMenu: "Close menu details",
@@ -241,6 +251,11 @@ export const publicMenuCopyAr: PublicMenuCopy = {
   retry: "حاول مرة أخرى",
   switchLanguage: "English",
   skipToMenu: "تخطي إلى القائمة",
+  bookOpen: "افتح القائمة",
+  bookNext: "الصفحة التالية",
+  bookPrev: "الصفحة السابقة",
+  bookContents: "المحتويات",
+  bookPage: "{current} / {total}",
   viewAll: "عرض الكل",
   openMenu: "فتح تفاصيل المنيو",
   closeMenu: "إغلاق تفاصيل المنيو",

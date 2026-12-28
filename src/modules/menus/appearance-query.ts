@@ -1,5 +1,6 @@
 import "server-only";
 
+import { applyPlanToPublicMenu, type PlanShape } from "@/lib/billing/plan-features";
 import { getPublicEnv } from "@/lib/env/public";
 import type { BusinessRecord } from "@/lib/businesses/record";
 import { appearanceFromRow, type MenuAppearance } from "@/lib/menus/appearance";
@@ -8,6 +9,7 @@ import { throwQueryError } from "@/lib/supabase/query-error";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 
 import { businessCurrency } from "./queries";
+import { toPublicOrdering } from "./public-query";
 
 const themeColumns =
   "menu_theme, primary_color, accent_color, background_color, text_color, font_choice, type_scale, card_layout, image_ratio, radius_px, spacing_step, nav_style, featured_style";
@@ -19,32 +21,62 @@ const imageColumns = "product_id, image_path, sort_order";
 
 export async function loadAppearanceRows(businessId: string) {
   const supabase = await createServerSupabaseClient();
-  const [currency, themeResult, categoriesResult, productsResult, variantsResult, addonsResult, imagesResult] =
-    await Promise.all([
-      businessCurrency(businessId),
-      supabase.from("business_theme_settings").select(themeColumns).eq("business_id", businessId).maybeSingle(),
-      supabase
-        .from("menu_categories")
-        .select(categoryColumns)
-        .eq("business_id", businessId)
-        .eq("is_active", true)
-        .eq("is_published", true)
-        .order("sort_order"),
-      supabase
-        .from("menu_products")
-        .select(productColumns)
-        .eq("business_id", businessId)
-        .eq("is_active", true)
-        .eq("is_published", true)
-        .order("sort_order"),
-      supabase.from("product_variants").select(optionColumns).eq("business_id", businessId).eq("is_active", true).order("sort_order"),
-      supabase.from("product_addons").select(optionColumns).eq("business_id", businessId).eq("is_active", true).order("sort_order"),
-      supabase.from("product_images").select(imageColumns).eq("business_id", businessId).order("sort_order"),
-    ]);
+  const [
+    currency,
+    themeResult,
+    categoriesResult,
+    productsResult,
+    variantsResult,
+    addonsResult,
+    imagesResult,
+    adsResult,
+    bestSellersResult,
+    orderingResult,
+    ratingResult,
+    taxesResult,
+  ] = await Promise.all([
+    businessCurrency(businessId),
+    supabase.from("business_theme_settings").select(themeColumns).eq("business_id", businessId).maybeSingle(),
+    supabase
+      .from("menu_categories")
+      .select(categoryColumns)
+      .eq("business_id", businessId)
+      .eq("is_active", true)
+      .eq("is_published", true)
+      .order("sort_order"),
+    supabase
+      .from("menu_products")
+      .select(productColumns)
+      .eq("business_id", businessId)
+      .eq("is_active", true)
+      .eq("is_published", true)
+      .order("sort_order"),
+    supabase.from("product_variants").select(optionColumns).eq("business_id", businessId).eq("is_active", true).order("sort_order"),
+    supabase.from("product_addons").select(optionColumns).eq("business_id", businessId).eq("is_active", true).order("sort_order"),
+    supabase.from("product_images").select(imageColumns).eq("business_id", businessId).order("sort_order"),
+    supabase
+      .from("business_ads")
+      .select("id, image_path, link_url, placement, sort_order")
+      .eq("business_id", businessId)
+      .eq("is_active", true)
+      .order("sort_order")
+      .order("created_at", { ascending: false }),
+    supabase.rpc("published_best_sellers", { target_business_id: businessId }),
+    supabase.rpc("published_ordering_settings", { target_business_id: businessId }),
+    supabase.rpc("published_business_rating_summary", { target_business_id: businessId }),
+    supabase.rpc("published_business_taxes", { target_business_id: businessId }),
+  ]);
 
-  const failure = [themeResult, categoriesResult, productsResult, variantsResult, addonsResult, imagesResult].find(
-    (result) => result.error,
-  );
+  const failure = [
+    themeResult,
+    categoriesResult,
+    productsResult,
+    variantsResult,
+    addonsResult,
+    imagesResult,
+    adsResult,
+    bestSellersResult,
+  ].find((result) => result.error);
   if (failure?.error) {
     throwQueryError(failure.error);
   }
@@ -57,15 +89,47 @@ export async function loadAppearanceRows(businessId: string) {
     variants: variantsResult.data ?? [],
     addons: addonsResult.data ?? [],
     images: imagesResult.data ?? [],
+    ads: adsResult.data ?? [],
+    bestSellers: bestSellersResult.data ?? [],
+    ordering: orderingResult.error
+      ? null
+      : Array.isArray(orderingResult.data)
+        ? orderingResult.data[0] ?? null
+        : orderingResult.data ?? null,
+    rating: ratingResult.error
+      ? null
+      : Array.isArray(ratingResult.data)
+        ? ratingResult.data[0] ?? null
+        : ratingResult.data ?? null,
+    taxes: taxesResult.error ? [] : taxesResult.data ?? [],
   };
 }
 
 export function appearancePreview(
   business: BusinessRecord,
   rows: Awaited<ReturnType<typeof loadAppearanceRows>>,
+  plan: PlanShape,
 ): { appearance: MenuAppearance; menu: PublicMenu } {
   const theme = resolveMenuTheme(rows.theme?.menu_theme, business.businessType);
   const appearance = appearanceFromRow(theme, rows.theme);
+  const ordering = toPublicOrdering(rows.ordering, rows.taxes);
+  const bestSellerRanks: Record<string, number> = {};
+  for (const row of rows.bestSellers) {
+    if (row.product_id && typeof row.rank === "number" && row.rank >= 1 && row.rank <= 5) {
+      bestSellerRanks[row.product_id] = row.rank;
+    }
+  }
+
+  const reviewCount = Number(rows.rating?.review_count ?? 0);
+  const averageRaw = rows.rating?.average_rating;
+  const average = averageRaw === null || averageRaw === undefined ? null : Number(averageRaw);
+  const showRatings =
+    typeof rows.rating?.show_ratings === "boolean" ? rows.rating.show_ratings : ordering.showRatings;
+  const rating =
+    showRatings && reviewCount > 0 && average !== null && Number.isFinite(average)
+      ? { average, count: reviewCount }
+      : null;
+
   const menu = assemblePublicMenu({
     businessId: business.id,
     business: {
@@ -81,6 +145,8 @@ export function appearancePreview(
       map_url: business.mapUrl,
       opening_hours: business.openingHours,
       social_links: business.socialLinks,
+      default_language: business.defaultLanguage,
+      time_zone: business.timeZone,
     },
     theme,
     themeSettings: rows.theme,
@@ -90,11 +156,15 @@ export function appearancePreview(
     variants: rows.variants,
     addons: rows.addons,
     images: rows.images,
+    ads: rows.ads,
+    bestSellerRanks,
+    ordering,
+    rating,
   });
 
   if (!menu) {
     throw new Error("The business menu could not be prepared for preview.");
   }
 
-  return { appearance, menu: { ...menu, appearance } };
+  return { appearance, menu: applyPlanToPublicMenu({ ...menu, appearance }, plan) };
 }

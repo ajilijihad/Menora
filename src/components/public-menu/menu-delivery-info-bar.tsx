@@ -22,8 +22,8 @@ export function MenuDeliveryInfoBar({ menu, locale, copy }: Props) {
   const feeLabel = formatMoney(feeCents, menu.currency, locale);
 
   return (
-    <div className="mt-3 overflow-hidden rounded-2xl border border-black/5 bg-white shadow-sm">
-      <div className="flex divide-x divide-black/5 overflow-x-auto [scrollbar-width:none] rtl:divide-x-reverse [&::-webkit-scrollbar]:hidden">
+    <div className="mt-3 overflow-hidden border border-black/5 bg-white shadow-sm">
+      <div className="flex justify-start divide-x divide-black/5 overflow-x-auto [scrollbar-width:none] rtl:divide-x-reverse [&::-webkit-scrollbar]:hidden">
         <div className="flex w-[11.5rem] shrink-0 items-center gap-2 px-2.5 py-2.5 @xl:w-auto @xl:min-w-0 @xl:flex-1 @xl:px-3">
           <span className="grid size-8 shrink-0 place-items-center rounded-full bg-emerald-600 text-white shadow-sm">
             <Zap className="size-3.5 fill-current" aria-hidden="true" />

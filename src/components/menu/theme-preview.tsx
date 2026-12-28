@@ -31,13 +31,14 @@ export function ThemePreview({ theme }: { theme: MenuTheme }) {
 
   if (theme === "fresh-green") {
     return (
-      <div className="flex h-28 flex-col gap-2 rounded-xl bg-[#f6f3ea] p-2">
-        <div className="h-8 rounded-lg bg-[#e7f0e4]" />
-        <div className="h-4 w-10 rounded-full bg-[#3f6b4a]" />
-        <div className="grid flex-1 grid-cols-2 gap-1">
-          <div className="rounded-md bg-white" />
-          <div className="rounded-md bg-white" />
+      <div className="flex h-28 items-stretch gap-1 rounded-xl bg-[#e7efe4] p-2">
+        <div className="w-2 rounded-sm bg-[#3f6b4a]" />
+        <div className="flex flex-1 flex-col gap-1 rounded-sm bg-[#f6f3ea] p-1.5 shadow-sm">
+          <div className="h-6 rounded-sm bg-[#3f6b4a]" />
+          <div className="h-2 w-10 rounded-full bg-[#7d9a72]" />
+          <div className="mt-auto h-8 rounded-sm bg-white" />
         </div>
+        <div className="w-3 rounded-e-sm bg-[#f3efe4] shadow-sm" />
       </div>
     );
   }

@@ -62,7 +62,7 @@ async function AppearanceContent({ params }: AppearancePageProps) {
 
   const dict = getDictionary(locale);
   const [rows, entitlement] = await Promise.all([loading, loadBusinessEntitlement(business.id)]);
-  const preview = appearancePreview(business, rows);
+  const preview = appearancePreview(business, rows, entitlement);
   const allowedThemes = entitlement.allowedThemes.length > 0 ? entitlement.allowedThemes : menuThemes;
   const backHref = `/${locale}/dashboard/businesses/${business.id}/menu`;
 

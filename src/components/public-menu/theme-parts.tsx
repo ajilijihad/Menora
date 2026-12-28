@@ -122,6 +122,19 @@ export function MenuChromeTools({
   );
 }
 
+export function scrollToMenuCategory(categoryId: string) {
+  const node = document.getElementById(`category-${categoryId}`);
+  if (!node) {
+    return;
+  }
+
+  node.scrollIntoView({ behavior: "smooth", block: "start" });
+  const hash = `#category-${categoryId}`;
+  if (window.location.hash !== hash) {
+    window.history.replaceState(null, "", hash);
+  }
+}
+
 export function CategoryScroller({
   categories,
   locale,
@@ -145,21 +158,25 @@ export function CategoryScroller({
 
   return (
     <nav aria-label={copy.categories} className={className}>
-      <ul className={`${navListClass(navStyle)} px-4 py-3 [scrollbar-width:none] @xl:px-6 [&::-webkit-scrollbar]:hidden`}>
+      <ul className={`${navListClass(navStyle)} ${navStyle === "list" ? "w-full" : "mx-auto w-max max-w-full"} px-4 py-3 [scrollbar-width:none] @xl:px-6 [&::-webkit-scrollbar]:hidden`}>
         {categories.map((category) => {
           const active = activeId === category.id;
           const chip = navStyle !== "underline";
           return (
-            <li key={category.id} className={navStyle === "pills" ? "shrink-0" : "min-w-0"}>
+            <li key={category.id} className={navStyle === "list" ? "min-w-0" : "shrink-0"}>
               <a
                 href={`#category-${category.id}`}
                 className={
                   chip
-                    ? `relative flex h-11 items-center gap-2.5 rounded-xl px-4 text-sm font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--menu-secondary)] ${navStyle === "list" ? "w-full" : ""} ${active ? "ps-5 text-[var(--menu-primary)]" : itemClassName(false)}`
-                    : `${navLinkClass(navStyle)} gap-2.5 ${active ? "font-semibold" : "opacity-80"}`
+                    ? `relative flex h-11 items-center gap-2.5 whitespace-nowrap rounded-xl px-4 text-[length:var(--menu-dish)] font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--menu-secondary)] ${navStyle === "list" ? "w-full" : ""} ${active ? "ps-5 text-[var(--menu-primary)]" : itemClassName(false)}`
+                    : `${navLinkClass(navStyle)} gap-2.5 whitespace-nowrap text-[length:var(--menu-dish)] ${active ? "font-semibold" : "opacity-80"}`
                 }
                 style={active ? navLinkStyle(chip ? "pills" : navStyle) : undefined}
-                onClick={() => setPicked(category.id)}
+                onClick={(event) => {
+                  event.preventDefault();
+                  setPicked(category.id);
+                  scrollToMenuCategory(category.id);
+                }}
               >
                 {chip && active ? <span aria-hidden="true" className="absolute start-1.5 top-1/2 h-5 w-1 -translate-y-1/2 rounded-full bg-[var(--menu-primary)]" /> : null}
                 {category.id === PROMO_CATEGORY_ID ? (
@@ -311,10 +328,14 @@ export function MenuProducts({
   const { cardLayout, imageRatio } = menu.appearance;
   const ratio = imageRatioClass(imageRatio);
   const frame = "overflow-hidden rounded-[var(--menu-radius)]";
+  const gridClass =
+    products.length === 1
+      ? "grid grid-cols-1"
+      : "grid grid-cols-2 gap-[var(--menu-space)] @2xl:grid-cols-3 @5xl:grid-cols-4 @7xl:grid-cols-5";
 
   if (cardLayout === "horizontal") {
     return (
-      <ul className="flex flex-col gap-[var(--menu-space)] @3xl:grid @3xl:grid-cols-2">
+      <ul className="flex flex-col gap-[var(--menu-space)] @3xl:grid @3xl:grid-cols-2 @7xl:grid-cols-3">
         {products.map((product) => {
           const customisable = product.variants.length > 0 || product.addons.length > 0;
           const points = productLoyaltyPoints(menu.ordering, product);
@@ -346,20 +367,39 @@ export function MenuProducts({
 
   if (cardLayout === "overlay") {
     return (
-      <ul className="grid grid-cols-2 gap-[var(--menu-space)] @2xl:grid-cols-3 @5xl:grid-cols-4">
+      <ul className={gridClass}>
         {products.map((product) => {
           const customisable = product.variants.length > 0 || product.addons.length > 0;
           const points = productLoyaltyPoints(menu.ordering, product);
           return (
-          <li key={product.id} data-analytics-product={product.id} className={`${frame} relative min-h-40 ${cardClassName}`}>
-            <OrderableCard product={product} locale={locale} ordering={ordering} className="block">
-              <ProductPhoto src={product.imageUrls[0] ?? null} alt="" className={`${ratio} w-full object-cover`} />
-              <ProductPointsTag points={points} label={copy.productPointsTag} />
-              <ProductAddButton product={product} locale={locale} ordering={ordering} className="absolute start-2 top-2" />
-              <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 to-transparent p-3 text-white">
-                <DishCopy product={product} locale={locale} copy={copy} currency={menu.currency} priceClassName="mt-2 text-sm font-semibold text-white" />
+          <li key={product.id} data-analytics-product={product.id} className={`${frame} ${cardClassName}`}>
+            <OrderableCard product={product} locale={locale} ordering={ordering} className="flex h-full flex-col">
+              <div className="relative overflow-hidden">
+                <ProductPhoto src={product.imageUrls[0] ?? null} alt="" className={`${ratio} w-full object-cover`} />
+                <ProductPointsTag points={points} label={copy.productPointsTag} />
+                <ProductAddButton product={product} locale={locale} ordering={ordering} className="absolute top-1.5 start-1.5" />
+                <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 via-black/50 to-transparent px-3 pb-3 pt-10 text-white">
+                  <h3 dir="auto" className="line-clamp-3 font-semibold leading-snug" style={{ fontSize: "var(--menu-dish)" }}>
+                    {productName(locale, product)}
+                  </h3>
+                </div>
+              </div>
+              <div className="flex flex-1 flex-col gap-1 p-3">
+                {productDescription(locale, product) ? (
+                  <p dir="auto" className="line-clamp-2 leading-5 opacity-70" style={{ fontSize: "var(--menu-meta)" }}>
+                    {productDescription(locale, product)}
+                  </p>
+                ) : null}
+                <PricePair
+                  product={product}
+                  copy={copy}
+                  locale={locale}
+                  currency={menu.currency}
+                  className="mt-auto flex flex-wrap items-baseline gap-x-2 font-semibold text-[var(--menu-primary)]"
+                  compareClassName="text-[length:var(--menu-meta)] line-through opacity-50"
+                />
                 {customisable ? (
-                  <p className="mt-1 text-[10px] font-semibold text-[var(--menu-secondary)]">
+                  <p className="font-semibold text-[var(--menu-primary)]" style={{ fontSize: "var(--menu-meta)" }}>
                     {copy.customisable}
                   </p>
                 ) : null}
@@ -373,7 +413,7 @@ export function MenuProducts({
   }
 
   return (
-    <ul className="grid grid-cols-2 gap-[var(--menu-space)] @2xl:grid-cols-3 @5xl:grid-cols-4">
+    <ul className={gridClass}>
       {products.map((product) => {
         const customisable = product.variants.length > 0 || product.addons.length > 0;
         const points = productLoyaltyPoints(menu.ordering, product);
@@ -423,8 +463,8 @@ export function FeaturedDishes({
   const style = menu.appearance.featuredStyle;
   return (
     <section className="px-4 @xl:px-6" style={{ paddingBlock: "var(--menu-space)" }}>
-      <h2 className="text-lg font-semibold">{copy.featured}</h2>
-      <ul className={featuredListClass(style)}>
+      <h2 className="font-semibold" style={{ fontSize: "var(--menu-heading)" }}>{copy.featured}</h2>
+      <ul className={featuredListClass(style, menu.appearance.cardLayout)}>
         {menu.featured.map((product) => (
           <li key={product.id} data-analytics-product={product.id} className={featuredItemClass(style)}>
             <MenuProducts products={[product]} menu={menu} locale={locale} copy={copy} cardClassName={cardClassName} priceClassName={priceClassName} ordering={ordering} />
@@ -482,14 +522,14 @@ export function DishCopy({
 
   return (
     <div className="min-w-0 flex-1">
-      <h3 dir="auto" className="font-semibold leading-5">{productName(locale, product)}</h3>
+      <h3 dir="auto" className="font-semibold leading-snug" style={{ fontSize: "var(--menu-dish)" }}>{productName(locale, product)}</h3>
       {product.bestSellerRank ? (
         <span className="mt-1 inline-flex items-center text-[10px] font-bold tracking-wide text-amber-700">
           {copy.bestSeller.replace("{rank}", String(product.bestSellerRank))}
         </span>
       ) : null}
-      {secondary ? <p dir="auto" className="text-xs opacity-60">{secondary}</p> : null}
-      {description ? <p dir="auto" className="mt-1 line-clamp-2 text-xs leading-5 opacity-70">{description}</p> : null}
+      {secondary ? <p dir="auto" className="opacity-60" style={{ fontSize: "var(--menu-meta)" }}>{secondary}</p> : null}
+      {description ? <p dir="auto" className="mt-1 line-clamp-2 leading-5 opacity-70" style={{ fontSize: "var(--menu-meta)" }}>{description}</p> : null}
       <LabelList labels={product.labels} copy={copy} className="mt-1 flex flex-wrap gap-1 text-[10px] tracking-wide opacity-70" />
       {product.unavailable ? <p className="mt-1 text-xs font-medium">{copy.soldOut}</p> : null}
       <PricePair product={product} copy={copy} locale={locale} currency={currency} className={priceClassName} compareClassName="me-2 text-xs line-through opacity-50" />

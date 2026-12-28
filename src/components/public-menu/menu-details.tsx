@@ -67,7 +67,7 @@ export function PricePair({
   const compare =
     product.displayCompareMinor === null ? "" : formatMoney(product.displayCompareMinor, currency, locale);
   return (
-    <p className={className}>
+    <p className={`flex flex-wrap items-baseline gap-x-2 ${className ?? ""}`} style={{ fontSize: "var(--menu-price)" }}>
       {compare ? (
         <span className={compareClassName}>
           <span className="sr-only">{copy.was} </span>

@@ -12,6 +12,7 @@ export function previewMenu(
     appearance,
     logoUrl: images.logoUrl,
     coverUrl: images.coverUrl,
+    introAds: [],
   };
 }
 

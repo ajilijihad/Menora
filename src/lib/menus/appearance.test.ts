@@ -57,6 +57,9 @@ describe("theme appearance parsing", () => {
     const style = appearanceStyle(parseAppearance(valid)!);
     assert.equal(style.fontFamily, 'Georgia, "Times New Roman", var(--font-noto-arabic), serif');
     assert.equal(style["--menu-radius" as keyof typeof style], "12px");
+    assert.equal(style["--menu-dish" as keyof typeof style], "1.0625rem");
+    assert.equal(style["--menu-heading" as keyof typeof style], "1.4rem");
+    assert.equal(style["--menu-price" as keyof typeof style], "1.0625rem");
     assert.equal(String(style.fontFamily).includes("Arial"), false);
     assert.equal(JSON.stringify(style).includes("url("), false);
     assert.equal(JSON.stringify(style).includes("<"), false);

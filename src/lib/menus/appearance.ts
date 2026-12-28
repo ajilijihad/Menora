@@ -277,6 +277,10 @@ export function appearanceStyle(appearance: MenuAppearance): CSSProperties {
     ["--menu-radius" as string]: `${appearance.radius}px`,
     ["--menu-space" as string]: spaceSize(appearance.spacing),
     ["--menu-title" as string]: titleSize(appearance.typeScale),
+    ["--menu-heading" as string]: headingSize(appearance.typeScale),
+    ["--menu-dish" as string]: dishSize(appearance.typeScale),
+    ["--menu-meta" as string]: metaSize(appearance.typeScale),
+    ["--menu-price" as string]: priceSize(appearance.typeScale),
   };
 }
 
@@ -286,16 +290,18 @@ export function contrastRatio(first: string, second: string): number {
   return (lighter + 0.05) / (darker + 0.05);
 }
 
-export function featuredListClass(style: FeaturedStyle): string {
-  if (style === "grid") {
-    return "mt-4 grid grid-cols-2 gap-4 @3xl:grid-cols-3 @5xl:grid-cols-4";
+export function featuredListClass(style: FeaturedStyle, cardLayout: CardLayout = "horizontal"): string {
+  if (style === "row") {
+    return "mt-4 flex snap-x gap-4 overflow-x-auto pb-2";
   }
 
-  if (style === "list") {
-    return "mt-4 flex flex-col gap-3 @3xl:grid @3xl:grid-cols-2";
+  if (cardLayout === "horizontal") {
+    return style === "grid"
+      ? "mt-4 grid grid-cols-1 gap-3 @3xl:grid-cols-2 @7xl:grid-cols-3"
+      : "mt-4 flex flex-col gap-3 @3xl:grid @3xl:grid-cols-2 @7xl:grid-cols-3";
   }
 
-  return "mt-4 flex snap-x gap-4 overflow-x-auto pb-2";
+  return "mt-4 grid grid-cols-2 gap-4 @2xl:grid-cols-3 @5xl:grid-cols-4 @7xl:grid-cols-5";
 }
 
 export function featuredItemClass(style: FeaturedStyle): string {
@@ -314,14 +320,14 @@ export function navLinkClass(style: NavStyle): string {
   const focus =
     "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--menu-secondary)]";
   if (style === "underline") {
-    return `inline-flex h-10 items-center border-b-2 px-1 text-sm font-medium ${focus}`;
+    return `inline-flex h-10 items-center border-b-2 px-1 text-[length:var(--menu-dish)] font-medium ${focus}`;
   }
 
   if (style === "list") {
-    return `block rounded-sm px-1 py-1 text-sm underline-offset-4 hover:underline ${focus}`;
+    return `block rounded-sm px-1 py-1 text-[length:var(--menu-dish)] underline-offset-4 hover:underline ${focus}`;
   }
 
-  return `relative inline-flex h-11 items-center rounded-xl px-4 text-sm font-medium ${focus}`;
+  return `relative inline-flex h-11 items-center rounded-xl px-4 text-[length:var(--menu-dish)] font-medium ${focus}`;
 }
 
 export function navLinkStyle(style: NavStyle, surface: "page" | "inverse" = "page"): CSSProperties {
@@ -375,6 +381,54 @@ function titleSize(scale: TypeScale): string {
   }
 
   return "2.25rem";
+}
+
+function headingSize(scale: TypeScale): string {
+  if (scale === "sm") {
+    return "1.05rem";
+  }
+
+  if (scale === "lg") {
+    return "1.4rem";
+  }
+
+  return "1.2rem";
+}
+
+function dishSize(scale: TypeScale): string {
+  if (scale === "sm") {
+    return "0.8125rem";
+  }
+
+  if (scale === "lg") {
+    return "1.0625rem";
+  }
+
+  return "0.9375rem";
+}
+
+function metaSize(scale: TypeScale): string {
+  if (scale === "sm") {
+    return "0.7rem";
+  }
+
+  if (scale === "lg") {
+    return "0.875rem";
+  }
+
+  return "0.75rem";
+}
+
+function priceSize(scale: TypeScale): string {
+  if (scale === "sm") {
+    return "0.8125rem";
+  }
+
+  if (scale === "lg") {
+    return "1.0625rem";
+  }
+
+  return "0.9375rem";
 }
 
 function spaceSize(spacing: SpacingStep): string {

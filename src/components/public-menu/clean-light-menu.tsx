@@ -17,6 +17,7 @@ import {
   MenuProducts,
   MenuStatus,
   ProductPhoto,
+  scrollToMenuCategory,
   brandRatingSubtitle,
   heroSource,
   themeStyle,
@@ -76,7 +77,7 @@ export function CleanLightMenu(props: ThemeProps) {
                 {menu.ads.length > 0 ? <MenuAdsBanner ads={menu.ads} label={copy.ads} /> : null}
                 <MenuPromoOffers menu={menu} locale={locale} copy={copy} />
               </div>
-              <ProductPhoto src={hero} alt="" priority className="aspect-[4/3] w-full rounded-[1.4rem]" />
+              <ProductPhoto src={hero} alt="" priority className="aspect-[4/3] max-h-64 w-full rounded-[1.4rem] @xl:max-h-80" />
             </div>
           </div>
         </header>
@@ -110,7 +111,14 @@ export function CleanLightMenu(props: ThemeProps) {
                   <CategoryMark category={category} />
                   {productName(locale, category)}
                 </h2>
-                <a href={`#category-${category.id}`} className="text-xs font-medium text-[var(--menu-primary)]">
+                <a
+                  href={`#category-${category.id}`}
+                  className="text-xs font-medium text-[var(--menu-primary)]"
+                  onClick={(event) => {
+                    event.preventDefault();
+                    scrollToMenuCategory(category.id);
+                  }}
+                >
                   {copy.viewAll}
                 </a>
               </div>

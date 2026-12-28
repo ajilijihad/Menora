@@ -95,6 +95,128 @@ body:has([data-auth]:not([style*="display: none"])) > header {
   display: none !important;
 }
 
+@keyframes menu-ads-scroll {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+@keyframes menu-ads-scroll-rtl {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(50%);
+  }
+}
+
+.menu-ads-track {
+  animation: menu-ads-scroll 18s linear infinite;
+}
+
+[dir="rtl"] .menu-ads-track {
+  animation-name: menu-ads-scroll-rtl;
+}
+
+.menu-ads-track:hover,
+.menu-ads-track:focus-within {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .menu-ads-track {
+    animation: none;
+  }
+}
+
+.menu-book-stage {
+  perspective: 1800px;
+}
+
+.menu-sheet {
+  background-color: #f8f3e8;
+  background-image:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0)),
+    repeating-linear-gradient(0deg, rgba(90, 70, 40, 0.015) 0 1px, transparent 1px 3px);
+  box-shadow:
+    0 18px 40px rgba(40, 70, 40, 0.12),
+    inset 0 0 0 1px rgba(63, 107, 74, 0.28),
+    inset 0 0 0 7px #f8f3e8,
+    inset 0 0 0 8px rgba(63, 107, 74, 0.45);
+}
+
+.menu-sheet-rule {
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(63, 107, 74, 0.55), transparent);
+}
+
+.menu-book-sheet {
+  transform-style: preserve-3d;
+  backface-visibility: hidden;
+  transform-origin: left center;
+  filter: drop-shadow(-18px 10px 18px rgba(40, 70, 40, 0.18));
+}
+
+[dir="rtl"] .menu-book-sheet {
+  transform-origin: right center;
+  filter: drop-shadow(18px 10px 18px rgba(40, 70, 40, 0.18));
+}
+
+.menu-book-flip-next {
+  animation: menu-book-next 640ms ease-in-out forwards;
+}
+
+.menu-book-flip-prev {
+  animation: menu-book-prev 640ms ease-in-out forwards;
+}
+
+[dir="rtl"] .menu-book-flip-next {
+  animation-name: menu-book-next-rtl;
+}
+
+[dir="rtl"] .menu-book-flip-prev {
+  animation-name: menu-book-prev-rtl;
+}
+
+@keyframes menu-book-next {
+  from {
+    transform: rotateY(0deg);
+  }
+  to {
+    transform: rotateY(-180deg);
+  }
+}
+
+@keyframes menu-book-prev {
+  from {
+    transform: rotateY(-180deg);
+  }
+  to {
+    transform: rotateY(0deg);
+  }
+}
+
+@keyframes menu-book-next-rtl {
+  from {
+    transform: rotateY(0deg);
+  }
+  to {
+    transform: rotateY(180deg);
+  }
+}
+
+@keyframes menu-book-prev-rtl {
+  from {
+    transform: rotateY(180deg);
+  }
+  to {
+    transform: rotateY(0deg);
+  }
+}
+
 @keyframes loader-dot {
   0%,
   100% {
