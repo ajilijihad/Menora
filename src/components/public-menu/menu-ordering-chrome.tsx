@@ -70,6 +70,7 @@ export function MenuOrderingChrome({
     totalLabel,
     showCustomerNav,
     showBrowseBar,
+    showPreviewBar,
     showLoginBar,
     cartBottomClass,
     trackingBottomClass,
@@ -178,6 +179,11 @@ export function MenuOrderingChrome({
           >
             {ordersCopy.gateOrder}
           </button>
+        </div>
+      ) : showPreviewBar && ordersCopy ? (
+        <div className="fixed inset-x-0 bottom-0 z-30 border-t border-black/5 bg-[var(--menu-bg)] px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] text-center">
+          <p className="text-sm font-medium">{ordersCopy.previewBrowse}</p>
+          <p className="mt-1 text-sm text-[var(--menu-text)]/70">{ordersCopy.previewOrderHint}</p>
         </div>
       ) : showLoginBar && ordersCopy ? (
         <div className="fixed inset-x-0 bottom-0 z-30 border-t border-black/5 bg-[var(--menu-bg)] px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] text-center">

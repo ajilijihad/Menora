@@ -10,6 +10,7 @@ export const messageCodes = [
   "invalid_credentials",
   "email_unconfirmed",
   "email_taken",
+  "business_account",
   "rate_limited",
   "unconfigured",
   "auth_failed",

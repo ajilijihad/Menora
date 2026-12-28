@@ -49,6 +49,7 @@ export type ThemeProps = {
   language: ReactNode;
   ordersCopy?: OrdersCopy;
   customerSignedIn?: boolean;
+  businessPreview?: boolean;
   customerUserId?: string | null;
   addresses?: CustomerAddressRecord[];
   activeOrders?: ActiveCustomerOrder[];
@@ -313,7 +314,7 @@ export function MenuProducts({
 
   if (cardLayout === "horizontal") {
     return (
-      <ul className="flex flex-col gap-[var(--menu-space)]">
+      <ul className="flex flex-col gap-[var(--menu-space)] @3xl:grid @3xl:grid-cols-2">
         {products.map((product) => {
           const customisable = product.variants.length > 0 || product.addons.length > 0;
           const points = productLoyaltyPoints(menu.ordering, product);
@@ -345,7 +346,7 @@ export function MenuProducts({
 
   if (cardLayout === "overlay") {
     return (
-      <ul className="grid grid-cols-2 gap-[var(--menu-space)] @2xl:grid-cols-3">
+      <ul className="grid grid-cols-2 gap-[var(--menu-space)] @2xl:grid-cols-3 @5xl:grid-cols-4">
         {products.map((product) => {
           const customisable = product.variants.length > 0 || product.addons.length > 0;
           const points = productLoyaltyPoints(menu.ordering, product);
@@ -372,7 +373,7 @@ export function MenuProducts({
   }
 
   return (
-    <ul className="grid grid-cols-2 gap-[var(--menu-space)] @2xl:grid-cols-3">
+    <ul className="grid grid-cols-2 gap-[var(--menu-space)] @2xl:grid-cols-3 @5xl:grid-cols-4">
       {products.map((product) => {
         const customisable = product.variants.length > 0 || product.addons.length > 0;
         const points = productLoyaltyPoints(menu.ordering, product);

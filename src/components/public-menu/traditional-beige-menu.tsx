@@ -39,11 +39,11 @@ export function TraditionalBeigeMenu(props: ThemeProps) {
     <>
       <div
         data-public-menu=""
-        className="@container min-h-dvh px-2 py-3 @xl:px-6 @xl:py-6"
+        className="@container min-h-dvh px-2 py-3 @3xl:px-0 @3xl:py-0"
         style={{ backgroundColor: "#e6d0ae", colorScheme: "light" }}
       >
         <div
-          className="mx-auto max-w-3xl border-8 border-[#6b3e26] shadow-[0_0_0_6px_#e6d0ae,0_0_0_8px_#a56b45]"
+          className="w-full border-8 border-[#6b3e26] shadow-[0_0_0_6px_#e6d0ae,0_0_0_8px_#a56b45] @3xl:border-0 @3xl:shadow-none"
           style={{ ...themeStyle(menu.appearance, "light"), ...paper }}
         >
           <a

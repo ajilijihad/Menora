@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ChevronLeft } from "lucide-react";
-import { notFound, redirect } from "next/navigation";
+import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
 import { Notice } from "@/components/auth/notice";
@@ -11,7 +11,7 @@ import { LoadingState } from "@/components/states/loading-state";
 import { getDictionary } from "@/lib/i18n/dictionaries";
 import { isLocale } from "@/lib/i18n/locales";
 import type { OrderMessageCode } from "@/lib/orders/schema";
-import { getAuthenticatedUser } from "@/modules/auth";
+import { requireCustomerAccount } from "@/modules/auth/customer-guard";
 import { deleteCustomerAddressAction, saveCustomerAddressAction } from "@/modules/orders/actions";
 import { listCustomerAddresses } from "@/modules/orders/queries";
 
@@ -41,10 +41,7 @@ async function AddressesContent({ params, searchParams }: PageProps) {
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
 
-  const user = await getAuthenticatedUser();
-  if (!user) {
-    redirect(`/${locale}/account/login?next=${encodeURIComponent(`/${locale}/account/addresses`)}`);
-  }
+  await requireCustomerAccount(locale, `/${locale}/account/addresses`);
 
   const copy = getDictionary(locale).orders;
   const addresses = await listCustomerAddresses();

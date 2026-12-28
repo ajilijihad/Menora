@@ -1,15 +1,18 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 
 import { CustomerAuthShell } from "@/components/auth/customer-auth-shell";
+import { CustomerBusinessSession } from "@/components/auth/customer-business-session";
 import { CustomerRegisterForm } from "@/components/auth/customer-register-form";
 import { Notice } from "@/components/auth/notice";
 import { LoadingState } from "@/components/states/loading-state";
+import { isCustomerAccount } from "@/lib/auth/account-kind";
 import { safeNextPath } from "@/lib/auth/paths";
 import { hasPublicSupabaseEnv } from "@/lib/env/public";
 import { getDictionary } from "@/lib/i18n/dictionaries";
 import { isLocale, type Locale } from "@/lib/i18n/locales";
+import { getAuthenticatedUser, getOwnProfile } from "@/modules/auth";
 
 type PageProps = {
   params: Promise<{ locale: string }>;
@@ -43,13 +46,19 @@ async function CustomerRegisterContent({ params, searchParams }: PageProps) {
   const nextPath = safeNextPath(typeof query.next === "string" ? query.next : null);
   const backHref = menuBackHref(nextPath, locale);
   const suffix = nextPath ? `?next=${encodeURIComponent(nextPath)}` : "";
+  const user = await getAuthenticatedUser();
+  const profile = user ? await getOwnProfile() : null;
+  if (user && isCustomerAccount(profile?.account_kind)) {
+    redirect(nextPath ?? `/${locale}/account`);
+  }
+  const businessSession = Boolean(user);
 
   return (
     <CustomerAuthShell
       locale={locale}
       copy={orders}
-      title={orders.customerRegisterTitle}
-      body={orders.customerRegisterBody}
+      title={businessSession ? orders.businessSessionTitle : orders.customerRegisterTitle}
+      body={businessSession ? orders.businessSessionBody : orders.customerRegisterBody}
       backHref={backHref}
       englishHref={`/en/account/register${suffix}`}
       arabicHref={`/ar/account/register${suffix}`}
@@ -59,7 +68,11 @@ async function CustomerRegisterContent({ params, searchParams }: PageProps) {
           <Notice tone="error">{dict.messages.unconfigured}</Notice>
         </div>
       )}
-      <CustomerRegisterForm locale={locale} dict={dict} orders={orders} nextPath={nextPath} />
+      {businessSession ? (
+        <CustomerBusinessSession locale={locale} copy={orders} nextPath={nextPath} />
+      ) : (
+        <CustomerRegisterForm locale={locale} dict={dict} orders={orders} nextPath={nextPath} />
+      )}
     </CustomerAuthShell>
   );
 }

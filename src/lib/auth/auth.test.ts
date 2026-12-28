@@ -170,16 +170,11 @@ describe("login and logout", () => {
         search: "?notice=account_updated",
       },
     );
-    assert.deepEqual(sessionGate("/en/account/login", true), {
-      type: "redirect",
-      pathname: "/en/account",
-      search: "",
-    });
+    assert.deepEqual(sessionGate("/en/account/login", true), { type: "allow" });
     assert.deepEqual(sessionGate("/en/account/login", true, "?next=%2Fen%2Fmenu%2Fcafe"), {
-      type: "redirect",
-      pathname: "/en/menu/cafe",
-      search: "",
+      type: "allow",
     });
+    assert.deepEqual(sessionGate("/en/account/register", true), { type: "allow" });
     assert.deepEqual(sessionGate("/en/account/orders", false), {
       type: "redirect",
       pathname: "/en/account/login",

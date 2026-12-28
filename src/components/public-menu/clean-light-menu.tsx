@@ -88,7 +88,7 @@ export function CleanLightMenu(props: ThemeProps) {
           className="sticky top-0 z-10 bg-[var(--menu-bg)]/95 backdrop-blur"
           itemClassName={(active) => (active ? "text-white" : "bg-white text-[var(--menu-text)] shadow-sm")}
         />
-        <main id="menu-content" className={`mx-auto w-full max-w-6xl ${ordering.bottomPad}`}>
+        <main id="menu-content" className={`w-full ${ordering.bottomPad}`}>
           <MenuStatus menu={menu} copy={copy} query="" />
           <FeaturedDishes
             menu={menu}

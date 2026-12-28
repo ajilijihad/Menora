@@ -288,11 +288,11 @@ export function contrastRatio(first: string, second: string): number {
 
 export function featuredListClass(style: FeaturedStyle): string {
   if (style === "grid") {
-    return "mt-4 grid grid-cols-2 gap-4";
+    return "mt-4 grid grid-cols-2 gap-4 @3xl:grid-cols-3 @5xl:grid-cols-4";
   }
 
   if (style === "list") {
-    return "mt-4 flex flex-col gap-3";
+    return "mt-4 flex flex-col gap-3 @3xl:grid @3xl:grid-cols-2";
   }
 
   return "mt-4 flex snap-x gap-4 overflow-x-auto pb-2";

@@ -17,6 +17,7 @@ import type { ReorderCartLine } from "@/lib/orders/reorder-cart";
 import type { ActiveCustomerOrder, CustomerAddressRecord } from "@/modules/orders/queries";
 
 import { MenuIntroAd } from "./menu-intro-ad";
+import { MenuPreviewBanner } from "./menu-preview-banner";
 
 type MenuViewProps = {
   menu: PublicMenu;
@@ -27,6 +28,7 @@ type MenuViewProps = {
   reservationTables?: PublicReservationTable[];
   reservationFloorElements?: PublicReservationFloorElement[];
   customerSignedIn?: boolean;
+  businessPreview?: boolean;
   customerUserId?: string | null;
   customerName?: string | null;
   addresses?: CustomerAddressRecord[];
@@ -90,6 +92,7 @@ function MenuViewInner({
   reservationTables = [],
   reservationFloorElements = [],
   customerSignedIn = false,
+  businessPreview = false,
   customerUserId = null,
   customerName = null,
   addresses = [],
@@ -100,6 +103,9 @@ function MenuViewInner({
   const reservationEnabled = menu.ordering.reservationEnabled;
   const searchParams = useSearchParams();
   const [mode, setMode] = useState<MenuMode | null>(() => {
+    if (businessPreview) {
+      return "browse";
+    }
     const intent = searchParams.get("intent");
     if (!customerSignedIn) {
       return null;
@@ -122,6 +128,10 @@ function MenuViewInner({
 
   function startOrder() {
     if (!orderingEnabled) return;
+    if (businessPreview) {
+      setMode("browse");
+      return;
+    }
     if (!customerSignedIn) {
       window.location.href = customerLoginHref("order");
       return;
@@ -131,6 +141,10 @@ function MenuViewInner({
 
   function startReserve() {
     if (!reservationEnabled) return;
+    if (businessPreview) {
+      setMode("browse");
+      return;
+    }
     if (!customerSignedIn) {
       window.location.href = customerLoginHref("reserve");
       return;
@@ -142,7 +156,9 @@ function MenuViewInner({
     const intent = searchParams.get("intent");
     const hasReorder = Boolean(searchParams.get("reorder"));
 
-    if (customerSignedIn && intent === "order" && orderingEnabled) {
+    if (businessPreview) {
+      setMode("browse");
+    } else if (customerSignedIn && intent === "order" && orderingEnabled) {
       setMode("order");
     } else if (customerSignedIn && intent === "reserve" && reservationEnabled) {
       setMode("reserve");
@@ -158,7 +174,7 @@ function MenuViewInner({
     url.searchParams.delete("intent");
     url.searchParams.delete("reorder");
     window.history.replaceState(null, "", url.pathname + url.search);
-  }, [customerSignedIn, orderingEnabled, reservationEnabled, searchParams]);
+  }, [businessPreview, customerSignedIn, orderingEnabled, reservationEnabled, searchParams]);
 
   if (mode === null && ordersCopy) {
     return (
@@ -204,6 +220,7 @@ function MenuViewInner({
     language,
     ordersCopy,
     customerSignedIn,
+    businessPreview,
     customerUserId,
     addresses,
     activeOrders,
@@ -227,6 +244,11 @@ function MenuViewInner({
 
   return (
     <>
+      {businessPreview && ordersCopy ? (
+        <div className="sticky top-0 z-40">
+          <MenuPreviewBanner locale={locale} slug={menu.slug} copy={ordersCopy} />
+        </div>
+      ) : null}
       {theme}
       <MenuIntroAd
         businessId={menu.businessId}

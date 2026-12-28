@@ -158,6 +158,7 @@ export default async function PublicMenuPage({ params, searchParams }: MenuPageP
   const user = await getAuthenticatedUser();
   const profile = user ? await getOwnProfile() : null;
   const customerSession = Boolean(user && isCustomerAccount(profile?.account_kind));
+  const businessPreview = Boolean(user && !customerSession);
   const floorPromise: Promise<[
     Awaited<ReturnType<typeof listPublishedReservationTables>>,
     Awaited<ReturnType<typeof listPublishedReservationFloorElements>>,
@@ -201,6 +202,7 @@ export default async function PublicMenuPage({ params, searchParams }: MenuPageP
         reservationTables={reservationTables}
         reservationFloorElements={reservationFloorElements}
         customerSignedIn={customerSession}
+        businessPreview={businessPreview}
         customerUserId={customerSession ? (user?.id ?? null) : null}
         customerName={customerSession ? (profile?.full_name ?? null) : null}
         addresses={addresses}

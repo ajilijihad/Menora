@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { notFound, redirect } from "next/navigation";
+import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
 import { CustomerAppShell } from "@/components/customer/customer-app-shell";
@@ -11,7 +11,7 @@ import { getPublicEnv } from "@/lib/env/public";
 import { getDictionary } from "@/lib/i18n/dictionaries";
 import { isLocale } from "@/lib/i18n/locales";
 import { publicMediaUrl } from "@/lib/businesses/media";
-import { getAuthenticatedUser } from "@/modules/auth";
+import { requireCustomerAccount } from "@/modules/auth/customer-guard";
 import { listCustomerOrders } from "@/modules/orders/queries";
 import { listCustomerReviewedOrderIds } from "@/modules/reviews/queries";
 
@@ -38,10 +38,7 @@ async function CustomerOrdersContent({ params }: PageProps) {
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
 
-  const user = await getAuthenticatedUser();
-  if (!user) {
-    redirect(`/${locale}/account/login?next=${encodeURIComponent(`/${locale}/account/orders`)}`);
-  }
+  const { user } = await requireCustomerAccount(locale, `/${locale}/account/orders`);
 
   const dict = getDictionary(locale);
   const copy = dict.orders;

@@ -68,6 +68,7 @@ export function useMenuOrdering({
   copy,
   ordersCopy,
   customerSignedIn = false,
+  businessPreview = false,
   customerUserId = null,
   activeOrders = [],
   menuMode = "browse",
@@ -210,13 +211,16 @@ export function useMenuOrdering({
   const bottomNotice = menu.address ?? menu.phone ?? null;
   const showCustomerNav = Boolean(customerSignedIn && ordersCopy);
   const showBrowseBar =
-    menuMode === "browse" && orderingEnabled && Boolean(ordersCopy) && !showCustomerNav;
+    menuMode === "browse" && orderingEnabled && Boolean(ordersCopy) && !showCustomerNav && !businessPreview;
+  const showPreviewBar =
+    businessPreview && menuMode === "browse" && Boolean(ordersCopy);
   const showLoginBar =
     menuMode === "order" && !customerSignedIn && orderingEnabled && Boolean(ordersCopy);
   const showAddressBar =
     Boolean(bottomNotice) &&
     !showCustomerNav &&
     !showBrowseBar &&
+    !showPreviewBar &&
     !showLoginBar &&
     !(canOrder && count > 0);
   const showTrackingBar =
@@ -232,7 +236,7 @@ export function useMenuOrdering({
         : showTrackingBar
           ? "pb-[calc(11.5rem+env(safe-area-inset-bottom))]"
           : "pb-[calc(5.75rem+env(safe-area-inset-bottom))]"
-    : cartRaised || showBrowseBar || showLoginBar || showAddressBar
+    : cartRaised || showBrowseBar || showPreviewBar || showLoginBar || showAddressBar
       ? "pb-[calc(5.5rem+env(safe-area-inset-bottom))]"
       : "pb-8";
   const trackingBottomClass = showCustomerNav
@@ -393,6 +397,7 @@ export function useMenuOrdering({
     navCategories,
     showCustomerNav,
     showBrowseBar,
+    showPreviewBar,
     showLoginBar,
     showAddressBar,
     showTrackingBar,

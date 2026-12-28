@@ -10,8 +10,6 @@ const guestOnly = new Set([
   "/register",
   "/forgot-password",
   "/verify-email",
-  "/account/login",
-  "/account/register",
 ]);
 
 function pathAfterLocale(pathname: string, locale: Locale): string {

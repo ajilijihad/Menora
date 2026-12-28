@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { cookies } from "next/headers";
 import { ChevronRight } from "lucide-react";
-import { notFound, redirect } from "next/navigation";
+import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
 import { CustomerAppShell } from "@/components/customer/customer-app-shell";
@@ -10,7 +10,7 @@ import { LoadingState } from "@/components/states/loading-state";
 import { getDictionary } from "@/lib/i18n/dictionaries";
 import { isLocale, type Locale } from "@/lib/i18n/locales";
 import { LAST_MENU_COOKIE, parseLastMenuSlug } from "@/lib/orders/last-menu";
-import { getAuthenticatedUser } from "@/modules/auth";
+import { requireCustomerAccount } from "@/modules/auth/customer-guard";
 import { listCustomerOrders } from "@/modules/orders/queries";
 import {
   listCustomerReservations,
@@ -40,10 +40,7 @@ async function ReservationsContent({ params }: PageProps) {
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
 
-  const user = await getAuthenticatedUser();
-  if (!user) {
-    redirect(`/${locale}/account/login?next=${encodeURIComponent(`/${locale}/account/reservations`)}`);
-  }
+  await requireCustomerAccount(locale, `/${locale}/account/reservations`);
 
   const dict = getDictionary(locale);
   const copy = dict.reservations;

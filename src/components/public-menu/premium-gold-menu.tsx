@@ -98,7 +98,7 @@ export function PremiumGoldMenu(props: ThemeProps) {
             active ? "text-black" : "border border-white/15 text-[var(--menu-secondary)]"
           }
         />
-        <main id="menu-content" className={`mx-auto w-full max-w-6xl ${ordering.bottomPad}`}>
+        <main id="menu-content" className={`w-full ${ordering.bottomPad}`}>
           <MenuStatus menu={menu} copy={copy} query="" />
           <FeaturedDishes
             menu={menu}

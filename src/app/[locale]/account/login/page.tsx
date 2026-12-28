@@ -1,16 +1,19 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 
 import { CustomerAuthShell } from "@/components/auth/customer-auth-shell";
+import { CustomerBusinessSession } from "@/components/auth/customer-business-session";
 import { CustomerLoginForm } from "@/components/auth/customer-login-form";
 import { Notice } from "@/components/auth/notice";
 import { LoadingState } from "@/components/states/loading-state";
+import { isCustomerAccount } from "@/lib/auth/account-kind";
 import { messageFromQuery } from "@/lib/auth/messages";
 import { safeNextPath } from "@/lib/auth/paths";
 import { hasPublicSupabaseEnv } from "@/lib/env/public";
 import { getDictionary } from "@/lib/i18n/dictionaries";
 import { isLocale, type Locale } from "@/lib/i18n/locales";
+import { getAuthenticatedUser, getOwnProfile } from "@/modules/auth";
 
 type PageProps = {
   params: Promise<{ locale: string }>;
@@ -45,13 +48,19 @@ async function CustomerLoginContent({ params, searchParams }: PageProps) {
   const notice = messageFromQuery(query.error) ?? messageFromQuery(query.notice);
   const backHref = menuBackHref(nextPath, locale);
   const suffix = nextPath ? `?next=${encodeURIComponent(nextPath)}` : "";
+  const user = await getAuthenticatedUser();
+  const profile = user ? await getOwnProfile() : null;
+  if (user && isCustomerAccount(profile?.account_kind)) {
+    redirect(nextPath ?? `/${locale}/account`);
+  }
+  const businessSession = Boolean(user);
 
   return (
     <CustomerAuthShell
       locale={locale}
       copy={orders}
-      title={orders.customerLoginTitle}
-      body={orders.customerLoginBody}
+      title={businessSession ? orders.businessSessionTitle : orders.customerLoginTitle}
+      body={businessSession ? orders.businessSessionBody : orders.customerLoginBody}
       backHref={backHref}
       englishHref={`/en/account/login${suffix}`}
       arabicHref={`/ar/account/login${suffix}`}
@@ -61,13 +70,17 @@ async function CustomerLoginContent({ params, searchParams }: PageProps) {
           <Notice tone="error">{dict.messages.unconfigured}</Notice>
         </div>
       )}
-      <CustomerLoginForm
-        locale={locale}
-        dict={dict}
-        orders={orders}
-        nextPath={nextPath}
-        notice={notice}
-      />
+      {businessSession ? (
+        <CustomerBusinessSession locale={locale} copy={orders} nextPath={nextPath} />
+      ) : (
+        <CustomerLoginForm
+          locale={locale}
+          dict={dict}
+          orders={orders}
+          nextPath={nextPath}
+          notice={notice}
+        />
+      )}
     </CustomerAuthShell>
   );
 }

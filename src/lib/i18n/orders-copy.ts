@@ -74,6 +74,16 @@ export type OrdersCopy = {
   gateReserve: string;
   gateReserveHint: string;
   gateServiceUnavailable: string;
+  previewTitle: string;
+  previewBody: string;
+  previewBrowse: string;
+  previewOrderHint: string;
+  previewDashboard: string;
+  previewSwitchAccount: string;
+  businessSessionTitle: string;
+  businessSessionBody: string;
+  businessSessionDashboard: string;
+  businessSessionSwitch: string;
   checkout: string;
   checkoutSubtitle: string;
   checkoutLoading: string;
@@ -371,6 +381,16 @@ export const ordersCopyEn: OrdersCopy = {
   gateReserve: "Reserve a table",
   gateReserveHint: "Sign in as a customer and book a table online.",
   gateServiceUnavailable: "This service is currently unavailable.",
+  previewTitle: "Menu preview",
+  previewBody: "You are viewing this menu with a restaurant account. Ordering and reservations need a customer account.",
+  previewBrowse: "Preview only",
+  previewOrderHint: "Restaurant accounts can preview the menu. Sign in with a customer account to order.",
+  previewDashboard: "Back to dashboard",
+  previewSwitchAccount: "Sign out and use a customer account",
+  businessSessionTitle: "Restaurant account signed in",
+  businessSessionBody: "This session belongs to a restaurant, staff, or admin account. Ordering uses a separate customer account.",
+  businessSessionDashboard: "Go to dashboard",
+  businessSessionSwitch: "Sign out and continue as a customer",
   checkout: "Checkout",
   checkoutSubtitle: "Complete your order",
   checkoutLoading: "Loading tables…",
@@ -421,9 +441,9 @@ export const ordersCopyEn: OrdersCopy = {
   loginToOrder: "Sign in to order",
   browseOnly: "Browsing only",
   customerLoginTitle: "Sign in to order",
-  customerLoginBody: "Use your customer account to place a cash order.",
+  customerLoginBody: "Use a customer account to place a cash order. Restaurant accounts stay on the dashboard.",
   customerRegisterTitle: "Create customer account",
-  customerRegisterBody: "Quick signup so you can order from this menu.",
+  customerRegisterBody: "Create a customer account with an email that is not used by the restaurant.",
   customerBackToMenu: "Back to menu",
   customerSubmitLogin: "Sign in",
   customerSubmitRegister: "Create account",
@@ -594,6 +614,16 @@ export const ordersCopyAr: OrdersCopy = {
   gateReserve: "حجز طاولة",
   gateReserveHint: "سجّل دخول الحريف واحجز طاولة أونلاين.",
   gateServiceUnavailable: "هذه الخدمة غير متاحة حالياً.",
+  previewTitle: "معاينة المنيو",
+  previewBody: "أنت تعرض هذا المنيو بحساب مطعم. الطلب والحجز يحتاجان حساب عميل.",
+  previewBrowse: "معاينة فقط",
+  previewOrderHint: "حساب المطعم يعاين المنيو. للطلب سجّل الدخول بحساب عميل.",
+  previewDashboard: "العودة للوحة التحكم",
+  previewSwitchAccount: "تسجيل الخروج واستخدام حساب عميل",
+  businessSessionTitle: "حساب مطعم مسجّل",
+  businessSessionBody: "هذه الجلسة لحساب مطعم أو موظف أو أدمن. الطلب يتم بحساب عميل منفصل.",
+  businessSessionDashboard: "الذهاب للوحة التحكم",
+  businessSessionSwitch: "تسجيل الخروج والمتابعة كعميل",
   checkout: "إتمام الطلب",
   checkoutSubtitle: "أكمل طلبك",
   checkoutLoading: "جاري تحميل الطاولات…",
@@ -644,9 +674,9 @@ export const ordersCopyAr: OrdersCopy = {
   loginToOrder: "سجّل الدخول للطلب",
   browseOnly: "تصفح فقط",
   customerLoginTitle: "سجّل الدخول للطلب",
-  customerLoginBody: "استخدم حساب الحريف لإرسال طلب كاش.",
+  customerLoginBody: "استخدم حساب عميل لإرسال طلب كاش. حساب المطعم يبقى في لوحة التحكم.",
   customerRegisterTitle: "إنشاء حساب حريف",
-  customerRegisterBody: "تسجيل سريع لتطلب من هذا المنيو.",
+  customerRegisterBody: "أنشئ حساب عميل بإيميل غير مستخدم في حساب المطعم.",
   customerBackToMenu: "العودة للمنيو",
   customerSubmitLogin: "دخول",
   customerSubmitRegister: "إنشاء حساب",

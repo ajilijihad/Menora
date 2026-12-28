@@ -9,7 +9,7 @@ import { LoadingState } from "@/components/states/loading-state";
 import { getDictionary } from "@/lib/i18n/dictionaries";
 import { isLocale } from "@/lib/i18n/locales";
 import { LAST_MENU_COOKIE, parseLastMenuSlug } from "@/lib/orders/last-menu";
-import { getAuthenticatedUser } from "@/modules/auth";
+import { requireCustomerAccount } from "@/modules/auth/customer-guard";
 import { listCustomerOrders } from "@/modules/orders/queries";
 
 type PageProps = { params: Promise<{ locale: string }> };
@@ -35,10 +35,7 @@ async function HomeContent({ params }: PageProps) {
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
 
-  const user = await getAuthenticatedUser();
-  if (!user) {
-    redirect(`/${locale}/account/login?next=${encodeURIComponent(`/${locale}/account/home`)}`);
-  }
+  await requireCustomerAccount(locale, `/${locale}/account/home`);
 
   const cookieStore = await cookies();
   const remembered = parseLastMenuSlug(cookieStore.get(LAST_MENU_COOKIE)?.value);

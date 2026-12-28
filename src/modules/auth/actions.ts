@@ -312,6 +312,16 @@ export async function loginAction(
   const profile = await getOwnProfile();
   const accountKind = parseAccountKind(profile?.account_kind ?? formData.get("intent"));
   const next = safeNextPath(formData.get("next"));
+  if (formData.get("intent") === "customer" && accountKind !== "customer") {
+    await supabase.auth.signOut();
+    const store = await cookies();
+    for (const cookie of store.getAll()) {
+      if (cookie.name.startsWith("sb-") && cookie.name.includes("auth-token")) {
+        store.set(cookie.name, "", { path: "/", maxAge: 0 });
+      }
+    }
+    return failure("business_account", values);
+  }
   if (accountKind === "business") {
     const { resolveStaffLandingPath } = await import("@/modules/team/queries");
     const staffHome = await resolveStaffLandingPath(locale);
@@ -588,5 +598,5 @@ export async function signOutAction(formData: FormData) {
 
   revalidatePath("/en", "layout");
   revalidatePath("/ar", "layout");
-  redirect(`/${locale}`);
+  redirect(safeNextPath(formData.get("next")) ?? `/${locale}`);
 }

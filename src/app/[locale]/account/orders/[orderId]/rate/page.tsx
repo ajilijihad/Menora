@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound, redirect } from "next/navigation";
+import { notFound } from "next/navigation";
 import { ChevronLeft } from "lucide-react";
 
 import { RateOrderForm } from "@/components/reviews/rate-order-form";
@@ -8,7 +8,7 @@ import { getDictionary } from "@/lib/i18n/dictionaries";
 import { isLocale } from "@/lib/i18n/locales";
 import { publicMediaUrl } from "@/lib/businesses/media";
 import { getPublicEnv } from "@/lib/env/public";
-import { getAuthenticatedUser } from "@/modules/auth";
+import { requireCustomerAccount } from "@/modules/auth/customer-guard";
 import { getCustomerOrder } from "@/modules/orders/queries";
 import { getCustomerReviewForOrder } from "@/modules/reviews/queries";
 
@@ -33,12 +33,7 @@ export default async function RateOrderPage({ params, searchParams }: PageProps)
   const { locale, orderId } = await params;
   if (!isLocale(locale)) notFound();
 
-  const user = await getAuthenticatedUser();
-  if (!user) {
-    redirect(
-      `/${locale}/account/login?next=${encodeURIComponent(`/${locale}/account/orders/${orderId}/rate`)}`,
-    );
-  }
+  await requireCustomerAccount(locale, `/${locale}/account/orders/${orderId}/rate`);
 
   const order = await getCustomerOrder(orderId);
   if (!order) notFound();

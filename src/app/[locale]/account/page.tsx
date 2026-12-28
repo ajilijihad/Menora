@@ -9,7 +9,7 @@ import {
   MapPin,
   ReceiptText,
 } from "lucide-react";
-import { notFound, redirect } from "next/navigation";
+import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
 import { CustomerAppShell } from "@/components/customer/customer-app-shell";
@@ -19,7 +19,8 @@ import { getDictionary } from "@/lib/i18n/dictionaries";
 import { isLocale } from "@/lib/i18n/locales";
 import { currencyExponent } from "@/lib/menus/money";
 import { moneyValueFromPoints } from "@/lib/orders/loyalty";
-import { getAuthenticatedUser, getOwnProfile } from "@/modules/auth";
+import { getOwnProfile } from "@/modules/auth";
+import { requireCustomerAccount } from "@/modules/auth/customer-guard";
 import { signOutAction } from "@/modules/auth/actions";
 import { listCustomerLoyaltyBalances } from "@/modules/orders/loyalty";
 
@@ -46,10 +47,7 @@ async function AccountContent({ params }: PageProps) {
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
 
-  const user = await getAuthenticatedUser();
-  if (!user) {
-    redirect(`/${locale}/account/login?next=${encodeURIComponent(`/${locale}/account`)}`);
-  }
+  const { user } = await requireCustomerAccount(locale, `/${locale}/account`);
 
   const dict = getDictionary(locale);
   const copy = dict.orders;
