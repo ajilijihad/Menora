@@ -1,5 +1,6 @@
 import "server-only";
 
+import { distinctCustomerCount, reviewStats, todayOrderStats } from "@/lib/dashboard/overview-metrics";
 import { startOfDayIso } from "@/lib/dashboard/overview";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import {
@@ -31,6 +32,21 @@ const empty: PlatformOverviewStats = {
   activeCoupons: null,
 };
 
+const PAGE_SIZE = 1000;
+
+async function fetchAllRows<T>(
+  loadPage: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: { message: string } | null }>,
+): Promise<T[] | null> {
+  const rows: T[] = [];
+  for (let from = 0; ; from += PAGE_SIZE) {
+    const { data, error } = await loadPage(from, from + PAGE_SIZE - 1);
+    if (error) return null;
+    const page = data ?? [];
+    rows.push(...page);
+    if (page.length < PAGE_SIZE) return rows;
+  }
+}
+
 /** Platform-wide KPIs for the business home. Each metric respects the viewer's team permissions. */
 export async function loadPlatformOverviewStats(
   businessId: string,
@@ -48,23 +64,25 @@ export async function loadPlatformOverviewStats(
     tasks.push(
       (async () => {
         const [today, active] = await Promise.all([
-          supabase
-            .from("menu_orders")
-            .select("total_cents, status")
-            .eq("business_id", businessId)
-            .gte("created_at", dayStart)
-            .lt("created_at", dayEnd)
-            .limit(5000),
+          fetchAllRows((from, to) =>
+            supabase
+              .from("menu_orders")
+              .select("total_cents, status")
+              .eq("business_id", businessId)
+              .gte("created_at", dayStart)
+              .lt("created_at", dayEnd)
+              .range(from, to),
+          ),
           supabase
             .from("menu_orders")
             .select("id", { count: "exact", head: true })
             .eq("business_id", businessId)
             .in("status", ["pending", "accepted", "preparing", "ready"]),
         ]);
-        if (!today.error) {
-          const rows = (today.data ?? []).filter((row) => row.status !== "cancelled");
-          stats.ordersToday = rows.length;
-          stats.revenueTodayCents = rows.reduce((sum, row) => sum + (row.total_cents ?? 0), 0);
+        if (today) {
+          const totals = todayOrderStats(today);
+          stats.ordersToday = totals.ordersToday;
+          stats.revenueTodayCents = totals.revenueTodayCents;
         }
         if (!active.error) stats.activeOrders = active.count ?? 0;
       })(),
@@ -74,13 +92,11 @@ export async function loadPlatformOverviewStats(
   if (canAccessFeature(access, "customers", "view")) {
     tasks.push(
       (async () => {
-        const { data, error } = await supabase
-          .from("menu_orders")
-          .select("customer_user_id")
-          .eq("business_id", businessId)
-          .limit(5000);
-        if (!error) {
-          stats.customers = new Set((data ?? []).map((row) => row.customer_user_id)).size;
+        const rows = await fetchAllRows((from, to) =>
+          supabase.from("menu_orders").select("customer_user_id").eq("business_id", businessId).range(from, to),
+        );
+        if (rows) {
+          stats.customers = distinctCustomerCount(rows.map((row) => row.customer_user_id));
         }
       })(),
     );
@@ -104,19 +120,18 @@ export async function loadPlatformOverviewStats(
   if (canAccessFeature(access, "reviews", "view")) {
     tasks.push(
       (async () => {
-        const { data, error } = await supabase
-          .from("menu_order_reviews")
-          .select("rating")
-          .eq("business_id", businessId)
-          .eq("is_visible", true)
-          .limit(5000);
-        if (!error) {
-          const ratings = (data ?? []).map((row) => row.rating);
-          stats.reviewCount = ratings.length;
-          stats.averageRating =
-            ratings.length > 0
-              ? Math.round((ratings.reduce((sum, value) => sum + value, 0) / ratings.length) * 10) / 10
-              : null;
+        const rows = await fetchAllRows((from, to) =>
+          supabase
+            .from("menu_order_reviews")
+            .select("rating")
+            .eq("business_id", businessId)
+            .eq("is_visible", true)
+            .range(from, to),
+        );
+        if (rows) {
+          const reviews = reviewStats(rows.map((row) => row.rating));
+          stats.reviewCount = reviews.reviewCount;
+          stats.averageRating = reviews.averageRating;
         }
       })(),
     );

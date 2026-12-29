@@ -2615,6 +2615,30 @@ export type Database = {
         };
         Returns: Json;
       };
+      business_overview_stats: {
+        Args: {
+          target_business_id: string;
+          day_start: string;
+          day_end: string;
+          include_orders: boolean;
+          include_customers: boolean;
+          include_reservations: boolean;
+          include_reviews: boolean;
+          include_employees: boolean;
+          include_coupons: boolean;
+        };
+        Returns: Json;
+      };
+      business_card_stats: {
+        Args: { target_business_ids: string[] };
+        Returns: {
+          business_id: string;
+          users: number;
+          scans: number;
+          categories: number;
+          products: number;
+        }[];
+      };
       register_platform_host: {
         Args: { target_hostname: string };
         Returns: undefined;

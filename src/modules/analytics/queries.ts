@@ -57,7 +57,7 @@ export async function loadAnalyticsComparison(
   return { result, prior };
 }
 
-export async function loadAnalyticsSummary(
+export const loadAnalyticsSummary = cache(async function loadAnalyticsSummary(
   businessId: string,
   from: string | undefined,
   to: string | undefined,
@@ -107,7 +107,7 @@ export async function loadAnalyticsSummary(
     today,
     retentionDays,
   };
-}
+});
 
 function parseSummary(value: object): AnalyticsSummary {
   const record = value as Record<string, unknown>;

@@ -4,6 +4,12 @@ import { describe, it } from "node:test";
 import { defaultAppearance } from "@/lib/menus/appearance";
 
 import { appearanceMatchesDefault, daysRemaining, overviewChecklist, overviewPercent, viewTrend } from "./overview";
+import {
+  distinctCustomerCount,
+  reviewStats,
+  reviewStatsFromSum,
+  todayOrderStats,
+} from "./overview-metrics";
 
 describe("dashboard overview", () => {
   it("counts only completed setup steps", () => {
@@ -50,5 +56,28 @@ describe("dashboard overview", () => {
     assert.equal(daysRemaining("2026-10-17T00:00:00.000Z", now), 16);
     assert.equal(daysRemaining(null, now), null);
     assert.equal(daysRemaining("2026-09-01T00:00:00.000Z", now), 0);
+  });
+});
+
+describe("dashboard overview metrics", () => {
+  it("keeps cancelled orders out of today's count and revenue", () => {
+    assert.deepEqual(
+      todayOrderStats([
+        { status: "completed", total_cents: 1200 },
+        { status: "cancelled", total_cents: 800 },
+        { status: "pending", total_cents: 500 },
+      ]),
+      { ordersToday: 2, revenueTodayCents: 1700 },
+    );
+  });
+
+  it("counts distinct customers the same way as the previous set", () => {
+    assert.equal(distinctCustomerCount(["a", "b", "a", null]), 3);
+  });
+
+  it("rounds the visible review average to one decimal", () => {
+    assert.deepEqual(reviewStats([5, 4, 4]), { reviewCount: 3, averageRating: 4.3 });
+    assert.deepEqual(reviewStatsFromSum(3, 13), { reviewCount: 3, averageRating: 4.3 });
+    assert.deepEqual(reviewStats([]), { reviewCount: 0, averageRating: null });
   });
 });
