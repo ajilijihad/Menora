@@ -116,7 +116,7 @@ export function MenuChromeTools({
           />
         </>
       ) : null}
-      <div className={languageClassName}>{language}</div>
+      {language ? <div className={languageClassName}>{language}</div> : null}
     </div>
   );
 }

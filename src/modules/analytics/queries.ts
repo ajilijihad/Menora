@@ -62,6 +62,10 @@ export async function loadAnalyticsSummary(
   from: string | undefined,
   to: string | undefined,
 ): Promise<AnalyticsResult> {
+  const { loadBusinessEntitlement } = await import("@/modules/billing/plan-guard");
+  if (!(await loadBusinessEntitlement(businessId)).featureAnalytics) {
+    return { ok: false, reason: "denied" };
+  }
   const supabase = await createServerSupabaseClient();
   const retention = await loadVisibleFrom(businessId);
   if (retention.error) {

@@ -74,13 +74,19 @@ export async function saveOrderingSettingsAction(formData: FormData): Promise<vo
     redirect(ordersPath(locale, businessId, parsed.message));
   }
 
+  const { loadBusinessEntitlement } = await import("@/modules/billing/plan-guard");
+  const plan = await loadBusinessEntitlement(businessId);
+  const orderingEnabled = plan.featureOrdering && parsed.data.orderingEnabled;
+  const deliveryEnabled = orderingEnabled && parsed.data.deliveryEnabled;
+  const dineInEnabled = plan.featureTables && parsed.data.dineInEnabled;
+
   const current = await getOrderingSettings(businessId);
   const supabase = await createServerSupabaseClient();
   const payload = {
     business_id: businessId,
-    ordering_enabled: parsed.data.orderingEnabled,
-    delivery_enabled: parsed.data.deliveryEnabled,
-    dine_in_enabled: parsed.data.dineInEnabled,
+    ordering_enabled: orderingEnabled,
+    delivery_enabled: deliveryEnabled,
+    dine_in_enabled: dineInEnabled,
     reservation_enabled: current.reservationEnabled,
     reservation_max_duration_minutes: current.reservationMaxDurationMinutes,
     delivery_fee_cents: parsed.data.deliveryFeeCents,
@@ -99,9 +105,9 @@ export async function saveOrderingSettingsAction(formData: FormData): Promise<vo
   const updated = await supabase
     .from("business_ordering_settings")
     .update({
-      ordering_enabled: payload.ordering_enabled,
-      delivery_enabled: payload.delivery_enabled,
-      dine_in_enabled: payload.dine_in_enabled,
+      ordering_enabled: orderingEnabled,
+      delivery_enabled: deliveryEnabled,
+      dine_in_enabled: dineInEnabled,
       delivery_fee_cents: payload.delivery_fee_cents,
       free_delivery_min_cents: payload.free_delivery_min_cents,
       delivery_eta_minutes: payload.delivery_eta_minutes,
@@ -158,6 +164,8 @@ export async function saveLoyaltySettingsAction(formData: FormData): Promise<voi
     redirect(loyaltyPath(locale, businessId, productPoints.message));
   }
 
+  const { loadBusinessEntitlement } = await import("@/modules/billing/plan-guard");
+  const plan = await loadBusinessEntitlement(businessId);
   const current = await getOrderingSettings(businessId);
   const supabase = await createServerSupabaseClient();
   const payload = {
@@ -171,7 +179,7 @@ export async function saveLoyaltySettingsAction(formData: FormData): Promise<voi
     free_delivery_min_cents: current.freeDeliveryMinCents,
     delivery_eta_minutes: current.deliveryEtaMinutes,
     show_ratings: current.showRatings,
-    points_enabled: parsed.data.pointsEnabled,
+    points_enabled: plan.featureLoyalty && parsed.data.pointsEnabled,
     points_earn_mode: parsed.data.pointsEarnMode,
     points_per_currency: parsed.data.pointsPerCurrency,
     points_earn_per_currency: parsed.data.pointsEarnPerCurrency,

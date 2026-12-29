@@ -13,6 +13,7 @@ import {
   Info,
   ImageIcon,
   LayoutGrid,
+  Layers,
   LayoutTemplate,
   Link2,
   ListOrdered,
@@ -73,6 +74,7 @@ const sectionIcon: Record<EditorSection, LucideIcon> = {
   website: Globe,
   hero: LayoutTemplate,
   features: LayoutGrid,
+  platform: Layers,
   how: ListOrdered,
   examples: ImageIcon,
   pricing: BadgeDollarSign,
@@ -249,6 +251,7 @@ export function HomepageEditor({
           <div className="mt-5">
             {section === "hero" ? <HeroFields copy={copy} language={language} content={content} mediaBase={mediaBase} update={update} onNotice={fail} /> : null}
             {section === "features" ? <FeatureFields copy={copy} language={language} content={content} update={update} /> : null}
+            {section === "platform" ? <PlatformFields copy={copy} language={language} content={content} update={update} /> : null}
             {section === "how" ? <StepFields copy={copy} language={language} content={content} update={update} /> : null}
             {section === "examples" ? <ExampleFields copy={copy} language={language} content={content} mediaBase={mediaBase} update={update} onNotice={fail} /> : null}
             {section === "pricing" ? <PricingFields copy={copy} language={language} content={content} plans={plans} update={update} /> : null}
@@ -333,6 +336,35 @@ function FeatureFields({ copy, language, content, update }: { copy: HomepageEdit
           </Field>
           <Pair label={copy.fields.title} value={item.title} language={language} onChange={(value) => update((draft) => { const current = draft.features.items[index]; if (current) current.title[language] = value; })} />
           <Area label={copy.fields.body} value={item.body[language]} onChange={(value) => update((draft) => { const current = draft.features.items[index]; if (current) current.body[language] = value; })} />
+        </Entry>
+      ))}
+    </ListSection>
+  );
+}
+
+function PlatformFields({ copy, language, content, update }: { copy: HomepageEditorCopy; language: Locale; content: HomepageContent; update: (recipe: (draft: HomepageContent) => void) => void }) {
+  return (
+    <ListSection copy={copy} enabled={content.platform.enabled} onEnabled={(checked) => update((draft) => { draft.platform.enabled = checked; })} onAdd={() => update((draft) => { draft.platform.groups.push({ id: crypto.randomUUID(), enabled: true, title: blankLocalized(), body: blankLocalized(), items: [] }); })}>
+      <div className={panelClassName}>
+        <Pair label={copy.fields.eyebrow} value={content.platform.eyebrow} language={language} onChange={(value) => update((draft) => { draft.platform.eyebrow[language] = value; })} />
+        <Pair label={copy.fields.title} value={content.platform.title} language={language} onChange={(value) => update((draft) => { draft.platform.title[language] = value; })} />
+        <Area label={copy.fields.description} value={content.platform.description[language]} onChange={(value) => update((draft) => { draft.platform.description[language] = value; })} />
+      </div>
+      {content.platform.groups.map((group, groupIndex) => (
+        <Entry key={group.id} copy={copy} enabled={group.enabled} onEnabled={(checked) => update((draft) => { const current = draft.platform.groups[groupIndex]; if (current) current.enabled = checked; })} onRemove={() => update((draft) => { draft.platform.groups.splice(groupIndex, 1); })} onUp={() => move(update, (draft) => draft.platform.groups, groupIndex, -1)} onDown={() => move(update, (draft) => draft.platform.groups, groupIndex, 1)} upDisabled={groupIndex === 0} downDisabled={groupIndex === content.platform.groups.length - 1}>
+          <Pair label={copy.fields.title} value={group.title} language={language} onChange={(value) => update((draft) => { const current = draft.platform.groups[groupIndex]; if (current) current.title[language] = value; })} />
+          <Area label={copy.fields.body} value={group.body[language]} onChange={(value) => update((draft) => { const current = draft.platform.groups[groupIndex]; if (current) current.body[language] = value; })} />
+          {group.items.map((item, itemIndex) => (
+            <div key={item.id} className="grid gap-3 rounded-xl border border-line p-3">
+              <div className="flex items-center justify-between gap-2">
+                <Toggle label={copy.enabled} checked={item.enabled} onChange={(checked) => update((draft) => { const current = draft.platform.groups[groupIndex]?.items[itemIndex]; if (current) current.enabled = checked; })} />
+                <IconButton tone="danger" label={copy.remove} onClick={() => update((draft) => { draft.platform.groups[groupIndex]?.items.splice(itemIndex, 1); })}><Trash2 className="size-4" /></IconButton>
+              </div>
+              <Pair label={copy.fields.title} value={item.title} language={language} onChange={(value) => update((draft) => { const current = draft.platform.groups[groupIndex]?.items[itemIndex]; if (current) current.title[language] = value; })} />
+              <Area label={copy.fields.body} value={item.body[language]} onChange={(value) => update((draft) => { const current = draft.platform.groups[groupIndex]?.items[itemIndex]; if (current) current.body[language] = value; })} />
+            </div>
+          ))}
+          <button type="button" className="flex h-11 w-full items-center justify-center rounded-xl bg-brand/10 text-sm font-semibold text-brand" onClick={() => update((draft) => { draft.platform.groups[groupIndex]?.items.push({ id: crypto.randomUUID(), enabled: true, title: blankLocalized(), body: blankLocalized() }); })}>{copy.add}</button>
         </Entry>
       ))}
     </ListSection>

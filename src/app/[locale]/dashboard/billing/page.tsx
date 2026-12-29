@@ -1,17 +1,19 @@
 import type { Metadata } from "next";
-import { Calendar, Check, Clock, Crown, FileText, HelpCircle, Leaf, Zap } from "lucide-react";
+import { Calendar, Clock, Crown, FileText, HelpCircle, Leaf, Zap } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense, type ReactNode } from "react";
 
 import { Notice } from "@/components/auth/notice";
 import { BillingRefresh } from "@/components/billing/billing-refresh";
+import { PlanFeatureList } from "@/components/billing/plan-feature-list";
 import { LoadingState } from "@/components/states/loading-state";
-import type { PlanLimits } from "@/lib/billing/entitlements";
+import { planDisplayItems } from "@/lib/billing/plan-display";
 import { getDictionary } from "@/lib/i18n/dictionaries";
 import { formatMoney } from "@/lib/i18n/format";
 import type { BillingCopy } from "@/lib/i18n/billing-copy";
 import { isLocale, type Locale } from "@/lib/i18n/locales";
+import { planDisplayCopy } from "@/lib/i18n/plan-display-copy";
 import { getAuthenticatedUser } from "@/modules/auth";
 import { cancelPlanFormAction, requestPlanFormAction, startCheckoutAction } from "@/modules/billing/checkout-actions";
 import { loadAccountBilling, loadAccountPayments, type AccountBilling, type PaymentHistoryItem } from "@/modules/billing/queries";
@@ -80,17 +82,6 @@ function usagePercent(used: number, limit: number): number | null {
   }
 
   return Math.min(100, Math.round((used / limit) * 100));
-}
-
-function planFeatures(plan: PlanLimits, copy: BillingCopy): string[] {
-  return [
-    plan.maxBusinesses === 1 ? copy.oneBusiness : fill(copy.manyBusinesses, { count: plan.maxBusinesses }),
-    fill(copy.productLimit, { count: plan.maxProducts }),
-    fill(copy.categoryLimit, { count: plan.maxCategories }),
-    fill(copy.themeLimit, { count: plan.maxThemes }),
-    fill(copy.analyticsLimit, { count: plan.analyticsRetentionDays }),
-    `${copy.domains}: ${plan.customDomains ? copy.domainsYes : copy.domainsNo}`,
-  ];
 }
 
 async function BillingContent({
@@ -252,14 +243,7 @@ function BillingBody({
                   <span className="ms-1 text-sm text-muted">{plan.amountCents === 0 ? copy.forever : copy.perMonth}</span>
                 </p>
                 {plan.description ? <p className="mt-2 text-sm leading-6 text-muted">{plan.description}</p> : null}
-                <ul className="mt-4 flex flex-1 flex-col gap-2 text-sm">
-                  {planFeatures(plan, copy).map((feature) => (
-                    <li key={feature} className="flex items-start gap-2">
-                      <Check className="mt-0.5 size-4 shrink-0 text-emerald-500" />
-                      <span>{feature}</span>
-                    </li>
-                  ))}
-                </ul>
+                <PlanFeatureList items={planDisplayItems(plan, planDisplayCopy(locale))} />
                 <div className="mt-5">
                   {current && plan.amountCents === 0 ? (
                     <button type="button" disabled className="h-11 w-full rounded-full border border-line text-sm font-semibold text-muted">

@@ -14,6 +14,10 @@ export async function loadMenuQr(businessId: string) {
   if (!business) {
     return null;
   }
+  const { loadBusinessEntitlement } = await import("@/modules/billing/plan-guard");
+  if (!(await loadBusinessEntitlement(businessId)).featureQr) {
+    return null;
+  }
 
   const env = getPublicEnv();
   const url = menuQrTarget(business.slug, env.NEXT_PUBLIC_APP_URL, process.env.NODE_ENV ?? "development");

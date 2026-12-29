@@ -1,22 +1,33 @@
 import {
   ArrowRight,
   BarChart3,
+  CalendarDays,
   Check,
+  Gift,
   Globe,
   ImageIcon,
+  Languages,
+  Megaphone,
   Menu,
   Palette,
+  QrCode,
+  Receipt,
   SlidersHorizontal,
+  Users,
+  UtensilsCrossed,
   Zap,
   type LucideIcon,
 } from "lucide-react";
 import Link from "next/link";
 
+import { PlanFeatureList } from "@/components/billing/plan-feature-list";
 import { BrandLockup } from "@/components/brand-lockup";
 import { signOutAction } from "@/modules/auth/actions";
+import { planDisplayItems } from "@/lib/billing/plan-display";
 import type { HomeChrome } from "@/lib/i18n/home-copy";
 import { formatMoney } from "@/lib/i18n/format";
 import type { Locale } from "@/lib/i18n/locales";
+import { planDisplayCopy } from "@/lib/i18n/plan-display-copy";
 import { homepageImageUrl } from "@/lib/homepage/media";
 import {
   hrefForSection,
@@ -37,9 +48,17 @@ const featureIcon: Record<FeatureIcon, LucideIcon> = {
   palette: Palette,
   sliders: SlidersHorizontal,
   chart: BarChart3,
+  utensils: UtensilsCrossed,
+  receipt: Receipt,
+  calendar: CalendarDays,
+  users: Users,
+  qr: QrCode,
+  languages: Languages,
+  megaphone: Megaphone,
+  gift: Gift,
 };
 
-const navTargets = ["features", "pricing", "how", "examples", "faq"] as const;
+const navTargets = ["features", "platform", "pricing", "how", "examples", "faq"] as const;
 
 type LandingPageProps = {
   locale: Locale;
@@ -134,6 +153,9 @@ export function LandingPage({ locale, brand, dashboardLabel, logoutLabel, conten
           if (id === "features") {
             return <Features key={id} locale={locale} content={content} />;
           }
+          if (id === "platform") {
+            return <Platform key={id} locale={locale} content={content} />;
+          }
           if (id === "how") {
             return <How key={id} locale={locale} content={content} chrome={chrome} qrSvg={qrSvg} />;
           }
@@ -203,54 +225,70 @@ function Hero({ locale, content, chrome, qrSvg, accountHref, mediaBase }: { loca
   const image = mediaBase ? homepageImageUrl(mediaBase, content.hero.imagePath) : null;
   const secondary = content.hero.secondaryHref && isSafePublicHref(content.hero.secondaryHref) ? content.hero.secondaryHref : "";
   return (
-    <section id={sectionAnchors.hero} className="mx-auto grid w-full max-w-6xl scroll-mt-24 items-center gap-10 px-4 py-14 sm:px-6 lg:grid-cols-2 lg:py-20">
-      <LegacyAnchor id="hero" />
-      <div>
-        {localizedText(content.hero.badge, locale) ? <p className="inline-flex rounded-full bg-brand/10 px-3 py-1 text-xs font-semibold text-brand">{localizedText(content.hero.badge, locale)}</p> : null}
-        <h1 className="mt-4 max-w-xl break-words text-4xl font-semibold tracking-tight text-balance sm:text-5xl">{localizedText(content.hero.title, locale)}</h1>
-        <p className="mt-4 max-w-xl text-base leading-7 text-muted">{localizedText(content.hero.description, locale)}</p>
-        <div className="mt-6 flex flex-wrap gap-3">
-          <Link href={accountHref} className="inline-flex h-12 items-center rounded-full bg-brand px-5 text-sm font-semibold text-white hover:bg-brand-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand">{localizedText(content.hero.primaryLabel, locale)}</Link>
-          {secondary ? <a href={secondary} className="inline-flex h-12 items-center rounded-full border border-line bg-surface px-5 text-sm font-semibold hover:bg-surface-muted">{localizedText(content.hero.secondaryLabel, locale)}</a> : null}
+    <section id={sectionAnchors.hero} className="relative overflow-hidden">
+      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_top_left,color-mix(in_srgb,var(--brand)_16%,transparent),transparent_42%),radial-gradient(circle_at_80%_20%,color-mix(in_srgb,var(--brand)_10%,transparent),transparent_36%)]" />
+      <div className="relative mx-auto grid w-full max-w-6xl scroll-mt-24 items-center gap-10 px-4 py-14 sm:px-6 lg:grid-cols-2 lg:py-20">
+        <LegacyAnchor id="hero" />
+        <div>
+          {localizedText(content.hero.badge, locale) ? <p className="inline-flex rounded-full bg-brand/10 px-3 py-1 text-xs font-semibold text-brand">{localizedText(content.hero.badge, locale)}</p> : null}
+          <h1 className="mt-4 max-w-xl break-words text-4xl font-semibold tracking-tight text-balance sm:text-5xl">{localizedText(content.hero.title, locale)}</h1>
+          <p className="mt-4 max-w-xl text-base leading-7 text-muted">{localizedText(content.hero.description, locale)}</p>
+          <div className="mt-6 flex flex-wrap gap-3">
+            <Link href={accountHref} className="inline-flex h-12 items-center rounded-full bg-brand px-5 text-sm font-semibold text-white hover:bg-brand-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand">{localizedText(content.hero.primaryLabel, locale)}</Link>
+            {secondary ? <a href={secondary} className="inline-flex h-12 items-center rounded-full border border-line bg-surface px-5 text-sm font-semibold hover:bg-surface-muted">{localizedText(content.hero.secondaryLabel, locale)}</a> : null}
+          </div>
+          <ul className="mt-6 flex flex-wrap gap-x-4 gap-y-2 text-sm text-muted">
+            {content.hero.points.map((point, index) => (
+              <li key={index} className="inline-flex items-center gap-1.5"><Check className="size-4 text-emerald-600" aria-hidden="true" />{localizedText(point, locale)}</li>
+            ))}
+          </ul>
         </div>
-        <ul className="mt-6 flex flex-wrap gap-x-4 gap-y-2 text-sm text-muted">
-          {content.hero.points.map((point, index) => (
-            <li key={index} className="inline-flex items-center gap-1.5"><Check className="size-4 text-emerald-600" aria-hidden="true" />{localizedText(point, locale)}</li>
-          ))}
-        </ul>
+        {image ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={image} alt={localizedText(content.hero.imageAlt, locale)} className="aspect-[4/3] w-full rounded-3xl object-cover shadow-[var(--shadow-card)]" />
+        ) : (
+          <MenuStage chrome={chrome} qrSvg={qrSvg} locale={locale} />
+        )}
       </div>
-      {image ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img src={image} alt={localizedText(content.hero.imageAlt, locale)} className="aspect-[4/3] w-full rounded-3xl object-cover shadow-[var(--shadow-card)]" />
-      ) : (
-        <MenuStage chrome={chrome} qrSvg={qrSvg} />
-      )}
     </section>
   );
 }
 
-function MenuStage({ chrome, qrSvg }: { chrome: HomeChrome; qrSvg: string | null }) {
+function MenuStage({ chrome, qrSvg, locale }: { chrome: HomeChrome; qrSvg: string | null; locale: Locale }) {
+  const chips = locale === "ar"
+    ? [["نقطة البيع", "طلب كاشير جاهز"], ["الطاولات", "8 طاولات مشغولة"], ["الحجوزات", "حجز الساعة 8"]]
+    : [["Point of sale", "Counter ticket ready"], ["Tables", "8 tables seated"], ["Reservations", "Booking at 8:00"]];
   return (
     <div className="relative mx-auto w-full max-w-xl">
       <div className="absolute inset-6 rounded-[2rem] bg-gradient-to-br from-orange-100 via-rose-50 to-amber-100 dark:from-orange-950/40 dark:via-rose-950/20 dark:to-amber-950/30" />
-      <div className="relative grid grid-cols-[minmax(0,1fr)_6.5rem] items-end gap-3 p-4 sm:grid-cols-[minmax(0,1fr)_9rem] sm:gap-4 sm:p-6">
-        <div className="justify-self-center rounded-[2rem] border-8 border-slate-900 bg-white p-3 shadow-[var(--shadow-card)] dark:border-slate-200 dark:bg-slate-950">
-          <div className="w-32 overflow-hidden rounded-[1.3rem] sm:w-44 bg-[#fffaf6] p-3 text-slate-900">
-            <div className="h-20 rounded-xl bg-gradient-to-br from-amber-400 via-orange-500 to-rose-500" />
-            <p className="mt-2 text-sm font-semibold">{chrome.sampleMenu}</p>
-            <ul className="mt-2 space-y-1.5 text-[11px]">
-              {chrome.sampleItems.map((item) => (
-                <li key={item} className="flex items-center justify-between rounded-lg bg-white px-2 py-1 shadow-sm">
-                  <span>{item}</span>
-                  <span className="size-6 rounded-md bg-gradient-to-br from-orange-200 to-rose-300" />
-                </li>
-              ))}
-            </ul>
+      <div className="relative grid gap-3 p-4 sm:p-6">
+        <div className="grid grid-cols-[minmax(0,1fr)_6.5rem] items-end gap-3 sm:grid-cols-[minmax(0,1fr)_9rem] sm:gap-4">
+          <div className="justify-self-center rounded-[2rem] border-8 border-slate-900 bg-white p-3 shadow-[var(--shadow-card)] dark:border-slate-200 dark:bg-slate-950">
+            <div className="w-32 overflow-hidden rounded-[1.3rem] bg-[#fffaf6] p-3 text-slate-900 sm:w-44">
+              <div className="h-20 rounded-xl bg-gradient-to-br from-amber-400 via-orange-500 to-rose-500" />
+              <p className="mt-2 text-sm font-semibold">{chrome.sampleMenu}</p>
+              <ul className="mt-2 space-y-1.5 text-[11px]">
+                {chrome.sampleItems.map((item) => (
+                  <li key={item} className="flex items-center justify-between rounded-lg bg-white px-2 py-1 shadow-sm">
+                    <span>{item}</span>
+                    <span className="size-6 rounded-md bg-gradient-to-br from-orange-200 to-rose-300" />
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
+          <div className="mb-6 rounded-2xl bg-surface p-2 shadow-[var(--shadow-card)] sm:p-3">
+            {qrSvg ? <div className="[&>svg]:h-auto [&>svg]:w-full" dangerouslySetInnerHTML={{ __html: qrSvg }} /> : <div className="aspect-square rounded-lg bg-surface-muted" />}
+            <p className="mt-2 text-center text-[11px] font-medium text-muted">{chrome.scanMenu}</p>
           </div>
         </div>
-        <div className="mb-6 rounded-2xl bg-surface p-2 shadow-[var(--shadow-card)] sm:p-3">
-          {qrSvg ? <div className="[&>svg]:h-auto [&>svg]:w-full" dangerouslySetInnerHTML={{ __html: qrSvg }} /> : <div className="aspect-square rounded-lg bg-surface-muted" />}
-          <p className="mt-2 text-center text-[11px] font-medium text-muted">{chrome.scanMenu}</p>
+        <div className="grid gap-2 sm:grid-cols-3">
+          {chips.map(([title, body]) => (
+            <div key={title} className="rounded-2xl border border-line bg-surface/95 px-3 py-2 shadow-[var(--shadow-card)]">
+              <p className="text-xs font-semibold text-foreground">{title}</p>
+              <p className="mt-0.5 text-[11px] text-muted">{body}</p>
+            </div>
+          ))}
         </div>
       </div>
     </div>
@@ -260,19 +298,48 @@ function MenuStage({ chrome, qrSvg }: { chrome: HomeChrome; qrSvg: string | null
 function Features({ locale, content }: { locale: Locale; content: HomepageContent }) {
   const title = localizedText(content.features.title, locale);
   return (
-    <section id={sectionAnchors.features} className="mx-auto w-full max-w-6xl scroll-mt-24 px-4 py-8 sm:px-6">
+    <section id={sectionAnchors.features} className="mx-auto w-full max-w-6xl scroll-mt-24 px-4 py-12 sm:px-6">
       {title ? <h2 className="mb-6 text-3xl font-semibold tracking-tight">{title}</h2> : null}
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {content.features.items.filter((item) => item.enabled).map((item) => {
           const Icon = featureIcon[item.icon];
           return (
-            <article key={item.id} className="rounded-2xl border border-line bg-surface p-5 shadow-[var(--shadow-card)]">
+            <article key={item.id} className="rounded-2xl border border-line bg-surface p-5 shadow-[var(--shadow-card)] transition hover:-translate-y-0.5 hover:border-brand/30">
               <span className="inline-flex size-10 items-center justify-center rounded-xl bg-brand/10 text-brand"><Icon className="size-5" aria-hidden="true" /></span>
               <h3 className="mt-4 text-base font-semibold">{localizedText(item.title, locale)}</h3>
               <p className="mt-2 text-sm leading-6 text-muted">{localizedText(item.body, locale)}</p>
             </article>
           );
         })}
+      </div>
+    </section>
+  );
+}
+
+function Platform({ locale, content }: { locale: Locale; content: HomepageContent }) {
+  const groups = content.platform.groups.filter((group) => group.enabled && group.items.some((item) => item.enabled));
+  return (
+    <section id={sectionAnchors.platform} className="scroll-mt-24 bg-surface-muted/70 py-16">
+      <div className="mx-auto w-full max-w-6xl px-4 sm:px-6">
+        <p className="text-xs font-semibold uppercase tracking-wide text-brand">{localizedText(content.platform.eyebrow, locale)}</p>
+        <h2 className="mt-2 max-w-3xl text-3xl font-semibold tracking-tight">{localizedText(content.platform.title, locale)}</h2>
+        <p className="mt-2 max-w-2xl text-sm leading-6 text-muted">{localizedText(content.platform.description, locale)}</p>
+        <div className="mt-8 grid gap-4 lg:grid-cols-2">
+          {groups.map((group) => (
+            <article key={group.id} className="rounded-3xl border border-line bg-surface p-5 shadow-[var(--shadow-card)] sm:p-6">
+              <h3 className="text-lg font-semibold">{localizedText(group.title, locale)}</h3>
+              <p className="mt-1 text-sm leading-6 text-muted">{localizedText(group.body, locale)}</p>
+              <ul className="mt-4 grid gap-3 sm:grid-cols-2">
+                {group.items.filter((item) => item.enabled).map((item) => (
+                  <li key={item.id} className="rounded-2xl bg-surface-muted px-3 py-3">
+                    <p className="text-sm font-semibold">{localizedText(item.title, locale)}</p>
+                    <p className="mt-1 text-xs leading-5 text-muted">{localizedText(item.body, locale)}</p>
+                  </li>
+                ))}
+              </ul>
+            </article>
+          ))}
+        </div>
       </div>
     </section>
   );
@@ -285,7 +352,7 @@ function How({ locale, content, chrome, qrSvg }: { locale: Locale; content: Home
       <div className="rounded-3xl bg-orange-50/80 p-6 dark:bg-orange-950/20 sm:p-8">
         <p className="text-xs font-semibold uppercase tracking-wide text-brand">{localizedText(content.how.eyebrow, locale)}</p>
         <h2 className="mt-2 text-3xl font-semibold tracking-tight">{localizedText(content.how.title, locale)}</h2>
-        <ol className="mt-6 grid gap-4 sm:grid-cols-3">
+        <ol className="mt-6 grid gap-4 sm:grid-cols-2">
           {content.how.items.filter((item) => item.enabled).map((item, index) => (
             <li key={item.id}>
               <span className="inline-flex size-8 items-center justify-center rounded-full bg-brand text-sm font-semibold text-white">{index + 1}</span>
@@ -295,7 +362,7 @@ function How({ locale, content, chrome, qrSvg }: { locale: Locale; content: Home
           ))}
         </ol>
       </div>
-      <MenuStage chrome={chrome} qrSvg={qrSvg} />
+      <MenuStage chrome={chrome} qrSvg={qrSvg} locale={locale} />
     </section>
   );
 }
@@ -348,14 +415,8 @@ function Pricing({ locale, content, plans, chrome, accountHref }: { locale: Loca
             const badge = localizedText(card.badge, locale);
             const price = formatMoney(plan.amountCents, plan.currency, locale);
             const blurb = localizedText(card.blurb, locale) || plan.description || "";
-            const custom = card.features.map((feature) => localizedText(feature, locale)).filter(Boolean);
-            const features = custom.length > 0 ? custom : [
-              chrome.locations.replace("{count}", String(plan.maxBusinesses)),
-              chrome.products.replace("{count}", String(plan.maxProducts)),
-              chrome.layouts.replace("{count}", String(plan.maxThemes)),
-              ...(plan.customDomains ? [chrome.customDomain] : []),
-              chrome.analytics.replace("{count}", String(plan.analyticsRetentionDays)),
-            ];
+            const custom = card.features.map((feature) => localizedText(feature, locale)).filter(Boolean).map((text) => ({ text, included: true }));
+            const features = [...custom, ...planDisplayItems(plan, planDisplayCopy(locale))];
             const label = localizedText(card.cta, locale) || (plan.amountCents === 0 ? chrome.getStarted : chrome.choosePlan);
             return (
               <article key={plan.id} className={`flex flex-col rounded-2xl border bg-surface p-5 shadow-[var(--shadow-card)] ${badge ? "border-brand" : "border-line"}`}>
@@ -365,9 +426,7 @@ function Pricing({ locale, content, plans, chrome, accountHref }: { locale: Loca
                 </div>
                 {blurb ? <p className="mt-2 text-sm text-muted">{blurb}</p> : null}
                 <p className="mt-4 text-3xl font-semibold">{price || plan.currency}<span className="text-sm font-medium text-muted"> {chrome.perMonth}</span></p>
-                <ul className="mt-4 flex flex-1 flex-col gap-2 text-sm">
-                  {features.map((feature) => <li key={feature} className="inline-flex items-start gap-2"><Check className="mt-0.5 size-4 shrink-0 text-emerald-600" aria-hidden="true" />{feature}</li>)}
-                </ul>
+                <PlanFeatureList items={features} />
                 <Link href={accountHref} className={`mt-5 inline-flex h-11 items-center justify-center rounded-xl text-sm font-semibold ${badge ? "bg-brand text-white hover:bg-brand-hover" : "border border-line hover:bg-surface-muted"}`}>{label}</Link>
               </article>
             );

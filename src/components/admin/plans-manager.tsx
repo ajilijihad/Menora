@@ -511,6 +511,7 @@ function PlanEditor({
                 initial={plan ? plan[field.column] : field.free}
                 open={openHelp === field.form}
                 onHelp={() => toggleHelp(field.form)}
+                onDirty={markDirty}
               />
             ))}
           </div>
@@ -581,7 +582,10 @@ function HiddenPlan({
       ))}
       <input type="hidden" name="analyticsRetentionDays" value={plan.analytics_retention_days} />
       {planCountFields.map((field) => (
-        <input key={field.form} type="hidden" name={field.form} value={plan[field.column] ?? ""} />
+        <span key={field.form}>
+          <input type="hidden" name={field.form} value={plan[field.column] ?? ""} />
+          <input type="hidden" name={`${field.form}Unlimited`} value={plan[field.column] === null ? "on" : ""} />
+        </span>
       ))}
       {active ? <input type="hidden" name="isActive" value="on" /> : null}
       {plan.custom_domains ? <input type="hidden" name="customDomains" value="on" /> : null}
@@ -760,6 +764,7 @@ function UsageCount({
   initial,
   open,
   onHelp,
+  onDirty,
 }: {
   id: string;
   name: string;
@@ -773,10 +778,15 @@ function UsageCount({
   initial: number | null;
   open: boolean;
   onHelp: () => void;
+  onDirty: () => void;
 }) {
   const [unlimited, setUnlimited] = useState(initial === null);
   const [amount, setAmount] = useState(initial === null ? String(fallback) : String(initial));
   const helpId = `${id}-help`;
+  function toggleUnlimited(checked: boolean) {
+    setUnlimited(checked);
+    onDirty();
+  }
   return (
     <div className="flex flex-col gap-2 rounded-xl border border-line p-3">
       <div className="flex items-center justify-between gap-2">
@@ -786,21 +796,22 @@ function UsageCount({
       {open ? <p id={helpId} className="text-xs leading-5 text-muted">{help}</p> : null}
       <input
         id={id}
-        name={unlimited ? undefined : name}
         type="number"
         inputMode="numeric"
         required={!unlimited}
         disabled={unlimited}
+        readOnly={unlimited}
         min={min}
         max={max}
         step={1}
-        value={unlimited ? "" : amount}
-        placeholder={unlimited ? unlimitedLabel : undefined}
+        value={amount}
+        aria-disabled={unlimited}
         onChange={(event) => setAmount(event.target.value)}
         className={fieldClassName}
       />
-      {unlimited ? <input type="hidden" name={name} value="" /> : null}
-      <Checkbox checked={unlimited} onCheckedChange={setUnlimited} label={unlimitedLabel} />
+      <input type="hidden" name={name} value={unlimited ? "" : amount} />
+      <input type="hidden" name={`${name}Unlimited`} value={unlimited ? "on" : ""} />
+      <Checkbox checked={unlimited} onCheckedChange={toggleUnlimited} label={unlimitedLabel} />
     </div>
   );
 }

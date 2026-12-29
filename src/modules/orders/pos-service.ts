@@ -94,7 +94,9 @@ async function canUsePos(session: PosSession, businessId: string, action: TeamAc
     staffPermissions = toPermissionKeys(role?.team_role_permissions);
   }
   const access = featureAccessFor(member.data.role, staffPermissions ? new Set(staffPermissions) : null);
-  return canAccessFeature(access, "pos", action);
+  if (!canAccessFeature(access, "pos", action)) return false;
+  const { loadBusinessEntitlement } = await import("@/modules/billing/plan-guard");
+  return (await loadBusinessEntitlement(businessId)).featurePos;
 }
 
 const lineSchema = z.object({
@@ -380,11 +382,14 @@ export async function setPosOrderStatus(raw: unknown): Promise<PosStatusResult> 
 
   // Both functions apply points once per order, so a retry cannot double them.
   if (to === "completed" || to === "cancelled") {
-    const { error } = await supabase.rpc(
-      to === "completed" ? "award_order_loyalty_points" : "refund_order_loyalty_points",
-      { target_order_id: orderId },
-    );
-    if (error) console.error("POS loyalty update failed", error.message);
+    const { loadBusinessEntitlement } = await import("@/modules/billing/plan-guard");
+    if ((await loadBusinessEntitlement(businessId)).featureLoyalty) {
+      const { error } = await supabase.rpc(
+        to === "completed" ? "award_order_loyalty_points" : "refund_order_loyalty_points",
+        { target_order_id: orderId },
+      );
+      if (error) console.error("POS loyalty update failed", error.message);
+    }
   }
 
   return { ok: true, status: to };
@@ -395,6 +400,8 @@ export async function listPosTables(businessId: string): Promise<PosTable[]> {
   // The Supabase client reads the clock to check the session, which must not happen
   // while prerendering. Other queries get this from `getAuthenticatedUser()`.
   await connection();
+  const { loadBusinessEntitlement } = await import("@/modules/billing/plan-guard");
+  if (!(await loadBusinessEntitlement(businessId)).featurePos) return [];
   const supabase = await createServerSupabaseClient();
   const { data, error } = await supabase
     .from("restaurant_tables")

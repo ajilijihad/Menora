@@ -63,6 +63,8 @@ export async function saveReservationSettingsAction(formData: FormData): Promise
     redirect(reservationsPath(locale, businessId, "invalid"));
   }
 
+  const { loadBusinessEntitlement } = await import("@/modules/billing/plan-guard");
+  const plan = await loadBusinessEntitlement(businessId);
   const current = await getOrderingSettings(businessId);
   const supabase = await createServerSupabaseClient();
   const payload = {
@@ -70,7 +72,7 @@ export async function saveReservationSettingsAction(formData: FormData): Promise
     ordering_enabled: current.orderingEnabled,
     delivery_enabled: current.deliveryEnabled,
     dine_in_enabled: current.dineInEnabled,
-    reservation_enabled: parsed.data.reservationEnabled,
+    reservation_enabled: plan.featureReservations && parsed.data.reservationEnabled,
     reservation_max_duration_minutes: parsed.data.reservationMaxDurationMinutes,
     delivery_fee_cents: current.deliveryFeeCents,
     free_delivery_min_cents: current.freeDeliveryMinCents,

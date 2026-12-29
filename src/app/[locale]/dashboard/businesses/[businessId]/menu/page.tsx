@@ -149,6 +149,8 @@ async function MenuContent({
     }
   }
   const publishedMenu = business.isPublished && business.status === "active";
+  const { loadBusinessEntitlement } = await import("@/modules/billing/plan-guard");
+  const qrAllowed = (await loadBusinessEntitlement(business.id)).featureQr;
   const productLimitReached = !productAllowed;
   const categoryLimitReached = !categoryAllowed;
   const planLimitReached = productLimitReached || categoryLimitReached;
@@ -234,7 +236,7 @@ async function MenuContent({
         <div className="flex flex-wrap items-center gap-2">
           {publishedMenu ? null : <p className="text-sm text-muted">{copy.publicHidden}</p>}
           <Link href={`${base}/appearance`} className={primaryClassName}>{copy.customizeAppearance}</Link>
-          <Link href={`${base}/qr`} className={secondaryClassName}>{dictionary.qr.title}</Link>
+          {qrAllowed ? <Link href={`${base}/qr`} className={secondaryClassName}>{dictionary.qr.title}</Link> : null}
         </div>
       </section>
       <MenuTabs

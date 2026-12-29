@@ -118,6 +118,7 @@ export default async function PublicMenuPage({ params, searchParams }: MenuPageP
     notFound();
   }
 
+  let bilingual = true;
   if (result.status === "ready") {
     const cookieStore = await cookies();
     const choice = menuLanguageChoice(
@@ -127,6 +128,7 @@ export default async function PublicMenuPage({ params, searchParams }: MenuPageP
     );
     const { loadBusinessEntitlement } = await import("@/modules/billing/plan-guard");
     const plan = await loadBusinessEntitlement(result.menu.businessId);
+    bilingual = plan.featureBilingual;
     if (!plan.featureBilingual && locale !== result.menu.defaultLanguage) {
       redirect(`/${result.menu.defaultLanguage}/menu/${result.menu.slug}${menuQuerySuffix(query)}`);
     }
@@ -208,6 +210,7 @@ export default async function PublicMenuPage({ params, searchParams }: MenuPageP
         addresses={addresses}
         activeOrders={activeOrders}
         initialCartLines={initialCartLines}
+        bilingual={bilingual}
       />
     </div>
   );

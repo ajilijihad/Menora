@@ -32,6 +32,8 @@ export async function GET(request: Request, context: RouteContext) {
 
   const business = await getMyBusiness(businessId);
   if (!business || !canEditBusiness(business.role)) return new Response(null, { status: 404 });
+  const { loadBusinessEntitlement } = await import("@/modules/billing/plan-guard");
+  if (!(await loadBusinessEntitlement(businessId)).featureProfit) return new Response(null, { status: 404 });
 
   const url = new URL(request.url);
   const range = parseProfitRange({

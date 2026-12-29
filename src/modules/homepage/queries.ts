@@ -2,6 +2,7 @@ import "server-only";
 
 import { cacheLife, cacheTag } from "next/cache";
 
+import { basePlanColumns, fullPlanColumns, planLimitsFromRow, themePlanColumns, type PlanLimitSource } from "@/lib/billing/plan-catalog";
 import { EnvConfigError } from "@/lib/env/error";
 import { homepageCacheTag, publicPlansCacheTag } from "@/lib/homepage/cache";
 import { homepageLoaderUrl } from "@/lib/homepage/media";
@@ -78,29 +79,26 @@ async function readPublicPlansCached(): Promise<PublicPlan[]> {
   cacheTag(publicPlansCacheTag);
 
   const supabase = createPublicSupabaseClient();
-  const result = await supabase
-    .from("subscription_plans")
-    .select(
-      "id, code, name, description, amount_cents, currency, is_active, max_businesses, max_products, max_categories, max_themes, analytics_retention_days, custom_domains",
-    )
-    .eq("is_active", true)
-    .order("amount_cents");
-  if (result.error || !result.data) {
+  const themed = await supabase.from("subscription_plans").select(themePlanColumns).eq("is_active", true).order("amount_cents");
+  let rows = themed.data as Array<PlanLimitSource & { id: string }> | null;
+  if (themed.error) {
+    const full = await supabase.from("subscription_plans").select(fullPlanColumns).eq("is_active", true).order("amount_cents");
+    if (!full.error) {
+      rows = full.data as Array<PlanLimitSource & { id: string }> | null;
+    } else {
+      const basic = await supabase.from("subscription_plans").select(basePlanColumns).eq("is_active", true).order("amount_cents");
+      if (basic.error || !basic.data) {
+        return [];
+      }
+      rows = basic.data as Array<PlanLimitSource & { id: string }>;
+    }
+  }
+  if (!rows) {
     return [];
   }
-  return result.data.map((plan) => ({
+  return rows.map((plan) => ({
     id: plan.id,
-    code: plan.code,
-    name: plan.name,
-    description: plan.description,
-    amountCents: plan.amount_cents,
-    currency: plan.currency,
-    maxBusinesses: plan.max_businesses,
-    maxProducts: plan.max_products,
-    maxCategories: plan.max_categories,
-    maxThemes: plan.max_themes,
-    analyticsRetentionDays: plan.analytics_retention_days,
-    customDomains: plan.custom_domains,
+    ...planLimitsFromRow(plan),
   }));
 }
 

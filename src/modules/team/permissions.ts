@@ -45,12 +45,16 @@ export async function getFeatureCapabilities(
   if (!business) {
     return { business: null, canView: false, canCreate: false, canEdit: false, canDelete: false };
   }
-  const access = await getBusinessFeatureAccess(businessId);
+  const [access, entitlement] = await Promise.all([
+    getBusinessFeatureAccess(businessId),
+    loadBusinessEntitlement(businessId),
+  ]);
+  const allowed = planAllowsFeature(entitlement, feature);
   return {
     business,
-    canView: canAccessFeature(access, feature, "view"),
-    canCreate: canAccessFeature(access, feature, "create"),
-    canEdit: canAccessFeature(access, feature, "edit"),
-    canDelete: canAccessFeature(access, feature, "delete"),
+    canView: allowed && canAccessFeature(access, feature, "view"),
+    canCreate: allowed && canAccessFeature(access, feature, "create"),
+    canEdit: allowed && canAccessFeature(access, feature, "edit"),
+    canDelete: allowed && canAccessFeature(access, feature, "delete"),
   };
 }

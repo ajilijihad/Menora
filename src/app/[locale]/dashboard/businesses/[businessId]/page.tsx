@@ -107,8 +107,6 @@ async function BusinessContent({
       businessCurrency(id),
     ]);
   });
-  // Not awaited here: the page shows first and these cards fill in when ready.
-  const analyticsPromise = preload(businessId, (id) => loadAnalyticsSummary(id, undefined, undefined)).catch(() => null);
   const business = await getMyBusiness(businessId);
   if (!business) {
     notFound();
@@ -120,6 +118,10 @@ async function BusinessContent({
     loadBusinessEntitlement(business.id),
   ]);
   const planFeatures = new Set(planNavFeatures(entitlement));
+  // Not awaited here: the page shows first and these cards fill in when ready.
+  const analyticsPromise = planFeatures.has("analytics")
+    ? preload(businessId, (id) => loadAnalyticsSummary(id, undefined, undefined)).catch(() => null)
+    : Promise.resolve(null);
   if (access?.isStaffRole && !canAccessFeature(access, "dashboard", "view")) {
     const features = [...viewableFeatures(access)];
     return (
@@ -205,6 +207,7 @@ async function BusinessContent({
             currency={currency}
             overviewPromise={overviewPromise}
             analyticsPromise={analyticsPromise}
+            showAnalytics={planFeatures.has("analytics")}
           />
         </Suspense>
         <Suspense fallback={<CardsLoading compact label={dict.states.loading} />}>
@@ -272,12 +275,14 @@ async function OverviewKpis({
   currency,
   overviewPromise,
   analyticsPromise,
+  showAnalytics,
 }: {
   locale: Locale;
   copy: DashboardCopy;
   currency: string;
   overviewPromise: OverviewPromise;
   analyticsPromise: AnalyticsPromise;
+  showAnalytics: boolean;
 }) {
   const overview = await overviewPromise;
   return (
@@ -308,21 +313,23 @@ async function OverviewKpis({
           tone="#F59E0B"
         />
       ) : null}
-      <Suspense
-        fallback={
-          <AnalyticsCard
-            size="hero"
-            className="col-span-2"
-            label={copy.views}
-            value="—"
-            detail={copy.viewsUnavailable}
-            icon={<BarChart3 className="size-5" />}
-            tone="#3B82F6"
-          />
-        }
-      >
-        <ViewsAnalyticsCard locale={locale} copy={copy} analyticsPromise={analyticsPromise} />
-      </Suspense>
+      {showAnalytics ? (
+        <Suspense
+          fallback={
+            <AnalyticsCard
+              size="hero"
+              className="col-span-2"
+              label={copy.views}
+              value="—"
+              detail={copy.viewsUnavailable}
+              icon={<BarChart3 className="size-5" />}
+              tone="#3B82F6"
+            />
+          }
+        >
+          <ViewsAnalyticsCard locale={locale} copy={copy} analyticsPromise={analyticsPromise} />
+        </Suspense>
+      ) : null}
       {overview?.reservationsToday != null ? (
         <AnalyticsCard
           label={copy.kpiReservationsToday}

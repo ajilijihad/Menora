@@ -6,6 +6,8 @@ import { redirect } from "next/navigation";
 import { adminPage, adminSearch, allowedFilter } from "@/lib/admin/list";
 import { parseLocale } from "@/lib/auth/schemas";
 import { planCountFields, planFlagFields } from "@/lib/billing/plan-catalog";
+import { readPlanCountValue } from "@/lib/billing/plan-count-form";
+import { refreshPublicPlansCache } from "@/lib/homepage/cache";
 import { menuThemes, normalizeAllowedThemes, type MenuTheme } from "@/lib/menus/appearance";
 import { isCurrencyCode } from "@/lib/menus/money";
 import { refreshPublicMenu } from "@/lib/menus/refresh-public-menu";
@@ -144,17 +146,8 @@ export async function savePlanFormAction(formData: FormData): Promise<void> {
   const limits: Record<string, number | boolean | null | string[]> = {};
   let limitsValid = true;
   for (const field of planCountFields) {
-    const raw = formData.get(field.form);
-    if (typeof raw !== "string") {
-      limitsValid = false;
-      break;
-    }
-    if (raw.trim() === "") {
-      limits[field.column] = null;
-      continue;
-    }
-    const value = readBounded(raw, field.min, field.max);
-    if (value === null) {
+    const value = readPlanCountValue(formData, field.form, field.min, field.max);
+    if (value === undefined) {
       limitsValid = false;
       break;
     }
@@ -211,6 +204,7 @@ export async function savePlanFormAction(formData: FormData): Promise<void> {
       failure = rpcNotice(themes.error);
     }
   }
+  refreshPublicPlansCache();
   revalidatePath(`/${locale}/admin/plans`);
   redirect(plansNotice(locale, failure ?? (creating ? "created" : "saved"), formData));
 }
@@ -238,6 +232,7 @@ export async function deletePlanFormAction(formData: FormData): Promise<void> {
   const failure = removed.error?.message?.includes("still referenced")
     ? "in_use"
     : rpcNotice(removed.error);
+  refreshPublicPlansCache();
   revalidatePath(`/${locale}/admin/plans`);
   redirect(plansNotice(locale, failure ?? "deleted", formData));
 }

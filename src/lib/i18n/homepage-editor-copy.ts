@@ -28,7 +28,7 @@ export type HomepageEditorCopy = {
   removeImage: string;
   imageHint: string;
   alt: string;
-  sections: Record<"website" | "hero" | "features" | "how" | "examples" | "pricing" | "testimonials" | "faq" | "cta" | "footer" | "seo", string>;
+  sections: Record<"website" | "hero" | "features" | "platform" | "how" | "examples" | "pricing" | "testimonials" | "faq" | "cta" | "footer" | "seo", string>;
   fields: Record<string, string>;
   messages: Record<"forbidden" | "invalid" | "failed" | "unconfigured" | "image_type" | "image_too_large", string>;
   testimonialsEmpty: string;
@@ -118,6 +118,7 @@ const english: HomepageEditorCopy = {
     website: "Website",
     hero: "Hero section",
     features: "Features",
+    platform: "Platform",
     how: "How it works",
     examples: "Menu examples",
     pricing: "Pricing",
@@ -262,6 +263,7 @@ const arabic: HomepageEditorCopy = {
     website: "الموقع",
     hero: "قسم البداية",
     features: "المزايا",
+    platform: "المنصة",
     how: "كيف يعمل",
     examples: "أمثلة القوائم",
     pricing: "الأسعار",

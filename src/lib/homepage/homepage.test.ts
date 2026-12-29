@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
+import { planLimitsFromRow } from "../billing/plan-catalog";
 import {
   defaultHomepageContent,
   isSafePublicHref,
@@ -11,17 +12,20 @@ import {
 
 const plan = (code: string, amountCents: number): PublicPlan => ({
   id: "00000000-0000-4000-8000-000000000010",
-  code,
-  name: code,
-  description: null,
-  amountCents,
-  currency: "USD",
-  maxBusinesses: 1,
-  maxProducts: 25,
-  maxCategories: 10,
-  maxThemes: 1,
-  analyticsRetentionDays: 7,
-  customDomains: false,
+  ...planLimitsFromRow({
+    code,
+    name: code,
+    description: null,
+    amount_cents: amountCents,
+    currency: "USD",
+    is_active: true,
+    max_businesses: 1,
+    max_products: 25,
+    max_categories: 10,
+    max_themes: 1,
+    analytics_retention_days: 7,
+    custom_domains: false,
+  }),
 });
 
 test("homepage content", async (t) => {
@@ -30,6 +34,21 @@ test("homepage content", async (t) => {
     assert.equal(content.testimonials.items.length, 0);
     assert.equal(content.testimonials.enabled, false);
     assert.equal(readHomepage(content).valid, true);
+    assert.equal(content.platform.groups.length, 4);
+    const legacyMenuSite = structuredClone(content) as Record<string, unknown>;
+    delete legacyMenuSite.platform;
+    legacyMenuSite.order = ["hero", "features", "how", "examples", "pricing", "testimonials", "faq", "cta"];
+    (legacyMenuSite.nav as { platform?: unknown }).platform = undefined;
+    (legacyMenuSite.hero as { title: { en: string; ar: string } }).title = { en: "Digital menus for every location.", ar: "قوائم رقمية لكل فرع." };
+    (legacyMenuSite.features as { items: Array<{ title: { en: string; ar: string } }> }).items = [
+      { title: { en: "Instant access", ar: "وصول فوري" } },
+    ] as never;
+    const upgraded = readHomepage(legacyMenuSite);
+    assert.equal(upgraded.valid, true);
+    assert.equal(upgraded.content.order.includes("platform"), true);
+    assert.equal(upgraded.content.hero.title.en, "Run the menu, the floor, and the business from one place.");
+    assert.equal(upgraded.content.features.items.length, 8);
+    assert.equal(upgraded.content.platform.groups[0]?.title.en, "Guest experience");
     assert.equal(readHomepage({ ...content, hero: { ...content.hero, secondaryHref: "javascript:alert(1)" } }).valid, false);
     assert.equal(isSafePublicHref("#pricing"), true);
     assert.equal(isSafePublicHref("https://menor.example/pricing"), true);

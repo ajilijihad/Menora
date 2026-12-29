@@ -62,22 +62,6 @@ export function Checkbox({
     input.indeterminate = indeterminate;
   }, [indeterminate]);
 
-  useEffect(() => {
-    const input = inputRef.current;
-    if (!input) {
-      return;
-    }
-
-    // A click on a checkbox nested in a label is delivered twice. Stopping it
-    // on the input keeps one toggle for both direct clicks and label clicks.
-    // onCheckedChange is handled by onChange so controlled checkboxes stay in sync.
-    const handleClick = (event: MouseEvent) => {
-      event.stopPropagation();
-    };
-    input.addEventListener("click", handleClick);
-    return () => input.removeEventListener("click", handleClick);
-  }, []);
-
   const box = visuallyHidden ? (
     <input
       ref={inputRef}

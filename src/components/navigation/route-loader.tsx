@@ -101,6 +101,16 @@ function RouteLoaderInner({ imageUrl }: { imageUrl: string | null }) {
       begin();
     }
 
+    function onPopState() {
+      const search = window.location.search.startsWith("?")
+        ? window.location.search.slice(1)
+        : window.location.search;
+      if (routeKeyOf(window.location.pathname, search) === routeKeyRef.current) {
+        return;
+      }
+      begin();
+    }
+
     function onSubmit(event: SubmitEvent) {
       if (event.defaultPrevented) return;
       const form = event.target;
@@ -131,13 +141,13 @@ function RouteLoaderInner({ imageUrl }: { imageUrl: string | null }) {
 
     document.addEventListener("click", onClick, true);
     document.addEventListener("submit", onSubmit, true);
-    window.addEventListener("popstate", begin);
+    window.addEventListener("popstate", onPopState);
     return () => {
       clearTimers();
       observer.disconnect();
       document.removeEventListener("click", onClick, true);
       document.removeEventListener("submit", onSubmit, true);
-      window.removeEventListener("popstate", begin);
+      window.removeEventListener("popstate", onPopState);
     };
   }, []);
 

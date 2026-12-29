@@ -9,3 +9,7 @@ export function refreshHomepageCache() {
   updateTag(homepageCacheTag);
   updateTag(publicPlansCacheTag);
 }
+
+export function refreshPublicPlansCache() {
+  updateTag(publicPlansCacheTag);
+}

@@ -34,6 +34,7 @@ type MenuViewProps = {
   addresses?: CustomerAddressRecord[];
   activeOrders?: ActiveCustomerOrder[];
   initialCartLines?: ReorderCartLine[];
+  bilingual?: boolean;
 };
 
 type MenuMode = "browse" | "order" | "reserve";
@@ -98,6 +99,7 @@ function MenuViewInner({
   addresses = [],
   activeOrders = [],
   initialCartLines = [],
+  bilingual = true,
 }: MenuViewProps) {
   const orderingEnabled = menu.ordering.enabled;
   const reservationEnabled = menu.ordering.reservationEnabled;
@@ -206,11 +208,11 @@ function MenuViewInner({
     );
   }
 
-  const language = (
+  const language = bilingual ? (
     <a href={`/menu/${menu.slug}?lang=${other}`} className="font-medium underline-offset-4 hover:underline">
       {copy.switchLanguage}
     </a>
-  );
+  ) : null;
   const props = {
     menu,
     locale,
