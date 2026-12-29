@@ -35,11 +35,9 @@ type Flip = {
   dir: "next" | "prev";
   from: number;
   to: number;
-  angle: number;
-  animate: boolean;
 };
 
-const TURN_MS = 780;
+const TURN_MS = 920;
 
 export function FreshGreenMenu(props: ThemeProps) {
   const { menu, locale, copy, query, onQueryChange, language } = props;
@@ -49,7 +47,6 @@ export function FreshGreenMenu(props: ThemeProps) {
   const [index, setIndex] = useState(0);
   const [flip, setFlip] = useState<Flip | null>(null);
   const rtl = locale === "ar";
-  const closedAngle = rtl ? 180 : -180;
 
   const pages = useMemo<BookPage[]>(() => {
     const next: BookPage[] = [{ id: "cover", kind: "cover" }];
@@ -75,26 +72,11 @@ export function FreshGreenMenu(props: ThemeProps) {
     if (flip || target === safeIndex || target < 0 || target >= pages.length) {
       return;
     }
-    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     playPageTurnSound();
-    if (reduceMotion) {
-      setIndex(target);
-      return;
-    }
-    const dir = target > safeIndex ? "next" : "prev";
     setFlip({
-      dir,
+      dir: target > safeIndex ? "next" : "prev",
       from: safeIndex,
       to: target,
-      angle: dir === "next" ? 0 : closedAngle,
-      animate: false,
-    });
-    requestAnimationFrame(() => {
-      setFlip((current) =>
-        current
-          ? { ...current, angle: dir === "next" ? closedAngle : 0, animate: true }
-          : current,
-      );
     });
   }
 
@@ -111,14 +93,12 @@ export function FreshGreenMenu(props: ThemeProps) {
   }, []);
 
   useEffect(() => {
-    if (!flip?.animate) return;
-    const done = flip.dir === "next" ? flip.angle === closedAngle : flip.angle === 0;
-    if (!done) return;
+    if (!flip) return;
     const timer = window.setTimeout(() => {
       finishFlip(flip.to);
-    }, TURN_MS);
+    }, TURN_MS + 80);
     return () => window.clearTimeout(timer);
-  }, [closedAngle, flip]);
+  }, [flip]);
 
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
@@ -178,7 +158,7 @@ export function FreshGreenMenu(props: ThemeProps) {
           className={`menu-book-stage mx-auto flex min-h-0 w-full max-w-5xl flex-1 flex-col px-3 @xl:px-6 ${ordering.bottomPad}`}
         >
           <MenuStatus menu={menu} copy={copy} query="" />
-          <div className="relative min-h-0 flex-1">
+          <div className="menu-book-view relative min-h-0 flex-1">
             <BookBinding />
             <BookSheet
               page={pages[underIndex]}
@@ -189,13 +169,13 @@ export function FreshGreenMenu(props: ThemeProps) {
               pages={pages}
               onOpenCategory={openCategory}
             />
-            {flip ? <div className={`menu-book-under-shade ${flip.animate ? "is-turning" : ""}`} aria-hidden="true" /> : null}
+            {flip ? <div className="menu-book-under-shade is-turning" aria-hidden="true" /> : null}
             {flip && topIndex != null && pages[topIndex] ? (
               <div
-                className={`menu-book-sheet absolute inset-0 z-10 ${flip.animate ? "is-turning" : ""}`}
-                style={{
-                  transform: `rotateY(${flip.angle}deg)`,
-                  transition: flip.animate ? `transform ${TURN_MS}ms cubic-bezier(0.22, 0.61, 0.24, 1)` : "none",
+                className={`menu-book-sheet absolute inset-0 z-10 is-turning ${flip.dir === "next" ? "menu-book-flip-next" : "menu-book-flip-prev"}`}
+                onAnimationEnd={(event) => {
+                  if (event.target !== event.currentTarget) return;
+                  finishFlip(flip.to);
                 }}
               >
                 <div className="menu-book-face menu-book-front">

@@ -149,6 +149,12 @@ body:has([data-auth]:not([style*="display: none"])) > header {
   perspective-origin: center center;
 }
 
+.menu-book-view {
+  perspective: 1600px;
+  perspective-origin: center center;
+  transform-style: preserve-3d;
+}
+
 .menu-book-arrow {
   display: grid;
   place-items: center;
@@ -214,12 +220,10 @@ body:has([data-auth]:not([style*="display: none"])) > header {
 .menu-book-sheet {
   transform-style: preserve-3d;
   transform-origin: left center;
-  filter: drop-shadow(-22px 14px 22px rgba(40, 70, 40, 0.22));
 }
 
 [dir="rtl"] .menu-book-sheet {
   transform-origin: right center;
-  filter: drop-shadow(22px 14px 22px rgba(40, 70, 40, 0.22));
 }
 
 .menu-book-face {
@@ -227,6 +231,11 @@ body:has([data-auth]:not([style*="display: none"])) > header {
   inset: 0;
   backface-visibility: hidden;
   transform-style: preserve-3d;
+  box-shadow: -18px 12px 24px rgba(40, 70, 40, 0.2);
+}
+
+[dir="rtl"] .menu-book-face {
+  box-shadow: 18px 12px 24px rgba(40, 70, 40, 0.2);
 }
 
 .menu-book-back {
@@ -253,7 +262,7 @@ body:has([data-auth]:not([style*="display: none"])) > header {
 }
 
 .menu-book-sheet.is-turning .menu-book-shade {
-  animation: menu-book-shade 780ms ease-in-out forwards;
+  animation: menu-book-shade 920ms ease-in-out forwards;
 }
 
 .menu-book-under-shade {
@@ -266,7 +275,7 @@ body:has([data-auth]:not([style*="display: none"])) > header {
 }
 
 .menu-book-under-shade.is-turning {
-  animation: menu-book-under 780ms ease-in-out forwards;
+  animation: menu-book-under 920ms ease-in-out forwards;
 }
 
 [dir="rtl"] .menu-book-shade,
@@ -285,21 +294,12 @@ body:has([data-auth]:not([style*="display: none"])) > header {
   100% { opacity: 0; }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .menu-book-sheet,
-  .menu-book-shade,
-  .menu-book-under-shade {
-    animation: none !important;
-    transition: none !important;
-  }
-}
-
 .menu-book-flip-next {
-  animation: menu-book-next 640ms ease-in-out forwards;
+  animation: menu-book-next 920ms cubic-bezier(0.22, 0.61, 0.24, 1) forwards;
 }
 
 .menu-book-flip-prev {
-  animation: menu-book-prev 640ms ease-in-out forwards;
+  animation: menu-book-prev 920ms cubic-bezier(0.22, 0.61, 0.24, 1) forwards;
 }
 
 [dir="rtl"] .menu-book-flip-next {
@@ -311,37 +311,37 @@ body:has([data-auth]:not([style*="display: none"])) > header {
 }
 
 @keyframes menu-book-next {
-  from {
+  0% {
     transform: rotateY(0deg);
   }
-  to {
+  100% {
     transform: rotateY(-180deg);
   }
 }
 
 @keyframes menu-book-prev {
-  from {
+  0% {
     transform: rotateY(-180deg);
   }
-  to {
+  100% {
     transform: rotateY(0deg);
   }
 }
 
 @keyframes menu-book-next-rtl {
-  from {
+  0% {
     transform: rotateY(0deg);
   }
-  to {
+  100% {
     transform: rotateY(180deg);
   }
 }
 
 @keyframes menu-book-prev-rtl {
-  from {
+  0% {
     transform: rotateY(180deg);
   }
-  to {
+  100% {
     transform: rotateY(0deg);
   }
 }
