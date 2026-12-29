@@ -46,6 +46,9 @@ export type Database = {
           account_kind: "customer" | "business";
           avatar_path: string | null;
           dashboard_color: string | null;
+          dashboard_background: string | null;
+          dashboard_font: string | null;
+          dashboard_font_size: string | null;
           created_at: string;
           updated_at: string;
         };
@@ -57,6 +60,9 @@ export type Database = {
           account_kind?: "customer" | "business";
           avatar_path?: string | null;
           dashboard_color?: string | null;
+          dashboard_background?: string | null;
+          dashboard_font?: string | null;
+          dashboard_font_size?: string | null;
           created_at?: string;
           updated_at?: string;
         };
@@ -67,6 +73,9 @@ export type Database = {
           account_kind?: "customer" | "business";
           avatar_path?: string | null;
           dashboard_color?: string | null;
+          dashboard_background?: string | null;
+          dashboard_font?: string | null;
+          dashboard_font_size?: string | null;
           updated_at?: string;
         };
         Relationships: [];

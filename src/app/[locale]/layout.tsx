@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Geist, Geist_Mono, IBM_Plex_Sans_Arabic, Noto_Sans_Arabic } from "next/font/google";
+import { Cairo, Geist, Geist_Mono, IBM_Plex_Sans_Arabic, Noto_Sans_Arabic, Tajawal } from "next/font/google";
 import { notFound } from "next/navigation";
 import { Suspense, type ReactNode } from "react";
 
@@ -36,6 +36,17 @@ const plex = IBM_Plex_Sans_Arabic({
   variable: "--font-plex",
   subsets: ["arabic", "latin"],
   weight: ["400", "500", "600", "700"],
+});
+
+const cairo = Cairo({
+  variable: "--font-cairo",
+  subsets: ["arabic", "latin"],
+});
+
+const tajawal = Tajawal({
+  variable: "--font-tajawal",
+  subsets: ["arabic", "latin"],
+  weight: ["400", "500", "700"],
 });
 
 export const viewport: Viewport = {
@@ -109,7 +120,7 @@ export default async function LocaleLayout({
       lang={locale}
       dir={localeDir(locale)}
       suppressHydrationWarning
-      className={`${geistSans.variable} ${geistMono.variable} ${notoArabic.variable} ${plex.variable} h-full antialiased`}
+      className={`${geistSans.variable} ${geistMono.variable} ${notoArabic.variable} ${plex.variable} ${cairo.variable} ${tajawal.variable} h-full antialiased`}
     >
       <body data-locale={locale} className="flex min-h-full flex-col">
         <PlatformBrandStyle color={page.content.site.brandColor} />

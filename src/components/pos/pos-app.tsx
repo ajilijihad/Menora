@@ -19,6 +19,8 @@ type Props = {
   locale: Locale;
   businessId: string;
   businessName: string;
+  platformName: string;
+  platformLogoUrl: string | null;
   slug: string;
   currency: string;
   ordering: {
@@ -43,6 +45,8 @@ export function PosApp({
   locale,
   businessId,
   businessName,
+  platformName,
+  platformLogoUrl,
   slug,
   currency,
   ordering,
@@ -102,6 +106,8 @@ export function PosApp({
       <PosHeader
         locale={locale}
         businessId={businessId}
+        platformName={platformName}
+        platformLogoUrl={platformLogoUrl}
         copy={copy}
         tab={tab}
         onlineBadge={onlineBadge}

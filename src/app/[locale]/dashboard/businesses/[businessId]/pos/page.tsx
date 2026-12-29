@@ -4,9 +4,14 @@ import { Suspense } from "react";
 
 import { PosApp } from "@/components/pos/pos-app";
 import { canEditMenu } from "@/lib/businesses/access";
+import { EnvConfigError } from "@/lib/env/error";
+import { getPublicEnv } from "@/lib/env/public";
+import { homepageImageUrl } from "@/lib/homepage/media";
+import { localizedText } from "@/lib/homepage/schema";
 import { getDictionary } from "@/lib/i18n/dictionaries";
 import { isLocale } from "@/lib/i18n/locales";
 import { getMyBusiness } from "@/modules/businesses/queries";
+import { loadHomepage } from "@/modules/homepage/queries";
 import { getPublishedMenu } from "@/modules/menus/public-query";
 import { listPosTables } from "@/modules/orders/pos-service";
 import { LoadingState } from "@/components/states/loading-state";
@@ -47,7 +52,20 @@ async function PosContent({ params }: PageProps) {
 
   const dict = getDictionary(locale);
   // Orders are loaded by the browser so that the cashier never waits for them.
-  const [menuResult, tables] = await Promise.all([getPublishedMenu(business.slug), tablesPromise]);
+  const [menuResult, tables, homepage] = await Promise.all([
+    getPublishedMenu(business.slug),
+    tablesPromise,
+    loadHomepage(),
+  ]);
+  const platformName = localizedText(homepage.content.site.name, locale).trim() || dict.brand;
+  let platformLogoUrl: string | null = null;
+  try {
+    platformLogoUrl = homepageImageUrl(getPublicEnv().NEXT_PUBLIC_SUPABASE_URL, homepage.content.site.logoPath);
+  } catch (error) {
+    if (!(error instanceof EnvConfigError)) {
+      throw error;
+    }
+  }
 
   if (menuResult.status !== "ready") {
     return (
@@ -70,6 +88,8 @@ async function PosContent({ params }: PageProps) {
       locale={locale}
       businessId={business.id}
       businessName={business.name}
+      platformName={platformName}
+      platformLogoUrl={platformLogoUrl}
       slug={business.slug}
       currency={menuResult.menu.currency}
       ordering={menuResult.menu.ordering}

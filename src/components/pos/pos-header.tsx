@@ -13,6 +13,8 @@ export type PosTab = "cashier" | "online";
 export function PosHeader({
   locale,
   businessId,
+  platformName,
+  platformLogoUrl,
   copy,
   tab,
   onlineBadge,
@@ -23,6 +25,8 @@ export function PosHeader({
 }: {
   locale: Locale;
   businessId: string;
+  platformName: string;
+  platformLogoUrl: string | null;
   copy: PosCopy;
   tab: PosTab;
   onlineBadge: number;
@@ -32,12 +36,16 @@ export function PosHeader({
   /** Orders not confirmed by the server yet; leaving the page would drop them. */
   hasUnsaved: boolean;
 }) {
-  const [now, setNow] = useState(() => new Date());
+  const [now, setNow] = useState<Date | null>(null);
   const [fullscreen, setFullscreen] = useState(false);
   const [soundEnabled, setSoundEnabled] = useSoundPreference("pos", true);
 
   useEffect(() => {
-    const timer = window.setInterval(() => setNow(new Date()), 30_000);
+    function tick() {
+      setNow(new Date());
+    }
+    tick();
+    const timer = window.setInterval(tick, 30_000);
     return () => window.clearInterval(timer);
   }, []);
 
@@ -69,20 +77,31 @@ export function PosHeader({
     if (hasUnsaved && !window.confirm(copy.leaveUnsaved)) event.preventDefault();
   }
 
-  const timeLabel = new Intl.DateTimeFormat(locale === "ar" ? "ar" : "en", {
-    hour: "numeric",
-    minute: "2-digit",
-  }).format(now);
+  const timeLabel = now
+    ? new Intl.DateTimeFormat(locale === "ar" ? "ar" : "en", {
+        hour: "numeric",
+        minute: "2-digit",
+      }).format(now)
+    : "\u00a0";
 
   return (
     <header className="flex min-h-14 shrink-0 flex-wrap items-center gap-x-3 gap-y-2 border-b border-line/80 bg-surface px-3 py-2 shadow-sm sm:h-16 sm:flex-nowrap sm:px-6 sm:py-0">
       <Link
         href={`/${locale}/dashboard/businesses/${businessId}`}
         onNavigate={guardLeave}
+        title={platformName}
         className="inline-flex shrink-0 items-center gap-2 rounded-xl pe-2"
       >
-        <span className="grid size-9 place-items-center rounded-xl bg-brand text-sm font-bold text-white">M</span>
-        <span className="hidden text-base font-bold tracking-tight sm:inline">{copy.brand}</span>
+        {platformLogoUrl ? (
+          // The platform logo comes from the homepage editor and is already public.
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={platformLogoUrl} alt="" className="size-9 shrink-0 rounded-xl object-contain" />
+        ) : (
+          <span className="grid size-9 place-items-center rounded-xl bg-brand text-sm font-bold text-white">
+            {platformName.trim().slice(0, 1).toUpperCase() || "M"}
+          </span>
+        )}
+        <span className="hidden text-base font-bold tracking-tight sm:inline">{platformName || copy.brand}</span>
       </Link>
 
       <div className="flex shrink-0 rounded-full border border-line bg-surface-muted p-1 shadow-inner">
@@ -167,7 +186,10 @@ export function PosHeader({
         >
           {copy.language}
         </Link>
-        <time className="min-w-12 text-end sm:min-w-[4.5rem] text-sm font-semibold tabular-nums text-foreground">
+        <time
+          dateTime={now ? now.toISOString() : undefined}
+          className="min-w-12 text-end sm:min-w-[4.5rem] text-sm font-semibold tabular-nums text-foreground"
+        >
           {timeLabel}
         </time>
       </div>

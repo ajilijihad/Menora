@@ -11,6 +11,7 @@ import { buildAvatarPath, isSafeAvatarPath, profileMediaBucket } from "@/lib/aut
 import { parseAccountKind, postAuthPath } from "@/lib/auth/account-kind";
 import { profileUpdatePayload, signUpOptions } from "@/lib/auth/metadata";
 import { parseBrandColor } from "@/lib/businesses/brand-color";
+import { parseDashboardFont, parseDashboardFontSize } from "@/lib/dashboard/appearance";
 import { imageExtension, maxImageBytes } from "@/lib/businesses/media";
 import { sendWelcomeEmail } from "@/modules/email/account";
 import type { MessageCode } from "@/lib/auth/messages";
@@ -500,14 +501,28 @@ export async function updateProfileAction(
   return { status: "success", message: "profile_saved", values };
 }
 
+function missingAppearanceColumn(error: { code?: string; message: string }) {
+  return (
+    error.code === "42703"
+    || error.code === "PGRST204"
+    || error.message.includes("dashboard_background")
+    || error.message.includes("dashboard_font")
+    || error.message.includes("dashboard_font_size")
+  );
+}
+
 export async function updateAccountColorAction(formData: FormData): Promise<{ ok: true } | { ok: false }> {
   const locale = parseLocale(formData.get("locale"));
   if (!locale) {
     return { ok: false };
   }
 
-  const nextColor = parseBrandColor(formData.get("dashboardColor"));
-  if (!nextColor) {
+  const reset = formData.get("resetAppearance") === "1";
+  const nextColor = reset ? null : parseBrandColor(formData.get("dashboardColor"));
+  const nextBackground = reset ? null : parseBrandColor(formData.get("dashboardBackground"));
+  const nextFont = reset ? "plex" : parseDashboardFont(formData.get("dashboardFont"));
+  const nextFontSize = reset ? "medium" : parseDashboardFontSize(formData.get("dashboardFontSize"));
+  if ((!reset && !nextColor) || !nextFont || !nextFontSize) {
     return { ok: false };
   }
 
@@ -521,8 +536,26 @@ export async function updateAccountColorAction(formData: FormData): Promise<{ ok
     redirect(`/${locale}/login?next=${encodeURIComponent(`/${locale}/dashboard`)}`);
   }
 
-  const colorSave = await supabase.from("profiles").update({ dashboard_color: nextColor }).eq("id", user.id);
-  if (colorSave.error && colorSave.error.code !== "42703" && colorSave.error.code !== "PGRST204" && !colorSave.error.message.includes("dashboard_color")) {
+  const appearanceSave = await supabase
+    .from("profiles")
+    .update({
+      dashboard_color: nextColor,
+      dashboard_background: nextBackground,
+      dashboard_font: nextFont,
+      dashboard_font_size: nextFontSize,
+    })
+    .eq("id", user.id);
+
+  if (appearanceSave.error && missingAppearanceColumn(appearanceSave.error)) {
+    const colorSave = await supabase.from("profiles").update({ dashboard_color: nextColor }).eq("id", user.id);
+    if (colorSave.error && colorSave.error.code !== "42703" && colorSave.error.code !== "PGRST204" && !colorSave.error.message.includes("dashboard_color")) {
+      return { ok: false };
+    }
+    revalidatePath(`/${locale}/dashboard`, "layout");
+    return { ok: true };
+  }
+
+  if (appearanceSave.error && appearanceSave.error.code !== "42703" && appearanceSave.error.code !== "PGRST204" && !appearanceSave.error.message.includes("dashboard_color")) {
     return { ok: false };
   }
 

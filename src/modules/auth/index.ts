@@ -4,6 +4,12 @@ import { connection } from "next/server";
 import { cache } from "react";
 
 import { parseBrandColor } from "@/lib/businesses/brand-color";
+import {
+  defaultDashboardAppearance,
+  parseDashboardFont,
+  parseDashboardFontSize,
+  type DashboardAppearance,
+} from "@/lib/dashboard/appearance";
 import { EnvConfigError } from "@/lib/env/error";
 import { throwQueryError } from "@/lib/supabase/query-error";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
@@ -81,21 +87,40 @@ export const getOwnProfile = cache(async function getOwnProfile() {
 });
 
 export const readOwnDashboardColor = cache(async function readOwnDashboardColor(): Promise<string | null> {
+  const appearance = await readOwnDashboardAppearance();
+  return appearance.color;
+});
+
+export const readOwnDashboardAppearance = cache(async function readOwnDashboardAppearance(): Promise<DashboardAppearance> {
   const user = await getAuthenticatedUser();
   if (!user) {
-    return null;
+    return defaultDashboardAppearance;
   }
 
   const supabase = await createServerSupabaseClient();
-  const { data, error } = await supabase
+  const full = await supabase
+    .from("profiles")
+    .select("dashboard_color, dashboard_background, dashboard_font, dashboard_font_size")
+    .eq("id", user.id)
+    .maybeSingle();
+
+  if (!full.error) {
+    return {
+      color: parseBrandColor(full.data?.dashboard_color),
+      background: parseBrandColor(full.data?.dashboard_background),
+      font: parseDashboardFont(full.data?.dashboard_font) ?? defaultDashboardAppearance.font,
+      fontSize: parseDashboardFontSize(full.data?.dashboard_font_size) ?? defaultDashboardAppearance.fontSize,
+    };
+  }
+
+  const colorOnly = await supabase
     .from("profiles")
     .select("dashboard_color")
     .eq("id", user.id)
     .maybeSingle();
 
-  if (error) {
-    return null;
-  }
-
-  return parseBrandColor(data?.dashboard_color);
+  return {
+    ...defaultDashboardAppearance,
+    color: colorOnly.error ? null : parseBrandColor(colorOnly.data?.dashboard_color),
+  };
 });

@@ -5,6 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { LocaleSwitchLink } from "@/components/navigation/locale-switch-link";
 import { ThemeToggle } from "@/components/theme/theme-toggle";
 import { businessIdFromPath } from "@/lib/businesses/ids";
+import type { DashboardFont, DashboardFontSize } from "@/lib/dashboard/appearance";
 import type { DashboardCopy } from "@/lib/i18n/dashboard-copy";
 import type { NotificationsCopy } from "@/lib/i18n/notifications-copy";
 import type { Locale } from "@/lib/i18n/locales";
@@ -28,6 +29,10 @@ type DashboardTopbarProps = {
   displayName: string;
   accountId: string;
   accountColor: string;
+  accountDefaultColor: string;
+  accountBackground: string | null;
+  accountFont: DashboardFont;
+  accountFontSize: DashboardFontSize;
   avatarUrl: string | null;
   isAdmin: boolean;
   businesses: SidebarBusiness[];
@@ -46,6 +51,10 @@ export function DashboardTopbar({
   displayName,
   accountId,
   accountColor,
+  accountDefaultColor,
+  accountBackground,
+  accountFont,
+  accountFontSize,
   avatarUrl,
   isAdmin,
   businesses,
@@ -91,6 +100,10 @@ export function DashboardTopbar({
         copy={copy}
         accountId={accountId}
         color={accountColor}
+        defaultColor={accountDefaultColor}
+        background={accountBackground}
+        font={accountFont}
+        fontSize={accountFontSize}
       />
       {current ? (
         <NotificationsMenu

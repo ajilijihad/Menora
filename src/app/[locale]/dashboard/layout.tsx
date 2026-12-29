@@ -19,7 +19,7 @@ import { localizedText } from "@/lib/homepage/schema";
 import { getDictionary } from "@/lib/i18n/dictionaries";
 import { isLocale, type Locale } from "@/lib/i18n/locales";
 import { requestPathname } from "@/middleware-path";
-import { getAuthenticatedUser, getOwnProfile, readOwnDashboardColor } from "@/modules/auth";
+import { getAuthenticatedUser, getOwnProfile, readOwnDashboardAppearance } from "@/modules/auth";
 import { loadHomepage } from "@/modules/homepage/queries";
 import { loadBusinessEntitlement } from "@/modules/billing/plan-guard";
 import { listMyBusinesses } from "@/modules/businesses/queries";
@@ -71,13 +71,13 @@ const loadDashboardChrome = cache(async function loadDashboardChrome(locale: Loc
   }
 
   const dict = getDictionary(locale);
-  const [businesses, profile, staffOnly, staffAssignments, homepage, accountColor] = await Promise.all([
+  const [businesses, profile, staffOnly, staffAssignments, homepage, accountAppearance] = await Promise.all([
     listMyBusinesses(),
     getOwnProfile(),
     isStaffOnlyAccount(),
     listMyStaffAssignments(),
     loadHomepage(),
-    readOwnDashboardColor(),
+    readOwnDashboardAppearance(),
   ]);
   const brand = localizedText(homepage.content.site.name, locale).trim() || dict.brand;
   let logoUrl: string | null = null;
@@ -138,7 +138,11 @@ const loadDashboardChrome = cache(async function loadDashboardChrome(locale: Loc
     logoUrl,
     displayName,
     accountId: user.id,
-    accountColor: accountColor ?? homepage.content.site.brandColor ?? defaultBrandColor,
+    accountColor: accountAppearance.color ?? homepage.content.site.brandColor ?? defaultBrandColor,
+    accountDefaultColor: homepage.content.site.brandColor || defaultBrandColor,
+    accountBackground: accountAppearance.background,
+    accountFont: accountAppearance.font,
+    accountFontSize: accountAppearance.fontSize,
     avatarUrl: profileAvatarUrl(profile?.avatar_path ?? null),
     isAdmin,
     businesses: businessesWithAccess,
@@ -163,12 +167,15 @@ async function dashboardChromePathname(locale: Locale): Promise<string> {
 
 async function AccountBrandSlot() {
   const user = await getAuthenticatedUser();
-  const [accountColor, homepage] = await Promise.all([readOwnDashboardColor(), loadHomepage()]);
+  const [accountAppearance, homepage] = await Promise.all([readOwnDashboardAppearance(), loadHomepage()]);
   const platformColor = homepage.content.site.brandColor || defaultBrandColor;
   return (
     <BrandStyle
       accountId={user?.id}
-      color={accountColor ?? platformColor}
+      color={accountAppearance.color ?? platformColor}
+      background={accountAppearance.background}
+      font={accountAppearance.font}
+      fontSize={accountAppearance.fontSize}
       fallback={platformColor}
     />
   );
@@ -219,6 +226,10 @@ async function DashboardTopbarSlot({ params }: { params: Promise<{ locale: strin
       displayName={chrome.displayName}
       accountId={chrome.accountId}
       accountColor={chrome.accountColor}
+      accountDefaultColor={chrome.accountDefaultColor}
+      accountBackground={chrome.accountBackground}
+      accountFont={chrome.accountFont}
+      accountFontSize={chrome.accountFontSize}
       avatarUrl={chrome.avatarUrl}
       isAdmin={chrome.isAdmin}
       businesses={chrome.businesses}

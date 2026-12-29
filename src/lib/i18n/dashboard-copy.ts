@@ -76,11 +76,18 @@ export type DashboardCopy = {
   homeDescription: string;
   colorTitle: string;
   colorHint: string;
+  colorMain: string;
   colorCustom: string;
-  colorSave: string;
-  colorSaving: string;
   colorSaved: string;
   colorFailed: string;
+  backgroundTitle: string;
+  backgroundCustom: string;
+  fontSizeTitle: string;
+  fontSizeSmall: string;
+  fontSizeMedium: string;
+  fontSizeLarge: string;
+  fontTitle: string;
+  appearanceReset: string;
   openPublicMenu: string;
   moreActions: string;
   openDashboard: string;
@@ -214,13 +221,20 @@ export const dashboardCopyEn: DashboardCopy = {
   planUpgradeChange: "Change plan",
   welcome: "Welcome back, {name}!",
   homeDescription: "Manage your businesses and digital menus from one place.",
-  colorTitle: "Main color",
-  colorHint: "This color is used on your account dashboard, business dashboards, buttons, and sidebar highlight.",
+  colorTitle: "Appearance",
+  colorHint: "Changes save as soon as you pick them. They apply to your account dashboard and business dashboards.",
+  colorMain: "Main color",
   colorCustom: "Custom color",
-  colorSave: "Save color",
-  colorSaving: "Saving…",
-  colorSaved: "Color saved.",
-  colorFailed: "The color could not be saved.",
+  colorSaved: "Appearance saved.",
+  colorFailed: "The appearance could not be saved.",
+  backgroundTitle: "Background",
+  backgroundCustom: "Custom background",
+  fontSizeTitle: "Font size",
+  fontSizeSmall: "Small",
+  fontSizeMedium: "Medium",
+  fontSizeLarge: "Large",
+  fontTitle: "Font",
+  appearanceReset: "Set default",
   openPublicMenu: "Open menu",
   moreActions: "More actions",
   openDashboard: "Open dashboard",
@@ -354,13 +368,20 @@ export const dashboardCopyAr: DashboardCopy = {
   planUpgradeChange: "تغيير الخطة",
   welcome: "مرحبًا بعودتك، {name}!",
   homeDescription: "أدر أعمالك وقوائمك الرقمية من مكان واحد.",
-  colorTitle: "اللون الرئيسي",
-  colorHint: "يُستخدم هذا اللون في لوحة حسابك ولوحات الأعمال والأزرار وتمييز الشريط الجانبي.",
+  colorTitle: "المظهر",
+  colorHint: "يُحفظ التغيير فور الاختيار. يُطبَّق على لوحة حسابك ولوحات الأعمال.",
+  colorMain: "اللون الرئيسي",
   colorCustom: "لون مخصص",
-  colorSave: "حفظ اللون",
-  colorSaving: "جار الحفظ…",
-  colorSaved: "تم حفظ اللون.",
-  colorFailed: "تعذر حفظ اللون.",
+  colorSaved: "تم حفظ المظهر.",
+  colorFailed: "تعذر حفظ المظهر.",
+  backgroundTitle: "الخلفية",
+  backgroundCustom: "خلفية مخصصة",
+  fontSizeTitle: "حجم الخط",
+  fontSizeSmall: "صغير",
+  fontSizeMedium: "متوسط",
+  fontSizeLarge: "كبير",
+  fontTitle: "الخط",
+  appearanceReset: "Set default",
   openPublicMenu: "فتح القائمة",
   moreActions: "المزيد",
   openDashboard: "فتح لوحة العمل",

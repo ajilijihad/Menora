@@ -3,6 +3,8 @@
 import { Menu } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 
+import { clearDashboardAppearance } from "@/lib/dashboard/appearance";
+
 import { SidebarCollapseProvider, useSidebarCollapse } from "./sidebar-collapse";
 
 type DashboardFrameProps = {
@@ -34,6 +36,12 @@ function DashboardFrameInner({ menuLabel, sidebar, topbar, children }: Dashboard
     document.addEventListener("keydown", onKeyDown);
     return () => document.removeEventListener("keydown", onKeyDown);
   }, [open]);
+
+  useEffect(() => {
+    return () => {
+      clearDashboardAppearance();
+    };
+  }, []);
 
   return (
     <div data-dashboard="" className="h-dvh overflow-hidden bg-background text-foreground">

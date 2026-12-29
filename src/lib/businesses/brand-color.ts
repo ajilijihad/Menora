@@ -58,6 +58,14 @@ export function storeAccountColor(userId: string, color: string) {
   storeColor(accountBrandStorageKey(userId), color);
 }
 
+export function clearStoredAccountColor(userId: string) {
+  try {
+    window.localStorage.removeItem(accountBrandStorageKey(userId));
+  } catch {
+    // The default color still applies for this page if storage is unavailable.
+  }
+}
+
 function readStoredColor(key: string): string | null {
   try {
     return parseBrandColor(window.localStorage.getItem(key));
