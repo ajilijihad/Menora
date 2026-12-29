@@ -5,7 +5,6 @@ import { cookies } from "next/headers";
 import { cache } from "react";
 
 import { getPublicEnv } from "@/lib/env/public";
-
 import type { Database } from "./database.types";
 import { supabaseFetch } from "./fetch";
 
