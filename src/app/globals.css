@@ -75,6 +75,18 @@ html {
   text-size-adjust: 100%;
 }
 
+html[data-dashboard-scale="small"] {
+  font-size: 14px !important;
+}
+
+html[data-dashboard-scale="medium"] {
+  font-size: 16px !important;
+}
+
+html[data-dashboard-scale="large"] {
+  font-size: 20px !important;
+}
+
 body {
   background: var(--background);
   color: var(--foreground);
