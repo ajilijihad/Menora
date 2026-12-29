@@ -14,6 +14,15 @@ function routeKeyOf(pathname: string, search: string) {
   return `${pathname}?${search}`;
 }
 
+function isDashboardPath(pathname: string) {
+  return /^\/(en|ar)\/dashboard(?:\/|$)/.test(pathname);
+}
+
+/** Dashboard pages keep the shell visible, so the full-page spinner stays off. */
+function skipDashboardSpinner(fromPathname: string, toPathname: string) {
+  return isDashboardPath(fromPathname) && isDashboardPath(toPathname);
+}
+
 function pageStillLoading() {
   return Boolean(document.querySelector("[data-page-loading]"));
 }
@@ -90,6 +99,9 @@ function RouteLoaderInner({ imageUrl }: { imageUrl: string | null }) {
       if (next.pathname === window.location.pathname && next.search === window.location.search) {
         return;
       }
+      if (skipDashboardSpinner(window.location.pathname, next.pathname)) {
+        return;
+      }
 
       // Locale soft-nav is handled by LocaleSwitchLink (full reload); skip blur spinner.
       const currentLocale = window.location.pathname.match(/^\/(en|ar)(?=\/|$)/)?.[1];
@@ -106,6 +118,10 @@ function RouteLoaderInner({ imageUrl }: { imageUrl: string | null }) {
         ? window.location.search.slice(1)
         : window.location.search;
       if (routeKeyOf(window.location.pathname, search) === routeKeyRef.current) {
+        return;
+      }
+      const fromPathname = routeKeyRef.current.slice(0, routeKeyRef.current.indexOf("?"));
+      if (skipDashboardSpinner(fromPathname, window.location.pathname)) {
         return;
       }
       begin();
@@ -132,6 +148,7 @@ function RouteLoaderInner({ imageUrl }: { imageUrl: string | null }) {
       }
       next.search = params.toString();
       if (next.pathname === window.location.pathname && next.search === window.location.search) return;
+      if (skipDashboardSpinner(window.location.pathname, next.pathname)) return;
 
       begin();
     }

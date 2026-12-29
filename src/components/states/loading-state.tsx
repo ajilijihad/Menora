@@ -1,18 +1,17 @@
 import { LoadingOverlay } from "@/components/states/loading-overlay";
-import { loadPlatformLoaderUrl } from "@/modules/homepage/queries";
 
 type LoadingStateProps = {
   label?: string;
-  /** Cover the whole page until this screen is ready. */
+  /** Cover the dashboard content area until this screen is ready. */
   fill?: boolean;
   /** Cover the viewport with blur until the page is ready. */
   fullscreen?: boolean;
 };
 
-export async function LoadingState({
+export function LoadingState({
   label = "Loading",
   fill = false,
+  fullscreen = false,
 }: LoadingStateProps) {
-  const imageUrl = await loadPlatformLoaderUrl();
-  return <LoadingOverlay label={label} fill={fill} imageUrl={imageUrl} />;
+  return <LoadingOverlay label={label} fill={fill} fullscreen={fullscreen} />;
 }

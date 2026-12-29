@@ -29,6 +29,42 @@ async function planReader(): Promise<PlanReader> {
   }
 }
 
+const readCachedPlanRows = cache(async function readCachedPlanRows(): Promise<Array<PlanLimitSource & { id: string }>> {
+  return readPlanRows(await planReader());
+});
+
+const loadBusinessOwnerId = cache(async function loadBusinessOwnerId(businessId: string): Promise<string> {
+  const client = await planReader();
+  const business = await client.from("businesses").select("owner_id").eq("id", businessId).maybeSingle();
+  return business.data?.owner_id ?? "";
+});
+
+const loadOwnedBusinessIds = cache(async function loadOwnedBusinessIds(ownerId: string): Promise<string[]> {
+  if (!ownerId) return [];
+  const client = await planReader();
+  const owned = await client.from("businesses").select("id").eq("owner_id", ownerId);
+  return (owned.data ?? []).map((row) => row.id);
+});
+
+const loadOwnerActiveSubscriptions = cache(async function loadOwnerActiveSubscriptions(ownerId: string) {
+  const businessIds = await loadOwnedBusinessIds(ownerId);
+  if (!businessIds.length) {
+    return [] as Array<{
+      plan_id: string;
+      status: string;
+      current_period_start: string | null;
+      current_period_end: string | null;
+    }>;
+  }
+  const client = await planReader();
+  const subscriptions = await client
+    .from("subscriptions")
+    .select("plan_id, status, current_period_start, current_period_end")
+    .in("business_id", businessIds)
+    .eq("status", "active");
+  return subscriptions.data ?? [];
+});
+
 async function readPlanRows(client: PlanReader): Promise<Array<PlanLimitSource & { id: string }>> {
   const themed = await client.from("subscription_plans").select(themePlanColumns);
   if (!themed.error) {
@@ -56,25 +92,15 @@ function monthStartIso(): string {
 }
 
 export const loadBusinessEntitlement = cache(async (businessId: string): Promise<Entitlement> => {
-  const client = await planReader();
-  const business = await client.from("businesses").select("owner_id").eq("id", businessId).maybeSingle();
-  const ownerId = business.data?.owner_id ?? "";
-  const owned = ownerId
-    ? await client.from("businesses").select("id").eq("owner_id", ownerId)
-    : { data: [] as Array<{ id: string }> };
-  const businessIds = (owned.data ?? []).map((row) => row.id);
-  const subscriptions = businessIds.length
-    ? await client
-        .from("subscriptions")
-        .select("plan_id, status, current_period_start, current_period_end")
-        .in("business_id", businessIds)
-        .eq("status", "active")
-    : { data: [] as Array<{ plan_id: string; status: string; current_period_start: string | null; current_period_end: string | null }> };
-  const rows = await readPlanRows(client);
+  const ownerId = await loadBusinessOwnerId(businessId);
+  const [subscriptions, rows] = await Promise.all([
+    loadOwnerActiveSubscriptions(ownerId),
+    readCachedPlanRows(),
+  ]);
   const plans = rows.map((row) => ({ id: row.id, plan: planLimitsFromRow(row) }));
   const now = new Date();
   let best: { plan: Entitlement; snapshot: SubscriptionSnapshot } | null = null;
-  for (const subscription of subscriptions.data ?? []) {
+  for (const subscription of subscriptions) {
     const match = plans.find((entry) => entry.id === subscription.plan_id);
     if (!match?.plan.isActive) {
       continue;

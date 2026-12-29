@@ -64,6 +64,16 @@ export default function DashboardLayout({
   );
 }
 
+const readPlatformAdminFlag = cache(async function readPlatformAdminFlag(): Promise<boolean> {
+  try {
+    const supabase = await createServerSupabaseClient();
+    const appointed = await supabase.rpc("is_platform_admin");
+    return appointed.data === true;
+  } catch {
+    return false;
+  }
+});
+
 const loadDashboardChrome = cache(async function loadDashboardChrome(locale: Locale) {
   const user = await getAuthenticatedUser();
   if (!user) {
@@ -71,13 +81,14 @@ const loadDashboardChrome = cache(async function loadDashboardChrome(locale: Loc
   }
 
   const dict = getDictionary(locale);
-  const [businesses, profile, staffOnly, staffAssignments, homepage, accountAppearance] = await Promise.all([
+  const [businesses, profile, staffOnly, staffAssignments, homepage, accountAppearance, appointedAdmin] = await Promise.all([
     listMyBusinesses(),
     getOwnProfile(),
     isStaffOnlyAccount(),
     listMyStaffAssignments(),
     loadHomepage(),
     readOwnDashboardAppearance(),
+    readPlatformAdminFlag(),
   ]);
   const brand = localizedText(homepage.content.site.name, locale).trim() || dict.brand;
   let logoUrl: string | null = null;
@@ -92,16 +103,7 @@ const loadDashboardChrome = cache(async function loadDashboardChrome(locale: Loc
     redirect(`/${locale}/account`);
   }
   const displayName = profile?.full_name || user.email || dict.brand;
-  let isAdmin = profile?.is_platform_admin === true;
-  if (!isAdmin) {
-    try {
-      const supabase = await createServerSupabaseClient();
-      const appointed = await supabase.rpc("is_platform_admin");
-      isAdmin = appointed.data === true;
-    } catch {
-      isAdmin = false;
-    }
-  }
+  const isAdmin = profile?.is_platform_admin === true || appointedAdmin;
 
   const assignedIds = new Set(staffAssignments.map((assignment) => assignment.businessId));
   const scopedBusinesses = staffOnly
