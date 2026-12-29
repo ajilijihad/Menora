@@ -8,7 +8,6 @@ import {
   PricePair,
   productDescription,
   productName,
-  productSecondary,
 } from "@/components/public-menu/menu-details";
 import { MenuInfoDialog } from "@/components/public-menu/menu-info-dialog";
 import { MenuImage } from "@/components/public-menu/menu-image";
@@ -284,10 +283,10 @@ export function ProductAddButton({
   ordering?: MenuProductsOrdering;
   className?: string;
 }) {
-  if (!ordering || product.unavailable) {
+  if (!ordering || !ordering.canOrder || product.unavailable) {
     return null;
   }
-  const count = ordering.canOrder ? ordering.quantityByProduct.get(product.id) : undefined;
+  const count = ordering.quantityByProduct.get(product.id);
   return (
     <button
       type="button"
@@ -518,7 +517,6 @@ export function DishCopy({
   priceClassName: string;
 }) {
   const description = productDescription(locale, product);
-  const secondary = productSecondary(locale, product);
 
   return (
     <div className="min-w-0 flex-1">
@@ -528,7 +526,6 @@ export function DishCopy({
           {copy.bestSeller.replace("{rank}", String(product.bestSellerRank))}
         </span>
       ) : null}
-      {secondary ? <p dir="auto" className="opacity-60" style={{ fontSize: "var(--menu-meta)" }}>{secondary}</p> : null}
       {description ? <p dir="auto" className="mt-1 line-clamp-2 leading-5 opacity-70" style={{ fontSize: "var(--menu-meta)" }}>{description}</p> : null}
       <LabelList labels={product.labels} copy={copy} className="mt-1 flex flex-wrap gap-1 text-[10px] tracking-wide opacity-70" />
       {product.unavailable ? <p className="mt-1 text-xs font-medium">{copy.soldOut}</p> : null}

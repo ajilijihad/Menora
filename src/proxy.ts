@@ -29,6 +29,7 @@ export async function proxy(request: NextRequest) {
   if (
     pathname.startsWith("/auth/")
     || pathname.startsWith("/api/")
+    || pathname.startsWith("/sounds/")
     || pathname === "/robots.txt"
     || pathname === "/sitemap.xml"
   ) {
@@ -151,6 +152,6 @@ function rewritePublicMenu(request: NextRequest, rewritePath: string) {
 
 export const config = {
   matcher: [
-    "/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)",
+    "/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|mp3|wav|ogg|m4a)$).*)",
   ],
 };

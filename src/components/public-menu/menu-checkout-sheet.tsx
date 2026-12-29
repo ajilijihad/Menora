@@ -316,7 +316,7 @@ export function MenuCheckoutSheet({
           </div>
         </div>
 
-        <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-3 pt-4">
+        <div className="scrollbar-menu min-h-0 flex-1 overflow-y-auto px-4 pb-3 pt-4">
           <SectionIcon
             icon={<ClipboardList className="size-4" aria-hidden="true" />}
             title={copy.chooseFulfillment}

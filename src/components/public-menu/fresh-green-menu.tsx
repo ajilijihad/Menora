@@ -1,11 +1,13 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, type PointerEvent } from "react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
+import { useEffect, useId, useMemo, useState } from "react";
 
 import { PROMO_CATEGORY_ID } from "@/lib/menus/promo-offers";
 import type { PublicCategory } from "@/lib/menus/public-menu";
+import { playPageTurnSound, preloadPageTurnSound } from "@/lib/sound/play";
 
-import { PricePair, productDescription, productName, productSecondary } from "./menu-details";
+import { PricePair, productDescription, productName } from "./menu-details";
 import { MenuAdsBanner } from "./menu-ads-banner";
 import { MenuDeliveryInfoBar } from "./menu-delivery-info-bar";
 import { MenuOrderingChrome } from "./menu-ordering-chrome";
@@ -37,14 +39,7 @@ type Flip = {
   animate: boolean;
 };
 
-type Drag = {
-  pointerId: number;
-  startX: number;
-  startY: number;
-  axis: "x" | "y" | null;
-};
-
-const TURN_MS = 520;
+const TURN_MS = 780;
 
 export function FreshGreenMenu(props: ThemeProps) {
   const { menu, locale, copy, query, onQueryChange, language } = props;
@@ -53,11 +48,6 @@ export function FreshGreenMenu(props: ThemeProps) {
   const [searchOpen, setSearchOpen] = useState(false);
   const [index, setIndex] = useState(0);
   const [flip, setFlip] = useState<Flip | null>(null);
-  const stageRef = useRef<HTMLDivElement>(null);
-  const dragRef = useRef<Drag | null>(null);
-  const draggedRef = useRef(false);
-  const flipRef = useRef<Flip | null>(null);
-  flipRef.current = flip;
   const rtl = locale === "ar";
   const closedAngle = rtl ? 180 : -180;
 
@@ -76,10 +66,6 @@ export function FreshGreenMenu(props: ThemeProps) {
   const underIndex = flip ? (flip.dir === "next" ? flip.to : flip.from) : safeIndex;
   const topIndex = flip ? (flip.dir === "next" ? flip.from : flip.to) : null;
 
-  function pageWidth() {
-    return stageRef.current?.clientWidth || 320;
-  }
-
   function finishFlip(nextIndex: number) {
     setIndex(nextIndex);
     setFlip(null);
@@ -87,6 +73,12 @@ export function FreshGreenMenu(props: ThemeProps) {
 
   function startTurn(target: number) {
     if (flip || target === safeIndex || target < 0 || target >= pages.length) {
+      return;
+    }
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    playPageTurnSound();
+    if (reduceMotion) {
+      setIndex(target);
       return;
     }
     const dir = target > safeIndex ? "next" : "prev";
@@ -115,6 +107,10 @@ export function FreshGreenMenu(props: ThemeProps) {
   }
 
   useEffect(() => {
+    preloadPageTurnSound();
+  }, []);
+
+  useEffect(() => {
     if (!flip?.animate) return;
     const done = flip.dir === "next" ? flip.angle === closedAngle : flip.angle === 0;
     if (!done) return;
@@ -139,115 +135,6 @@ export function FreshGreenMenu(props: ThemeProps) {
     if (target >= 0) goTo(target);
   }
 
-  function dragAngle(dx: number, dir: "next" | "prev") {
-    const progress = Math.max(0, Math.min(1, Math.abs(dx) / (pageWidth() * 0.55)));
-    if (dir === "next") {
-      return closedAngle * progress;
-    }
-    return closedAngle * (1 - progress);
-  }
-
-  function onPointerDown(event: PointerEvent<HTMLDivElement>) {
-    if (flipRef.current?.animate || event.button !== 0) return;
-    if (flipRef.current && !dragRef.current) {
-      flipRef.current = null;
-      setFlip(null);
-    }
-    dragRef.current = {
-      pointerId: event.pointerId,
-      startX: event.clientX,
-      startY: event.clientY,
-      axis: null,
-    };
-    draggedRef.current = false;
-  }
-
-  function onPointerMove(event: PointerEvent<HTMLDivElement>) {
-    const drag = dragRef.current;
-    if (!drag || drag.pointerId !== event.pointerId || flipRef.current?.animate) return;
-    const dx = event.clientX - drag.startX;
-    const dy = event.clientY - drag.startY;
-    if (!drag.axis) {
-      if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
-      drag.axis = Math.abs(dx) > Math.abs(dy) ? "x" : "y";
-      if (drag.axis === "x") {
-        try {
-          event.currentTarget.setPointerCapture(event.pointerId);
-        } catch {
-          // Synthetic or already-released pointers cannot be captured.
-        }
-      }
-    }
-    if (drag.axis !== "x") return;
-    event.preventDefault();
-    draggedRef.current = true;
-    const forward = rtl ? dx > 0 : dx < 0;
-    if (forward && safeIndex < pages.length - 1) {
-      const nextFlip = {
-        dir: "next" as const,
-        from: safeIndex,
-        to: safeIndex + 1,
-        angle: dragAngle(dx, "next"),
-        animate: false,
-      };
-      flipRef.current = nextFlip;
-      setFlip(nextFlip);
-      return;
-    }
-    if (!forward && safeIndex > 0) {
-      const nextFlip = {
-        dir: "prev" as const,
-        from: safeIndex,
-        to: safeIndex - 1,
-        angle: dragAngle(dx, "prev"),
-        animate: false,
-      };
-      flipRef.current = nextFlip;
-      setFlip(nextFlip);
-      return;
-    }
-    flipRef.current = null;
-    setFlip(null);
-  }
-
-  function onPointerUp(event: PointerEvent<HTMLDivElement>) {
-    const drag = dragRef.current;
-    const currentFlip = flipRef.current;
-    if (!drag || drag.pointerId !== event.pointerId) return;
-    dragRef.current = null;
-    if (drag.axis !== "x" || !currentFlip || currentFlip.animate) {
-      if (!currentFlip?.animate) {
-        flipRef.current = null;
-        setFlip(null);
-      }
-      return;
-    }
-    const dx = event.clientX - drag.startX;
-    const progress = Math.min(1, Math.abs(dx) / (pageWidth() * 0.55));
-    const commit = progress >= 0.22 || Math.abs(dx) >= 64;
-    if (!commit) {
-      const nextFlip = {
-        ...currentFlip,
-        angle: currentFlip.dir === "next" ? 0 : closedAngle,
-        animate: true,
-      };
-      flipRef.current = nextFlip;
-      setFlip(nextFlip);
-      window.setTimeout(() => {
-        flipRef.current = null;
-        setFlip(null);
-      }, TURN_MS);
-      return;
-    }
-    const nextFlip = {
-      ...currentFlip,
-      angle: currentFlip.dir === "next" ? closedAngle : 0,
-      animate: true,
-    };
-    flipRef.current = nextFlip;
-    setFlip(nextFlip);
-  }
-
   const pageLabel = copy.bookPage
     .replace("{current}", String(safeIndex + 1))
     .replace("{total}", String(pages.length));
@@ -262,26 +149,28 @@ export function FreshGreenMenu(props: ThemeProps) {
         <a href="#menu-content" className="sr-only focus:not-sr-only focus:absolute focus:z-20 focus:bg-[#f6f3ea] focus:px-4 focus:py-2">
           {copy.skipToMenu}
         </a>
-        <header className="relative z-20 flex shrink-0 items-center justify-between gap-3 px-4 py-3 @xl:px-6">
-          <MenuSearchButton
-            label={copy.searchLabel}
-            onClick={() => setSearchOpen(true)}
-            className="grid size-10 place-items-center rounded-full border border-[var(--menu-primary)]/20 text-[var(--menu-primary)]"
-          />
-          <BrandMark
-            menu={menu}
-            className="flex min-w-0 items-center gap-2 text-[var(--menu-primary)]"
-            imageClassName="size-10 rounded-full object-cover"
-            subtitle={brandRatingSubtitle(menu, locale)}
-          />
-          <MenuChromeTools
-            menu={menu}
-            locale={locale}
-            copy={copy}
-            language={language}
-            languageClassName="rounded-full bg-[var(--menu-primary)]/10 px-3 py-1 text-xs text-[var(--menu-primary)]"
-            infoButtonClassName="grid size-10 place-items-center rounded-full border border-[var(--menu-primary)]/20 text-[var(--menu-primary)]"
-          />
+        <header className="relative z-20 shrink-0">
+          <div className="mx-auto flex w-full max-w-5xl items-center justify-between gap-3 px-3 py-3 @xl:px-6">
+            <MenuSearchButton
+              label={copy.searchLabel}
+              onClick={() => setSearchOpen(true)}
+              className="grid size-10 place-items-center rounded-full border border-[var(--menu-primary)]/20 text-[var(--menu-primary)]"
+            />
+            <BrandMark
+              menu={menu}
+              className="flex min-w-0 items-center gap-2 text-[var(--menu-primary)]"
+              imageClassName="size-10 rounded-full object-cover"
+              subtitle={brandRatingSubtitle(menu, locale)}
+            />
+            <MenuChromeTools
+              menu={menu}
+              locale={locale}
+              copy={copy}
+              language={language}
+              languageClassName="rounded-full bg-[var(--menu-primary)]/10 px-3 py-1 text-xs text-[var(--menu-primary)]"
+              infoButtonClassName="grid size-10 place-items-center rounded-full border border-[var(--menu-primary)]/20 text-[var(--menu-primary)]"
+            />
+          </div>
         </header>
 
         <main
@@ -289,21 +178,8 @@ export function FreshGreenMenu(props: ThemeProps) {
           className={`menu-book-stage mx-auto flex min-h-0 w-full max-w-5xl flex-1 flex-col px-3 @xl:px-6 ${ordering.bottomPad}`}
         >
           <MenuStatus menu={menu} copy={copy} query="" />
-          <div
-            ref={stageRef}
-            className="relative min-h-0 flex-1 cursor-grab touch-pan-y select-none active:cursor-grabbing"
-            onPointerDown={onPointerDown}
-            onPointerMove={onPointerMove}
-            onPointerUp={onPointerUp}
-            onPointerCancel={onPointerUp}
-            onClickCapture={(event) => {
-              if (!draggedRef.current) return;
-              event.preventDefault();
-              event.stopPropagation();
-              draggedRef.current = false;
-            }}
-          >
-            <div className="absolute inset-y-3 start-0 w-3 rounded-s-md bg-[var(--menu-primary)] shadow-inner" aria-hidden="true" />
+          <div className="relative min-h-0 flex-1">
+            <BookBinding />
             <BookSheet
               page={pages[underIndex]}
               pageLabel={pageLabel}
@@ -313,25 +189,50 @@ export function FreshGreenMenu(props: ThemeProps) {
               pages={pages}
               onOpenCategory={openCategory}
             />
+            {flip ? <div className={`menu-book-under-shade ${flip.animate ? "is-turning" : ""}`} aria-hidden="true" /> : null}
             {flip && topIndex != null && pages[topIndex] ? (
               <div
-                className="menu-book-sheet absolute inset-0 z-10"
+                className={`menu-book-sheet absolute inset-0 z-10 ${flip.animate ? "is-turning" : ""}`}
                 style={{
                   transform: `rotateY(${flip.angle}deg)`,
-                  transition: flip.animate ? `transform ${TURN_MS}ms ease-in-out` : "none",
+                  transition: flip.animate ? `transform ${TURN_MS}ms cubic-bezier(0.22, 0.61, 0.24, 1)` : "none",
                 }}
               >
-                <BookSheet
-                  page={pages[topIndex]}
-                  pageLabel={pageLabel}
-                  menuProps={props}
-                  ordering={ordering}
-                  hero={hero}
-                  pages={pages}
-                  onOpenCategory={openCategory}
-                />
+                <div className="menu-book-face menu-book-front">
+                  <BookSheet
+                    page={pages[topIndex]}
+                    pageLabel={pageLabel}
+                    menuProps={props}
+                    ordering={ordering}
+                    hero={hero}
+                    pages={pages}
+                    onOpenCategory={openCategory}
+                  />
+                </div>
+                <div className="menu-book-face menu-book-back" aria-hidden="true">
+                  <div className="menu-book-holes" />
+                </div>
+                <div className="menu-book-shade" aria-hidden="true" />
               </div>
             ) : null}
+            <button
+              type="button"
+              aria-label={rtl ? copy.bookNext : copy.bookPrev}
+              disabled={rtl ? safeIndex >= pages.length - 1 : safeIndex <= 0}
+              onClick={() => goBy(rtl ? 1 : -1)}
+              className="menu-book-arrow absolute bottom-3 left-10 z-30"
+            >
+              <ChevronLeft className="size-5" aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              aria-label={rtl ? copy.bookPrev : copy.bookNext}
+              disabled={rtl ? safeIndex <= 0 : safeIndex >= pages.length - 1}
+              onClick={() => goBy(rtl ? -1 : 1)}
+              className="menu-book-arrow absolute bottom-3 right-10 z-30"
+            >
+              <ChevronRight className="size-5" aria-hidden="true" />
+            </button>
           </div>
         </main>
       </div>
@@ -350,6 +251,26 @@ export function FreshGreenMenu(props: ThemeProps) {
         ordering={ordering.productOrdering}
       />
     </>
+  );
+}
+
+function BookBinding() {
+  const patternId = `menu-book-wire-${useId().replace(/:/g, "")}`;
+  return (
+    <svg className="menu-book-binding" aria-hidden="true" style={{ height: "calc(100% - 1.4rem)" }}>
+      <defs>
+        <pattern id={patternId} width="34" height="27.2" patternUnits="userSpaceOnUse">
+          <ellipse cx="28.2" cy="16.4" rx="3.6" ry="3.2" fill="rgba(40, 30, 16, 0.2)" />
+          <rect x="2.4" y="10.6" width="27.2" height="8.4" rx="4.2" fill="color-mix(in srgb, var(--menu-primary) 72%, black)" opacity="0.28" />
+          <rect x="1.6" y="8.5" width="27.4" height="8.6" rx="4.3" fill="var(--menu-primary)" />
+          <rect x="6" y="10" width="16.8" height="2.2" rx="1.1" fill="color-mix(in srgb, var(--menu-primary) 42%, white)" opacity="0.7" />
+          <circle cx="5.8" cy="12.8" r="4.25" fill="color-mix(in srgb, var(--menu-primary) 62%, black)" />
+          <circle cx="26.4" cy="12.8" r="3.85" fill="color-mix(in srgb, var(--menu-primary) 48%, black)" />
+          <circle cx="5.1" cy="11.6" r="1.2" fill="color-mix(in srgb, var(--menu-primary) 30%, white)" opacity="0.8" />
+        </pattern>
+      </defs>
+      <rect width="100%" height="100%" fill={`url(#${patternId})`} />
+    </svg>
   );
 }
 
@@ -375,10 +296,11 @@ function BookSheet({
   if (!page) return null;
 
   return (
-    <article className="menu-sheet absolute inset-0 ms-3 overflow-hidden rounded-e-[0.4rem]">
-      <div className="pointer-events-none absolute inset-y-0 start-0 w-7 bg-gradient-to-r from-black/10 to-transparent rtl:bg-gradient-to-l" />
+    <article className="menu-sheet absolute inset-0 ms-1.5 overflow-hidden rounded-e-[0.4rem]">
+      <div className="menu-book-holes" aria-hidden="true" />
+      <div className="pointer-events-none absolute inset-y-0 start-0 w-8 bg-gradient-to-r from-black/10 to-transparent rtl:bg-gradient-to-l" />
       <div className="flex h-full flex-col">
-        <div className="min-h-0 flex-1 overflow-y-auto px-5 py-6 @xl:px-10 @xl:py-8">
+        <div className="scrollbar-menu min-h-0 flex-1 overflow-y-auto py-6 ps-8 pe-5 @xl:py-8 @xl:ps-12 @xl:pe-10">
           {page.kind === "cover" ? (
             <div className="mx-auto flex min-h-full max-w-2xl flex-col items-center text-center">
               <p className="text-[11px] font-semibold tracking-[0.32em] text-[var(--menu-secondary)] uppercase">Menu</p>
@@ -453,7 +375,7 @@ function BookSheet({
             </section>
           ) : null}
         </div>
-        <p className="shrink-0 px-5 pb-4 text-center text-xs font-medium tracking-[0.18em] text-[var(--menu-primary)]/70">
+        <p className="shrink-0 px-5 pb-4 ps-8 text-center text-xs font-medium tracking-[0.18em] text-[var(--menu-primary)]/70">
           {pageLabel}
         </p>
       </div>
@@ -489,7 +411,6 @@ function MenuSheetItems({
     <ul className="space-y-5 pb-2">
       {products.map((product) => {
         const description = productDescription(locale, product);
-        const secondary = productSecondary(locale, product);
         const open = ordering && !product.unavailable ? () => ordering.onOpen(product) : undefined;
         return (
           <li key={product.id} data-analytics-product={product.id} className={product.unavailable ? "opacity-60" : ""}>
@@ -518,13 +439,14 @@ function MenuSheetItems({
                     compareClassName="me-1 text-xs line-through opacity-50"
                   />
                 </div>
-                {secondary ? <p dir="auto" className="mt-0.5 opacity-60" style={{ fontSize: "var(--menu-meta)" }}>{secondary}</p> : null}
                 {description ? <p dir="auto" className="mt-1 line-clamp-2 leading-5 opacity-70" style={{ fontSize: "var(--menu-meta)" }}>{description}</p> : null}
                 {product.unavailable ? <p className="mt-1 text-xs font-medium">{copy.soldOut}</p> : null}
               </div>
-              <div className="relative size-8 shrink-0">
-                <ProductAddButton product={product} locale={locale} ordering={ordering} className="absolute inset-0" />
-              </div>
+              {ordering.canOrder ? (
+                <div className="relative size-8 shrink-0">
+                  <ProductAddButton product={product} locale={locale} ordering={ordering} className="absolute inset-0" />
+                </div>
+              ) : null}
             </div>
           </li>
         );

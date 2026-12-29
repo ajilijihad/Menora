@@ -97,6 +97,37 @@ export function playNotificationSound(options?: { ignoreEnabled?: boolean }): vo
   );
 }
 
+const PAGE_TURN_SRC = "/sounds/menu-page-turn.mp3";
+let pageTurnAudio: HTMLAudioElement | null = null;
+
+function getPageTurnAudio(): HTMLAudioElement | null {
+  if (typeof window === "undefined") return null;
+  if (!pageTurnAudio) {
+    pageTurnAudio = new Audio(PAGE_TURN_SRC);
+    pageTurnAudio.preload = "auto";
+  }
+  return pageTurnAudio;
+}
+
+/** Warm the menu page-turn clip so the first flip can play immediately. */
+export function preloadPageTurnSound(): void {
+  getPageTurnAudio();
+}
+
+/** Paper rustle from the supplied menu page-turn clip. */
+export function playPageTurnSound(): void {
+  const volumeScale = getSoundVolumeScale();
+  if (volumeScale <= 0) return;
+  const audio = getPageTurnAudio();
+  if (!audio) return;
+  audio.pause();
+  audio.currentTime = 0;
+  audio.volume = volumeScale;
+  void audio.play().catch(() => {
+    // Autoplay can be blocked until the first user gesture.
+  });
+}
+
 /** Short blip when a product is added to the POS cart. */
 export function playPosAddSound(): void {
   void playIfEnabled("pos", (context, now, volumeScale) => {

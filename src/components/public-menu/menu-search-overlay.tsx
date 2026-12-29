@@ -131,7 +131,7 @@ export function MenuSearchOverlay({
         </div>
       </div>
 
-      <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-2">
+      <div className="scrollbar-menu min-h-0 flex-1 overflow-y-auto px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-2">
         <div className="mx-auto max-w-lg">
           {!trimmed ? (
             <p className="px-2 py-10 text-center text-sm opacity-55">{copy.searchPlaceholder}</p>

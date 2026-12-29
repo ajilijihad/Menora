@@ -127,7 +127,7 @@ export function CartSheet({
           </div>
         </div>
 
-        <ul className="min-h-0 flex-1 overflow-y-auto px-4">
+        <ul className="scrollbar-menu min-h-0 flex-1 overflow-y-auto px-4">
           {lines.map((line, index) => (
             <li
               key={line.id}
@@ -416,7 +416,7 @@ export function OptionsSheet({
           </button>
         </div>
 
-        <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-4 pt-4">
+        <div className="scrollbar-menu min-h-0 flex-1 overflow-y-auto px-4 pb-4 pt-4">
           <h2 dir="auto" className="text-[1.35rem] font-extrabold leading-tight tracking-tight">
             {name}
           </h2>
