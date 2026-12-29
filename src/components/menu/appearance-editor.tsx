@@ -165,6 +165,7 @@ export function AppearanceEditor({
                   step={1}
                   value={draft.radius}
                   onChange={(event) => update("radius", Number(event.target.value))}
+                  className="w-full accent-[var(--brand)]"
                 />
               </label>
               <Choice label={copy.spacing} name="spacing" value={draft.spacing} options={spacingSteps} labels={copy.spaces} onChange={(value) => update("spacing", value)} />

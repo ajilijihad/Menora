@@ -62,6 +62,7 @@ async function CustomerLoginContent({ params, searchParams }: PageProps) {
       title={businessSession ? orders.businessSessionTitle : orders.customerLoginTitle}
       body={businessSession ? orders.businessSessionBody : orders.customerLoginBody}
       backHref={backHref}
+      nextPath={nextPath}
       englishHref={`/en/account/login${suffix}`}
       arabicHref={`/ar/account/login${suffix}`}
     >

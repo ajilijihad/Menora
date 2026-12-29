@@ -86,10 +86,10 @@ export function RateOrderForm({
     return (
       <div className="mx-auto flex w-full max-w-lg flex-col items-center px-4 py-16 text-center">
         <p className="text-xl font-bold">{copy.thanksTitle}</p>
-        <p className="mt-2 text-sm text-[#666]">{copy.thanksBody}</p>
+        <p className="mt-2 text-sm text-[var(--menu-text)]/65">{copy.thanksBody}</p>
         <a
           href={`/${locale}/account/orders`}
-          className="mt-6 inline-flex h-11 items-center justify-center rounded-full bg-[#f5c518] px-5 text-sm font-bold text-black"
+          className="mt-6 inline-flex h-11 items-center justify-center rounded-full bg-[var(--menu-primary)] px-5 text-sm font-bold text-[var(--menu-on-primary)]"
         >
           {copy.backToOrders}
         </a>
@@ -104,12 +104,12 @@ export function RateOrderForm({
       <input type="hidden" name="rating" value={rating || ""} />
 
       <div className="flex flex-col items-center text-center">
-        <div className="size-16 overflow-hidden rounded-2xl bg-[#f0f0f0]">
+        <div className="size-16 overflow-hidden rounded-2xl bg-[color-mix(in_srgb,var(--menu-primary)_8%,var(--menu-bg))]">
           {logoUrl ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img src={logoUrl} alt="" className="size-full object-cover" />
           ) : (
-            <span className="grid size-full place-items-center text-lg font-bold text-[#666]">
+            <span className="grid size-full place-items-center text-lg font-bold text-[var(--menu-primary)]">
               {businessName.slice(0, 1)}
             </span>
           )}
@@ -129,17 +129,17 @@ export function RateOrderForm({
                   setRating(value);
                   setTags([]);
                 }}
-                className="grid size-11 place-items-center rounded-full transition hover:bg-black/5"
+                className="grid size-11 place-items-center rounded-full transition hover:bg-[var(--menu-primary)]/10"
               >
                 <Star
-                  className={`size-9 ${active ? "fill-[#f5c518] text-[#f5c518]" : "text-[#d8d8d8]"}`}
+                  className={`size-9 ${active ? "fill-[var(--menu-primary)] text-[var(--menu-primary)]" : "text-[var(--menu-text)]/25"}`}
                   strokeWidth={1.75}
                 />
               </button>
             );
           })}
         </div>
-        {prompt ? <p className="mt-3 text-sm font-medium text-[#444]">{prompt}</p> : null}
+        {prompt ? <p className="mt-3 text-sm font-medium text-[var(--menu-text)]/80">{prompt}</p> : null}
       </div>
 
       {noticeText && notice !== "saved" ? (
@@ -163,8 +163,8 @@ export function RateOrderForm({
                 <span
                   className={`inline-flex rounded-full px-3 py-1.5 text-xs font-semibold transition ${
                     selected
-                      ? "bg-[#f5c518] text-black"
-                      : "bg-[#f1f1f1] text-[#444]"
+                      ? "bg-[var(--menu-primary)] text-[var(--menu-on-primary)]"
+                      : "bg-[color-mix(in_srgb,var(--menu-primary)_8%,var(--menu-bg))] text-[var(--menu-text)]"
                   }`}
                 >
                   {copy.tags[tag]}
@@ -175,7 +175,7 @@ export function RateOrderForm({
         </div>
       ) : null}
 
-      <div className="mt-5 rounded-2xl bg-[#f4f4f4] p-3">
+      <div className="mt-5 rounded-2xl bg-[color-mix(in_srgb,var(--menu-primary)_8%,var(--menu-bg))] p-3">
         <textarea
           name="body"
           value={body}
@@ -183,24 +183,24 @@ export function RateOrderForm({
           rows={4}
           maxLength={2000}
           placeholder={copy.feedbackPlaceholder}
-          className="w-full resize-none bg-transparent text-sm outline-none placeholder:text-[#9a9a9a]"
+          className="w-full resize-none bg-transparent text-sm outline-none placeholder:text-[var(--menu-text)]/45"
         />
         {body.trim().length > 0 && remaining > 0 ? (
-          <p className="mt-1 text-xs text-[#888]">
+          <p className="mt-1 text-xs text-[var(--menu-text)]/55">
             {copy.charsNeeded.replace("{count}", String(remaining))}
           </p>
         ) : null}
       </div>
 
       {items.length > 0 ? (
-        <ul className="mt-6 divide-y divide-black/5 border-y border-black/5">
+        <ul className="mt-6 divide-y divide-[var(--menu-primary)]/10 border-y border-[var(--menu-primary)]/10">
           {items.map((item) => {
             const name =
               locale === "ar" && item.nameAr ? item.nameAr : item.name;
             const sentiment = itemSentiment[item.id];
             return (
               <li key={item.id} className="flex items-center gap-3 py-3">
-                <div className="size-12 shrink-0 overflow-hidden rounded-xl bg-[#f0f0f0]">
+                <div className="size-12 shrink-0 overflow-hidden rounded-xl bg-[color-mix(in_srgb,var(--menu-primary)_8%,var(--menu-bg))]">
                   {item.imageUrl ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img src={item.imageUrl} alt="" className="size-full object-cover" />
@@ -242,7 +242,7 @@ export function RateOrderForm({
         </ul>
       ) : null}
 
-      <label className="mt-5 flex items-center gap-2 text-sm font-medium text-[#333]">
+      <label className="mt-5 flex items-center gap-2 text-sm font-medium text-[var(--menu-text)]">
         <input
           type="checkbox"
           name="anonymous"
@@ -253,11 +253,11 @@ export function RateOrderForm({
         {copy.anonymous}
       </label>
 
-      <div className="fixed inset-x-0 bottom-0 z-20 border-t border-black/5 bg-white px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+      <div className="fixed inset-x-0 bottom-0 z-20 border-t border-[var(--menu-primary)]/10 bg-[var(--menu-bg)] px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
         <button
           type="submit"
           disabled={pending || rating < 1 || (body.trim().length > 0 && remaining > 0)}
-          className="flex h-12 w-full items-center justify-center rounded-full bg-[#f5c518] text-sm font-bold text-black disabled:opacity-50"
+          className="flex h-12 w-full items-center justify-center rounded-full bg-[var(--menu-primary)] text-sm font-bold text-[var(--menu-on-primary)] disabled:opacity-50"
         >
           {pending ? copy.submitting : copy.submit}
         </button>

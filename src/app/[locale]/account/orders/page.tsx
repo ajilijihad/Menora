@@ -53,12 +53,12 @@ async function CustomerOrdersContent({ params }: PageProps) {
       <h1 className="text-[1.75rem] font-bold tracking-tight">{copy.myOrders}</h1>
 
       {orders.length === 0 ? (
-        <div className="mt-10 rounded-3xl bg-[#f5f5f5] px-5 py-10 text-center">
+        <div className="mt-10 rounded-3xl bg-[color-mix(in_srgb,var(--menu-primary)_8%,var(--menu-bg))] px-5 py-10 text-center">
           <p className="font-semibold">{copy.emptyTitle}</p>
-          <p className="mt-2 text-sm text-[#8a8a8a]">{copy.emptyDescription}</p>
+          <p className="mt-2 text-sm text-[var(--menu-text)]/60">{copy.emptyDescription}</p>
         </div>
       ) : (
-        <ul className="mt-5 divide-y divide-black/5">
+        <ul className="mt-5 divide-y divide-[var(--menu-primary)]/10">
           {orders.map((order) => (
             <CustomerOrderCard
               key={order.id}

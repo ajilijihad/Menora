@@ -46,7 +46,7 @@ export function CustomerBottomNav({ locale, copy, homeHref }: Props) {
   return (
     <nav
       aria-label={copy.navHome}
-      className="fixed inset-x-0 bottom-0 z-40 border-t border-black/5 bg-white pb-[env(safe-area-inset-bottom)]"
+      className="fixed inset-x-0 bottom-0 z-40 border-t border-[var(--menu-primary)]/15 bg-[var(--menu-bg)] pb-[env(safe-area-inset-bottom)]"
     >
       <ul className="mx-auto grid max-w-lg grid-cols-3">
         {items.map((item) => {
@@ -56,19 +56,23 @@ export function CustomerBottomNav({ locale, copy, homeHref }: Props) {
               <Link
                 href={item.href}
                 className={`relative flex flex-col items-center gap-1 px-2 py-2.5 text-[11px] ${
-                  item.active ? "font-semibold text-black" : "font-medium text-[#8a8a8a]"
+                  item.active
+                    ? "font-semibold text-[var(--menu-primary)]"
+                    : "font-medium text-[var(--menu-text)]/55"
                 }`}
               >
                 <span
                   className={`grid size-8 place-items-center rounded-xl ${
-                    item.active ? "bg-black text-[#f5c518]" : "text-current"
+                    item.active
+                      ? "bg-[var(--menu-primary)] text-[var(--menu-on-primary)]"
+                      : "text-current"
                   }`}
                 >
                   <Icon className="size-5" strokeWidth={item.active ? 2.4 : 1.8} />
                 </span>
                 <span>{item.label}</span>
                 {item.active ? (
-                  <span className="absolute inset-x-8 bottom-0 h-0.5 rounded-full bg-[#f5c518]" />
+                  <span className="absolute inset-x-8 bottom-0 h-0.5 rounded-full bg-[var(--menu-primary)]" />
                 ) : null}
               </Link>
             </li>

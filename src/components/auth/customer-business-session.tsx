@@ -24,7 +24,7 @@ export function CustomerBusinessSession({
       <Notice tone="error">{copy.businessSessionBody}</Notice>
       <Link
         href={`/${locale}/dashboard`}
-        className="inline-flex h-12 items-center justify-center rounded-full bg-[#ff5722] text-sm font-semibold text-white"
+        className="inline-flex h-12 items-center justify-center rounded-full bg-[var(--menu-primary)] text-sm font-semibold text-[var(--menu-on-primary)]"
       >
         {copy.businessSessionDashboard}
       </Link>
@@ -33,7 +33,7 @@ export function CustomerBusinessSession({
         <input type="hidden" name="next" value={loginHref} />
         <button
           type="submit"
-          className="inline-flex h-12 w-full items-center justify-center rounded-full border border-black/10 bg-white text-sm font-semibold text-[#1c1917]"
+          className="inline-flex h-12 w-full items-center justify-center rounded-full border border-[var(--menu-primary)]/20 bg-[var(--menu-bg)] text-sm font-semibold text-[var(--menu-text)]"
         >
           {copy.businessSessionSwitch}
         </button>

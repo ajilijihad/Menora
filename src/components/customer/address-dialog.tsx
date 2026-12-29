@@ -20,7 +20,7 @@ export function AddressDialog({
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="mt-6 inline-flex h-11 w-full items-center justify-center rounded-full bg-[#f5c518] text-sm font-bold text-black"
+        className="mt-6 inline-flex h-11 w-full items-center justify-center rounded-full bg-[var(--menu-primary)] text-sm font-bold text-[var(--menu-on-primary)]"
       >
         {title}
       </button>
@@ -31,7 +31,7 @@ export function AddressDialog({
             role="dialog"
             aria-modal="true"
             aria-labelledby={titleId}
-            className="relative z-10 max-h-[85vh] w-full max-w-md overflow-y-auto rounded-3xl bg-white p-5 shadow-[var(--shadow-card)]"
+            className="relative z-10 max-h-[85vh] w-full max-w-md overflow-y-auto rounded-3xl bg-[var(--menu-bg)] p-5 text-[var(--menu-text)] shadow-[var(--shadow-card)]"
           >
             <div className="flex items-start justify-between gap-3">
               <h2 id={titleId} className="text-base font-semibold">{title}</h2>
@@ -39,7 +39,7 @@ export function AddressDialog({
                 type="button"
                 onClick={() => setOpen(false)}
                 aria-label={closeLabel}
-                className="grid size-10 place-items-center rounded-full bg-[#f5f5f5]"
+                className="grid size-10 place-items-center rounded-full bg-[color-mix(in_srgb,var(--menu-primary)_8%,var(--menu-bg))] text-[var(--menu-primary)]"
               >
                 <X className="size-4" />
               </button>

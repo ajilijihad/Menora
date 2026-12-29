@@ -53,20 +53,20 @@ async function ReservationsContent({ params }: PageProps) {
       <h1 className="text-[1.75rem] font-bold tracking-tight">{copy.myReservations}</h1>
 
       {reservations.length === 0 ? (
-        <div className="mt-10 rounded-3xl bg-[#f5f5f5] px-5 py-10 text-center">
+        <div className="mt-10 rounded-3xl bg-[color-mix(in_srgb,var(--menu-primary)_8%,var(--menu-bg))] px-5 py-10 text-center">
           <p className="font-semibold">{copy.emptyTitle}</p>
-          <p className="mt-2 text-sm text-[#8a8a8a]">{copy.emptyDescription}</p>
+          <p className="mt-2 text-sm text-[var(--menu-text)]/60">{copy.emptyDescription}</p>
           {bookHref ? (
             <Link
               href={bookHref}
-              className="mt-5 inline-flex h-10 items-center justify-center rounded-full bg-[#f5c518] px-4 text-sm font-bold text-black"
+              className="mt-5 inline-flex h-10 items-center justify-center rounded-full bg-[var(--menu-primary)] px-4 text-sm font-bold text-[var(--menu-on-primary)]"
             >
               {copy.emptyBookCta}
             </Link>
           ) : null}
         </div>
       ) : (
-        <ul className="mt-5 divide-y divide-black/5">
+        <ul className="mt-5 divide-y divide-[var(--menu-primary)]/10">
           {reservations.map((item) => (
             <ReservationCard key={item.id} item={item} locale={locale} copy={copy} />
           ))}
@@ -106,12 +106,12 @@ function ReservationCard({
             {copy.code} {item.publicCode}
           </p>
         </div>
-        <p className="mt-1 text-sm text-[#8a8a8a]">
+        <p className="mt-1 text-sm text-[var(--menu-text)]/60">
           {copy.status[item.status]}
           {" · "}
           {formatWhen(item.reservedAt, locale)}
         </p>
-        <p className="mt-2 text-sm leading-5 text-[#9a9a9a]">
+        <p className="mt-2 text-sm leading-5 text-[var(--menu-text)]/55">
           {item.tableLabel ? `${copy.table} ${item.tableLabel} · ` : null}
           {copy.partySize} {item.partySize}
           {" · "}
@@ -121,7 +121,7 @@ function ReservationCard({
           <div className="mt-3">
             <Link
               href={menuHref}
-              className="inline-flex h-10 items-center justify-center rounded-full bg-[#f5c518] px-4 text-sm font-bold text-black"
+              className="inline-flex h-10 items-center justify-center rounded-full bg-[var(--menu-primary)] px-4 text-sm font-bold text-[var(--menu-on-primary)]"
             >
               {copy.bookAgain}
             </Link>

@@ -60,6 +60,7 @@ async function CustomerRegisterContent({ params, searchParams }: PageProps) {
       title={businessSession ? orders.businessSessionTitle : orders.customerRegisterTitle}
       body={businessSession ? orders.businessSessionBody : orders.customerRegisterBody}
       backHref={backHref}
+      nextPath={nextPath}
       englishHref={`/en/account/register${suffix}`}
       arabicHref={`/ar/account/register${suffix}`}
     >

@@ -53,12 +53,12 @@ async function HomeContent({ params }: PageProps) {
   return (
     <CustomerAppShell locale={locale} copy={copy}>
       <h1 className="text-[1.75rem] font-bold tracking-tight">{copy.navHome}</h1>
-      <div className="mt-10 rounded-3xl bg-[#f5f5f5] px-5 py-10 text-center">
+      <div className="mt-10 rounded-3xl bg-[color-mix(in_srgb,var(--menu-primary)_8%,var(--menu-bg))] px-5 py-10 text-center">
         <p className="font-semibold">{copy.homeEmptyTitle}</p>
-        <p className="mt-2 text-sm text-[#8a8a8a]">{copy.homeEmptyBody}</p>
+        <p className="mt-2 text-sm text-[var(--menu-text)]/60">{copy.homeEmptyBody}</p>
         <Link
           href={`/${locale}/account/orders`}
-          className="mt-5 inline-flex h-10 items-center rounded-full bg-[#f5c518] px-4 text-sm font-bold text-black"
+          className="mt-5 inline-flex h-10 items-center rounded-full bg-[var(--menu-primary)] px-4 text-sm font-bold text-[var(--menu-on-primary)]"
         >
           {copy.navOrders}
         </Link>

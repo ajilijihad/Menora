@@ -99,13 +99,13 @@ async function AccountContent({ params }: PageProps) {
         </h1>
       </div>
 
-      <section className="mt-6 rounded-2xl bg-[#f5f5f5] px-4 py-4">
+      <section className="mt-6 rounded-2xl bg-[color-mix(in_srgb,var(--menu-primary)_8%,var(--menu-bg))] px-4 py-4">
         <div className="flex items-center gap-2">
-          <Gift className="size-5 text-[#222]" strokeWidth={1.7} aria-hidden="true" />
-          <h2 className="text-[15px] font-semibold">{copy.pointsProfileTitle}</h2>
+          <Gift className="size-5 text-[var(--menu-primary)]" strokeWidth={1.7} aria-hidden="true" />
+          <h2 className="text-[15px] font-semibold text-[var(--menu-primary)]">{copy.pointsProfileTitle}</h2>
         </div>
         {loyaltyBalances.length === 0 ? (
-          <p className="mt-2 text-sm text-[#8a8a8a]">{copy.pointsProfileEmpty}</p>
+          <p className="mt-2 text-sm text-[var(--menu-text)]/60">{copy.pointsProfileEmpty}</p>
         ) : (
           <ul className="mt-3 space-y-3">
             {loyaltyBalances.map((row) => {
@@ -118,8 +118,8 @@ async function AccountContent({ params }: PageProps) {
               return (
                 <li key={row.businessId} className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
-                    <p className="truncate text-sm font-medium text-[#222]">{row.businessName}</p>
-                    <p className="mt-0.5 text-sm text-[#8a8a8a]">
+                    <p className="truncate text-sm font-medium text-[var(--menu-text)]">{row.businessName}</p>
+                    <p className="mt-0.5 text-sm text-[var(--menu-text)]/60">
                       {copy.pointsProfileValue
                         .replace("{count}", String(row.balance))
                         .replace("{money}", money)}
@@ -127,7 +127,7 @@ async function AccountContent({ params }: PageProps) {
                   </div>
                   <Link
                     href={`/${locale}/menu/${row.businessSlug}`}
-                    className="shrink-0 text-sm font-medium text-[#222] underline-offset-2 hover:underline"
+                    className="shrink-0 text-sm font-medium text-[var(--menu-primary)] underline-offset-2 hover:underline"
                   >
                     {copy.openMenu}
                   </Link>
@@ -138,7 +138,7 @@ async function AccountContent({ params }: PageProps) {
         )}
       </section>
 
-      <ul className="mt-8 divide-y divide-black/5">
+      <ul className="mt-8 divide-y divide-[var(--menu-primary)]/10">
         {rows.map((row) => {
           const Icon = row.icon;
           return (
@@ -147,12 +147,12 @@ async function AccountContent({ params }: PageProps) {
                 href={row.href}
                 className="flex items-center gap-3 py-4 text-[15px]"
               >
-                <Icon className="size-5 shrink-0 text-[#222]" strokeWidth={1.7} />
+                <Icon className="size-5 shrink-0 text-[var(--menu-primary)]" strokeWidth={1.7} />
                 <span className="min-w-0 flex-1 font-medium">{row.label}</span>
                 {row.trailing ? (
-                  <span className="text-sm text-[#8a8a8a]">{row.trailing}</span>
+                  <span className="text-sm text-[var(--menu-text)]/60">{row.trailing}</span>
                 ) : null}
-                <ChevronRight className="size-4 shrink-0 text-[#c4c4c4] rtl:rotate-180" />
+                <ChevronRight className="size-4 shrink-0 text-[var(--menu-primary)]/40 rtl:rotate-180" />
               </Link>
             </li>
           );
@@ -163,7 +163,7 @@ async function AccountContent({ params }: PageProps) {
         <input type="hidden" name="locale" value={locale} />
         <button
           type="submit"
-          className="flex w-full items-center gap-3 rounded-2xl bg-[#f5f5f5] px-4 py-3.5 text-start text-[15px] font-medium"
+          className="flex w-full items-center gap-3 rounded-2xl bg-[color-mix(in_srgb,var(--menu-primary)_8%,var(--menu-bg))] px-4 py-3.5 text-start text-[15px] font-medium text-[var(--menu-primary)]"
         >
           <LogOut className="size-5" strokeWidth={1.7} />
           {copy.signOut}

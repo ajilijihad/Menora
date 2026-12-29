@@ -55,7 +55,7 @@ async function AddressesContent({ params, searchParams }: PageProps) {
       <div className="flex items-center gap-2">
         <Link
           href={`/${locale}/account`}
-          className="grid size-10 place-items-center rounded-full bg-[#f5f5f5]"
+          className="grid size-10 place-items-center rounded-full bg-[color-mix(in_srgb,var(--menu-primary)_8%,var(--menu-bg))] text-[var(--menu-primary)]"
           aria-label={copy.accountTitle}
         >
           <ChevronLeft className="size-5 rtl:rotate-180" />
@@ -70,21 +70,21 @@ async function AddressesContent({ params, searchParams }: PageProps) {
       ) : null}
 
       {addresses.length === 0 ? (
-        <p className="mt-8 rounded-3xl bg-[#f5f5f5] px-5 py-8 text-center text-sm text-[#8a8a8a]">
+        <p className="mt-8 rounded-3xl bg-[color-mix(in_srgb,var(--menu-primary)_8%,var(--menu-bg))] px-5 py-8 text-center text-sm text-[var(--menu-text)]/60">
           {copy.noAddresses}
         </p>
       ) : (
-        <ul className="mt-5 divide-y divide-black/5">
+        <ul className="mt-5 divide-y divide-[var(--menu-primary)]/10">
           {addresses.map((address) => (
             <li key={address.id} className="py-4">
               <p className="font-semibold">
                 {address.label}
                 {address.isDefault ? (
-                  <span className="ms-2 text-xs font-medium text-[#8a8a8a]">{copy.setDefault}</span>
+                  <span className="ms-2 text-xs font-medium text-[var(--menu-text)]/60">{copy.setDefault}</span>
                 ) : null}
               </p>
-              <p className="mt-1 text-sm text-[#8a8a8a]">{address.line1}</p>
-              {address.notes ? <p className="mt-1 text-sm text-[#8a8a8a]">{address.notes}</p> : null}
+              <p className="mt-1 text-sm text-[var(--menu-text)]/60">{address.line1}</p>
+              {address.notes ? <p className="mt-1 text-sm text-[var(--menu-text)]/60">{address.notes}</p> : null}
               <form action={deleteCustomerAddressAction} className="mt-3">
                 <input type="hidden" name="locale" value={locale} />
                 <input type="hidden" name="addressId" value={address.id} />
@@ -107,7 +107,7 @@ async function AddressesContent({ params, searchParams }: PageProps) {
             required
             maxLength={40}
             placeholder="Home"
-            className="h-11 rounded-2xl border border-black/10 bg-white px-3"
+            className="h-11 rounded-2xl border border-[var(--menu-primary)]/20 bg-[var(--menu-bg)] px-3"
           />
         </label>
         <label className="grid gap-1.5 text-sm">
@@ -116,7 +116,7 @@ async function AddressesContent({ params, searchParams }: PageProps) {
             name="line1"
             required
             maxLength={300}
-            className="h-11 rounded-2xl border border-black/10 bg-white px-3"
+            className="h-11 rounded-2xl border border-[var(--menu-primary)]/20 bg-[var(--menu-bg)] px-3"
           />
         </label>
         <label className="grid gap-1.5 text-sm">
@@ -124,7 +124,7 @@ async function AddressesContent({ params, searchParams }: PageProps) {
           <input
             name="notes"
             maxLength={300}
-            className="h-11 rounded-2xl border border-black/10 bg-white px-3"
+            className="h-11 rounded-2xl border border-[var(--menu-primary)]/20 bg-[var(--menu-bg)] px-3"
           />
         </label>
         <label className="flex items-center gap-2 text-sm">
@@ -133,7 +133,7 @@ async function AddressesContent({ params, searchParams }: PageProps) {
         </label>
         <button
           type="submit"
-          className="inline-flex h-11 w-full items-center justify-center rounded-full bg-[#f5c518] text-sm font-bold text-black"
+          className="inline-flex h-11 w-full items-center justify-center rounded-full bg-[var(--menu-primary)] text-sm font-bold text-[var(--menu-on-primary)]"
         >
           {copy.saveAddress}
         </button>

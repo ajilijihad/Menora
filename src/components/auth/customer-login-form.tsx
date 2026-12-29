@@ -22,7 +22,7 @@ type Props = {
 };
 
 const fieldClassName =
-  "h-12 w-full rounded-2xl border border-black/10 bg-[#fafaf9] px-3.5 text-sm outline-none focus:border-[#ff5722] focus:ring-2 focus:ring-[#ff5722]/20";
+  "h-12 w-full rounded-2xl border border-[var(--menu-primary)]/20 bg-[color-mix(in_srgb,var(--menu-bg)_80%,white)] px-3.5 text-sm text-[var(--menu-text)] outline-none focus:border-[var(--menu-primary)] focus:ring-2 focus:ring-[var(--menu-primary)]/20";
 
 export function CustomerLoginForm({ locale, dict, orders, nextPath, notice }: Props) {
   const [state, action, pending] = useActionState(loginAction, idleAuthState);
@@ -86,7 +86,7 @@ export function CustomerLoginForm({ locale, dict, orders, nextPath, notice }: Pr
             type="button"
             aria-label={showPassword ? dict.auth.hidePassword : dict.auth.showPassword}
             onClick={() => setShowPassword((value) => !value)}
-            className="absolute end-1 top-1/2 grid size-10 -translate-y-1/2 place-items-center rounded-full text-[#78716c]"
+            className="absolute end-1 top-1/2 grid size-10 -translate-y-1/2 place-items-center rounded-full text-[var(--menu-text)]/55"
           >
             {showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
           </button>
@@ -95,7 +95,7 @@ export function CustomerLoginForm({ locale, dict, orders, nextPath, notice }: Pr
       </label>
 
       <div className="flex justify-end">
-        <Link href={`/${locale}/forgot-password`} className="text-sm font-medium text-[#ff5722]">
+        <Link href={`/${locale}/forgot-password`} className="text-sm font-medium text-[var(--menu-primary)]">
           {dict.auth.forgotLink}
         </Link>
       </div>
@@ -103,14 +103,14 @@ export function CustomerLoginForm({ locale, dict, orders, nextPath, notice }: Pr
       <button
         type="submit"
         disabled={pending}
-        className="inline-flex h-12 items-center justify-center rounded-full bg-[#ff5722] text-sm font-semibold text-white disabled:opacity-60"
+        className="inline-flex h-12 items-center justify-center rounded-full bg-[var(--menu-primary)] text-sm font-semibold text-[var(--menu-on-primary)] disabled:opacity-60"
       >
         {pending ? dict.auth.pending : orders.customerSubmitLogin}
       </button>
 
-      <p className="text-center text-sm text-[#57534e]">
+      <p className="text-center text-sm text-[var(--menu-text)]/70">
         {orders.customerNoAccount}{" "}
-        <Link href={registerHref} className="font-semibold text-[#ff5722]">
+        <Link href={registerHref} className="font-semibold text-[var(--menu-primary)]">
           {orders.customerSubmitRegister}
         </Link>
       </p>
