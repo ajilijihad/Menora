@@ -4,13 +4,14 @@ import { notFound } from "next/navigation";
 import { Suspense, type ReactNode } from "react";
 
 import { PlatformBrandStyle } from "@/components/business/platform-brand-style";
+import { PlatformLoaderStyle } from "@/components/business/platform-loader-style";
 import { RouteLoader } from "@/components/navigation/route-loader";
 import { SiteHeader } from "@/components/site-header";
 import { ThemeSync } from "@/components/theme/theme-toggle";
 import { getDictionary } from "@/lib/i18n/dictionaries";
 import { EnvConfigError } from "@/lib/env/error";
 import { getPublicEnv } from "@/lib/env/public";
-import { homepageImageUrl } from "@/lib/homepage/media";
+import { homepageImageUrl, homepageLoaderUrl } from "@/lib/homepage/media";
 import { localizedText } from "@/lib/homepage/schema";
 import { isLocale, localeDir } from "@/lib/i18n/locales";
 import { loadHomepage } from "@/modules/homepage/queries";
@@ -114,18 +115,29 @@ export default async function LocaleLayout({
   }
 
   const page = await loadHomepage();
+  let loaderUrl: string | null = null;
+  try {
+    loaderUrl = homepageLoaderUrl(getPublicEnv().NEXT_PUBLIC_SUPABASE_URL, page.content.site.loaderPath);
+  } catch (error) {
+    if (!(error instanceof EnvConfigError)) {
+      throw error;
+    }
+  }
 
   return (
     <html
       lang={locale}
       dir={localeDir(locale)}
       suppressHydrationWarning
+      data-loader-image={loaderUrl ? "" : undefined}
+      data-loader-src={loaderUrl ?? undefined}
       className={`${geistSans.variable} ${geistMono.variable} ${notoArabic.variable} ${plex.variable} ${cairo.variable} ${tajawal.variable} h-full antialiased`}
     >
       <body data-locale={locale} className="flex min-h-full flex-col">
         <PlatformBrandStyle color={page.content.site.brandColor} />
+        <PlatformLoaderStyle imageUrl={loaderUrl} />
         <ThemeSync />
-        <RouteLoader />
+        <RouteLoader imageUrl={loaderUrl} />
         <Suspense fallback={<header className="hidden" />}>
           <SiteHeader locale={locale} />
         </Suspense>

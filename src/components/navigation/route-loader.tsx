@@ -3,7 +3,7 @@
 import { usePathname, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useRef, useState } from "react";
 
-import { LoadingState } from "@/components/states/loading-state";
+import { LoadingOverlay } from "@/components/states/loading-overlay";
 
 /** Pages already in the browser open faster than this, so the spinner does not flash over them. */
 const SPINNER_DELAY_MS = 120;
@@ -18,7 +18,7 @@ function pageStillLoading() {
   return Boolean(document.querySelector("[data-page-loading]"));
 }
 
-function RouteLoaderInner() {
+function RouteLoaderInner({ imageUrl }: { imageUrl: string | null }) {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const routeKey = routeKeyOf(pathname, searchParams.toString());
@@ -158,14 +158,14 @@ function RouteLoaderInner() {
 
   if (!visible) return null;
 
-  return <LoadingState fullscreen />;
+  return <LoadingOverlay imageUrl={imageUrl} />;
 }
 
 /** Full-page glass and spinner until the next page has finished loading. */
-export function RouteLoader() {
+export function RouteLoader({ imageUrl }: { imageUrl: string | null }) {
   return (
     <Suspense fallback={null}>
-      <RouteLoaderInner />
+      <RouteLoaderInner imageUrl={imageUrl} />
     </Suspense>
   );
 }

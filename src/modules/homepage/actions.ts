@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 
 import { imageExtension, maxImageBytes } from "@/lib/businesses/media";
 import { refreshHomepageCache } from "@/lib/homepage/cache";
-import { isHomepageImagePath, readHomepage } from "@/lib/homepage/schema";
+import { isHomepageStoredPath, readHomepage } from "@/lib/homepage/schema";
 import type { Json } from "@/lib/supabase/database.types";
 import { requirePlatformAdmin } from "@/modules/admin/guard";
 
@@ -62,12 +62,14 @@ export async function uploadHomepageImageAction(formData: FormData): Promise<{ o
   if (bytes.byteLength === 0) {
     return { ok: false, code: "image_type" };
   }
-  const allowIcon = formData.get("kind") === "icon";
-  const extension = imageExtension(file.type) ?? (allowIcon ? iconExtension(file, bytes) : null);
+  const kind = formData.get("kind");
+  const allowIcon = kind === "icon";
+  const allowLoader = kind === "loader";
+  const extension = imageExtension(file.type) ?? (allowIcon ? iconExtension(file, bytes) : null) ?? (allowLoader ? gifExtension(file, bytes) ?? svgExtension(file, bytes) : null);
   if (!extension) {
     return { ok: false, code: "image_type" };
   }
-  const contentType = extension === "jpg" ? "image/jpeg" : extension === "png" ? "image/png" : extension === "webp" ? "image/webp" : "image/x-icon";
+  const contentType = extension === "jpg" ? "image/jpeg" : extension === "png" ? "image/png" : extension === "webp" ? "image/webp" : extension === "gif" ? "image/gif" : extension === "svg" ? "image/svg+xml" : "image/x-icon";
   const path = `homepage/${crypto.randomUUID()}.${extension}`;
   const uploaded = await access.supabase.storage.from(bucket).upload(path, new Blob([bytes], { type: contentType }), {
     contentType,
@@ -85,7 +87,7 @@ export async function removeHomepageImageAction(path: string): Promise<{ ok: tru
   if (!access.ok) {
     return { ok: false, code: "forbidden" };
   }
-  if (!isHomepageImagePath(path)) {
+  if (!isHomepageStoredPath(path)) {
     return { ok: false, code: "invalid" };
   }
   const removed = await access.supabase.storage.from(bucket).remove([path]);
@@ -94,6 +96,32 @@ export async function removeHomepageImageAction(path: string): Promise<{ ok: tru
     return { ok: false, code: "failed" };
   }
   return { ok: true };
+}
+
+function svgExtension(file: File, bytes: Uint8Array): "svg" | null {
+  const named = file.type === "image/svg+xml" || file.name.toLowerCase().endsWith(".svg");
+  if (!named) {
+    return null;
+  }
+  const text = new TextDecoder("utf-8", { fatal: false }).decode(bytes).replace(/^\uFEFF/, "").trim();
+  if (!/<svg[\s>]/i.test(text)) {
+    return null;
+  }
+  if (/<script[\s>]|javascript:|on[a-z]+\s*=|<foreignObject[\s>]|<iframe[\s>]|<embed[\s>]|<object[\s>]/i.test(text)) {
+    return null;
+  }
+  return "svg";
+}
+
+function gifExtension(file: File, bytes: Uint8Array): "gif" | null {
+  const named = file.type === "image/gif" || file.name.toLowerCase().endsWith(".gif");
+  if (!named) {
+    return null;
+  }
+  if (bytes.length >= 6 && bytes[0] === 0x47 && bytes[1] === 0x49 && bytes[2] === 0x46 && bytes[3] === 0x38 && (bytes[4] === 0x37 || bytes[4] === 0x39) && bytes[5] === 0x61) {
+    return "gif";
+  }
+  return null;
 }
 
 function iconExtension(file: File, bytes: Uint8Array): "png" | "ico" | null {

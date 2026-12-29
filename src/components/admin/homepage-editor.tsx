@@ -37,7 +37,7 @@ import { LandingPage } from "@/components/home/landing-page";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Select } from "@/components/ui/select";
 import { imageExtension, maxImageBytes } from "@/lib/businesses/media";
-import { homepageImageUrl } from "@/lib/homepage/media";
+import { homepageImageUrl, homepageLoaderUrl } from "@/lib/homepage/media";
 import {
   blankLocalized,
   featureIcons,
@@ -153,6 +153,14 @@ export function HomepageEditor({
     setSaved(JSON.stringify(content));
     setTone("success");
     setNotice(copy.saved);
+    const loaderUrl = mediaBase ? homepageLoaderUrl(mediaBase, content.site.loaderPath) : null;
+    if (loaderUrl) {
+      document.documentElement.dataset.loaderImage = "";
+      document.documentElement.dataset.loaderSrc = loaderUrl;
+    } else {
+      delete document.documentElement.dataset.loaderImage;
+      delete document.documentElement.dataset.loaderSrc;
+    }
   }
 
   const sections: Array<{ id: EditorSection; label: string }> = [
@@ -508,6 +516,18 @@ function WebsiteFields({ copy, content, mediaBase, update, onNotice }: { copy: H
           onSelect={(color) => update((draft) => { draft.site.brandColor = color; })}
         />
       </EditorCard>
+      <EditorCard title={copy.loaderTitle} description={copy.loaderHint}>
+        <LogoField
+          copy={copy}
+          path={content.site.loaderPath}
+          mediaBase={mediaBase}
+          changeLabel={copy.changeLoader}
+          accept="image/jpeg,image/png,image/webp,image/gif,image/svg+xml,.gif,.svg"
+          loader
+          onNotice={onNotice}
+          onPath={(path) => update((draft) => { draft.site.loaderPath = path; })}
+        />
+      </EditorCard>
       <EditorCard icon={<Phone className="size-4" aria-hidden="true" />} iconClassName="bg-brand/10 text-brand" title={copy.contactTitle} description={copy.contactHint}>
         <div className="grid gap-4 md:grid-cols-2">
           <Field label={copy.fields.email}>
@@ -578,14 +598,16 @@ function IconInput({ icon, dir, children }: { icon: ReactNode; dir?: "ltr" | "rt
   );
 }
 
-function LogoField({ copy, path, mediaBase, onPath, onNotice, changeLabel = copy.changeLogo, accept = "image/jpeg,image/png,image/webp", icon = false }: { copy: HomepageEditorCopy; path: string; mediaBase: string | null; onPath: (path: string) => void; onNotice: (code: HomepageActionCode) => void; changeLabel?: string; accept?: string; icon?: boolean }) {
+function LogoField({ copy, path, mediaBase, onPath, onNotice, changeLabel = copy.changeLogo, accept = "image/jpeg,image/png,image/webp", icon = false, loader = false }: { copy: HomepageEditorCopy; path: string; mediaBase: string | null; onPath: (path: string) => void; onNotice: (code: HomepageActionCode) => void; changeLabel?: string; accept?: string; icon?: boolean; loader?: boolean }) {
   const [uploading, setUploading] = useState(false);
   const [confirming, setConfirming] = useState(false);
-  const src = mediaBase ? homepageImageUrl(mediaBase, path) : null;
+  const src = mediaBase ? (loader ? homepageLoaderUrl(mediaBase, path) : homepageImageUrl(mediaBase, path)) : null;
 
   async function upload(file: File) {
     const websiteIcon = icon && (file.type === "image/x-icon" || file.type === "image/vnd.microsoft.icon" || file.name.toLowerCase().endsWith(".ico"));
-    if (!imageExtension(file.type) && !websiteIcon) {
+    const loaderGif = loader && (file.type === "image/gif" || file.name.toLowerCase().endsWith(".gif"));
+    const loaderSvg = loader && (file.type === "image/svg+xml" || file.name.toLowerCase().endsWith(".svg"));
+    if (!imageExtension(file.type) && !websiteIcon && !loaderGif && !loaderSvg) {
       onNotice("image_type");
       return;
     }
@@ -598,6 +620,9 @@ function LogoField({ copy, path, mediaBase, onPath, onNotice, changeLabel = copy
     data.set("file", file);
     if (icon) {
       data.set("kind", "icon");
+    }
+    if (loader) {
+      data.set("kind", "loader");
     }
     const result = await uploadHomepageImageAction(data);
     if (!result.ok) {
@@ -647,7 +672,7 @@ function LogoField({ copy, path, mediaBase, onPath, onNotice, changeLabel = copy
           <Trash2 className="size-4" aria-hidden="true" />
         </button>
       </div>
-      {icon ? null : <p className="mt-3 text-xs text-muted">{copy.imageHint}</p>}
+      {icon ? null : <p className="mt-3 text-xs text-muted">{loader ? copy.loaderImageHint : copy.imageHint}</p>}
       {confirming ? <ConfirmPopup copy={copy} onCancel={() => setConfirming(false)} onConfirm={() => { void remove(); }} /> : null}
     </div>
   );

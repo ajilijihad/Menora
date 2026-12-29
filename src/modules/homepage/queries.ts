@@ -4,6 +4,7 @@ import { cacheLife, cacheTag } from "next/cache";
 
 import { EnvConfigError } from "@/lib/env/error";
 import { homepageCacheTag, publicPlansCacheTag } from "@/lib/homepage/cache";
+import { homepageLoaderUrl } from "@/lib/homepage/media";
 import { mergePlanCards, readHomepage, type HomepageContent, type PublicPlan } from "@/lib/homepage/schema";
 import { getPublicEnv } from "@/lib/env/public";
 import { createPublicSupabaseClient } from "@/lib/supabase/public";
@@ -101,6 +102,18 @@ async function readPublicPlansCached(): Promise<PublicPlan[]> {
     analyticsRetentionDays: plan.analytics_retention_days,
     customDomains: plan.custom_domains,
   }));
+}
+
+export async function loadPlatformLoaderUrl(): Promise<string | null> {
+  const page = await loadHomepage();
+  try {
+    return homepageLoaderUrl(getPublicEnv().NEXT_PUBLIC_SUPABASE_URL, page.content.site.loaderPath);
+  } catch (error) {
+    if (error instanceof EnvConfigError) {
+      return null;
+    }
+    throw error;
+  }
 }
 
 export async function loadHomepageForEditor(): Promise<{

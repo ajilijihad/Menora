@@ -69,9 +69,18 @@ export function legacySectionAnchor(id: HomepageSectionId): string | null {
 }
 
 const imagePathPattern = /^homepage\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(jpg|png|webp|ico)$/;
+const loaderPathPattern = /^homepage\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(jpg|png|webp|gif|svg)$/;
 
 export function isHomepageImagePath(path: string): boolean {
   return imagePathPattern.test(path);
+}
+
+export function isHomepageLoaderPath(path: string): boolean {
+  return loaderPathPattern.test(path);
+}
+
+export function isHomepageStoredPath(path: string): boolean {
+  return isHomepageImagePath(path) || isHomepageLoaderPath(path);
 }
 
 function localized(max: number) {
@@ -272,14 +281,16 @@ export const homepageSchema = z.object({
       logoPath: z.string().optional().default(""),
       iconPath: z.string().optional().default(""),
       brandColor: z.string().optional().default("#ff5a24"),
+      loaderPath: z.string().optional().default(""),
     })
     .optional()
-    .default({ name: { en: "", ar: "" }, logoPath: "", iconPath: "", brandColor: "#ff5a24" })
+    .default({ name: { en: "", ar: "" }, logoPath: "", iconPath: "", brandColor: "#ff5a24", loaderPath: "" })
     .transform((site) => ({
       name: site.name,
       logoPath: site.logoPath && isHomepageImagePath(site.logoPath) ? site.logoPath : "",
       iconPath: site.iconPath && isHomepageImagePath(site.iconPath) ? site.iconPath : "",
       brandColor: /^#[0-9A-Fa-f]{6}$/.test(site.brandColor) ? site.brandColor.toLowerCase() : "#ff5a24",
+      loaderPath: site.loaderPath && isHomepageLoaderPath(site.loaderPath) ? site.loaderPath : "",
     })),
   seo: z.object({
     title: localized(70),
@@ -453,6 +464,7 @@ export function defaultHomepageContent(): HomepageContent {
       logoPath: "",
       iconPath: "",
       brandColor: "#ff5a24",
+      loaderPath: "",
     },
     contact: {
       email: "",

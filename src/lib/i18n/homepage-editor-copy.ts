@@ -45,6 +45,10 @@ export type HomepageEditorCopy = {
   colorTitle: string;
   colorHint: string;
   colorCustom: string;
+  loaderTitle: string;
+  loaderHint: string;
+  changeLoader: string;
+  loaderImageHint: string;
   contactTitle: string;
   contactHint: string;
   socialHint: string;
@@ -178,6 +182,10 @@ const english: HomepageEditorCopy = {
   colorTitle: "Main color",
   colorHint: "Default color for the site and for accounts that have not chosen their own color.",
   colorCustom: "Custom color",
+  loaderTitle: "Loader",
+  loaderHint: "Upload the image shown while pages open. Save the homepage after uploading.",
+  changeLoader: "Change loader",
+  loaderImageHint: "GIF, SVG, PNG, JPG, or WebP. Maximum 1.5 MB.",
   contactTitle: "Contact information",
   contactHint: "This information will appear on your public website.",
   socialHint: "Add your social media links. Only enabled links will appear on your website.",
@@ -318,6 +326,10 @@ const arabic: HomepageEditorCopy = {
   colorTitle: "اللون الرئيسي",
   colorHint: "اللون الافتراضي للموقع وللحسابات التي لم تختر لونها بعد.",
   colorCustom: "لون مخصص",
+  loaderTitle: "مؤشر التحميل",
+  loaderHint: "ارفع الصورة التي تظهر أثناء فتح الصفحات. احفظ الصفحة بعد الرفع.",
+  changeLoader: "تغيير المؤشر",
+  loaderImageHint: "GIF أو SVG أو PNG أو JPG أو WebP. الحد الأقصى 1.5 ميغابايت.",
   contactTitle: "معلومات التواصل",
   contactHint: "ستظهر هذه المعلومات في الموقع العام.",
   socialHint: "أضف روابط التواصل. تظهر الروابط المفعّلة فقط في الموقع.",

@@ -47,8 +47,16 @@ test("homepage content", async (t) => {
     assert.equal(kept.content.site.logoPath, "");
     assert.equal(kept.content.site.iconPath, "");
     assert.equal(kept.content.site.brandColor, "#ff5a24");
+    assert.equal(kept.content.site.loaderPath, "");
     assert.equal(readHomepage({ ...content, site: { ...content.site, brandColor: "#2563EB" } }).content.site.brandColor, "#2563eb");
     assert.equal(readHomepage({ ...content, site: { ...content.site, brandColor: "orange" } }).content.site.brandColor, "#ff5a24");
+    const loaderGif = "homepage/00000000-0000-4000-8000-000000000002.gif";
+    const loaderSvg = "homepage/00000000-0000-4000-8000-000000000003.svg";
+    assert.equal(readHomepage({ ...content, site: { ...content.site, loaderPath: loaderGif } }).content.site.loaderPath, loaderGif);
+    assert.equal(readHomepage({ ...content, site: { ...content.site, loaderPath: loaderSvg } }).content.site.loaderPath, loaderSvg);
+    assert.equal(readHomepage({ ...content, site: { ...content.site, loaderPath: "loader.gif" } }).content.site.loaderPath, "");
+    assert.equal(readHomepage({ ...content, site: { ...content.site, loaderPath: "loader.svg" } }).content.site.loaderPath, "");
+    assert.equal(readHomepage({ ...content, site: { ...content.site, loader: "ring" } }).content.site.loaderPath, "");
     const named = readHomepage({ ...content, site: { name: "  Grill  ", logoPath: "not-a-logo" } });
     assert.equal(named.valid, true);
     assert.equal(named.content.site.name.en, "Grill");
