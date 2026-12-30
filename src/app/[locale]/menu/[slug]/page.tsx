@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { notFound, permanentRedirect, redirect } from "next/navigation";
+import { Suspense } from "react";
 
+import { CustomerLoadingFallback } from "@/components/customer/customer-loading";
 import { MenuBeacon } from "@/components/public-menu/menu-beacon";
 import { MenuView } from "@/components/public-menu/menu-view";
 import { StatusPanel } from "@/components/states/status-panel";
@@ -96,7 +98,22 @@ function menuQuerySuffix(
   return serialized ? `?${serialized}` : "";
 }
 
-export default async function PublicMenuPage({ params, searchParams }: MenuPageProps) {
+export default function PublicMenuPage({ params, searchParams }: MenuPageProps) {
+  return (
+    <Suspense
+      fallback={
+        <div data-public-menu aria-busy="true">
+          <style>{`body > header { display: none !important; }`}</style>
+          <CustomerLoadingFallback />
+        </div>
+      }
+    >
+      <PublicMenuContent params={params} searchParams={searchParams} />
+    </Suspense>
+  );
+}
+
+async function PublicMenuContent({ params, searchParams }: MenuPageProps) {
   const { locale, slug } = await params;
   const query = await searchParams;
   const reorderOrderId = firstSearchValue(query.reorder);

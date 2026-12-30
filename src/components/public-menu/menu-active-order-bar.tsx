@@ -73,10 +73,10 @@ function ProgressConnector({
   if (pulsing) {
     return (
       <span
-        className="relative mx-1.5 h-1 min-w-0 flex-1 overflow-hidden rounded-full bg-zinc-200"
+        className="relative mx-1.5 h-1 min-w-0 flex-1 overflow-hidden rounded-full bg-[var(--menu-primary)]/15"
         aria-hidden="true"
       >
-        <span className="absolute inset-y-0 start-0 w-full origin-left rounded-full bg-zinc-900 animate-[order-track-pulse_1.4s_ease-in-out_infinite]" />
+        <span className="absolute inset-y-0 start-0 w-full origin-left rounded-full bg-[var(--menu-primary)] animate-[order-track-pulse_1.4s_ease-in-out_infinite]" />
       </span>
     );
   }
@@ -84,7 +84,7 @@ function ProgressConnector({
   return (
     <span
       className={`mx-1.5 h-1 min-w-0 flex-1 rounded-full ${
-        filled ? "bg-zinc-900" : "bg-zinc-200"
+        filled ? "bg-[var(--menu-primary)]" : "bg-[var(--menu-primary)]/15"
       }`}
       aria-hidden="true"
     />
@@ -108,7 +108,7 @@ function OrderTrackerCard({
     <Link
       href={`/${locale}/account/orders`}
       aria-label={`${copy.trackViewOrder} ${order.publicCode}`}
-      className={`block w-full text-start ${compact ? "rounded-xl bg-zinc-50 px-3 py-2.5" : ""}`}
+      className={`block w-full text-start ${compact ? "rounded-xl bg-[var(--menu-primary)]/8 px-3 py-2.5" : ""}`}
     >
       <div className="flex items-center px-0.5">
         {steps.map((step, index) => {
@@ -121,7 +121,11 @@ function OrderTrackerCard({
               <span
                 className={`grid shrink-0 place-items-center rounded-lg ${
                   compact ? "size-7" : "size-9"
-                } ${done ? "bg-zinc-900 text-white" : "bg-zinc-100 text-zinc-400"}`}
+                } ${
+                  done
+                    ? "bg-[var(--menu-primary)] text-[var(--menu-on-primary)]"
+                    : "bg-[var(--menu-primary)]/10 text-[var(--menu-text)]/40"
+                }`}
                 aria-hidden="true"
               >
                 <Icon className={compact ? "size-3.5" : "size-4"} strokeWidth={2.25} />
@@ -134,10 +138,10 @@ function OrderTrackerCard({
         })}
       </div>
       <div className={`mt-2 flex items-center justify-between gap-2 ${compact ? "mt-1.5" : "mt-2.5"}`}>
-        <p className={`font-semibold text-zinc-900 ${compact ? "text-xs" : "text-sm"}`}>
+        <p className={`font-semibold text-[var(--menu-text)] ${compact ? "text-xs" : "text-sm"}`}>
           {statusMessage(order, copy)}
         </p>
-        <span className="shrink-0 text-[11px] font-medium tabular-nums text-zinc-500">
+        <span className="shrink-0 text-[11px] font-medium tabular-nums text-[var(--menu-text)]/55">
           #{order.publicCode}
         </span>
       </div>
@@ -246,13 +250,13 @@ export function MenuActiveOrderBar({
           100% { transform: scaleX(0.12); }
         }
       `}</style>
-      <div className="pointer-events-auto relative mx-auto w-full max-w-lg overflow-hidden rounded-2xl border border-black/5 bg-white shadow-[0_10px_28px_rgba(0,0,0,0.12)]">
+      <div className="pointer-events-auto relative mx-auto w-full max-w-lg overflow-hidden rounded-2xl border border-[var(--menu-primary)]/15 bg-[var(--menu-bg)] text-[var(--menu-text)] shadow-[0_10px_28px_rgba(0,0,0,0.12)]">
         {onCollapse ? (
           <button
             type="button"
             aria-label={copy.trackCloseBar}
             onClick={onCollapse}
-            className="absolute end-1 top-1 z-10 grid size-10 place-items-center rounded-full text-zinc-500 transition hover:bg-zinc-100 hover:text-zinc-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-900"
+            className="absolute end-1 top-1 z-10 grid size-10 place-items-center rounded-full text-[var(--menu-text)]/55 transition hover:bg-[var(--menu-primary)]/10 hover:text-[var(--menu-text)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--menu-primary)]"
           >
             <X className="size-4" strokeWidth={2.25} aria-hidden="true" />
           </button>
@@ -269,7 +273,7 @@ export function MenuActiveOrderBar({
               aria-expanded={expanded}
               aria-label={expanded ? copy.trackHideOrders : copy.trackMoreOrders}
               onClick={() => setExpanded((open) => !open)}
-              className="flex w-full items-center justify-center gap-1 border-t border-black/5 py-2 text-xs font-semibold text-zinc-600 transition hover:bg-zinc-50"
+              className="flex w-full items-center justify-center gap-1 border-t border-[var(--menu-primary)]/10 py-2 text-xs font-semibold text-[var(--menu-text)]/70 transition hover:bg-[var(--menu-primary)]/8"
             >
               <span>
                 {expanded
@@ -288,7 +292,7 @@ export function MenuActiveOrderBar({
               }`}
             >
               <div className="overflow-hidden">
-                <ul className="space-y-2 border-t border-black/5 px-3 pb-3 pt-2">
+                <ul className="space-y-2 border-t border-[var(--menu-primary)]/10 px-3 pb-3 pt-2">
                   {extras.map((order) => (
                     <li key={order.id}>
                       <OrderTrackerCard

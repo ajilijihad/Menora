@@ -10,6 +10,7 @@ import { playPageTurnSound, preloadPageTurnSound } from "@/lib/sound/play";
 import { PricePair, productDescription, productName } from "./menu-details";
 import { MenuAdsBanner } from "./menu-ads-banner";
 import { MenuDeliveryInfoBar } from "./menu-delivery-info-bar";
+import { MenuBookButton, MenuTrackingChip } from "./menu-header-actions";
 import { MenuOrderingChrome } from "./menu-ordering-chrome";
 import { MenuPromoOffers } from "./menu-promo-offers";
 import { MenuInfoDialog } from "./menu-info-dialog";
@@ -167,15 +168,13 @@ export function FreshGreenMenu(props: ThemeProps) {
                   <span className="truncate">{ordersCopy.gateOrder}</span>
                 </button>
               ) : null}
-              {menu.ordering.reservationEnabled && ordersCopy ? (
-                <button
-                  type="button"
-                  onClick={() => onRequestReserve?.()}
-                  className="inline-flex h-10 items-center rounded-full border border-[var(--menu-primary)]/20 px-3 text-xs font-semibold text-[var(--menu-primary)]"
-                >
-                  {ordersCopy.bookTable}
-                </button>
-              ) : null}
+              <MenuTrackingChip
+                ordersCopy={ordersCopy}
+                show={ordering.showTrackingChip}
+                count={ordering.trackingCount}
+                onShow={() => ordering.setTrackingCollapsed(false)}
+              />
+              <MenuBookButton menu={menu} ordersCopy={ordersCopy} onRequestReserve={onRequestReserve} />
               <NotebookMobileTools
                 menu={menu}
                 locale={locale}
@@ -197,14 +196,23 @@ export function FreshGreenMenu(props: ThemeProps) {
               imageClassName="size-10 rounded-full object-cover"
               subtitle={brandRatingSubtitle(menu, locale)}
             />
-            <MenuChromeTools
-              menu={menu}
-              locale={locale}
-              copy={copy}
-              language={language}
-              languageClassName="rounded-full bg-[var(--menu-primary)]/10 px-3 py-1 text-xs text-[var(--menu-primary)]"
-              infoButtonClassName="grid size-10 place-items-center rounded-full border border-[var(--menu-primary)]/20 text-[var(--menu-primary)]"
-            />
+            <div className="flex shrink-0 items-center gap-1.5">
+              <MenuTrackingChip
+                ordersCopy={ordersCopy}
+                show={ordering.showTrackingChip}
+                count={ordering.trackingCount}
+                onShow={() => ordering.setTrackingCollapsed(false)}
+              />
+              <MenuBookButton menu={menu} ordersCopy={ordersCopy} onRequestReserve={onRequestReserve} />
+              <MenuChromeTools
+                menu={menu}
+                locale={locale}
+                copy={copy}
+                language={language}
+                languageClassName="rounded-full bg-[var(--menu-primary)]/10 px-3 py-1 text-xs text-[var(--menu-primary)]"
+                infoButtonClassName="grid size-10 place-items-center rounded-full border border-[var(--menu-primary)]/20 text-[var(--menu-primary)]"
+              />
+            </div>
           </div>
         </header>
 

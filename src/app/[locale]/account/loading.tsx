@@ -1,5 +1,5 @@
-import { CustomerLoading } from "@/components/customer/customer-loading";
+import { CustomerLoadingFallback } from "@/components/customer/customer-loading";
 
 export default function AccountLoading() {
-  return <CustomerLoading />;
+  return <CustomerLoadingFallback />;
 }

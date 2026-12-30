@@ -7,6 +7,7 @@ import { MenuAdsBanner } from "./menu-ads-banner";
 import { MenuDeliveryInfoBar } from "./menu-delivery-info-bar";
 import { MenuOrderingChrome } from "./menu-ordering-chrome";
 import { MenuPromoOffers } from "./menu-promo-offers";
+import { MenuBookButton, MenuTrackingChip } from "./menu-header-actions";
 import { MenuSearchButton, MenuSearchOverlay } from "./menu-search-overlay";
 import {
   BrandMark,
@@ -30,7 +31,7 @@ const paper = {
 };
 
 export function TraditionalBeigeMenu(props: ThemeProps) {
-  const { menu, locale, copy, query, onQueryChange, language } = props;
+  const { menu, locale, copy, query, onQueryChange, language, ordersCopy, onRequestReserve } = props;
   const ordering = useMenuOrdering(props);
   const hero = heroSource(menu);
   const [searchOpen, setSearchOpen] = useState(false);
@@ -65,14 +66,23 @@ export function TraditionalBeigeMenu(props: ThemeProps) {
                 imageClassName="size-12 rounded-full object-cover"
                 subtitle={brandRatingSubtitle(menu, locale, "mt-0.5 [&>p]:justify-center")}
               />
-              <MenuChromeTools
-                menu={menu}
-                locale={locale}
-                copy={copy}
-                language={language}
-                languageClassName="rounded-full border border-[#6b3e26]/30 px-3 py-1 text-xs"
-                infoButtonClassName="grid size-10 place-items-center rounded-full border border-[#6b3e26]/30"
-              />
+              <div className="flex shrink-0 items-center gap-1.5">
+                <MenuTrackingChip
+                  ordersCopy={ordersCopy}
+                  show={ordering.showTrackingChip}
+                  count={ordering.trackingCount}
+                  onShow={() => ordering.setTrackingCollapsed(false)}
+                />
+                <MenuBookButton menu={menu} ordersCopy={ordersCopy} onRequestReserve={onRequestReserve} />
+                <MenuChromeTools
+                  menu={menu}
+                  locale={locale}
+                  copy={copy}
+                  language={language}
+                  languageClassName="rounded-full border border-[#6b3e26]/30 px-3 py-1 text-xs"
+                  infoButtonClassName="grid size-10 place-items-center rounded-full border border-[#6b3e26]/30"
+                />
+              </div>
             </div>
             <div
               className="relative mx-3 overflow-hidden border border-[#8a5a32]/40 @xl:mx-5"

@@ -1,7 +1,6 @@
 "use client";
 
 import {
-  ClipboardList,
   Share2,
   Tag,
 } from "lucide-react";
@@ -17,6 +16,7 @@ import { PROMO_CATEGORY_ID } from "@/lib/menus/promo-offers";
 import { productName } from "./menu-details";
 import { MenuAdsBanner } from "./menu-ads-banner";
 import { MenuDeliveryInfoBar } from "./menu-delivery-info-bar";
+import { MenuBookButton, MenuTrackingChip } from "./menu-header-actions";
 import { MenuOrderingChrome } from "./menu-ordering-chrome";
 import { MenuPromoOffers } from "./menu-promo-offers";
 import {
@@ -38,7 +38,7 @@ import { MenuSearchButton, MenuSearchOverlay } from "./menu-search-overlay";
 import { useMenuOrdering } from "./use-menu-ordering";
 
 export function ModernDarkMenu(props: ThemeProps) {
-  const { menu, locale, copy, query, onQueryChange, language, ordersCopy } = props;
+  const { menu, locale, copy, query, onQueryChange, language, ordersCopy, onRequestReserve } = props;
   const ordering = useMenuOrdering(props);
   const {
     ui,
@@ -112,19 +112,13 @@ export function ModernDarkMenu(props: ThemeProps) {
               {menu.name}
             </p>
             <div className="flex shrink-0 items-center gap-0.5">
-              {showTrackingChip && ordersCopy ? (
-                <button
-                  type="button"
-                  aria-label={ordersCopy.trackShowBar}
-                  onClick={() => setTrackingCollapsed(false)}
-                  className="relative grid size-10 place-items-center rounded-full text-[var(--menu-text)] transition hover:bg-black/5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--menu-primary)]"
-                >
-                  <ClipboardList className="size-4" aria-hidden="true" />
-                  <span className="absolute -end-0.5 -top-0.5 grid min-w-4 place-items-center rounded-full bg-[var(--menu-primary)] px-1 text-[10px] font-bold leading-4 text-[var(--menu-on-primary)] tabular-nums">
-                    {trackingCount}
-                  </span>
-                </button>
-              ) : null}
+              <MenuTrackingChip
+                ordersCopy={ordersCopy}
+                show={showTrackingChip}
+                count={trackingCount}
+                onShow={() => setTrackingCollapsed(false)}
+              />
+              <MenuBookButton menu={menu} ordersCopy={ordersCopy} onRequestReserve={onRequestReserve} />
               <IconButton label={ui.share} onClick={shareMenu}>
                 <Share2 className="size-4" />
               </IconButton>

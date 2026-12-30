@@ -7,6 +7,7 @@ import { MenuAdsBanner } from "./menu-ads-banner";
 import { MenuDeliveryInfoBar } from "./menu-delivery-info-bar";
 import { MenuOrderingChrome } from "./menu-ordering-chrome";
 import { MenuPromoOffers } from "./menu-promo-offers";
+import { MenuBookButton, MenuTrackingChip } from "./menu-header-actions";
 import { MenuSearchButton, MenuSearchOverlay } from "./menu-search-overlay";
 import {
   BrandMark,
@@ -25,7 +26,7 @@ import {
 import { useMenuOrdering } from "./use-menu-ordering";
 
 export function PremiumGoldMenu(props: ThemeProps) {
-  const { menu, locale, copy, query, onQueryChange, language } = props;
+  const { menu, locale, copy, query, onQueryChange, language, ordersCopy, onRequestReserve } = props;
   const ordering = useMenuOrdering(props);
   const hero = heroSource(menu);
   const [searchOpen, setSearchOpen] = useState(false);
@@ -49,14 +50,23 @@ export function PremiumGoldMenu(props: ThemeProps) {
               imageClassName="size-9 rounded-full object-cover ring-1 ring-[var(--menu-primary)]"
               subtitle={brandRatingSubtitle(menu, locale)}
             />
-            <MenuChromeTools
-              menu={menu}
-              locale={locale}
-              copy={copy}
-              language={language}
-              languageClassName="rounded-full border border-[var(--menu-primary)]/40 px-3 py-1 text-xs text-[var(--menu-primary)]"
-              infoButtonClassName="grid size-10 place-items-center rounded-full border border-[var(--menu-primary)]/40 text-[var(--menu-primary)]"
-            />
+            <div className="flex shrink-0 items-center gap-1.5">
+              <MenuTrackingChip
+                ordersCopy={ordersCopy}
+                show={ordering.showTrackingChip}
+                count={ordering.trackingCount}
+                onShow={() => ordering.setTrackingCollapsed(false)}
+              />
+              <MenuBookButton menu={menu} ordersCopy={ordersCopy} onRequestReserve={onRequestReserve} />
+              <MenuChromeTools
+                menu={menu}
+                locale={locale}
+                copy={copy}
+                language={language}
+                languageClassName="rounded-full border border-[var(--menu-primary)]/40 px-3 py-1 text-xs text-[var(--menu-primary)]"
+                infoButtonClassName="grid size-10 place-items-center rounded-full border border-[var(--menu-primary)]/40 text-[var(--menu-primary)]"
+              />
+            </div>
           </div>
           <div
             className="relative mx-4 min-h-80 overflow-hidden border border-[var(--menu-primary)]/30 @xl:mx-6 @xl:min-h-[28rem]"
