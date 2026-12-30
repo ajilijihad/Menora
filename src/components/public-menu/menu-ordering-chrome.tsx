@@ -34,10 +34,12 @@ export function MenuOrderingChrome({
   props,
   ordering,
   scheme = "light",
+  hideBrowseBar = false,
 }: {
   props: ThemeProps;
   ordering: MenuOrdering;
   scheme?: "light" | "dark";
+  hideBrowseBar?: boolean;
 }) {
   const { menu, locale, copy, ordersCopy, activeOrders = [], addresses = [], onRequestOrder } =
     props;
@@ -169,7 +171,7 @@ export function MenuOrderingChrome({
             </button>
           </div>
         </div>
-      ) : showBrowseBar && ordersCopy ? (
+      ) : showBrowseBar && ordersCopy && !hideBrowseBar ? (
         <div className="fixed inset-x-0 bottom-0 z-30 border-t border-black/5 bg-[var(--menu-bg)] px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] text-center">
           <p className="text-sm font-medium">{ordersCopy.browseOnly}</p>
           <button

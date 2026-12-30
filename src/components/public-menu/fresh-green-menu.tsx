@@ -1,7 +1,7 @@
 "use client";
 
-import { ChevronLeft, ChevronRight } from "lucide-react";
-import { useEffect, useId, useMemo, useState } from "react";
+import { ChevronLeft, ChevronRight, Info, Menu, Search } from "lucide-react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 
 import { PROMO_CATEGORY_ID } from "@/lib/menus/promo-offers";
 import type { PublicCategory } from "@/lib/menus/public-menu";
@@ -12,6 +12,7 @@ import { MenuAdsBanner } from "./menu-ads-banner";
 import { MenuDeliveryInfoBar } from "./menu-delivery-info-bar";
 import { MenuOrderingChrome } from "./menu-ordering-chrome";
 import { MenuPromoOffers } from "./menu-promo-offers";
+import { MenuInfoDialog } from "./menu-info-dialog";
 import { MenuSearchButton, MenuSearchOverlay } from "./menu-search-overlay";
 import {
   BrandMark,
@@ -20,6 +21,7 @@ import {
   ProductAddButton,
   ProductPhoto,
   brandRatingSubtitle,
+  hasMenuInfo,
   heroSource,
   themeStyle,
   type ThemeProps,
@@ -40,13 +42,20 @@ type Flip = {
 const TURN_MS = 920;
 
 export function FreshGreenMenu(props: ThemeProps) {
-  const { menu, locale, copy, query, onQueryChange, language } = props;
+  const { menu, locale, copy, query, onQueryChange, language, ordersCopy, onRequestOrder } = props;
   const ordering = useMenuOrdering(props);
   const hero = heroSource(menu);
+  const rootRef = useRef<HTMLDivElement>(null);
   const [searchOpen, setSearchOpen] = useState(false);
   const [index, setIndex] = useState(0);
   const [flip, setFlip] = useState<Flip | null>(null);
+  const [narrow, setNarrow] = useState(true);
   const rtl = locale === "ar";
+  const showHeaderOrder = Boolean(ordering.showBrowseBar && ordersCopy);
+  const hideBrowseBar = narrow && showHeaderOrder;
+  const bookPad = hideBrowseBar
+    ? "pb-[max(0.75rem,env(safe-area-inset-bottom))]"
+    : ordering.bottomPad;
 
   const pages = useMemo<BookPage[]>(() => {
     const next: BookPage[] = [{ id: "cover", kind: "cover" }];
@@ -93,6 +102,16 @@ export function FreshGreenMenu(props: ThemeProps) {
   }, []);
 
   useEffect(() => {
+    const node = rootRef.current;
+    if (!node) return;
+    const update = () => setNarrow(node.clientWidth < 576);
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
     if (!flip) return;
     const timer = window.setTimeout(() => {
       finishFlip(flip.to);
@@ -122,6 +141,7 @@ export function FreshGreenMenu(props: ThemeProps) {
   return (
     <>
       <div
+        ref={rootRef}
         data-public-menu=""
         className="@container flex min-h-dvh flex-col"
         style={themeStyle(menu.appearance, "light")}
@@ -130,7 +150,33 @@ export function FreshGreenMenu(props: ThemeProps) {
           {copy.skipToMenu}
         </a>
         <header className="relative z-20 shrink-0">
-          <div className="mx-auto flex w-full max-w-5xl items-center justify-between gap-3 px-3 py-3 @xl:px-6">
+          <div className="mx-auto flex w-full max-w-5xl items-center justify-between gap-3 px-3 py-3 @xl:hidden">
+            <BrandMark
+              menu={menu}
+              className="flex min-w-0 flex-1 items-center gap-2.5 text-[var(--menu-primary)]"
+              imageClassName="size-11 shrink-0 rounded-full object-cover"
+              subtitle={brandRatingSubtitle(menu, locale)}
+            />
+            <div className="flex shrink-0 items-center gap-1.5">
+              {showHeaderOrder && ordersCopy ? (
+                <button
+                  type="button"
+                  onClick={() => onRequestOrder?.()}
+                  className="inline-flex h-10 max-w-[7.5rem] items-center rounded-full bg-[var(--menu-primary)] px-3 text-xs font-semibold text-[var(--menu-on-primary)]"
+                >
+                  <span className="truncate">{ordersCopy.gateOrder}</span>
+                </button>
+              ) : null}
+              <NotebookMobileTools
+                menu={menu}
+                locale={locale}
+                copy={copy}
+                language={language}
+                onSearch={() => setSearchOpen(true)}
+              />
+            </div>
+          </div>
+          <div className="mx-auto hidden w-full max-w-5xl items-center justify-between gap-3 px-3 py-3 @xl:flex @xl:px-6">
             <MenuSearchButton
               label={copy.searchLabel}
               onClick={() => setSearchOpen(true)}
@@ -155,7 +201,7 @@ export function FreshGreenMenu(props: ThemeProps) {
 
         <main
           id="menu-content"
-          className={`menu-book-stage mx-auto flex min-h-0 w-full max-w-5xl flex-1 flex-col px-3 @xl:px-6 ${ordering.bottomPad}`}
+          className={`menu-book-stage mx-auto flex min-h-0 w-full max-w-5xl flex-1 flex-col px-3 @xl:px-6 ${bookPad}`}
         >
           <MenuStatus menu={menu} copy={copy} query="" />
           <div className="menu-book-view relative min-h-0 flex-1">
@@ -216,7 +262,12 @@ export function FreshGreenMenu(props: ThemeProps) {
           </div>
         </main>
       </div>
-      <MenuOrderingChrome props={props} ordering={ordering} scheme="light" />
+      <MenuOrderingChrome
+        props={props}
+        ordering={ordering}
+        scheme="light"
+        hideBrowseBar={hideBrowseBar}
+      />
       <MenuSearchOverlay
         open={searchOpen}
         onClose={() => {
@@ -231,6 +282,110 @@ export function FreshGreenMenu(props: ThemeProps) {
         ordering={ordering.productOrdering}
       />
     </>
+  );
+}
+
+function NotebookMobileTools({
+  menu,
+  locale,
+  copy,
+  language,
+  onSearch,
+}: {
+  menu: ThemeProps["menu"];
+  locale: ThemeProps["locale"];
+  copy: ThemeProps["copy"];
+  language: ThemeProps["language"];
+  onSearch: () => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const titleId = useId();
+  const showInfo = hasMenuInfo(menu);
+
+  useEffect(() => {
+    if (!open) return;
+    function onPointer(event: PointerEvent) {
+      if (!rootRef.current?.contains(event.target as Node)) {
+        setOpen(false);
+      }
+    }
+    function onKey(event: KeyboardEvent) {
+      if (event.key === "Escape") setOpen(false);
+    }
+    window.addEventListener("pointerdown", onPointer);
+    window.addEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("pointerdown", onPointer);
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
+
+  return (
+    <div ref={rootRef} className="relative">
+      <button
+        type="button"
+        aria-label={open ? copy.closeMenu : copy.openMenu}
+        aria-expanded={open}
+        aria-haspopup="menu"
+        onClick={() => setOpen((value) => !value)}
+        className="grid size-10 place-items-center rounded-full border border-[var(--menu-primary)]/20 text-[var(--menu-primary)]"
+      >
+        <Menu className="size-4" aria-hidden="true" />
+      </button>
+      {open ? (
+        <div
+          role="menu"
+          className="absolute end-0 top-[calc(100%+0.4rem)] z-40 min-w-44 overflow-hidden rounded-2xl border border-[var(--menu-primary)]/15 bg-[#f8f3e8] py-1 shadow-[0_12px_28px_rgba(40,70,40,0.16)]"
+        >
+          <button
+            type="button"
+            role="menuitem"
+            className="flex w-full items-center gap-2 px-3 py-2.5 text-start text-sm text-[var(--menu-primary)]"
+            onClick={() => {
+              setOpen(false);
+              onSearch();
+            }}
+          >
+            <Search className="size-4 shrink-0" aria-hidden="true" />
+            {copy.searchLabel}
+          </button>
+          {showInfo ? (
+            <button
+              type="button"
+              role="menuitem"
+              className="flex w-full items-center gap-2 px-3 py-2.5 text-start text-sm text-[var(--menu-primary)]"
+              onClick={() => {
+                setOpen(false);
+                dialogRef.current?.showModal();
+              }}
+            >
+              <Info className="size-4 shrink-0" aria-hidden="true" />
+              {copy.openInfo}
+            </button>
+          ) : null}
+          {language ? (
+            <div
+              role="menuitem"
+              className="px-3 py-2.5 text-sm text-[var(--menu-primary)]"
+              onClick={() => setOpen(false)}
+            >
+              {language}
+            </div>
+          ) : null}
+        </div>
+      ) : null}
+      {showInfo ? (
+        <MenuInfoDialog
+          menu={menu}
+          locale={locale}
+          copy={copy}
+          dialogRef={dialogRef}
+          titleId={titleId}
+        />
+      ) : null}
+    </div>
   );
 }
 

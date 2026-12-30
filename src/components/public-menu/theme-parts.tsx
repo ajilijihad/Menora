@@ -66,7 +66,7 @@ export type ThemeProps = {
   }>;
 };
 
-function hasMenuInfo(menu: PublicMenu): boolean {
+export function hasMenuInfo(menu: PublicMenu): boolean {
   return (
     hasOpenHours(menu.hours)
     || Boolean(menu.phone)
