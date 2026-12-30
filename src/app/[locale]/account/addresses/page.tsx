@@ -1,18 +1,19 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ChevronLeft } from "lucide-react";
+import { ChevronLeft, MapPin, Pencil } from "lucide-react";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
 import { Notice } from "@/components/auth/notice";
+import { AddressDeleteButton } from "@/components/customer/address-delete-button";
 import { AddressDialog } from "@/components/customer/address-dialog";
+import { AddressForm } from "@/components/customer/address-form";
 import { CustomerAppShell } from "@/components/customer/customer-app-shell";
 import { LoadingState } from "@/components/states/loading-state";
 import { getDictionary } from "@/lib/i18n/dictionaries";
 import { isLocale } from "@/lib/i18n/locales";
 import type { OrderMessageCode } from "@/lib/orders/schema";
 import { requireCustomerAccount } from "@/modules/auth/customer-guard";
-import { deleteCustomerAddressAction, saveCustomerAddressAction } from "@/modules/orders/actions";
 import { listCustomerAddresses } from "@/modules/orders/queries";
 
 type PageProps = {
@@ -74,70 +75,57 @@ async function AddressesContent({ params, searchParams }: PageProps) {
           {copy.noAddresses}
         </p>
       ) : (
-        <ul className="mt-5 divide-y divide-[var(--menu-primary)]/10">
+        <ul className="mt-5 grid gap-3">
           {addresses.map((address) => (
-            <li key={address.id} className="py-4">
-              <p className="font-semibold">
-                {address.label}
-                {address.isDefault ? (
-                  <span className="ms-2 text-xs font-medium text-[var(--menu-text)]/60">{copy.setDefault}</span>
-                ) : null}
-              </p>
-              <p className="mt-1 text-sm text-[var(--menu-text)]/60">{address.line1}</p>
-              {address.notes ? <p className="mt-1 text-sm text-[var(--menu-text)]/60">{address.notes}</p> : null}
-              <form action={deleteCustomerAddressAction} className="mt-3">
-                <input type="hidden" name="locale" value={locale} />
-                <input type="hidden" name="addressId" value={address.id} />
-                <button type="submit" className="text-sm font-medium text-red-600">
-                  {copy.deleteAddress}
-                </button>
-              </form>
+            <li
+              key={address.id}
+              className="rounded-3xl bg-[color-mix(in_srgb,var(--menu-primary)_8%,var(--menu-bg))] px-4 py-4"
+            >
+              <div className="flex items-start gap-3">
+                <span className="mt-0.5 grid size-10 shrink-0 place-items-center rounded-full bg-[var(--menu-bg)] text-[var(--menu-primary)]">
+                  <MapPin className="size-4" aria-hidden="true" />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className="flex flex-wrap items-center gap-2 font-semibold">
+                    <span className="truncate">{address.label}</span>
+                    {address.isDefault ? (
+                      <span className="rounded-full bg-[var(--menu-primary)]/12 px-2 py-0.5 text-[11px] font-medium text-[var(--menu-primary)]">
+                        {copy.setDefault}
+                      </span>
+                    ) : null}
+                  </p>
+                  <p className="mt-1 text-sm leading-6 text-[var(--menu-text)]/65">{address.line1}</p>
+                  {address.notes ? <p className="mt-1 text-sm text-[var(--menu-text)]/55">{address.notes}</p> : null}
+                </div>
+                <div className="flex shrink-0 items-center gap-1">
+                  <AddressDialog
+                    title={copy.editAddress}
+                    closeLabel={copy.myAddresses}
+                    triggerLabel={copy.editAddress}
+                    trigger={<Pencil className="size-4" aria-hidden="true" />}
+                    triggerClassName="grid size-10 place-items-center rounded-full bg-[var(--menu-bg)] text-[var(--menu-primary)]"
+                  >
+                    <AddressForm locale={locale} copy={copy} defaultChecked={address.isDefault} address={address} />
+                  </AddressDialog>
+                  <AddressDeleteButton
+                    locale={locale}
+                    addressId={address.id}
+                    deleteLabel={copy.deleteAddress}
+                    title={copy.deleteAddressTitle}
+                    body={copy.deleteAddressBody}
+                    confirmLabel={copy.deleteAddress}
+                    cancelLabel={copy.cancel}
+                    pendingLabel={copy.deletingAddress}
+                  />
+                </div>
+              </div>
             </li>
           ))}
         </ul>
       )}
 
       <AddressDialog title={copy.addAddress} closeLabel={copy.myAddresses}>
-      <form action={saveCustomerAddressAction} className="space-y-3">
-        <input type="hidden" name="locale" value={locale} />
-        <label className="grid gap-1.5 text-sm">
-          <span className="font-medium">{copy.addressLabel}</span>
-          <input
-            name="label"
-            required
-            maxLength={40}
-            placeholder="Home"
-            className="h-11 rounded-2xl border border-[var(--menu-primary)]/20 bg-[var(--menu-bg)] px-3"
-          />
-        </label>
-        <label className="grid gap-1.5 text-sm">
-          <span className="font-medium">{copy.addressLine}</span>
-          <input
-            name="line1"
-            required
-            maxLength={300}
-            className="h-11 rounded-2xl border border-[var(--menu-primary)]/20 bg-[var(--menu-bg)] px-3"
-          />
-        </label>
-        <label className="grid gap-1.5 text-sm">
-          <span className="font-medium">{copy.addressNotes}</span>
-          <input
-            name="notes"
-            maxLength={300}
-            className="h-11 rounded-2xl border border-[var(--menu-primary)]/20 bg-[var(--menu-bg)] px-3"
-          />
-        </label>
-        <label className="flex items-center gap-2 text-sm">
-          <input type="checkbox" name="isDefault" defaultChecked={addresses.length === 0} />
-          <span>{copy.setDefault}</span>
-        </label>
-        <button
-          type="submit"
-          className="inline-flex h-11 w-full items-center justify-center rounded-full bg-[var(--menu-primary)] text-sm font-bold text-[var(--menu-on-primary)]"
-        >
-          {copy.saveAddress}
-        </button>
-      </form>
+        <AddressForm locale={locale} copy={copy} defaultChecked={addresses.length === 0} />
       </AddressDialog>
     </CustomerAppShell>
   );

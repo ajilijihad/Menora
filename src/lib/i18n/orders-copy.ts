@@ -109,10 +109,23 @@ export type OrdersCopy = {
   addAddress: string;
   addressLabel: string;
   addressLine: string;
+  pickLocation: string;
+  myLocation: string;
+  locating: string;
+  locationDenied: string;
+  locationUnavailable: string;
+  addressLookup: string;
+  addressLookupFailed: string;
   addressNotes: string;
   setDefault: string;
   saveAddress: string;
+  savingAddress: string;
+  editAddress: string;
   deleteAddress: string;
+  deleteAddressTitle: string;
+  deleteAddressBody: string;
+  cancel: string;
+  deletingAddress: string;
   myOrders: string;
   orderDetails: string;
   myAddresses: string;
@@ -416,10 +429,23 @@ export const ordersCopyEn: OrdersCopy = {
   addAddress: "Add address",
   addressLabel: "Label",
   addressLine: "Full address",
+  pickLocation: "Choose location on the map",
+  myLocation: "My location",
+  locating: "Finding your location…",
+  locationDenied: "Allow location access to use My location.",
+  locationUnavailable: "Could not find your location.",
+  addressLookup: "Reading address…",
+  addressLookupFailed: "Could not read this address. You can type it below.",
   addressNotes: "Notes",
   setDefault: "Default address",
   saveAddress: "Save address",
+  savingAddress: "Saving…",
+  editAddress: "Edit address",
   deleteAddress: "Delete",
+  deleteAddressTitle: "Delete this address?",
+  deleteAddressBody: "This address will be removed from your account.",
+  cancel: "Cancel",
+  deletingAddress: "Deleting…",
   myOrders: "My orders",
   orderDetails: "Order details",
   myAddresses: "My addresses",
@@ -649,10 +675,23 @@ export const ordersCopyAr: OrdersCopy = {
   addAddress: "إضافة عنوان",
   addressLabel: "التسمية",
   addressLine: "العنوان الكامل",
+  pickLocation: "اختر الموقع على الخريطة",
+  myLocation: "موقعي",
+  locating: "جارٍ تحديد موقعك…",
+  locationDenied: "اسمح بالوصول إلى الموقع لاستخدام موقعي.",
+  locationUnavailable: "تعذر تحديد موقعك.",
+  addressLookup: "جارٍ قراءة العنوان…",
+  addressLookupFailed: "تعذر قراءة هذا العنوان. يمكنك كتابته أدناه.",
   addressNotes: "ملاحظات",
   setDefault: "العنوان الافتراضي",
   saveAddress: "حفظ العنوان",
+  savingAddress: "جارٍ الحفظ…",
+  editAddress: "تعديل العنوان",
   deleteAddress: "حذف",
+  deleteAddressTitle: "حذف هذا العنوان؟",
+  deleteAddressBody: "سيُحذف هذا العنوان من حسابك.",
+  cancel: "إلغاء",
+  deletingAddress: "جارٍ الحذف…",
   myOrders: "طلباتي",
   orderDetails: "تفاصيل الطلب",
   myAddresses: "عناويني",

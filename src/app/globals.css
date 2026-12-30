@@ -144,6 +144,27 @@ body:has([data-auth]:not([style*="display: none"])) > header {
   }
 }
 
+.address-map-pin {
+  background: transparent;
+  border: 0;
+}
+
+.leaflet-container {
+  width: 100%;
+  z-index: 0;
+  font: inherit;
+}
+
+.address-map-pin-dot {
+  display: block;
+  width: 18px;
+  height: 18px;
+  border-radius: 999px;
+  background: var(--menu-primary, #1f4d38);
+  border: 3px solid #fff;
+  box-shadow: 0 6px 14px rgba(15, 23, 42, 0.28);
+}
+
 .menu-book-stage {
   perspective: 2200px;
   perspective-origin: center center;

@@ -6,10 +6,16 @@ import { useId, useState, type ReactNode } from "react";
 export function AddressDialog({
   title,
   closeLabel,
+  trigger,
+  triggerLabel,
+  triggerClassName,
   children,
 }: {
   title: string;
   closeLabel: string;
+  trigger?: ReactNode;
+  triggerLabel?: string;
+  triggerClassName?: string;
   children: ReactNode;
 }) {
   const titleId = useId();
@@ -20,9 +26,13 @@ export function AddressDialog({
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="mt-6 inline-flex h-11 w-full items-center justify-center rounded-full bg-[var(--menu-primary)] text-sm font-bold text-[var(--menu-on-primary)]"
+        aria-label={triggerLabel ?? title}
+        className={
+          triggerClassName
+          ?? "mt-6 inline-flex h-11 w-full items-center justify-center rounded-full bg-[var(--menu-primary)] text-sm font-bold text-[var(--menu-on-primary)]"
+        }
       >
-        {title}
+        {trigger ?? title}
       </button>
       {open ? (
         <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/45 p-4 sm:items-center">
