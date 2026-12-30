@@ -269,6 +269,13 @@ export function SettingsEditor({
                     <input id="phone" name="phone" type="tel" defaultValue={values.phone} autoComplete="tel" className={`${fieldClassName} ps-9`} />
                   </span>
                 </Field>
+                <Field label={copy.fields.whatsapp} htmlFor="whatsapp" error={fieldError("whatsapp")}>
+                  <span className="relative block">
+                    <Phone className="pointer-events-none absolute start-3 top-3 size-4 text-muted" aria-hidden="true" />
+                    <input id="whatsapp" name="whatsapp" type="tel" defaultValue={values.whatsapp} autoComplete="tel" className={`${fieldClassName} ps-9`} />
+                  </span>
+                  <p className="text-xs text-muted">{copy.fields.whatsappHint}</p>
+                </Field>
                 <Field label={copy.fields.address} htmlFor="address" error={fieldError("address")}>
                   <span className="relative block">
                     <MapPin className="pointer-events-none absolute start-3 top-3 size-4 text-muted" aria-hidden="true" />

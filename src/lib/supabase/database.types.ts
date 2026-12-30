@@ -97,6 +97,7 @@ export type Database = {
           poster_background_path: string | null;
           poster_size: string;
           phone: string | null;
+          whatsapp: string | null;
           address: string | null;
           map_url: string | null;
           opening_hours: Json;
@@ -123,6 +124,7 @@ export type Database = {
           poster_background_path?: string | null;
           poster_size?: string;
           phone?: string | null;
+          whatsapp?: string | null;
           address?: string | null;
           map_url?: string | null;
           opening_hours?: Json;
@@ -147,6 +149,7 @@ export type Database = {
           poster_background_path?: string | null;
           poster_size?: string;
           phone?: string | null;
+          whatsapp?: string | null;
           address?: string | null;
           map_url?: string | null;
           opening_hours?: Json;

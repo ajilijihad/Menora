@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { cookies } from "next/headers";
 import {
   CalendarDays,
   ChevronRight,
@@ -18,11 +19,13 @@ import { formatMoney } from "@/lib/i18n/format";
 import { getDictionary } from "@/lib/i18n/dictionaries";
 import { isLocale } from "@/lib/i18n/locales";
 import { currencyExponent } from "@/lib/menus/money";
+import { LAST_MENU_COOKIE, parseLastMenuSlug } from "@/lib/orders/last-menu";
 import { moneyValueFromPoints } from "@/lib/orders/loyalty";
 import { getOwnProfile } from "@/modules/auth";
 import { requireCustomerAccount } from "@/modules/auth/customer-guard";
 import { signOutAction } from "@/modules/auth/actions";
 import { listCustomerLoyaltyBalances } from "@/modules/orders/loyalty";
+import { listCustomerOrders } from "@/modules/orders/queries";
 
 type PageProps = { params: Promise<{ locale: string }> };
 
@@ -62,6 +65,14 @@ async function AccountContent({ params }: PageProps) {
     || copy.accountTitle;
   const otherLocale = locale === "ar" ? "en" : "ar";
   const languageValue = locale === "ar" ? "العربية" : "English";
+  const cookieStore = await cookies();
+  const rememberedMenu = parseLastMenuSlug(cookieStore.get(LAST_MENU_COOKIE)?.value);
+  const loyaltyMenu = loyaltyBalances.find((row) => row.businessSlug)?.businessSlug ?? null;
+  const orderMenu = rememberedMenu || loyaltyMenu
+    ? null
+    : (await listCustomerOrders(1)).find((order) => order.businessSlug)?.businessSlug ?? null;
+  const menuSlug = rememberedMenu || loyaltyMenu || orderMenu;
+  const signOutNext = menuSlug ? `/${locale}/menu/${menuSlug}` : `/${locale}`;
 
   const rows = [
     {
@@ -161,6 +172,7 @@ async function AccountContent({ params }: PageProps) {
 
       <form action={signOutAction} className="mt-8">
         <input type="hidden" name="locale" value={locale} />
+        <input type="hidden" name="next" value={signOutNext} />
         <button
           type="submit"
           className="flex w-full items-center gap-3 rounded-2xl bg-[color-mix(in_srgb,var(--menu-primary)_8%,var(--menu-bg))] px-4 py-3.5 text-start text-[15px] font-medium text-[var(--menu-primary)]"

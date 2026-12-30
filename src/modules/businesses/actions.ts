@@ -87,6 +87,7 @@ function profilePayload(data: {
   businessType: "restaurant" | "cafe" | "bakery" | "other";
   description: string | null;
   phone: string | null;
+  whatsapp: string | null;
   address: string | null;
   mapUrl: string | null;
   openingHours: Parameters<typeof openingHoursForStorage>[0];
@@ -100,6 +101,7 @@ function profilePayload(data: {
     business_type: data.businessType,
     description: data.description,
     phone: data.phone,
+    whatsapp: data.whatsapp,
     address: data.address,
     map_url: data.mapUrl,
     opening_hours: openingHoursForStorage(data.openingHours) as Json,
@@ -229,16 +231,43 @@ async function insertBusiness(
   let slug = data.slug;
 
   for (let attempt = 0; attempt < 8; attempt += 1) {
-    const { error } = await supabase.from("businesses").insert({
+    const payload = profilePayload({ ...data, slug });
+    const inserted = await supabase.from("businesses").insert({
       id: businessId,
       owner_id: ownerId,
       status: "draft",
       is_published: false,
-      ...profilePayload({ ...data, slug }),
+      ...payload,
     });
+    const missingWhatsApp = (inserted.error?.message ?? "").includes("whatsapp");
+    const error = missingWhatsApp
+      ? (
+          await supabase.from("businesses").insert({
+            id: businessId,
+            owner_id: ownerId,
+            status: "draft",
+            is_published: false,
+            name: payload.name,
+            slug: payload.slug,
+            business_type: payload.business_type,
+            description: payload.description,
+            phone: payload.phone,
+            address: payload.address,
+            map_url: payload.map_url,
+            opening_hours: payload.opening_hours,
+            social_links: payload.social_links,
+            default_language: payload.default_language,
+            time_zone: payload.time_zone,
+          })
+        ).error
+      : inserted.error;
 
-    if (!error) {
+    if (!error && !(missingWhatsApp && data.whatsapp)) {
       return { ok: true };
+    }
+
+    if (!error || (missingWhatsApp && data.whatsapp)) {
+      return { ok: false, message: "save_failed" };
     }
 
     if (error.message.includes("business_limit")) {
@@ -343,17 +372,37 @@ export async function saveBusinessAction(
     previousCover = current.coverPath;
     previousSlug = current.slug;
     const nextCurrency = parseCurrency(formData.get("currency"));
-    const { error } = await supabase
-      .from("businesses")
-      .update({
-        ...profilePayload(parsed.data),
-        ...(nextCurrency ? { currency: nextCurrency } : {}),
-      })
-      .eq("id", existingId);
+    const payload = {
+      ...profilePayload(parsed.data),
+      ...(nextCurrency ? { currency: nextCurrency } : {}),
+    };
+    const updated = await supabase.from("businesses").update(payload).eq("id", existingId);
+    const missingWhatsApp = (updated.error?.message ?? "").includes("whatsapp");
+    const error = missingWhatsApp
+      ? (
+          await supabase
+            .from("businesses")
+            .update({
+              name: payload.name,
+              slug: payload.slug,
+              business_type: payload.business_type,
+              description: payload.description,
+              phone: payload.phone,
+              address: payload.address,
+              map_url: payload.map_url,
+              opening_hours: payload.opening_hours,
+              social_links: payload.social_links,
+              default_language: payload.default_language,
+              time_zone: payload.time_zone,
+              ...(nextCurrency ? { currency: nextCurrency } : {}),
+            })
+            .eq("id", existingId)
+        ).error
+      : updated.error;
 
-    if (error) {
-      return failure(error.code === "23505" ? "slug_taken" : "save_failed", values, {
-        slug: error.code === "23505" ? "slug_taken" : undefined,
+    if (error || (missingWhatsApp && parsed.data.whatsapp)) {
+      return failure(error?.code === "23505" ? "slug_taken" : "save_failed", values, {
+        slug: error?.code === "23505" ? "slug_taken" : undefined,
       });
     }
 

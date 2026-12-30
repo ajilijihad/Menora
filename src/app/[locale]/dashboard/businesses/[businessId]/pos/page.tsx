@@ -88,6 +88,7 @@ async function PosContent({ params }: PageProps) {
       locale={locale}
       businessId={business.id}
       businessName={business.name}
+      restaurantWhatsApp={business.whatsapp}
       platformName={platformName}
       platformLogoUrl={platformLogoUrl}
       slug={business.slug}

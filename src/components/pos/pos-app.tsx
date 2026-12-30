@@ -19,6 +19,7 @@ type Props = {
   locale: Locale;
   businessId: string;
   businessName: string;
+  restaurantWhatsApp: string | null;
   platformName: string;
   platformLogoUrl: string | null;
   slug: string;
@@ -45,6 +46,7 @@ export function PosApp({
   locale,
   businessId,
   businessName,
+  restaurantWhatsApp,
   platformName,
   platformLogoUrl,
   slug,
@@ -178,6 +180,7 @@ export function PosApp({
         <PosOnline
           locale={locale}
           businessName={businessName}
+          restaurantWhatsApp={restaurantWhatsApp}
           currency={currency}
           orders={orders}
           outbox={outbox}

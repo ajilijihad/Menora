@@ -37,6 +37,7 @@ describe("business profile validation", () => {
       businessType: "cafe",
       description: "Coffee and pastries",
       phone: "+1 202 555 0100",
+      whatsapp: "+966 50 123 4567",
       address: "12 Market Street",
       mapUrl: "https://maps.example/north",
       defaultLanguage: "ar",
@@ -62,6 +63,7 @@ describe("business profile validation", () => {
     assert.equal(parsed.data.openingHours.monday.open24, false);
     assert.equal(parsed.data.openingHours.sunday.closed, true);
     assert.equal(parsed.data.socialLinks.instagram, "https://instagram.com/north");
+    assert.equal(parsed.data.whatsapp, "+966 50 123 4567");
 
     const openAllDay = parseBusinessForm({
       name: "All Day Cafe",

@@ -10,6 +10,7 @@ import {
   businessTypes,
   parseOpeningHours,
   parseSocialLinks,
+  parseWhatsApp,
   type BusinessType,
 } from "@/lib/businesses/schema";
 import { defaultBrandColor, parseBrandColor } from "@/lib/businesses/brand-color";
@@ -18,7 +19,8 @@ import { throwQueryError } from "@/lib/supabase/query-error";
 
 const businessColumns =
   "id, name, slug, business_type, description, phone, address, map_url, opening_hours, social_links, default_language, time_zone, logo_path, cover_path, status, is_published";
-const businessColumnsWithColor = `${businessColumns}, dashboard_color`;
+const businessColumnsWithWhatsApp = `${businessColumns}, whatsapp`;
+const businessColumnsWithColor = `${businessColumnsWithWhatsApp}, dashboard_color`;
 
 type BusinessRow = {
   id: string;
@@ -27,6 +29,7 @@ type BusinessRow = {
   business_type: string;
   description: string | null;
   phone: string | null;
+  whatsapp?: string | null;
   address: string | null;
   map_url: string | null;
   opening_hours: unknown;
@@ -69,6 +72,7 @@ function toRecord(role: BusinessRole, row: BusinessRow): BusinessRecord {
     businessType: businessType(row.business_type),
     description: row.description,
     phone: row.phone,
+    whatsapp: parseWhatsApp(row.whatsapp),
     address: row.address,
     mapUrl: row.map_url,
     openingHours: parseOpeningHours(row.opening_hours),
@@ -83,9 +87,16 @@ function toRecord(role: BusinessRole, row: BusinessRow): BusinessRecord {
   };
 }
 
+function missingColumn(error: { message?: string; code?: string } | null, column: string): boolean {
+  return (error?.message ?? "").includes(column);
+}
+
 function missingDashboardColor(error: { message?: string; code?: string } | null): boolean {
-  const message = error?.message ?? "";
-  return error?.code === "42703" || message.includes("dashboard_color");
+  return missingColumn(error, "dashboard_color");
+}
+
+function missingWhatsApp(error: { message?: string; code?: string } | null): boolean {
+  return missingColumn(error, "whatsapp");
 }
 
 export const listMyBusinesses = cache(async function listMyBusinesses(): Promise<BusinessRecord[]> {
@@ -100,13 +111,20 @@ export const listMyBusinesses = cache(async function listMyBusinesses(): Promise
     .select(`role, businesses(${businessColumnsWithColor})`)
     .eq("user_id", user.id)
     .order("created_at", { ascending: true });
-  const fallback = listed.error && missingDashboardColor(listed.error)
+  const withoutColor = listed.error && (missingDashboardColor(listed.error) || missingWhatsApp(listed.error))
+    ? await supabase
+        .from("business_members")
+        .select(`role, businesses(${businessColumnsWithWhatsApp})`)
+        .eq("user_id", user.id)
+        .order("created_at", { ascending: true })
+    : listed;
+  const fallback = withoutColor.error && missingWhatsApp(withoutColor.error)
     ? await supabase
         .from("business_members")
         .select(`role, businesses(${businessColumns})`)
         .eq("user_id", user.id)
         .order("created_at", { ascending: true })
-    : listed;
+    : withoutColor;
   const { data, error } = fallback;
 
   if (error) {
@@ -193,14 +211,22 @@ export const getMyBusiness = cache(async function getMyBusiness(businessId: stri
     .eq("user_id", user.id)
     .eq("business_id", id)
     .maybeSingle();
-  const fallback = loaded.error && missingDashboardColor(loaded.error)
+  const withoutColor = loaded.error && (missingDashboardColor(loaded.error) || missingWhatsApp(loaded.error))
+    ? await supabase
+        .from("business_members")
+        .select(`role, businesses(${businessColumnsWithWhatsApp})`)
+        .eq("user_id", user.id)
+        .eq("business_id", id)
+        .maybeSingle()
+    : loaded;
+  const fallback = withoutColor.error && missingWhatsApp(withoutColor.error)
     ? await supabase
         .from("business_members")
         .select(`role, businesses(${businessColumns})`)
         .eq("user_id", user.id)
         .eq("business_id", id)
         .maybeSingle()
-    : loaded;
+    : withoutColor;
   const { data, error } = fallback;
 
   if (error) {

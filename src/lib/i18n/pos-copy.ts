@@ -28,6 +28,15 @@ export type PosCopy = {
   markReady: string;
   markCompleted: string;
   printOrder: string;
+  whatsappSendLocation: string;
+  whatsappDriverPhone: string;
+  whatsappDriverPlaceholder: string;
+  whatsappSend: string;
+  whatsappClose: string;
+  whatsappSender: string;
+  whatsappMissing: string;
+  whatsappDriverInvalid: string;
+  whatsappNoLocation: string;
   emptyCart: string;
   clearCart: string;
   emptyColumn: string;
@@ -95,6 +104,15 @@ export const posCopyEn: PosCopy = {
   markReady: "Mark Ready",
   markCompleted: "Mark Completed",
   printOrder: "Print order",
+  whatsappSendLocation: "Send location via WhatsApp",
+  whatsappDriverPhone: "Driver mobile number",
+  whatsappDriverPlaceholder: "05xxxxxxxx",
+  whatsappSend: "Send",
+  whatsappClose: "Close",
+  whatsappSender: "Restaurant WhatsApp",
+  whatsappMissing: "Add the restaurant WhatsApp number in restaurant settings, then send the location.",
+  whatsappDriverInvalid: "Enter a valid driver mobile number.",
+  whatsappNoLocation: "This order has no delivery location.",
   emptyCart: "Add products to start a new order.",
   clearCart: "Clear cart",
   emptyColumn: "No orders",
@@ -162,6 +180,15 @@ export const posCopyAr: PosCopy = {
   markReady: "تعيين كجاهز",
   markCompleted: "إتمام الطلب",
   printOrder: "طباعة الطلب",
+  whatsappSendLocation: "إرسال الموقع عبر واتساب",
+  whatsappDriverPhone: "رقم جوال مندوب التوصيل",
+  whatsappDriverPlaceholder: "05xxxxxxxx",
+  whatsappSend: "إرسال",
+  whatsappClose: "إغلاق",
+  whatsappSender: "واتساب المطعم",
+  whatsappMissing: "أضف رقم واتساب المطعم من إعدادات المطعم، ثم أرسل الموقع.",
+  whatsappDriverInvalid: "أدخل رقم جوال صحيح للمندوب.",
+  whatsappNoLocation: "لا يوجد موقع توصيل لهذا الطلب.",
   emptyCart: "أضف منتجات لبدء طلب جديد.",
   clearCart: "تفريغ السلة",
   emptyColumn: "لا توجد طلبات",

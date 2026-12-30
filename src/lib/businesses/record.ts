@@ -9,6 +9,7 @@ export type BusinessRecord = {
   businessType: BusinessType;
   description: string | null;
   phone: string | null;
+  whatsapp: string | null;
   address: string | null;
   mapUrl: string | null;
   openingHours: OpeningHours;

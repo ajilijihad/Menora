@@ -89,6 +89,7 @@ export type BusinessField =
   | "businessType"
   | "description"
   | "phone"
+  | "whatsapp"
   | "address"
   | "mapUrl"
   | "hours"
@@ -105,6 +106,7 @@ export type BusinessInput = {
   businessType: BusinessType;
   description: string | null;
   phone: string | null;
+  whatsapp: string | null;
   address: string | null;
   mapUrl: string | null;
   openingHours: OpeningHours;
@@ -186,6 +188,7 @@ const businessProfileSchema = z.object({
   businessType: z.enum(businessTypes),
   description: z.string().max(descriptionLimit).nullable(),
   phone: z.string().regex(phonePattern).nullable(),
+  whatsapp: z.string().regex(phonePattern).nullable(),
   address: z.string().min(1).max(300).nullable(),
   mapUrl: httpsLink(12).nullable(),
   openingHours: z.object({
@@ -293,12 +296,22 @@ export function parseSocialLinks(value: unknown): SocialLinks {
   return links;
 }
 
+export function parseWhatsApp(value: unknown): string | null {
+  if (typeof value !== "string") {
+    return null;
+  }
+
+  const phone = value.trim();
+  return phonePattern.test(phone) ? phone : null;
+}
+
 export type BusinessFormValues = {
   name: string;
   slug: string;
   businessType: string;
   description: string;
   phone: string;
+  whatsapp: string;
   address: string;
   mapUrl: string;
   defaultLanguage: string;
@@ -341,6 +354,7 @@ export function readBusinessFormValues(source: Record<string, unknown>): Busines
     businessType: text(source.businessType),
     description: text(source.description),
     phone: text(source.phone),
+    whatsapp: text(source.whatsapp),
     address: text(source.address),
     mapUrl: text(source.mapUrl),
     defaultLanguage: text(source.defaultLanguage) || "en",
@@ -356,6 +370,7 @@ const fieldByPath: Record<string, BusinessField> = {
   businessType: "businessType",
   description: "description",
   phone: "phone",
+  whatsapp: "whatsapp",
   address: "address",
   mapUrl: "mapUrl",
   openingHours: "hours",
@@ -372,7 +387,7 @@ function fieldMessage(field: BusinessField, name: string, address: string | null
   if (field === "slug") return "slug_invalid";
   if (field === "businessType") return "type_invalid";
   if (field === "description") return "description_too_long";
-  if (field === "phone") return "phone_invalid";
+  if (field === "phone" || field === "whatsapp") return "phone_invalid";
   if (field === "address") return address && address.length > 300 ? "address_too_long" : "address_too_long";
   if (field === "mapUrl") return "map_invalid";
   if (field === "hours") return "hours_invalid";
@@ -387,6 +402,7 @@ export function parseBusinessForm(source: Record<string, unknown>): BusinessPars
   const slug = requestedSlug || slugifyName(name) || "business";
   const description = optionalText(source.description);
   const phone = optionalText(source.phone);
+  const whatsapp = optionalText(source.whatsapp);
   const address = optionalText(source.address);
   const mapUrl = optionalText(source.mapUrl);
   const socialLinks: SocialLinks = {};
@@ -404,6 +420,7 @@ export function parseBusinessForm(source: Record<string, unknown>): BusinessPars
     businessType: text(source.businessType),
     description,
     phone,
+    whatsapp,
     address,
     mapUrl,
     openingHours: displayHours(source),

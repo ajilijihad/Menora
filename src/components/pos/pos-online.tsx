@@ -10,6 +10,7 @@ import {
   Clock3,
   LoaderCircle,
   MapPin,
+  MessageCircle,
   Package,
   Printer,
   Search,
@@ -34,12 +35,16 @@ import {
   type PosBoardColumn,
 } from "@/lib/orders/pos";
 import { printOrderReceipt } from "@/lib/orders/print-receipt";
+import { deliveryAddressLine, deliveryMapsQuery } from "@/lib/orders/whatsapp-location";
 import type { OrderFulfillment, OrderStatus } from "@/lib/orders/schema";
 import type { MenuOrderRecord } from "@/modules/orders/queries";
+
+import { PosWhatsAppLocationDialog } from "./pos-whatsapp-location-dialog";
 
 type Props = {
   locale: Locale;
   businessName: string;
+  restaurantWhatsApp: string | null;
   currency: string;
   orders: MenuOrderRecord[];
   outbox: PosOutboxEntry[];
@@ -90,20 +95,13 @@ function defaultPeriodRange(): { from: string; to: string } {
 }
 
 function deliveryAddressText(snapshot: MenuOrderRecord["deliveryAddressSnapshot"]): string | null {
-  if (!snapshot || typeof snapshot !== "object" || Array.isArray(snapshot)) return null;
-  const record = snapshot as { label?: unknown; line1?: unknown; notes?: unknown };
-  const label = typeof record.label === "string" ? record.label.trim() : "";
-  const line1 = typeof record.line1 === "string" ? record.line1.trim() : "";
-  const notes = typeof record.notes === "string" ? record.notes.trim() : "";
-  const heading = label && label !== "POS" ? label : "";
-  const main = [heading, line1].filter(Boolean).join(": ");
-  const text = [main, notes].filter(Boolean).join(" · ");
-  return text || null;
+  return deliveryAddressLine(snapshot);
 }
 
 export function PosOnline({
   locale,
   businessName,
+  restaurantWhatsApp,
   currency,
   orders,
   outbox,
@@ -124,6 +122,7 @@ export function PosOnline({
   const [periodFrom, setPeriodFrom] = useState(() => defaultPeriodRange().from);
   const [periodTo, setPeriodTo] = useState(() => defaultPeriodRange().to);
   const [summaryOpen, setSummaryOpen] = useState(false);
+  const [whatsappOpen, setWhatsappOpen] = useState(false);
   const summaryRef = useRef<HTMLDivElement>(null);
   const todayKey = localDayKey(new Date());
 
@@ -202,6 +201,7 @@ export function PosOnline({
 
   const selected = orders.find((order) => order.id === selectedId) ?? null;
   const selectedAddress = selected ? deliveryAddressText(selected.deliveryAddressSnapshot) : null;
+  const selectedMapsQuery = selected ? deliveryMapsQuery(selected.deliveryAddressSnapshot) : null;
   const outboxState = new Map(outbox.map((entry) => [entry.order.id, entry.state]));
   const selectedUnsaved = selected ? outboxState.has(selected.id) : false;
   const counts = {
@@ -423,7 +423,10 @@ export function PosOnline({
                       <li key={order.id}>
                         <button
                           type="button"
-                          onClick={() => setSelectedId(order.id)}
+                          onClick={() => {
+                            setWhatsappOpen(false);
+                            setSelectedId(order.id);
+                          }}
                           className={`w-full rounded-2xl border bg-surface p-3 text-start shadow-sm transition ${
                             selectedCard
                               ? "border-brand ring-1 ring-brand"
@@ -490,7 +493,10 @@ export function PosOnline({
         <div
           className="fixed inset-0 z-[84] bg-black/40 lg:hidden"
           aria-hidden="true"
-          onClick={() => setSelectedId(null)}
+          onClick={() => {
+            setWhatsappOpen(false);
+            setSelectedId(null);
+          }}
         />
       ) : null}
 
@@ -523,7 +529,10 @@ export function PosOnline({
                 <button
                   type="button"
                   aria-label="Close"
-                  onClick={() => setSelectedId(null)}
+                  onClick={() => {
+                    setWhatsappOpen(false);
+                    setSelectedId(null);
+                  }}
                   className="grid size-10 place-items-center rounded-full border border-line text-muted lg:hidden"
                 >
                   <X className="size-4" aria-hidden="true" />
@@ -654,6 +663,16 @@ export function PosOnline({
                 <Printer className="size-4" aria-hidden="true" />
                 {copy.printOrder}
               </button>
+              {selected.fulfillment === "delivery" ? (
+                <button
+                  type="button"
+                  onClick={() => setWhatsappOpen(true)}
+                  className="flex h-11 w-full items-center justify-center gap-2 rounded-2xl border border-[#128C7E]/30 bg-[#128C7E]/10 text-sm font-bold text-[#0f7a6e] hover:bg-[#128C7E]/15"
+                >
+                  <MessageCircle className="size-4" aria-hidden="true" />
+                  {copy.whatsappSendLocation}
+                </button>
+              ) : null}
               {primaryActionLabel(selected.status) ? (
                 <button
                   type="button"
@@ -674,6 +693,18 @@ export function PosOnline({
           </>
         )}
       </aside>
+      {selected?.fulfillment === "delivery" ? (
+        <PosWhatsAppLocationDialog
+          open={whatsappOpen}
+          locale={locale}
+          copy={copy}
+          restaurantWhatsApp={restaurantWhatsApp}
+          orderCode={selected.publicCode}
+          address={selectedAddress}
+          mapsQuery={selectedMapsQuery}
+          onClose={() => setWhatsappOpen(false)}
+        />
+      ) : null}
     </div>
   );
 }

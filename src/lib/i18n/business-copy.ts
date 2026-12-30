@@ -34,6 +34,8 @@ export type BusinessCopy = {
     type: string;
     description: string;
     phone: string;
+    whatsapp: string;
+    whatsappHint: string;
     address: string;
     mapUrl: string;
     language: string;
@@ -141,6 +143,8 @@ export const businessCopyEn: BusinessCopy = {
     type: "Business type",
     description: "Description",
     phone: "Phone number",
+    whatsapp: "WhatsApp number",
+    whatsappHint: "Used to send delivery locations to drivers from the POS.",
     address: "Address",
     mapUrl: "Map link",
     language: "Default language",
@@ -303,6 +307,8 @@ export const businessCopyAr: BusinessCopy = {
     type: "نوع العمل",
     description: "الوصف",
     phone: "رقم الهاتف",
+    whatsapp: "رقم واتساب",
+    whatsappHint: "يُستخدم لإرسال مواقع التوصيل إلى المندوبين من نقطة البيع.",
     address: "العنوان",
     mapUrl: "رابط الخريطة",
     language: "اللغة الافتراضية",
