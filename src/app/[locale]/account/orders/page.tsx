@@ -5,7 +5,7 @@ import { Suspense } from "react";
 import { CustomerAppShell } from "@/components/customer/customer-app-shell";
 import { CustomerOrderCard } from "@/components/customer/customer-order-card";
 import { CustomerOrdersLive } from "@/components/customer/customer-orders-live";
-import { LoadingState } from "@/components/states/loading-state";
+import { CustomerLoadingFallback } from "@/components/customer/customer-loading";
 import { EnvConfigError } from "@/lib/env/error";
 import { getPublicEnv } from "@/lib/env/public";
 import { getDictionary } from "@/lib/i18n/dictionaries";
@@ -28,7 +28,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
 export default function CustomerOrdersPage({ params }: PageProps) {
   return (
-    <Suspense fallback={<LoadingState fullscreen />}>
+    <Suspense fallback={<CustomerLoadingFallback />}>
       <CustomerOrdersContent params={params} />
     </Suspense>
   );

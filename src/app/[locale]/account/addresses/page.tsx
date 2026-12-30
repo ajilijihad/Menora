@@ -9,7 +9,7 @@ import { AddressDeleteButton } from "@/components/customer/address-delete-button
 import { AddressDialog } from "@/components/customer/address-dialog";
 import { AddressForm } from "@/components/customer/address-form";
 import { CustomerAppShell } from "@/components/customer/customer-app-shell";
-import { LoadingState } from "@/components/states/loading-state";
+import { CustomerLoadingFallback } from "@/components/customer/customer-loading";
 import { getDictionary } from "@/lib/i18n/dictionaries";
 import { isLocale } from "@/lib/i18n/locales";
 import type { OrderMessageCode } from "@/lib/orders/schema";
@@ -32,7 +32,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
 export default function CustomerAddressesPage({ params, searchParams }: PageProps) {
   return (
-    <Suspense fallback={<LoadingState fullscreen />}>
+    <Suspense fallback={<CustomerLoadingFallback />}>
       <AddressesContent params={params} searchParams={searchParams} />
     </Suspense>
   );

@@ -9,6 +9,7 @@ import {
   ClipboardList,
   Clock3,
   LoaderCircle,
+  MapPin,
   Package,
   Printer,
   Search,
@@ -88,6 +89,18 @@ function defaultPeriodRange(): { from: string; to: string } {
   return { from: localDayKey(from), to: localDayKey(to) };
 }
 
+function deliveryAddressText(snapshot: MenuOrderRecord["deliveryAddressSnapshot"]): string | null {
+  if (!snapshot || typeof snapshot !== "object" || Array.isArray(snapshot)) return null;
+  const record = snapshot as { label?: unknown; line1?: unknown; notes?: unknown };
+  const label = typeof record.label === "string" ? record.label.trim() : "";
+  const line1 = typeof record.line1 === "string" ? record.line1.trim() : "";
+  const notes = typeof record.notes === "string" ? record.notes.trim() : "";
+  const heading = label && label !== "POS" ? label : "";
+  const main = [heading, line1].filter(Boolean).join(": ");
+  const text = [main, notes].filter(Boolean).join(" · ");
+  return text || null;
+}
+
 export function PosOnline({
   locale,
   businessName,
@@ -159,6 +172,7 @@ export function PosOnline({
         order.publicCode.toLowerCase().includes(term)
         || (order.customerName?.toLowerCase().includes(term) ?? false)
         || (order.tableNumber?.toLowerCase().includes(term) ?? false)
+        || (deliveryAddressText(order.deliveryAddressSnapshot)?.toLowerCase().includes(term) ?? false)
       );
     });
   }, [dayFilter, orders, periodFrom, periodTo, query, typeFilter]);
@@ -187,6 +201,7 @@ export function PosOnline({
   }, [filtered]);
 
   const selected = orders.find((order) => order.id === selectedId) ?? null;
+  const selectedAddress = selected ? deliveryAddressText(selected.deliveryAddressSnapshot) : null;
   const outboxState = new Map(outbox.map((entry) => [entry.order.id, entry.state]));
   const selectedUnsaved = selected ? outboxState.has(selected.id) : false;
   const counts = {
@@ -494,6 +509,12 @@ export function PosOnline({
                 <p className="mt-1 break-words text-xs text-muted">
                   {selected.customerName || copy.walkIn}
                 </p>
+                {selectedAddress ? (
+                  <p className="mt-1 flex items-start gap-1 break-words text-xs font-medium text-foreground">
+                    <MapPin className="mt-0.5 size-3.5 shrink-0 text-brand" aria-hidden="true" />
+                    <span>{selectedAddress}</span>
+                  </p>
+                ) : null}
               </div>
               <div className="flex shrink-0 items-center gap-2">
                 <span className="rounded-full bg-brand px-2.5 py-1 text-xs font-bold text-white">

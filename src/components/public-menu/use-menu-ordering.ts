@@ -99,7 +99,7 @@ export function useMenuOrdering({
 
   const cartLoadedKeyRef = useRef<string | null>(null);
   useEffect(() => {
-    if (menuMode !== "order" || !customerSignedIn || !orderingEnabled) {
+    if (!customerSignedIn || !orderingEnabled) {
       setCartReady(true);
       return;
     }
@@ -111,14 +111,14 @@ export function useMenuOrdering({
     cartLoadedKeyRef.current = loadKey;
     setLines(loadInitialCart(menu.businessId, initialCartLines));
     setCartReady(true);
-  }, [customerSignedIn, initialCartLines, menu.businessId, menuMode, orderingEnabled]);
+  }, [customerSignedIn, initialCartLines, menu.businessId, orderingEnabled]);
 
   useEffect(() => {
-    if (!cartReady || menuMode !== "order" || !customerSignedIn || !orderingEnabled) {
+    if (!cartReady || !customerSignedIn || !orderingEnabled) {
       return;
     }
     writePersistedCart(menu.businessId, toPersistedLines(lines));
-  }, [cartReady, customerSignedIn, lines, menu.businessId, menuMode, orderingEnabled]);
+  }, [cartReady, customerSignedIn, lines, menu.businessId, orderingEnabled]);
 
   const promoProducts = useMemo(() => discountedProducts(menu), [menu]);
   const promoSection = useMemo(
@@ -132,7 +132,7 @@ export function useMenuOrdering({
     () => (promoSection ? [promoSection, ...menu.categories] : menu.categories),
     [menu.categories, promoSection],
   );
-  const canOrder = menuMode === "order" && customerSignedIn && orderingEnabled;
+  const canOrder = customerSignedIn && orderingEnabled;
 
   const ui = useMemo(() => menuOrderingUi(locale), [locale]);
 

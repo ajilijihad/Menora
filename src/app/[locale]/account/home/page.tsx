@@ -5,7 +5,7 @@ import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 
 import { CustomerAppShell } from "@/components/customer/customer-app-shell";
-import { LoadingState } from "@/components/states/loading-state";
+import { CustomerLoadingFallback } from "@/components/customer/customer-loading";
 import { getDictionary } from "@/lib/i18n/dictionaries";
 import { isLocale } from "@/lib/i18n/locales";
 import { LAST_MENU_COOKIE, parseLastMenuSlug } from "@/lib/orders/last-menu";
@@ -25,7 +25,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
 export default function CustomerHomePage({ params }: PageProps) {
   return (
-    <Suspense fallback={<LoadingState fullscreen />}>
+    <Suspense fallback={<CustomerLoadingFallback />}>
       <HomeContent params={params} />
     </Suspense>
   );

@@ -4,6 +4,7 @@ import { usePathname, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useRef, useState } from "react";
 
 import { LoadingOverlay } from "@/components/states/loading-overlay";
+import { isCustomerAppPath } from "@/lib/orders/customer-app-path";
 
 /** Pages already in the browser open faster than this, so the spinner does not flash over them. */
 const SPINNER_DELAY_MS = 120;
@@ -37,6 +38,7 @@ function RouteLoaderInner({ imageUrl }: { imageUrl: string | null }) {
   const delayTimer = useRef<number | undefined>(undefined);
   const safetyTimer = useRef<number | undefined>(undefined);
   const [visible, setVisible] = useState(false);
+  const [menuTone, setMenuTone] = useState(false);
 
   useEffect(() => {
     routeKeyRef.current = routeKey;
@@ -54,9 +56,11 @@ function RouteLoaderInner({ imageUrl }: { imageUrl: string | null }) {
       setVisible(false);
     }
 
-    function begin() {
+    function begin(nextPathname?: string) {
       startedFrom.current = routeKeyRef.current;
       pendingRef.current = true;
+      const fromPathname = routeKeyRef.current.slice(0, routeKeyRef.current.indexOf("?"));
+      setMenuTone(isCustomerAppPath(fromPathname) || Boolean(nextPathname && isCustomerAppPath(nextPathname)));
       clearTimers();
       delayTimer.current = window.setTimeout(() => setVisible(true), SPINNER_DELAY_MS);
       safetyTimer.current = window.setTimeout(hide, SAFETY_MS);
@@ -110,7 +114,7 @@ function RouteLoaderInner({ imageUrl }: { imageUrl: string | null }) {
         return;
       }
 
-      begin();
+      begin(next.pathname);
     }
 
     function onPopState() {
@@ -124,7 +128,7 @@ function RouteLoaderInner({ imageUrl }: { imageUrl: string | null }) {
       if (skipDashboardSpinner(fromPathname, window.location.pathname)) {
         return;
       }
-      begin();
+      begin(window.location.pathname);
     }
 
     function onSubmit(event: SubmitEvent) {
@@ -150,7 +154,7 @@ function RouteLoaderInner({ imageUrl }: { imageUrl: string | null }) {
       if (next.pathname === window.location.pathname && next.search === window.location.search) return;
       if (skipDashboardSpinner(window.location.pathname, next.pathname)) return;
 
-      begin();
+      begin(next.pathname);
     }
 
     const observer = new MutationObserver(finishIfReady);
@@ -183,9 +187,35 @@ function RouteLoaderInner({ imageUrl }: { imageUrl: string | null }) {
     return () => window.cancelAnimationFrame(frame);
   }, [routeKey]);
 
+  useEffect(() => {
+    if (visible && menuTone) applyStoredCustomerTheme();
+  }, [visible, menuTone]);
+
   if (!visible) return null;
 
-  return <LoadingOverlay imageUrl={imageUrl} />;
+  return <LoadingOverlay imageUrl={imageUrl} tone={menuTone ? "menu" : "platform"} />;
+}
+
+function applyStoredCustomerTheme() {
+  const root = document.documentElement;
+  if (root.style.getPropertyValue("--menu-bg") && root.style.getPropertyValue("--menu-primary")) {
+    return;
+  }
+  try {
+    const raw = window.sessionStorage.getItem("menor-customer-theme");
+    if (!raw) return;
+    const stored = JSON.parse(raw) as { bg?: string; primary?: string; text?: string };
+    if (stored.bg) {
+      root.style.setProperty("--menu-bg", stored.bg);
+      root.style.backgroundColor = stored.bg;
+      document.body.style.backgroundColor = stored.bg;
+    }
+    if (stored.primary) root.style.setProperty("--menu-primary", stored.primary);
+    if (stored.text) root.style.setProperty("--menu-text", stored.text);
+    root.dataset.customerTheme = "";
+  } catch {
+    // Keep the CSS fallbacks when stored theme data is missing.
+  }
 }
 
 /** Full-page glass and spinner until the next page has finished loading. */

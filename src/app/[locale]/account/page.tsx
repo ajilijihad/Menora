@@ -13,7 +13,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
 import { CustomerAppShell } from "@/components/customer/customer-app-shell";
-import { LoadingState } from "@/components/states/loading-state";
+import { CustomerLoadingFallback } from "@/components/customer/customer-loading";
 import { formatMoney } from "@/lib/i18n/format";
 import { getDictionary } from "@/lib/i18n/dictionaries";
 import { isLocale } from "@/lib/i18n/locales";
@@ -37,7 +37,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
 export default function CustomerAccountPage({ params }: PageProps) {
   return (
-    <Suspense fallback={<LoadingState fullscreen />}>
+    <Suspense fallback={<CustomerLoadingFallback />}>
       <AccountContent params={params} />
     </Suspense>
   );

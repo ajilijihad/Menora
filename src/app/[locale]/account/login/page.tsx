@@ -6,7 +6,7 @@ import { CustomerAuthShell } from "@/components/auth/customer-auth-shell";
 import { CustomerBusinessSession } from "@/components/auth/customer-business-session";
 import { CustomerLoginForm } from "@/components/auth/customer-login-form";
 import { Notice } from "@/components/auth/notice";
-import { LoadingState } from "@/components/states/loading-state";
+import { CustomerLoadingFallback } from "@/components/customer/customer-loading";
 import { isCustomerAccount } from "@/lib/auth/account-kind";
 import { messageFromQuery } from "@/lib/auth/messages";
 import { safeNextPath } from "@/lib/auth/paths";
@@ -31,7 +31,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
 export default function CustomerLoginPage({ params, searchParams }: PageProps) {
   return (
-    <Suspense fallback={<LoadingState fullscreen />}>
+    <Suspense fallback={<CustomerLoadingFallback />}>
       <CustomerLoginContent params={params} searchParams={searchParams} />
     </Suspense>
   );

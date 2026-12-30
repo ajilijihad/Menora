@@ -73,6 +73,7 @@ export type OrdersCopy = {
   gateOrderHint: string;
   gateReserve: string;
   gateReserveHint: string;
+  bookTable: string;
   gateServiceUnavailable: string;
   previewTitle: string;
   previewBody: string;
@@ -393,6 +394,7 @@ export const ordersCopyEn: OrdersCopy = {
   gateOrderHint: "Sign in as a customer to place a cash order.",
   gateReserve: "Reserve a table",
   gateReserveHint: "Sign in as a customer and book a table online.",
+  bookTable: "Book",
   gateServiceUnavailable: "This service is currently unavailable.",
   previewTitle: "Menu preview",
   previewBody: "You are viewing this menu with a restaurant account. Ordering and reservations need a customer account.",
@@ -639,6 +641,7 @@ export const ordersCopyAr: OrdersCopy = {
   gateOrderHint: "سجّل دخول الحريف ثم أرسل طلبًا كاش.",
   gateReserve: "حجز طاولة",
   gateReserveHint: "سجّل دخول الحريف واحجز طاولة أونلاين.",
+  bookTable: "حجز",
   gateServiceUnavailable: "هذه الخدمة غير متاحة حالياً.",
   previewTitle: "معاينة المنيو",
   previewBody: "أنت تعرض هذا المنيو بحساب مطعم. الطلب والحجز يحتاجان حساب عميل.",

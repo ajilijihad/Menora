@@ -42,7 +42,7 @@ type Flip = {
 const TURN_MS = 920;
 
 export function FreshGreenMenu(props: ThemeProps) {
-  const { menu, locale, copy, query, onQueryChange, language, ordersCopy, onRequestOrder } = props;
+  const { menu, locale, copy, query, onQueryChange, language, ordersCopy, onRequestOrder, onRequestReserve } = props;
   const ordering = useMenuOrdering(props);
   const hero = heroSource(menu);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -165,6 +165,15 @@ export function FreshGreenMenu(props: ThemeProps) {
                   className="inline-flex h-10 max-w-[7.5rem] items-center rounded-full bg-[var(--menu-primary)] px-3 text-xs font-semibold text-[var(--menu-on-primary)]"
                 >
                   <span className="truncate">{ordersCopy.gateOrder}</span>
+                </button>
+              ) : null}
+              {menu.ordering.reservationEnabled && ordersCopy ? (
+                <button
+                  type="button"
+                  onClick={() => onRequestReserve?.()}
+                  className="inline-flex h-10 items-center rounded-full border border-[var(--menu-primary)]/20 px-3 text-xs font-semibold text-[var(--menu-primary)]"
+                >
+                  {ordersCopy.bookTable}
                 </button>
               ) : null}
               <NotebookMobileTools

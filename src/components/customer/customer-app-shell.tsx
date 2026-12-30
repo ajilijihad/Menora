@@ -21,12 +21,14 @@ export async function CustomerAppShell({ locale, copy, children, slug }: Props) 
   return (
     <div
       data-customer-app=""
-      className="mx-auto flex min-h-dvh w-full max-w-md flex-col bg-[var(--menu-bg)] text-[var(--menu-text)]"
+      className="min-h-dvh w-full bg-[var(--menu-bg)] text-[var(--menu-text)]"
       style={appearanceStyle(appearance)}
     >
       <CustomerThemeVars appearance={appearance} />
-      <div className="flex flex-1 flex-col px-4 pb-[calc(5.25rem+env(safe-area-inset-bottom))] pt-[max(0.75rem,env(safe-area-inset-top))]">
-        {children}
+      <div className="mx-auto flex min-h-dvh w-full max-w-md flex-col">
+        <div className="flex flex-1 flex-col px-4 pb-[calc(5.25rem+env(safe-area-inset-bottom))] pt-[max(0.75rem,env(safe-area-inset-top))]">
+          {children}
+        </div>
       </div>
       <CustomerBottomNav locale={locale} copy={copy} />
     </div>

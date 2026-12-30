@@ -16,6 +16,8 @@ import type {
 import type { ReorderCartLine } from "@/lib/orders/reorder-cart";
 import type { ActiveCustomerOrder, CustomerAddressRecord } from "@/modules/orders/queries";
 
+import { CustomerThemeVars } from "@/components/customer/customer-theme-vars";
+
 import { MenuIntroAd } from "./menu-intro-ad";
 import { MenuPreviewBanner } from "./menu-preview-banner";
 
@@ -112,13 +114,13 @@ function MenuViewInner({
     if (!customerSignedIn) {
       return null;
     }
-    if ((intent === "order" || initialCartLines.length > 0) && orderingEnabled) {
-      return "order";
-    }
     if (intent === "reserve" && reservationEnabled) {
       return "reserve";
     }
-    return null;
+    if (orderingEnabled) {
+      return "order";
+    }
+    return "browse";
   });
   const [query, setQuery] = useState("");
   const other = locale === "ar" ? "en" : "ar";
@@ -151,7 +153,17 @@ function MenuViewInner({
       window.location.href = customerLoginHref("reserve");
       return;
     }
+    const url = new URL(window.location.href);
+    url.searchParams.set("intent", "reserve");
+    window.history.replaceState(null, "", url.pathname + url.search);
     setMode("reserve");
+  }
+
+  function leaveReserve() {
+    const url = new URL(window.location.href);
+    url.searchParams.delete("intent");
+    window.history.replaceState(null, "", url.pathname + url.search);
+    setMode(customerSignedIn && orderingEnabled ? "order" : null);
   }
 
   useEffect(() => {
@@ -160,12 +172,18 @@ function MenuViewInner({
 
     if (businessPreview) {
       setMode("browse");
-    } else if (customerSignedIn && intent === "order" && orderingEnabled) {
-      setMode("order");
     } else if (customerSignedIn && intent === "reserve" && reservationEnabled) {
       setMode("reserve");
-    } else if (customerSignedIn && hasReorder && orderingEnabled) {
+    } else if (customerSignedIn && (intent === "order" || hasReorder) && orderingEnabled) {
       setMode("order");
+    }
+
+    if (intent === "reserve") {
+      if (!hasReorder) return;
+      const url = new URL(window.location.href);
+      url.searchParams.delete("reorder");
+      window.history.replaceState(null, "", url.pathname + url.search);
+      return;
     }
 
     if (!intent && !hasReorder) {
@@ -194,7 +212,13 @@ function MenuViewInner({
     );
   }
 
-  if (mode === "reserve" && reservationsCopy) {
+  const reserveIntent = searchParams.get("intent") === "reserve";
+  if (
+    reservationsCopy &&
+    reservationEnabled &&
+    !businessPreview &&
+    (mode === "reserve" || (customerSignedIn && reserveIntent))
+  ) {
     return (
       <MenuReservationForm
         menu={menu}
@@ -203,7 +227,7 @@ function MenuViewInner({
         tables={reservationTables}
         floorElements={reservationFloorElements}
         defaultName={customerName}
-        onBack={() => setMode(null)}
+        onBack={leaveReserve}
       />
     );
   }
@@ -228,6 +252,7 @@ function MenuViewInner({
     activeOrders,
     menuMode: (mode === "order" ? "order" : "browse") as "browse" | "order",
     onRequestOrder: startOrder,
+    onRequestReserve: startReserve,
     initialCartLines,
   };
 
@@ -246,6 +271,7 @@ function MenuViewInner({
 
   return (
     <>
+      <CustomerThemeVars appearance={menu.appearance} />
       {businessPreview && ordersCopy ? (
         <div className="sticky top-0 z-40">
           <MenuPreviewBanner locale={locale} slug={menu.slug} copy={ordersCopy} />
