@@ -39,7 +39,8 @@ export function CustomerBottomNav({ locale, copy, homeHref }: Props) {
       icon: UserRound,
       active:
         (pathname === `/${locale}/account` || pathname === `/${locale}/account/`)
-        || pathname.includes("/account/addresses"),
+        || pathname.includes("/account/addresses")
+        || pathname.includes("/account/coupons"),
     },
   ] as const;
 

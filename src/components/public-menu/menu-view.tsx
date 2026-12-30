@@ -9,6 +9,7 @@ import type { PublicMenuCopy } from "@/lib/i18n/public-menu-copy";
 import type { ReservationsCopy } from "@/lib/i18n/reservations-copy";
 import type { Locale } from "@/lib/i18n/locales";
 import type { PublicMenu } from "@/lib/menus/public-menu";
+import { normalizeCouponCode } from "@/lib/orders/coupons";
 import type {
   PublicReservationFloorElement,
   PublicReservationTable,
@@ -36,6 +37,7 @@ type MenuViewProps = {
   addresses?: CustomerAddressRecord[];
   activeOrders?: ActiveCustomerOrder[];
   initialCartLines?: ReorderCartLine[];
+  initialCouponCode?: string | null;
   bilingual?: boolean;
 };
 
@@ -101,11 +103,14 @@ function MenuViewInner({
   addresses = [],
   activeOrders = [],
   initialCartLines = [],
+  initialCouponCode = null,
   bilingual = true,
 }: MenuViewProps) {
   const orderingEnabled = menu.ordering.enabled;
   const reservationEnabled = menu.ordering.reservationEnabled;
   const searchParams = useSearchParams();
+  const liveCouponCode =
+    normalizeCouponCode(searchParams.get("coupon")) ?? initialCouponCode;
   const [mode, setMode] = useState<MenuMode | null>(() => {
     if (businessPreview) {
       return "browse";
@@ -126,7 +131,11 @@ function MenuViewInner({
   const other = locale === "ar" ? "en" : "ar";
 
   function customerLoginHref(intent: GateIntent) {
-    const nextPath = `/${locale}/menu/${menu.slug}?intent=${intent}`;
+    const params = new URLSearchParams({ intent });
+    if (liveCouponCode) {
+      params.set("coupon", liveCouponCode);
+    }
+    const nextPath = `/${locale}/menu/${menu.slug}?${params.toString()}`;
     return `/${locale}/account/login?next=${encodeURIComponent(nextPath)}`;
   }
 
@@ -169,12 +178,21 @@ function MenuViewInner({
   useEffect(() => {
     const intent = searchParams.get("intent");
     const hasReorder = Boolean(searchParams.get("reorder"));
+    const couponFromUrl = normalizeCouponCode(searchParams.get("coupon"));
+    const hasCoupon = Boolean(couponFromUrl);
+    if (couponFromUrl) {
+      try {
+        window.sessionStorage.setItem(`menora_pending_coupon:${menu.businessId}`, couponFromUrl);
+      } catch {
+        // Theme still receives the live coupon code from this render.
+      }
+    }
 
     if (businessPreview) {
       setMode("browse");
     } else if (customerSignedIn && intent === "reserve" && reservationEnabled) {
       setMode("reserve");
-    } else if (customerSignedIn && (intent === "order" || hasReorder) && orderingEnabled) {
+    } else if (customerSignedIn && (intent === "order" || hasReorder || hasCoupon) && orderingEnabled) {
       setMode("order");
     }
 
@@ -186,15 +204,16 @@ function MenuViewInner({
       return;
     }
 
-    if (!intent && !hasReorder) {
+    if (!intent && !hasReorder && !hasCoupon) {
       return;
     }
 
     const url = new URL(window.location.href);
     url.searchParams.delete("intent");
     url.searchParams.delete("reorder");
+    url.searchParams.delete("coupon");
     window.history.replaceState(null, "", url.pathname + url.search);
-  }, [businessPreview, customerSignedIn, orderingEnabled, reservationEnabled, searchParams]);
+  }, [businessPreview, customerSignedIn, menu.businessId, orderingEnabled, reservationEnabled, searchParams]);
 
   if (mode === null && ordersCopy) {
     return (
@@ -254,6 +273,7 @@ function MenuViewInner({
     onRequestOrder: startOrder,
     onRequestReserve: startReserve,
     initialCartLines,
+    initialCouponCode: liveCouponCode,
   };
 
   const theme =

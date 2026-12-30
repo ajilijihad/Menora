@@ -179,6 +179,21 @@ export type OrdersCopy = {
   discount: string;
   completeOrder: string;
   couponsTitle: string;
+  couponsAccountTitle: string;
+  couponsAccountEmpty: string;
+  couponUseNow: string;
+  couponMinOrder: string;
+  couponMaxOff: string;
+  couponEndsIn: string;
+  couponEnterCode: string;
+  couponBadge: string;
+  couponOffPercent: string;
+  couponOffFixed: string;
+  couponToday: string;
+  couponDayShort: string;
+  couponHourShort: string;
+  couponMinShort: string;
+  couponSecShort: string;
   couponsDescription: string;
   couponCode: string;
   couponType: string;
@@ -500,6 +515,21 @@ export const ordersCopyEn: OrdersCopy = {
   discount: "Discount",
   completeOrder: "Complete order",
   couponsTitle: "Coupon codes",
+  couponsAccountTitle: "Coupons",
+  couponsAccountEmpty: "No discount codes are available right now.",
+  couponUseNow: "Use now",
+  couponMinOrder: "Min. order {amount}",
+  couponMaxOff: "Up to {amount} off",
+  couponEndsIn: "Ends in",
+  couponEnterCode: "Enter the code",
+  couponBadge: "Coupon",
+  couponOffPercent: "{value}% off",
+  couponOffFixed: "{amount} off",
+  couponToday: "Today's coupons",
+  couponDayShort: "d",
+  couponHourShort: "h",
+  couponMinShort: "m",
+  couponSecShort: "s",
   couponsDescription: "Create discount codes customers can apply at checkout.",
   couponCode: "Code",
   couponType: "Discount type",
@@ -747,6 +777,21 @@ export const ordersCopyAr: OrdersCopy = {
   discount: "الخصم",
   completeOrder: "إتمام الطلب",
   couponsTitle: "أكواد الخصم",
+  couponsAccountTitle: "القسائم",
+  couponsAccountEmpty: "لا توجد أكواد خصم متاحة الآن.",
+  couponUseNow: "استخدمها الآن",
+  couponMinOrder: "الحد الأدنى للطلب {amount}",
+  couponMaxOff: "وفر حتى {amount}",
+  couponEndsIn: "تنتهي صلاحيتها في",
+  couponEnterCode: "أدخل الرمز",
+  couponBadge: "كوبون",
+  couponOffPercent: "خصم %{value}",
+  couponOffFixed: "خصم {amount}",
+  couponToday: "قسائمك اليوم",
+  couponDayShort: "ي",
+  couponHourShort: "س",
+  couponMinShort: "د",
+  couponSecShort: "ث",
   couponsDescription: "أنشئ أكواد خصم يمكن للزبائن استخدامها عند الطلب.",
   couponCode: "الرمز",
   couponType: "نوع الخصم",

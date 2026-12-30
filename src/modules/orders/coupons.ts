@@ -74,7 +74,9 @@ export async function previewCouponAction(payload: {
 
   const businessId = parseBusinessId(payload.businessId);
   const code = normalizeCouponCode(payload.code);
-  const subtotalCents = Number.isInteger(payload.subtotalCents) ? payload.subtotalCents : -1;
+  const subtotalCents = Number.isFinite(payload.subtotalCents)
+    ? Math.round(payload.subtotalCents)
+    : -1;
   if (!businessId || !code || subtotalCents < 0) {
     return { ok: false, message: "coupon_invalid" };
   }
@@ -96,7 +98,8 @@ export async function previewCouponAction(payload: {
   }
 
   const row = Array.isArray(data) ? data[0] : data;
-  if (!row?.coupon_id || !row.code || !row.discount_cents) {
+  const discountCents = Number(row?.discount_cents);
+  if (!row?.coupon_id || !row.code || !Number.isFinite(discountCents) || discountCents <= 0) {
     return { ok: false, message: "coupon_invalid" };
   }
 
@@ -104,7 +107,7 @@ export async function previewCouponAction(payload: {
     ok: true,
     couponId: row.coupon_id,
     code: row.code,
-    discountCents: row.discount_cents,
+    discountCents,
   };
 }
 

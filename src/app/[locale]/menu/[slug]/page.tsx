@@ -16,6 +16,7 @@ import { menuJsonLd } from "@/lib/menus/structured-data";
 import { absoluteMenuUrl, publishedMenuMetadata } from "@/lib/seo/public-metadata";
 import { isCustomerAccount } from "@/lib/auth/account-kind";
 import { getAuthenticatedUser, getOwnProfile } from "@/modules/auth";
+import { normalizeCouponCode } from "@/lib/orders/coupons";
 import { buildReorderCartLines } from "@/lib/orders/reorder-cart";
 import {
   getOwnedOrderForReorder,
@@ -30,7 +31,7 @@ import {
 
 type MenuPageProps = {
   params: Promise<{ locale: string; slug: string }>;
-  searchParams: Promise<{ intent?: string | string[]; reorder?: string | string[] }>;
+  searchParams: Promise<{ intent?: string | string[]; reorder?: string | string[]; coupon?: string | string[] }>;
 };
 
 /** Always read again on a visit; only dashboard pages are kept in the browser. */
@@ -82,17 +83,21 @@ function firstSearchValue(value: string | string[] | undefined): string | null {
 }
 
 function menuQuerySuffix(
-  query: { intent?: string | string[]; reorder?: string | string[] },
+  query: { intent?: string | string[]; reorder?: string | string[]; coupon?: string | string[] },
   extra?: Record<string, string>,
 ): string {
   const params = new URLSearchParams(extra);
   const intent = firstSearchValue(query.intent);
   const reorder = firstSearchValue(query.reorder);
+  const coupon = firstSearchValue(query.coupon);
   if (intent) {
     params.set("intent", intent);
   }
   if (reorder) {
     params.set("reorder", reorder);
+  }
+  if (coupon) {
+    params.set("coupon", coupon);
   }
   const serialized = params.toString();
   return serialized ? `?${serialized}` : "";
@@ -117,6 +122,7 @@ async function PublicMenuContent({ params, searchParams }: MenuPageProps) {
   const { locale, slug } = await params;
   const query = await searchParams;
   const reorderOrderId = firstSearchValue(query.reorder);
+  const couponCode = normalizeCouponCode(firstSearchValue(query.coupon));
   if (!isLocale(locale) || !isPublicSlug(slug)) {
     notFound();
   }
@@ -227,6 +233,7 @@ async function PublicMenuContent({ params, searchParams }: MenuPageProps) {
         addresses={addresses}
         activeOrders={activeOrders}
         initialCartLines={initialCartLines}
+        initialCouponCode={couponCode}
         bilingual={bilingual}
       />
     </div>

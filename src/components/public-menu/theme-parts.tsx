@@ -55,6 +55,7 @@ export type ThemeProps = {
   menuMode?: "browse" | "order";
   onRequestOrder?: () => void;
   onRequestReserve?: () => void;
+  initialCouponCode?: string | null;
   initialCartLines?: Array<{
     productId: string;
     variantId: string | null;

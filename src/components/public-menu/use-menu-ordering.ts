@@ -8,6 +8,7 @@ import {
   promoCategory,
 } from "@/lib/menus/promo-offers";
 import type { PublicProduct } from "@/lib/menus/public-menu";
+import { normalizeCouponCode } from "@/lib/orders/coupons";
 import { writePersistedCart } from "@/lib/orders/menu-cart";
 import { discardConsumedReorderMemory } from "@/lib/orders/reorder-cart";
 import { previewCouponAction } from "@/modules/orders/coupons";
@@ -23,6 +24,41 @@ import {
   type PendingAdd,
 } from "./menu-ordering-utils";
 import type { MenuProductsOrdering, ThemeProps } from "./theme-parts";
+
+function pendingCouponStorageKey(businessId: string) {
+  return `menora_pending_coupon:${businessId}`;
+}
+
+function readPendingCoupon(businessId: string, initialCouponCode: string | null): string | null {
+  const fromProp = normalizeCouponCode(initialCouponCode);
+  if (fromProp) {
+    return fromProp;
+  }
+  if (typeof window === "undefined") {
+    return null;
+  }
+  const fromUrl = normalizeCouponCode(new URLSearchParams(window.location.search).get("coupon"));
+  if (fromUrl) {
+    return fromUrl;
+  }
+  try {
+    return normalizeCouponCode(window.sessionStorage.getItem(pendingCouponStorageKey(businessId)));
+  } catch {
+    return null;
+  }
+}
+
+function writePendingCoupon(businessId: string, code: string | null) {
+  try {
+    if (code) {
+      window.sessionStorage.setItem(pendingCouponStorageKey(businessId), code);
+      return;
+    }
+    window.sessionStorage.removeItem(pendingCouponStorageKey(businessId));
+  } catch {
+    // Private mode can block sessionStorage; the in-memory pending code still applies.
+  }
+}
 
 export function menuOrderingUi(locale: ThemeProps["locale"]) {
   return locale === "ar"
@@ -74,15 +110,29 @@ export function useMenuOrdering({
   menuMode = "browse",
   onRequestOrder,
   initialCartLines = [],
+  initialCouponCode = null,
 }: ThemeProps) {
   const orderingEnabled = menu.ordering.enabled;
   const [lines, setLines] = useState<CartLine[]>([]);
   const [cartReady, setCartReady] = useState(false);
   const [cartOpen, setCartOpen] = useState(false);
   const [checkoutOpen, setCheckoutOpen] = useState(false);
-  const [appliedCoupon, setAppliedCoupon] = useState<AppliedCoupon | null>(
+  const [appliedCoupon, setAppliedCouponState] = useState<AppliedCoupon | null>(
     null,
   );
+  const [pendingCouponCode, setPendingCouponCode] = useState<string | null>(
+    () => normalizeCouponCode(initialCouponCode),
+  );
+  const skipCouponRef = useRef<string | null>(null);
+
+  function setAppliedCoupon(coupon: AppliedCoupon | null) {
+    setAppliedCouponState(coupon);
+    if (!coupon) {
+      skipCouponRef.current = appliedCoupon?.code ?? pendingCouponCode;
+      writePendingCoupon(menu.businessId, null);
+      setPendingCouponCode(null);
+    }
+  }
   const [placedCode, setPlacedCode] = useState<string | null>(null);
   const [pending, setPending] = useState<PendingAdd | null>(null);
   const [trackingActive, setTrackingActive] = useState(activeOrders.length > 0);
@@ -162,15 +212,63 @@ export function useMenuOrdering({
   const subtotalMinor = netSubtotalMinor;
 
   useEffect(() => {
+    if (!cartReady) {
+      return;
+    }
     if (lines.length === 0) {
-      setAppliedCoupon(null);
+      setAppliedCouponState(null);
       setCartOpen(false);
       discardConsumedReorderMemory(menu.businessId);
     }
-  }, [lines.length, menu.businessId]);
+  }, [cartReady, lines.length, menu.businessId]);
 
   useEffect(() => {
-    if (!appliedCoupon) {
+    const incoming = readPendingCoupon(menu.businessId, initialCouponCode);
+    if (!incoming || incoming === skipCouponRef.current) {
+      return;
+    }
+    skipCouponRef.current = null;
+    writePendingCoupon(menu.businessId, incoming);
+    setPendingCouponCode((current) => current ?? incoming);
+  }, [initialCouponCode, menu.businessId]);
+
+  useEffect(() => {
+    if (!pendingCouponCode) {
+      return;
+    }
+    writePendingCoupon(menu.businessId, pendingCouponCode);
+  }, [menu.businessId, pendingCouponCode]);
+
+  useEffect(() => {
+    if (!cartReady || !pendingCouponCode || subtotalMinor <= 0 || !customerSignedIn) {
+      return;
+    }
+    let cancelled = false;
+    void previewCouponAction({
+      businessId: menu.businessId,
+      code: pendingCouponCode,
+      subtotalCents: Math.round(subtotalMinor),
+    }).then((result) => {
+      if (cancelled) {
+        return;
+      }
+      if (result.ok) {
+        setAppliedCoupon({
+          code: result.code,
+          discountCents: result.discountCents,
+        });
+        setCartOpen(true);
+        writePendingCoupon(menu.businessId, null);
+        setPendingCouponCode(null);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [cartReady, customerSignedIn, menu.businessId, pendingCouponCode, subtotalMinor]);
+
+  useEffect(() => {
+    if (!appliedCoupon || subtotalMinor <= 0) {
       return;
     }
     let cancelled = false;
@@ -178,16 +276,16 @@ export function useMenuOrdering({
       void previewCouponAction({
         businessId: menu.businessId,
         code: appliedCoupon.code,
-        subtotalCents: subtotalMinor,
+        subtotalCents: Math.round(subtotalMinor),
       }).then((result) => {
         if (cancelled) {
           return;
         }
         if (!result.ok) {
-          setAppliedCoupon(null);
+          setAppliedCouponState(null);
           return;
         }
-        setAppliedCoupon({
+        setAppliedCouponState({
           code: result.code,
           discountCents: result.discountCents,
         });

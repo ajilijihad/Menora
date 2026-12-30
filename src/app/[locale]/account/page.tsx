@@ -9,6 +9,7 @@ import {
   LogOut,
   MapPin,
   ReceiptText,
+  Ticket,
 } from "lucide-react";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
@@ -80,6 +81,12 @@ async function AccountContent({ params }: PageProps) {
       label: copy.myOrders,
       icon: ReceiptText,
       trailing: null as string | null,
+    },
+    {
+      href: `/${locale}/account/coupons`,
+      label: copy.couponsAccountTitle,
+      icon: Ticket,
+      trailing: null,
     },
     {
       href: `/${locale}/account/reservations`,
