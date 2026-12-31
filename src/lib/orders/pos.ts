@@ -58,7 +58,7 @@ export function relativeTimeLabel(
   const created = Date.parse(iso);
   if (!Number.isFinite(created)) return "";
   const diffSec = Math.max(0, Math.round((now - created) / 1000));
-  const rtf = new Intl.RelativeTimeFormat(locale === "ar" ? "ar" : "en", { numeric: "auto" });
+  const rtf = new Intl.RelativeTimeFormat(locale, { numeric: "auto" });
   if (diffSec < 60) return rtf.format(-diffSec, "second");
   const diffMin = Math.round(diffSec / 60);
   if (diffMin < 60) return rtf.format(-diffMin, "minute");

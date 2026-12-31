@@ -12,7 +12,7 @@ import { getPublicEnv, hasPublicSupabaseEnv } from "@/lib/env/public";
 import { homepageImageUrl } from "@/lib/homepage/media";
 import { localizedText } from "@/lib/homepage/schema";
 import { getDictionary } from "@/lib/i18n/dictionaries";
-import { isLocale, type Locale } from "@/lib/i18n/locales";
+import { isLocale, localeHrefs, type Locale } from "@/lib/i18n/locales";
 import { loadHomepage } from "@/modules/homepage/queries";
 
 type ForgotPasswordPageProps = {
@@ -93,8 +93,7 @@ async function ForgotPasswordContent({
       copy={dict}
       brand={brand}
       logoUrl={logoUrl}
-      englishHref={`/en/forgot-password${suffix}`}
-      arabicHref={`/ar/forgot-password${suffix}`}
+      languageHrefs={localeHrefs(`/forgot-password${suffix}`)}
       panelTitle={dict.auth.recoverTitle}
       panelBody={dict.auth.recoverBody}
       showIntro={false}

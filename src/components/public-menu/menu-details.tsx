@@ -3,24 +3,30 @@ import type { PublicMenuCopy } from "@/lib/i18n/public-menu-copy";
 import type { Locale } from "@/lib/i18n/locales";
 import { localizedText, secondaryText, type PublicProduct } from "@/lib/menus/public-menu";
 
-export function productName(locale: Locale, product: Pick<PublicProduct, "name" | "nameAr">) {
-  return localizedText(locale, product.name, product.nameAr);
+export function productName(
+  locale: Locale,
+  product: Pick<PublicProduct, "name" | "nameAr"> & { nameFr?: string | null },
+) {
+  return localizedText(locale, product.name, product.nameAr, product.nameFr);
 }
 
-export function productSecondary(locale: Locale, product: Pick<PublicProduct, "name" | "nameAr">) {
-  return secondaryText(locale, product.name, product.nameAr);
+export function productSecondary(
+  locale: Locale,
+  product: Pick<PublicProduct, "name" | "nameAr"> & { nameFr?: string | null },
+) {
+  return secondaryText(locale, product.name, product.nameAr, product.nameFr);
 }
 
 export function productDescription(
   locale: Locale,
-  product: Pick<PublicProduct, "description" | "descriptionAr">,
+  product: Pick<PublicProduct, "description" | "descriptionAr"> & { descriptionFr?: string | null },
 ) {
   const english = product.description ?? "";
-  if (!english && !product.descriptionAr) {
+  if (!english && !product.descriptionAr && !product.descriptionFr) {
     return null;
   }
 
-  return localizedText(locale, english, product.descriptionAr);
+  return localizedText(locale, english, product.descriptionAr, product.descriptionFr);
 }
 
 export function LabelList({

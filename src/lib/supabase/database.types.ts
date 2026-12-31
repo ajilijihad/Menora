@@ -86,9 +86,11 @@ export type Database = {
           owner_id: string;
           name: string;
           name_ar: string | null;
+          name_fr: string | null;
           slug: string;
           description: string | null;
           description_ar: string | null;
+          description_fr: string | null;
           currency: string;
           status: BusinessStatus;
           is_published: boolean;
@@ -105,6 +107,7 @@ export type Database = {
           opening_hours: Json;
           social_links: Json;
           default_language: string;
+          enabled_languages: string[];
           time_zone: string;
           dashboard_color: string;
           created_at: string;
@@ -115,9 +118,11 @@ export type Database = {
           owner_id: string;
           name: string;
           name_ar?: string | null;
+          name_fr?: string | null;
           slug: string;
           description?: string | null;
           description_ar?: string | null;
+          description_fr?: string | null;
           currency?: string;
           status?: BusinessStatus;
           is_published?: boolean;
@@ -134,6 +139,7 @@ export type Database = {
           opening_hours?: Json;
           social_links?: Json;
           default_language?: string;
+          enabled_languages?: string[];
           time_zone?: string;
           dashboard_color?: string;
           created_at?: string;
@@ -142,9 +148,11 @@ export type Database = {
         Update: {
           name?: string;
           name_ar?: string | null;
+          name_fr?: string | null;
           slug?: string;
           description?: string | null;
           description_ar?: string | null;
+          description_fr?: string | null;
           currency?: string;
           status?: BusinessStatus;
           is_published?: boolean;
@@ -161,6 +169,7 @@ export type Database = {
           opening_hours?: Json;
           social_links?: Json;
           default_language?: string;
+          enabled_languages?: string[];
           time_zone?: string;
           dashboard_color?: string;
           updated_at?: string;
@@ -219,8 +228,10 @@ export type Database = {
           business_id: string;
           name: string;
           name_ar: string | null;
+          name_fr: string | null;
           description: string | null;
           description_ar: string | null;
+          description_fr: string | null;
           sort_order: number;
           is_active: boolean;
           is_published: boolean;
@@ -234,8 +245,10 @@ export type Database = {
           business_id: string;
           name: string;
           name_ar?: string | null;
+          name_fr?: string | null;
           description?: string | null;
           description_ar?: string | null;
+          description_fr?: string | null;
           sort_order?: number;
           is_active?: boolean;
           is_published?: boolean;
@@ -247,8 +260,10 @@ export type Database = {
         Update: {
           name?: string;
           name_ar?: string | null;
+          name_fr?: string | null;
           description?: string | null;
           description_ar?: string | null;
+          description_fr?: string | null;
           sort_order?: number;
           is_active?: boolean;
           is_published?: boolean;
@@ -273,8 +288,10 @@ export type Database = {
           category_id: string;
           name: string;
           name_ar: string | null;
+          name_fr: string | null;
           description: string | null;
           description_ar: string | null;
+          description_fr: string | null;
           price_cents: number;
           discount_percent: number | null;
           compare_at_cents: number | null;
@@ -297,8 +314,10 @@ export type Database = {
           category_id: string;
           name: string;
           name_ar?: string | null;
+          name_fr?: string | null;
           description?: string | null;
           description_ar?: string | null;
+          description_fr?: string | null;
           price_cents: number;
           discount_percent?: number | null;
           compare_at_cents?: number | null;
@@ -319,8 +338,10 @@ export type Database = {
           category_id?: string;
           name?: string;
           name_ar?: string | null;
+          name_fr?: string | null;
           description?: string | null;
           description_ar?: string | null;
+          description_fr?: string | null;
           price_cents?: number;
           discount_percent?: number | null;
           compare_at_cents?: number | null;
@@ -353,6 +374,7 @@ export type Database = {
           product_id: string;
           name: string;
           name_ar: string | null;
+          name_fr: string | null;
           price_cents: number;
           sort_order: number;
           is_active: boolean;
@@ -365,6 +387,7 @@ export type Database = {
           product_id: string;
           name: string;
           name_ar?: string | null;
+          name_fr?: string | null;
           price_cents: number;
           sort_order?: number;
           is_active?: boolean;
@@ -374,6 +397,7 @@ export type Database = {
         Update: {
           name?: string;
           name_ar?: string | null;
+          name_fr?: string | null;
           price_cents?: number;
           sort_order?: number;
           is_active?: boolean;
@@ -396,6 +420,7 @@ export type Database = {
           product_id: string;
           name: string;
           name_ar: string | null;
+          name_fr: string | null;
           price_cents: number;
           sort_order: number;
           is_active: boolean;
@@ -408,6 +433,7 @@ export type Database = {
           product_id: string;
           name: string;
           name_ar?: string | null;
+          name_fr?: string | null;
           price_cents: number;
           sort_order?: number;
           is_active?: boolean;
@@ -417,6 +443,7 @@ export type Database = {
         Update: {
           name?: string;
           name_ar?: string | null;
+          name_fr?: string | null;
           price_cents?: number;
           sort_order?: number;
           is_active?: boolean;
@@ -1860,6 +1887,7 @@ export type Database = {
           employee_code: string | null;
           full_name: string;
           full_name_ar: string | null;
+          full_name_fr: string | null;
           phone: string | null;
           email: string | null;
           national_id: string | null;
@@ -1891,6 +1919,7 @@ export type Database = {
           employee_code?: string | null;
           full_name: string;
           full_name_ar?: string | null;
+          full_name_fr?: string | null;
           phone?: string | null;
           email?: string | null;
           national_id?: string | null;
@@ -1920,6 +1949,7 @@ export type Database = {
           employee_code?: string | null;
           full_name?: string;
           full_name_ar?: string | null;
+          full_name_fr?: string | null;
           phone?: string | null;
           email?: string | null;
           national_id?: string | null;
@@ -2373,6 +2403,7 @@ export type Database = {
           product_id: string | null;
           name: string;
           name_ar: string | null;
+          name_fr: string | null;
           unit_price_cents: number;
           quantity: number;
           options_snapshot: Json;
@@ -2384,6 +2415,7 @@ export type Database = {
           product_id?: string | null;
           name: string;
           name_ar?: string | null;
+          name_fr?: string | null;
           unit_price_cents: number;
           quantity: number;
           options_snapshot?: Json;
@@ -2410,9 +2442,11 @@ export type Database = {
           id: string | null;
           name: string | null;
           name_ar: string | null;
+          name_fr: string | null;
           slug: string | null;
           description: string | null;
           description_ar: string | null;
+          description_fr: string | null;
           currency: string | null;
           business_type: string | null;
           logo_path: string | null;
@@ -2423,6 +2457,7 @@ export type Database = {
           opening_hours: Json | null;
           social_links: Json | null;
           default_language: string | null;
+          enabled_languages: string[] | null;
           time_zone: string | null;
         };
         Relationships: Relationship[];
@@ -2760,6 +2795,9 @@ export type Database = {
           time_zone: string;
           name_ar: string | null;
           description_ar: string | null;
+          name_fr: string | null;
+          description_fr: string | null;
+          enabled_languages: string[] | null;
         }[];
       };
       published_ordering_settings: {

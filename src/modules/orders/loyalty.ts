@@ -6,9 +6,11 @@ export type LoyaltyProductRow = {
   id: string;
   name: string;
   nameAr: string | null;
+  nameFr: string | null;
   categoryId: string;
   categoryName: string | null;
   categoryNameAr: string | null;
+  categoryNameFr: string | null;
   categorySortOrder: number;
   pointsEarn: number;
   isPublished: boolean;
@@ -16,20 +18,37 @@ export type LoyaltyProductRow = {
 
 export async function listLoyaltyProducts(businessId: string): Promise<LoyaltyProductRow[]> {
   const supabase = await createServerSupabaseClient();
-  const [productsResult, categoriesResult] = await Promise.all([
+  let [productsResult, categoriesResult] = await Promise.all([
     supabase
       .from("menu_products")
-      .select("id, category_id, name, name_ar, points_earn, is_published")
+      .select("id, category_id, name, name_ar, name_fr, points_earn, is_published")
       .eq("business_id", businessId)
       .order("sort_order", { ascending: true })
       .order("name", { ascending: true }),
     supabase
       .from("menu_categories")
-      .select("id, name, name_ar, sort_order")
+      .select("id, name, name_ar, name_fr, sort_order")
       .eq("business_id", businessId)
       .order("sort_order", { ascending: true })
       .order("name", { ascending: true }),
   ]);
+
+  if ((productsResult.error?.message ?? "").includes("name_fr") || (categoriesResult.error?.message ?? "").includes("name_fr")) {
+    [productsResult, categoriesResult] = await Promise.all([
+      supabase
+        .from("menu_products")
+        .select("id, category_id, name, name_ar, points_earn, is_published")
+        .eq("business_id", businessId)
+        .order("sort_order", { ascending: true })
+        .order("name", { ascending: true }),
+      supabase
+        .from("menu_categories")
+        .select("id, name, name_ar, sort_order")
+        .eq("business_id", businessId)
+        .order("sort_order", { ascending: true })
+        .order("name", { ascending: true }),
+    ]) as typeof productsResult extends never ? never : [typeof productsResult, typeof categoriesResult];
+  }
 
   if (productsResult.error) {
     console.error("listLoyaltyProducts failed", productsResult.error.message);
@@ -42,6 +61,7 @@ export async function listLoyaltyProducts(businessId: string): Promise<LoyaltyPr
       {
         name: row.name as string,
         nameAr: (row.name_ar as string | null) ?? null,
+        nameFr: (row.name_fr as string | null) ?? null,
         sortOrder: typeof row.sort_order === "number" ? row.sort_order : 0,
       },
     ]),
@@ -54,9 +74,11 @@ export async function listLoyaltyProducts(businessId: string): Promise<LoyaltyPr
         id: row.id,
         name: row.name,
         nameAr: row.name_ar,
+        nameFr: row.name_fr ?? null,
         categoryId: row.category_id,
         categoryName: category?.name ?? null,
         categoryNameAr: category?.nameAr ?? null,
+        categoryNameFr: category?.nameFr ?? null,
         categorySortOrder: category?.sortOrder ?? Number.MAX_SAFE_INTEGER,
         pointsEarn: row.points_earn ?? 0,
         isPublished: row.is_published === true,

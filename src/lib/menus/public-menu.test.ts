@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { isPublicMenuPath, menuLanguageChoice, publicMenuRewritePath } from "@/lib/i18n/locales";
+import { isPublicMenuPath, menuLanguageChoice, publicMenuLanguages, publicMenuRewritePath } from "@/lib/i18n/locales";
 
 import {
   assemblePublicMenu,
@@ -21,13 +21,20 @@ const productId = "cccccccc-cccc-4ccc-8ccc-cccccccccccc";
 describe("public menu routing", () => {
   it("keeps the public address at /menu/slug and chooses a locale internally", () => {
     assert.equal(publicMenuRewritePath("/menu/harbor-grill", "ar", null, null), "/ar/menu/harbor-grill");
+    assert.equal(publicMenuRewritePath("/menu/harbor-grill", "fr", null, null), "/fr/menu/harbor-grill");
     assert.equal(publicMenuRewritePath("/menu/harbor-grill", "en", null, "ar"), "/ar/menu/harbor-grill");
+    assert.equal(publicMenuRewritePath("/menu/harbor-grill", "en", null, "fr"), "/fr/menu/harbor-grill");
     assert.equal(publicMenuRewritePath("/menu/harbor-grill", null, "en", null, "ar"), "/ar/menu/harbor-grill");
     assert.equal(publicMenuRewritePath("/menu/harbor-grill", null, null, "en", "ar"), "/en/menu/harbor-grill");
     assert.equal(publicMenuRewritePath("/en/menu/harbor-grill", null, null, null), null);
-    assert.deepEqual(menuLanguageChoice("ar", "en", "en"), { locale: "ar", redirect: false });
+    assert.deepEqual(menuLanguageChoice("ar", "en", "en"), { locale: "ar", redirect: true });
+    assert.deepEqual(menuLanguageChoice("ar", "en", "ar"), { locale: "ar", redirect: false });
+    assert.deepEqual(menuLanguageChoice(null, "fr", "en"), { locale: "fr", redirect: true });
     assert.deepEqual(menuLanguageChoice(null, "ar", "en"), { locale: "ar", redirect: true });
     assert.deepEqual(menuLanguageChoice(null, "en", "en"), { locale: "en", redirect: false });
+    assert.deepEqual(menuLanguageChoice("ar", "en", "ar", ["en", "fr"]), { locale: "en", redirect: true });
+    assert.deepEqual(publicMenuLanguages(["en", "fr"], "en", true), ["en", "fr"]);
+    assert.deepEqual(publicMenuLanguages(["en", "ar", "fr"], "ar", false), ["ar"]);
     assert.equal(isPublicMenuPath("/menu/harbor-grill"), true);
     assert.equal(isPublicMenuPath("/en/menu/harbor-grill"), true);
     assert.equal(isPublicMenuPath("/en/menu/Not_A_Slug"), true);
@@ -42,9 +49,11 @@ describe("public menu assembly", () => {
       business: {
         name: "Harbor Grill",
         name_ar: "هاربر جريل",
+        name_fr: "Grill du port",
         slug: "harbor-grill",
         description: "Wood fire",
         description_ar: "شواء على الحطب",
+        description_fr: "Feu de bois",
         currency: "USD",
         business_type: "restaurant",
         phone: "+1 202 555 0147",
@@ -58,6 +67,7 @@ describe("public menu assembly", () => {
           id: categoryId,
           name: "Mains",
           name_ar: "الأطباق",
+          name_fr: "Plats",
           icon: "fish",
           image_path: `${businessId}/cat-${categoryId}-eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee.jpg`,
           sort_order: 1,
@@ -76,7 +86,9 @@ describe("public menu assembly", () => {
           category_id: categoryId,
           name: "Steak",
           name_ar: "ستيك",
+          name_fr: "Steak",
           description: "Aged",
+          description_fr: "Affiné",
           price_cents: 2800,
           discount_percent: 20,
           stock_status: "out_of_stock",
@@ -99,6 +111,7 @@ describe("public menu assembly", () => {
           product_id: productId,
           name: "Large",
           name_ar: "كبير",
+          name_fr: "Grand",
           price_cents: 2800,
           sort_order: 1,
         },
@@ -127,7 +140,14 @@ describe("public menu assembly", () => {
     assert.equal(localizedPublicMenu(menu, "ar").name, "هاربر جريل");
     assert.equal(localizedPublicMenu(menu, "ar").description, "شواء على الحطب");
     assert.equal(localizedPublicMenu(menu, "en").name, "Harbor Grill");
+    assert.equal(localizedPublicMenu(menu, "fr").name, "Grill du port");
+    assert.equal(localizedPublicMenu(menu, "fr").description, "Feu de bois");
+    assert.equal(menu.categories[0]?.nameFr, "Plats");
+    assert.equal(menu.featured[0]?.nameFr, "Steak");
+    assert.equal(menu.featured[0]?.descriptionFr, "Affiné");
+    assert.equal(menu.featured[0]?.variants[0]?.nameFr, "Grand");
     assert.equal(menu.timeZone, "UTC");
+    assert.deepEqual(menu.enabledLanguages, ["en", "ar", "fr"]);
     assert.equal(menu.featured.length, 1);
     assert.equal(menu.featured[0]?.unavailable, true);
     assert.equal(menu.featured[0]?.discountPercent, 20);

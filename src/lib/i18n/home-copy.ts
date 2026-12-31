@@ -48,6 +48,23 @@ const arabic: HomeChrome = {
   languageLabel: "اللغة",
 };
 
+const french: HomeChrome = {
+  perMonth: "/ mois",
+  locations: "{count} établissements",
+  products: "{count} produits",
+  layouts: "{count} mises en page",
+  customDomain: "Domaine personnalisé",
+  analytics: "{count} jours d’analyses",
+  getStarted: "Commencer",
+  choosePlan: "Choisir l’offre",
+  sampleMenu: "Menu d’exemple",
+  sampleItems: ["Spécialité maison", "Assiette de saison", "Jus frais"],
+  scanMenu: "Scannez pour voir le menu",
+  noPlans: "Les offres actives apparaîtront ici.",
+  languageLabel: "Langue",
+};
+
 export function homeChrome(locale: Locale): HomeChrome {
+  if (locale === "fr") return french;
   return locale === "ar" ? arabic : english;
 }

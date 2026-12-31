@@ -13,8 +13,10 @@ export type MenuCategoryRecord = {
   id: string;
   name: string;
   nameAr: string | null;
+  nameFr: string | null;
   description: string | null;
   descriptionAr: string | null;
+  descriptionFr: string | null;
   icon: CategoryIcon | null;
   imagePath: string | null;
   sortOrder: number;
@@ -26,6 +28,7 @@ export type MenuOptionRecord = {
   id: string;
   name: string;
   nameAr: string | null;
+  nameFr: string | null;
   priceCents: number;
   sortOrder: number;
   isActive: boolean;
@@ -42,8 +45,10 @@ export type MenuProductRecord = {
   categoryId: string;
   name: string;
   nameAr: string | null;
+  nameFr: string | null;
   description: string | null;
   descriptionAr: string | null;
+  descriptionFr: string | null;
   priceCents: number;
   discountPercent: number | null;
   imagePath: string | null;
@@ -72,12 +77,28 @@ function labels(value: unknown): DietaryLabel[] {
   );
 }
 
+const categoryColumns =
+  "id, name, name_ar, description, description_ar, icon, image_path, sort_order, is_active, is_published";
+const categoryColumnsFr = `${categoryColumns}, name_fr, description_fr`;
+const productColumns =
+  "id, category_id, name, name_ar, description, description_ar, price_cents, discount_percent, compare_at_cents, image_path, sort_order, is_active, is_published, is_featured, free_delivery, price_includes_tva, points_earn, stock_status, dietary_labels";
+const productColumnsFr = `${productColumns}, name_fr, description_fr`;
+const optionColumns = "id, name, name_ar, price_cents, sort_order, is_active";
+const optionColumnsFr = `${optionColumns}, name_fr`;
+
+function missingFrench(error: { message?: string } | null): boolean {
+  const message = error?.message ?? "";
+  return message.includes("name_fr") || message.includes("description_fr");
+}
+
 function categoryFrom(row: {
   id: string;
   name: string;
   name_ar: string | null;
+  name_fr?: string | null;
   description: string | null;
   description_ar: string | null;
+  description_fr?: string | null;
   icon: string | null;
   image_path: string | null;
   sort_order: number;
@@ -88,10 +109,12 @@ function categoryFrom(row: {
     id: row.id,
     name: row.name,
     nameAr: row.name_ar,
+    nameFr: row.name_fr ?? null,
     icon: parseCategoryIcon(row.icon),
     imagePath: row.image_path,
     description: row.description,
     descriptionAr: row.description_ar,
+    descriptionFr: row.description_fr ?? null,
     sortOrder: row.sort_order,
     isActive: row.is_active,
     isPublished: row.is_published,
@@ -146,16 +169,24 @@ export async function menuStats(businessId: string): Promise<{
 
 export async function listCategories(businessId: string): Promise<MenuCategoryRecord[]> {
   const supabase = await createServerSupabaseClient();
-  const { data, error } = await supabase
+  let result = await supabase
     .from("menu_categories")
-    .select("id, name, name_ar, description, description_ar, icon, image_path, sort_order, is_active, is_published")
+    .select(categoryColumnsFr)
     .eq("business_id", businessId)
     .order("sort_order", { ascending: true })
     .order("name", { ascending: true });
-  if (error) {
-    throwQueryError(error);
+  if (result.error && missingFrench(result.error)) {
+    result = await supabase
+      .from("menu_categories")
+      .select(categoryColumns)
+      .eq("business_id", businessId)
+      .order("sort_order", { ascending: true })
+      .order("name", { ascending: true }) as typeof result;
   }
-  return (data ?? []).map(categoryFrom);
+  if (result.error) {
+    throwQueryError(result.error);
+  }
+  return (result.data ?? []).map(categoryFrom);
 }
 
 export async function getCategory(
@@ -167,16 +198,24 @@ export async function getCategory(
     return null;
   }
   const supabase = await createServerSupabaseClient();
-  const { data, error } = await supabase
+  let result = await supabase
     .from("menu_categories")
-    .select("id, name, name_ar, description, description_ar, icon, image_path, sort_order, is_active, is_published")
+    .select(categoryColumnsFr)
     .eq("business_id", businessId)
     .eq("id", id)
     .maybeSingle();
-  if (error) {
-    throwQueryError(error);
+  if (result.error && missingFrench(result.error)) {
+    result = await supabase
+      .from("menu_categories")
+      .select(categoryColumns)
+      .eq("business_id", businessId)
+      .eq("id", id)
+      .maybeSingle() as typeof result;
   }
-  return data ? categoryFrom(data) : null;
+  if (result.error) {
+    throwQueryError(result.error);
+  }
+  return result.data ? categoryFrom(result.data) : null;
 }
 
 export async function listProducts(
@@ -184,13 +223,10 @@ export async function listProducts(
   options: { term: string; filter: MenuFilter; categoryId: string | null; page: number },
 ): Promise<{ products: MenuProductRecord[]; total: number; pageSize: number }> {
   const supabase = await createServerSupabaseClient();
-  let query = supabase
-    .from("menu_products")
-    .select(
-      "id, category_id, name, name_ar, description, description_ar, price_cents, discount_percent, compare_at_cents, image_path, sort_order, is_active, is_published, is_featured, free_delivery, price_includes_tva, points_earn, stock_status, dietary_labels",
-      { count: "exact" },
-    )
-    .eq("business_id", businessId);
+  const buildListQuery = (includeFrench: boolean) => {
+    let query = includeFrench
+      ? supabase.from("menu_products").select(productColumnsFr, { count: "exact" }).eq("business_id", businessId)
+      : supabase.from("menu_products").select(productColumns, { count: "exact" }).eq("business_id", businessId);
 
   if (options.categoryId) {
     query = query.eq("category_id", options.categoryId);
@@ -207,15 +243,26 @@ export async function listProducts(
   if (options.filter === "featured") {
     query = query.eq("is_featured", true);
   }
-  if (options.term) {
-    query = query.or(`name.ilike.%${options.term}%,name_ar.ilike.%${options.term}%`);
-  }
+    if (options.term) {
+      query = includeFrench
+        ? query.or(`name.ilike.%${options.term}%,name_ar.ilike.%${options.term}%,name_fr.ilike.%${options.term}%`)
+        : query.or(`name.ilike.%${options.term}%,name_ar.ilike.%${options.term}%`);
+    }
+    return query;
+  };
 
   const from = (options.page - 1) * pageSize;
-  const { data, error, count } = await query
+  let listed = await buildListQuery(true)
     .order("sort_order", { ascending: true })
     .order("name", { ascending: true })
     .range(from, from + pageSize - 1);
+  if (listed.error && missingFrench(listed.error)) {
+    listed = await buildListQuery(false)
+      .order("sort_order", { ascending: true })
+      .order("name", { ascending: true })
+      .range(from, from + pageSize - 1) as typeof listed;
+  }
+  const { data, error, count } = listed;
 
   if (error) {
     throwQueryError(error);
@@ -229,8 +276,10 @@ export async function listProducts(
         categoryId: row.category_id,
         name: row.name,
         nameAr: row.name_ar,
+        nameFr: "name_fr" in row ? row.name_fr ?? null : null,
         description: row.description,
         descriptionAr: row.description_ar,
+        descriptionFr: "description_fr" in row ? row.description_fr ?? null : null,
         priceCents: priced.listCents,
         discountPercent: priced.discountPercent,
         imagePath: row.image_path,
@@ -263,14 +312,21 @@ export async function getProduct(
   }
 
   const supabase = await createServerSupabaseClient();
-  const { data, error } = await supabase
+  let productResult = await supabase
     .from("menu_products")
-    .select(
-      "id, category_id, name, name_ar, description, description_ar, price_cents, discount_percent, compare_at_cents, image_path, sort_order, is_active, is_published, is_featured, free_delivery, price_includes_tva, points_earn, stock_status, dietary_labels",
-    )
+    .select(productColumnsFr)
     .eq("business_id", businessId)
     .eq("id", id)
     .maybeSingle();
+  if (productResult.error && missingFrench(productResult.error)) {
+    productResult = await supabase
+      .from("menu_products")
+      .select(productColumns)
+      .eq("business_id", businessId)
+      .eq("id", id)
+      .maybeSingle() as typeof productResult;
+  }
+  const { data, error } = productResult;
 
   if (error) {
     throwQueryError(error);
@@ -279,6 +335,24 @@ export async function getProduct(
     return null;
   }
 
+  const loadOptions = async (table: "product_variants" | "product_addons") => {
+    let options = await supabase
+      .from(table)
+      .select(optionColumnsFr)
+      .eq("business_id", businessId)
+      .eq("product_id", id)
+      .order("sort_order", { ascending: true });
+    if (options.error && missingFrench(options.error)) {
+      options = await supabase
+        .from(table)
+        .select(optionColumns)
+        .eq("business_id", businessId)
+        .eq("product_id", id)
+        .order("sort_order", { ascending: true }) as typeof options;
+    }
+    return options;
+  };
+
   const [images, variants, addons] = await Promise.all([
     supabase
       .from("product_images")
@@ -286,18 +360,8 @@ export async function getProduct(
       .eq("business_id", businessId)
       .eq("product_id", id)
       .order("sort_order", { ascending: true }),
-    supabase
-      .from("product_variants")
-      .select("id, name, name_ar, price_cents, sort_order, is_active")
-      .eq("business_id", businessId)
-      .eq("product_id", id)
-      .order("sort_order", { ascending: true }),
-    supabase
-      .from("product_addons")
-      .select("id, name, name_ar, price_cents, sort_order, is_active")
-      .eq("business_id", businessId)
-      .eq("product_id", id)
-      .order("sort_order", { ascending: true }),
+    loadOptions("product_variants"),
+    loadOptions("product_addons"),
   ]);
 
   if (images.error || variants.error || addons.error) {
@@ -311,8 +375,10 @@ export async function getProduct(
     categoryId: data.category_id,
     name: data.name,
     nameAr: data.name_ar,
+    nameFr: data.name_fr ?? null,
     description: data.description,
     descriptionAr: data.description_ar,
+    descriptionFr: data.description_fr ?? null,
     priceCents: priced.listCents,
     discountPercent: priced.discountPercent,
     imagePath: data.image_path,
@@ -354,6 +420,7 @@ function optionFrom(row: {
   id: string;
   name: string;
   name_ar: string | null;
+  name_fr?: string | null;
   price_cents: number;
   sort_order: number;
   is_active: boolean;
@@ -362,6 +429,7 @@ function optionFrom(row: {
     id: row.id,
     name: row.name,
     nameAr: row.name_ar,
+    nameFr: row.name_fr ?? null,
     priceCents: row.price_cents,
     sortOrder: row.sort_order,
     isActive: row.is_active,

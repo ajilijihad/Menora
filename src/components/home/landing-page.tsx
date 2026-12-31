@@ -22,12 +22,33 @@ import Link from "next/link";
 
 import { PlanFeatureList } from "@/components/billing/plan-feature-list";
 import { BrandLockup } from "@/components/brand-lockup";
+import { LocaleSwitcher } from "@/components/navigation/locale-switcher";
 import { signOutAction } from "@/modules/auth/actions";
 import { planDisplayItems } from "@/lib/billing/plan-display";
 import type { HomeChrome } from "@/lib/i18n/home-copy";
 import { formatMoney } from "@/lib/i18n/format";
 import type { Locale } from "@/lib/i18n/locales";
 import { planDisplayCopy } from "@/lib/i18n/plan-display-copy";
+
+const frenchPlanDescriptions: Record<string, string> = {
+  "One business on your account, a short analytics window, and the restaurant layout. No payment.":
+    "Un établissement sur votre compte, une courte période d'analyses et la mise en page restaurant. Sans paiement.",
+  "One subscription for your account. Every business you add, up to the plan limit.":
+    "Un abonnement pour votre compte. Chaque établissement ajouté, jusqu'à la limite de la formule.",
+  "One subscription for your account. One payment covers every business you add.":
+    "Un abonnement pour votre compte. Un paiement couvre chaque établissement que vous ajoutez.",
+};
+
+function localizedPlanDescription(description: string | null, locale: Locale): string {
+  const text = description?.trim() ?? "";
+  if (!text) {
+    return "";
+  }
+  if (locale === "fr") {
+    return frenchPlanDescriptions[text] ?? text;
+  }
+  return text;
+}
 import { homepageImageUrl } from "@/lib/homepage/media";
 import {
   hrefForSection,
@@ -75,7 +96,6 @@ type LandingPageProps = {
 
 export function LandingPage({ locale, brand, dashboardLabel, logoutLabel, content, plans, chrome, qrSvg, signedIn, mediaBase }: LandingPageProps) {
   const accountHref = signedIn ? `/${locale}/dashboard` : `/${locale}/register`;
-  const other = locale === "en" ? "ar" : "en";
   const siteName = localizedText(content.site.name, locale).trim() || brand;
   const logoUrl = mediaBase ? homepageImageUrl(mediaBase, content.site.logoPath) : null;
   const visible = content.order.filter((id) => sectionTargetVisible(content, id));
@@ -111,9 +131,12 @@ export function LandingPage({ locale, brand, dashboardLabel, logoutLabel, conten
                 )}
               </div>
             </details>
-            <Link href={`/${other}`} className="inline-flex h-10 items-center rounded-full px-2 text-sm text-muted hover:text-foreground">
-              {locale === "en" ? "العربية" : "English"}
-            </Link>
+            <LocaleSwitcher
+              locale={locale}
+              pathname={`/${locale}`}
+              label={chrome.languageLabel}
+              className="inline-flex h-10 cursor-pointer list-none items-center rounded-full px-2 text-sm text-muted hover:text-foreground [&::-webkit-details-marker]:hidden"
+            />
             {signedIn ? (
               <form action={signOutAction} className="hidden sm:block">
                 <input type="hidden" name="locale" value={locale} />
@@ -192,7 +215,7 @@ export function LandingPage({ locale, brand, dashboardLabel, logoutLabel, conten
               {content.contact.phone ? <p className="mt-2">{content.contact.phone}</p> : null}
               {localizedText(content.contact.address, locale) ? <p className="mt-2">{localizedText(content.contact.address, locale)}</p> : null}
               {content.contact.supportUrl && isSafePublicHref(content.contact.supportUrl) ? (
-                <a className="mt-2 block hover:text-foreground" href={content.contact.supportUrl}>{localizedText(content.footer.links.find((link) => link.href === content.contact.supportUrl)?.label ?? { en: "Support", ar: "الدعم" }, locale)}</a>
+                <a className="mt-2 block hover:text-foreground" href={content.contact.supportUrl}>{localizedText(content.footer.links.find((link) => link.href === content.contact.supportUrl)?.label ?? { en: "Support", ar: "الدعم", fr: "Assistance" }, locale)}</a>
               ) : null}
               <div className="mt-3 flex gap-2">
                 {content.contact.socials.filter((item) => item.enabled && item.url && isSafePublicHref(item.url)).map((item) => (
@@ -207,6 +230,7 @@ export function LandingPage({ locale, brand, dashboardLabel, logoutLabel, conten
               <div className="mt-2 flex gap-3 text-sm">
                 <Link href="/en" hrefLang="en" className={locale === "en" ? "font-semibold text-brand" : "text-muted"}>English</Link>
                 <Link href="/ar" hrefLang="ar" className={locale === "ar" ? "font-semibold text-brand" : "text-muted"}>العربية</Link>
+                <Link href="/fr" hrefLang="fr" className={locale === "fr" ? "font-semibold text-brand" : "text-muted"}>Français</Link>
               </div>
             </div>
           </div>
@@ -257,7 +281,9 @@ function Hero({ locale, content, chrome, qrSvg, accountHref, mediaBase }: { loca
 function MenuStage({ chrome, qrSvg, locale }: { chrome: HomeChrome; qrSvg: string | null; locale: Locale }) {
   const chips = locale === "ar"
     ? [["نقطة البيع", "طلب كاشير جاهز"], ["الطاولات", "8 طاولات مشغولة"], ["الحجوزات", "حجز الساعة 8"]]
-    : [["Point of sale", "Counter ticket ready"], ["Tables", "8 tables seated"], ["Reservations", "Booking at 8:00"]];
+    : locale === "fr"
+      ? [["Point de vente", "Ticket comptoir prêt"], ["Tables", "8 tables occupées"], ["Réservations", "Réservation à 20:00"]]
+      : [["Point of sale", "Counter ticket ready"], ["Tables", "8 tables seated"], ["Reservations", "Booking at 8:00"]];
   return (
     <div className="relative mx-auto w-full max-w-xl">
       <div className="absolute inset-6 rounded-[2rem] bg-gradient-to-br from-orange-100 via-rose-50 to-amber-100 dark:from-orange-950/40 dark:via-rose-950/20 dark:to-amber-950/30" />
@@ -414,7 +440,7 @@ function Pricing({ locale, content, plans, chrome, accountHref }: { locale: Loca
           {cards.map(({ card, plan }) => {
             const badge = localizedText(card.badge, locale);
             const price = formatMoney(plan.amountCents, plan.currency, locale);
-            const blurb = localizedText(card.blurb, locale) || plan.description || "";
+            const blurb = localizedText(card.blurb, locale) || localizedPlanDescription(plan.description, locale);
             const custom = card.features.map((feature) => localizedText(feature, locale)).filter(Boolean).map((text) => ({ text, included: true }));
             const features = [...custom, ...planDisplayItems(plan, planDisplayCopy(locale))];
             const label = localizedText(card.cta, locale) || (plan.amountCents === 0 ? chrome.getStarted : chrome.choosePlan);

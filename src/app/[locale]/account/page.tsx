@@ -18,7 +18,7 @@ import { CustomerAppShell } from "@/components/customer/customer-app-shell";
 import { CustomerLoadingFallback } from "@/components/customer/customer-loading";
 import { formatMoney } from "@/lib/i18n/format";
 import { getDictionary } from "@/lib/i18n/dictionaries";
-import { isLocale } from "@/lib/i18n/locales";
+import { isLocale, localeNativeName, locales } from "@/lib/i18n/locales";
 import { currencyExponent } from "@/lib/menus/money";
 import { LAST_MENU_COOKIE, parseLastMenuSlug } from "@/lib/orders/last-menu";
 import { moneyValueFromPoints } from "@/lib/orders/loyalty";
@@ -64,8 +64,7 @@ async function AccountContent({ params }: PageProps) {
     || profile?.email?.split("@")[0]
     || user.email?.split("@")[0]
     || copy.accountTitle;
-  const otherLocale = locale === "ar" ? "en" : "ar";
-  const languageValue = locale === "ar" ? "العربية" : "English";
+  const languageValue = localeNativeName(locale);
   const cookieStore = await cookies();
   const rememberedMenu = parseLastMenuSlug(cookieStore.get(LAST_MENU_COOKIE)?.value);
   const loyaltyMenu = loyaltyBalances.find((row) => row.businessSlug)?.businessSlug ?? null;
@@ -99,12 +98,6 @@ async function AccountContent({ params }: PageProps) {
       label: copy.myAddresses,
       icon: MapPin,
       trailing: null,
-    },
-    {
-      href: `/${otherLocale}/account`,
-      label: copy.languageLabel,
-      icon: Globe2,
-      trailing: languageValue,
     },
   ];
 
@@ -176,6 +169,26 @@ async function AccountContent({ params }: PageProps) {
           );
         })}
       </ul>
+
+      <section className="mt-6 rounded-2xl bg-[color-mix(in_srgb,var(--menu-primary)_8%,var(--menu-bg))] px-4 py-4">
+        <div className="flex items-center gap-2">
+          <Globe2 className="size-5 text-[var(--menu-primary)]" strokeWidth={1.7} aria-hidden="true" />
+          <h2 className="text-[15px] font-semibold text-[var(--menu-primary)]">{copy.languageLabel}</h2>
+        </div>
+        <div className="mt-3 flex flex-wrap gap-2">
+          {locales.map((item) => (
+            <Link
+              key={item}
+              href={`/${item}/account`}
+              hrefLang={item}
+              className={`rounded-full px-3 py-1.5 text-sm ${item === locale ? "bg-[var(--menu-primary)] font-semibold text-[var(--menu-on-primary)]" : "bg-[var(--menu-bg)] text-[var(--menu-text)]"}`}
+            >
+              {localeNativeName(item)}
+            </Link>
+          ))}
+        </div>
+        <p className="sr-only">{languageValue}</p>
+      </section>
 
       <form action={signOutAction} className="mt-8">
         <input type="hidden" name="locale" value={locale} />

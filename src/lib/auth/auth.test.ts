@@ -279,7 +279,9 @@ describe("unauthorized access", () => {
 describe("locale", () => {
   it("keeps public pages on the preferred locale and leaves auth callbacks stable", () => {
     assert.equal(preferredLocale("ar", "en"), "ar");
+    assert.equal(preferredLocale("fr", "en"), "fr");
     assert.equal(localeRedirectPath("/", undefined, "ar-SA,en;q=0.8"), "/ar");
+    assert.equal(localeRedirectPath("/", undefined, "fr-FR,en;q=0.8"), "/fr");
     assert.equal(localeRedirectPath("/en", "ar", "en"), null);
     assert.equal(localeRedirectPath("/auth/confirm", "ar", "ar"), null);
     assert.equal(localeRedirectPath("/robots.txt", "ar", "ar"), null);

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 
+import type { Locale } from "@/lib/i18n/locales";
 import { appOrigin, canonicalMenuUrl } from "@/lib/menus/public-url";
 
 export function absoluteMenuUrl(slug: string, appUrl: string, nodeEnv: string): string | null {
@@ -10,17 +11,16 @@ export function publishedMenuMetadata(input: {
   name: string;
   description: string;
   slug: string;
-  locale: "en" | "ar";
+  locale: Locale;
   imageUrl: string | null;
   appUrl: string;
   nodeEnv: string;
+  enabledLanguages?: readonly Locale[];
 }): Metadata {
   const canonical = absoluteMenuUrl(input.slug, input.appUrl, input.nodeEnv) ?? `/menu/${input.slug}`;
   const image = absoluteHttp(input.imageUrl);
-  const languages = {
-    en: withLang(canonical, "en"),
-    ar: withLang(canonical, "ar"),
-  };
+  const offered = input.enabledLanguages?.length ? input.enabledLanguages : (["en", "ar", "fr"] as const);
+  const languages = Object.fromEntries(offered.map((item) => [item, withLang(canonical, item)]));
 
   return {
     title: { absolute: input.name },
@@ -31,7 +31,7 @@ export function publishedMenuMetadata(input: {
       description: input.description,
       url: canonical,
       type: "website",
-      locale: input.locale === "ar" ? "ar_AR" : "en_US",
+      locale: input.locale === "ar" ? "ar_AR" : input.locale === "fr" ? "fr_FR" : "en_US",
       images: image ? [{ url: image, alt: input.name }] : undefined,
     },
     twitter: {
@@ -48,7 +48,7 @@ export function sitemapOrigin(appUrl: string, nodeEnv: string): string | null {
   return appOrigin(appUrl, nodeEnv);
 }
 
-function withLang(canonical: string, locale: "en" | "ar"): string {
+function withLang(canonical: string, locale: Locale): string {
   const separator = canonical.includes("?") ? "&" : "?";
   return `${canonical}${separator}lang=${locale}`;
 }

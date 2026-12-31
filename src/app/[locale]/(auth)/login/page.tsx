@@ -13,7 +13,7 @@ import { localizedText } from "@/lib/homepage/schema";
 import { messageFromQuery } from "@/lib/auth/messages";
 import { safeNextPath } from "@/lib/auth/paths";
 import { getDictionary } from "@/lib/i18n/dictionaries";
-import { isLocale, type Locale } from "@/lib/i18n/locales";
+import { isLocale, localeHrefs, type Locale } from "@/lib/i18n/locales";
 import { loadHomepage } from "@/modules/homepage/queries";
 
 type LoginPageProps = {
@@ -93,8 +93,7 @@ async function LoginContent({
       copy={dict}
       brand={brand}
       logoUrl={logoUrl}
-      englishHref={`/en/login${suffix}`}
-      arabicHref={`/ar/login${suffix}`}
+      languageHrefs={localeHrefs(`/login${suffix}`)}
     >
       {hasPublicSupabaseEnv() ? null : <Notice tone="error">{dict.messages.unconfigured}</Notice>}
       <LoginForm locale={locale} copy={dict} nextPath={nextPath} notice={notice} />

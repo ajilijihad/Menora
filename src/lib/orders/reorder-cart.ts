@@ -16,14 +16,17 @@ type ReorderSourceItem = {
   productId: string | null;
   name: string;
   nameAr: string | null;
+  nameFr: string | null;
   unitPriceCents: number;
   quantity: number;
   optionsSnapshot: Json;
   imageUrl: string | null;
 };
 
-function itemDisplayName(locale: Locale, name: string, nameAr: string | null) {
-  return locale === "ar" && nameAr ? nameAr : name;
+function itemDisplayName(locale: Locale, name: string, nameAr: string | null, nameFr: string | null) {
+  if (locale === "ar" && nameAr) return nameAr;
+  if (locale === "fr" && nameFr) return nameFr;
+  return name;
 }
 
 export function buildReorderCartLines(
@@ -40,9 +43,9 @@ export function buildReorderCartLines(
         productId: item.productId,
         variantId: options.variantId,
         addonIds: options.addonIds,
-        name: itemDisplayName(locale, item.name, item.nameAr),
+        name: itemDisplayName(locale, item.name, item.nameAr, item.nameFr),
         nameSecondary:
-          locale === "ar"
+          locale === "ar" || locale === "fr"
             ? item.name
             : item.nameAr && item.nameAr !== item.name
               ? item.nameAr

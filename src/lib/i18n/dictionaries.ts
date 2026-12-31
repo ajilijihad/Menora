@@ -1,38 +1,41 @@
 import type { MessageCode } from "@/lib/auth/messages";
 
-import { appearanceCopyAr, appearanceCopyEn, type AppearanceCopy } from "./appearance-copy";
-import { businessCopyAr, businessCopyEn, type BusinessCopy } from "./business-copy";
-import { menuCopyAr, menuCopyEn, type MenuCopy } from "./menu-copy";
-import { publicMenuCopyAr, publicMenuCopyEn, type PublicMenuCopy } from "./public-menu-copy";
-import { adminCopyAr, adminCopyEn, type AdminCopy } from "./admin-copy";
-import { billingCopyAr, billingCopyEn, type BillingCopy } from "./billing-copy";
-import { dashboardCopyAr, dashboardCopyEn, type DashboardCopy } from "./dashboard-copy";
-import { insightsCopyAr, insightsCopyEn, type InsightsCopy } from "./insights-copy";
-import { ordersCopyAr, ordersCopyEn, type OrdersCopy } from "./orders-copy";
-import { posCopyAr, posCopyEn, type PosCopy } from "./pos-copy";
-import { qrCopyAr, qrCopyEn, type QrCopy } from "./qr-copy";
-import { adsCopyAr, adsCopyEn, type AdsCopy } from "./ads-copy";
-import { reviewsCopyAr, reviewsCopyEn, type ReviewsCopy } from "./reviews-copy";
+import { appearanceCopyAr, appearanceCopyEn, appearanceCopyFr, type AppearanceCopy } from "./appearance-copy";
+import { businessCopyAr, businessCopyEn, businessCopyFr, type BusinessCopy } from "./business-copy";
+import { menuCopyAr, menuCopyEn, menuCopyFr, type MenuCopy } from "./menu-copy";
+import { publicMenuCopyAr, publicMenuCopyEn, publicMenuCopyFr, type PublicMenuCopy } from "./public-menu-copy";
+import { adminCopyAr, adminCopyEn, adminCopyFr, type AdminCopy } from "./admin-copy";
+import { billingCopyAr, billingCopyEn, billingCopyFr, type BillingCopy } from "./billing-copy";
+import { dashboardCopyAr, dashboardCopyEn, dashboardCopyFr, type DashboardCopy } from "./dashboard-copy";
+import { insightsCopyAr, insightsCopyEn, insightsCopyFr, type InsightsCopy } from "./insights-copy";
+import { ordersCopyAr, ordersCopyEn, ordersCopyFr, type OrdersCopy } from "./orders-copy";
+import { posCopyAr, posCopyEn, posCopyFr, type PosCopy } from "./pos-copy";
+import { qrCopyAr, qrCopyEn, qrCopyFr, type QrCopy } from "./qr-copy";
+import { adsCopyAr, adsCopyEn, adsCopyFr, type AdsCopy } from "./ads-copy";
+import { reviewsCopyAr, reviewsCopyEn, reviewsCopyFr, type ReviewsCopy } from "./reviews-copy";
 import {
   customersCopyAr,
   customersCopyEn,
+  customersCopyFr,
   type CustomersCopy,
 } from "./customers-copy";
 import {
   notificationsCopyAr,
   notificationsCopyEn,
+  notificationsCopyFr,
   type NotificationsCopy,
 } from "./notifications-copy";
 import {
   reservationsCopyAr,
   reservationsCopyEn,
+  reservationsCopyFr,
   type ReservationsCopy,
 } from "./reservations-copy";
-import { tablesCopyAr, tablesCopyEn, type TablesCopy } from "./tables-copy";
-import { hrCopyAr, hrCopyEn, type HrCopy } from "./hr-copy";
-import { expensesCopyAr, expensesCopyEn, type ExpensesCopy } from "./expenses-copy";
-import { reportsCopyAr, reportsCopyEn, type ReportsCopy } from "./reports-copy";
-import { teamCopyAr, teamCopyEn, type TeamCopy } from "./team-copy";
+import { tablesCopyAr, tablesCopyEn, tablesCopyFr, type TablesCopy } from "./tables-copy";
+import { hrCopyAr, hrCopyEn, hrCopyFr, type HrCopy } from "./hr-copy";
+import { expensesCopyAr, expensesCopyEn, expensesCopyFr, type ExpensesCopy } from "./expenses-copy";
+import { reportsCopyAr, reportsCopyEn, reportsCopyFr, type ReportsCopy } from "./reports-copy";
+import { teamCopyAr, teamCopyEn, teamCopyFr, type TeamCopy } from "./team-copy";
 import type { Locale } from "./locales";
 
 export type Dictionary = {
@@ -165,7 +168,7 @@ export type Dictionary = {
 
 const en = {
   brand: "Menor",
-  language: { switchTo: "العربية" },
+  language: { switchTo: "Language" },
   nav: {
     login: "Log in",
     register: "Create account",
@@ -321,7 +324,7 @@ const en = {
 
 const ar = {
   brand: "مينور",
-  language: { switchTo: "English" },
+  language: { switchTo: "اللغة" },
   nav: {
     login: "تسجيل الدخول",
     register: "إنشاء حساب",
@@ -475,7 +478,163 @@ const ar = {
   },
 } satisfies Dictionary;
 
-const dictionaries: Record<Locale, Dictionary> = { en, ar };
+const fr = {
+  brand: "Menor",
+  language: { switchTo: "Langue" },
+  nav: {
+    login: "Connexion",
+    register: "Créer un compte",
+    dashboard: "Tableau de bord",
+    profile: "Profil",
+    logout: "Déconnexion",
+    admin: "Admin",
+  },
+  home: {
+    title: "Des menus numériques pour chaque établissement.",
+    description:
+      "Menor héberge les menus numériques des restaurants et des entreprises multi-sites. Les menus publics restent accessibles sans compte.",
+  },
+  auth: {
+    loginTitle: "Connexion",
+    registerTitle: "Créez votre compte",
+    registerDescription: "Saisissez votre nom, votre e-mail et un mot de passe. Nous vous enverrons un lien de confirmation.",
+    registerPanelTitle: "Créez votre compte pour commencer",
+    fullName: "Nom complet",
+    namePlaceholder: "Saisissez votre nom complet",
+    createPasswordPlaceholder: "Créez un mot de passe",
+    confirmPasswordPlaceholder: "Confirmez votre mot de passe",
+    newPasswordPlaceholder: "Saisissez votre nouveau mot de passe",
+    confirmNewPasswordPlaceholder: "Confirmez votre nouveau mot de passe",
+    securityNote: "La sécurité de votre compte compte.",
+    ruleLength: "Au moins 8 caractères",
+    ruleLetter: "Au moins une lettre",
+    ruleNumber: "Au moins un chiffre",
+    ruleUncommon: "Pas de mot de passe courant",
+    forgotTitle: "Réinitialiser votre mot de passe",
+    resetTitle: "Choisissez un nouveau mot de passe",
+    resetDescription: "Ce lien a ouvert une session de récupération. Définissez un nouveau mot de passe pour continuer.",
+    verifyTitle: "Vérifiez votre e-mail",
+    profileDescription: "Mettez à jour le nom de votre compte. L'e-mail reste lié à la connexion et ne peut pas être modifié ici.",
+    emailStatus: "Statut de l'e-mail",
+    verified: "Vérifié",
+    unverified: "Non vérifié",
+    changePicture: "Changer la photo",
+    removePicture: "Supprimer la photo",
+    name: "Nom",
+    email: "E-mail",
+    password: "Mot de passe",
+    confirmPassword: "Confirmer le mot de passe",
+    passwordHint: "Utilisez au moins 8 caractères, dont une lettre et un chiffre.",
+    submitLogin: "Connexion",
+    submitRegister: "Créer un compte",
+    submitForgot: "Envoyer le lien",
+    submitReset: "Mettre à jour le mot de passe",
+    submitProfile: "Enregistrer le nom",
+    submitResend: "Renvoyer la confirmation",
+    pending: "Veuillez patienter",
+    forgotLink: "Mot de passe oublié ?",
+    recoverTitle: "Retrouvez l'accès à votre compte",
+    recoverBody: "Réinitialisez votre mot de passe et continuez à gérer votre menu avec Menor.",
+    forgotHeading: "Mot de passe oublié ?",
+    forgotLead: "Pas d'inquiétude, nous enverrons un lien de réinitialisation à votre adresse e-mail.",
+    checkEmailTitle: "Vérifiez votre e-mail",
+    checkEmailBody: "Nous vous enverrons un lien pour réinitialiser votre mot de passe. Si vous ne voyez pas l'e-mail, vérifiez vos indésirables.",
+    inboxTitle: "Vérifiez votre boîte de réception",
+    resendEmail: "Renvoyer l'e-mail",
+    resendWait: "Renvoyer l'e-mail dans {seconds}s",
+    welcomeTitle: "Bon retour !",
+    welcomeBody: "Gérez votre menu, attirez plus de clients et développez votre activité avec Menor.",
+    featureMenu: "Gestion simple du menu",
+    featureMenuBody: "Mettez à jour le menu, les prix et les photos à tout moment.",
+    featureCustomers: "Attirez plus de clients",
+    featureCustomersBody: "Obtenez un beau menu en ligne avec un code QR.",
+    featureGrow: "Développez votre activité",
+    featureGrowBody: "Des outils puissants pour vous aider à réussir.",
+    loginHeading: "Connectez-vous à votre compte",
+    loginSubtitle: "Bon retour ! Saisissez vos informations pour continuer.",
+    emailAddress: "Adresse e-mail",
+    loginIdentifier: "E-mail ou identifiant du personnel",
+    emailPlaceholder: "Saisissez votre adresse e-mail",
+    loginIdentifierPlaceholder: "E-mail ou identifiant du personnel",
+    passwordPlaceholder: "Saisissez votre mot de passe",
+    rememberMe: "Se souvenir de moi",
+    showPassword: "Afficher le mot de passe",
+    hidePassword: "Masquer le mot de passe",
+    language: "Langue",
+    mealAlt: "Salade de poulet grillé sur une assiette de restaurant",
+    noAccount: "Vous n'avez pas de compte ?",
+    hasAccount: "Vous avez déjà un compte ?",
+    backToLogin: "Retour à la connexion",
+    resendDescription: "Vous n'avez pas reçu le message ? Renvoyez-le.",
+  },
+  messages: {
+    name_required: "Saisissez votre nom.",
+    name_too_long: "Utilisez un nom plus court.",
+    email_invalid: "Saisissez une adresse e-mail valide.",
+    password_short: "Utilisez au moins 8 caractères.",
+    password_long: "Utilisez un mot de passe de 72 caractères ou moins.",
+    password_weak: "Incluez une lettre et un chiffre.",
+    password_common: "Choisissez un mot de passe moins courant.",
+    password_mismatch: "Les mots de passe ne correspondent pas.",
+    invalid_credentials: "Cet e-mail et ce mot de passe ne correspondent pas.",
+    email_unconfirmed: "Confirmez votre e-mail avant de vous connecter.",
+    email_taken: "Un compte existe déjà avec cet e-mail. Essayez de vous connecter.",
+    business_account: "Ceci est un compte restaurant. Pour commander, il faut un compte client distinct avec un autre e-mail.",
+    rate_limited: "Trop de tentatives. Attendez quelques minutes puis réessayez.",
+    unconfigured: "La connexion n'est pas encore configurée dans cet environnement.",
+    auth_failed: "Nous n'avons pas pu terminer cette demande. Réessayez.",
+    profile_failed: "Nous n'avons pas pu enregistrer votre profil.",
+    profile_missing: "Votre profil n'est pas encore disponible.",
+    profile_saved: "Votre profil a été enregistré.",
+    image_type: "Utilisez une image JPEG, PNG ou WebP.",
+    image_too_large: "Utilisez une image de 1,5 Mo ou moins.",
+    image_failed: "Nous n'avons pas pu enregistrer cette photo.",
+    verify_failed: "Ce lien de confirmation est invalide ou a expiré.",
+    session_expired: "Ce lien de réinitialisation a expiré. Demandez-en un nouveau.",
+    password_updated: "Votre mot de passe a été mis à jour.",
+    reset_sent: "Si un compte existe pour cette adresse e-mail, vous recevrez bientôt un lien de réinitialisation.",
+    check_email: "Nous avons envoyé un message de confirmation. Ouvrez le lien pour terminer la création du compte.",
+  },
+  dashboard: dashboardCopyFr,
+  admin: adminCopyFr,
+  states: {
+    loading: "Chargement",
+    notFoundTitle: "Page introuvable",
+    notFoundDescription: "Cette adresse ne correspond à aucune page de Menor.",
+    backHome: "Retour à l'accueil",
+    errorTitle: "Une erreur s'est produite",
+    errorDescription: "Cette page n'a pas pu être chargée. Réessayez.",
+    retry: "Réessayer",
+  },
+  business: businessCopyFr,
+  menu: menuCopyFr,
+  publicMenu: publicMenuCopyFr,
+  appearance: appearanceCopyFr,
+  qr: qrCopyFr,
+  billing: billingCopyFr,
+  insights: insightsCopyFr,
+  orders: ordersCopyFr,
+  pos: posCopyFr,
+  tables: tablesCopyFr,
+  reservations: reservationsCopyFr,
+  notifications: notificationsCopyFr,
+  customers: customersCopyFr,
+  ads: adsCopyFr,
+  reviews: reviewsCopyFr,
+  hr: hrCopyFr,
+  expenses: expensesCopyFr,
+  reports: reportsCopyFr,
+  team: teamCopyFr,
+  calendar: {
+    clear: "Effacer",
+    today: "Aujourd'hui",
+    previousMonth: "Mois précédent",
+    nextMonth: "Mois suivant",
+    chooseMonth: "Choisir le mois",
+  },
+} satisfies Dictionary;
+
+const dictionaries: Record<Locale, Dictionary> = { en, ar, fr };
 
 export function getDictionary(locale: Locale): Dictionary {
   return dictionaries[locale];

@@ -34,7 +34,7 @@ export async function searchBusinessRecordsAction(input: {
   ]);
   const onPlan = (feature: "menu" | "orders" | "coupons" | "hr") =>
     planAllowsFeature(entitlement, feature) && canAccessFeature(access, feature, "view");
-  const locale = input.locale === "ar" ? "ar" : "en";
+  const locale = input.locale === "ar" || input.locale === "fr" ? input.locale : "en";
   const base = `/${locale}/dashboard/businesses/${businessId}`;
   const supabase = await createServerSupabaseClient();
   const like = `%${term}%`;
@@ -45,19 +45,28 @@ export async function searchBusinessRecordsAction(input: {
   if (onPlan("menu")) {
     tasks.push(
       (async () => {
-        const { data } = await supabase
+        let result = await supabase
           .from("menu_products")
-          .select("id, name, name_ar")
+          .select("id, name, name_ar, name_fr")
           .eq("business_id", businessId)
-          .or(`name.ilike.${like},name_ar.ilike.${like}`)
+          .or(`name.ilike.${like},name_ar.ilike.${like},name_fr.ilike.${like}`)
           .order("name", { ascending: true })
           .limit(6);
-        for (const row of data ?? []) {
+        if (result.error && (result.error.message ?? "").includes("name_fr")) {
+          result = await supabase
+            .from("menu_products")
+            .select("id, name, name_ar")
+            .eq("business_id", businessId)
+            .or(`name.ilike.${like},name_ar.ilike.${like}`)
+            .order("name", { ascending: true })
+            .limit(6) as typeof result;
+        }
+        for (const row of result.data ?? []) {
           hits.push({
             id: `product:${row.id}`,
             kind: "product",
-            title: locale === "ar" && row.name_ar ? row.name_ar : row.name,
-            subtitle: locale === "ar" ? "منتج" : "Product",
+            title: locale === "ar" && row.name_ar ? row.name_ar : locale === "fr" && "name_fr" in row && row.name_fr ? row.name_fr : row.name,
+            subtitle: locale === "ar" ? "منتج" : locale === "fr" ? "Produit" : "Product",
             href: `${base}/menu/products/${row.id}`,
           });
         }
@@ -65,19 +74,28 @@ export async function searchBusinessRecordsAction(input: {
     );
     tasks.push(
       (async () => {
-        const { data } = await supabase
+        let result = await supabase
           .from("menu_categories")
-          .select("id, name, name_ar")
+          .select("id, name, name_ar, name_fr")
           .eq("business_id", businessId)
-          .or(`name.ilike.${like},name_ar.ilike.${like}`)
+          .or(`name.ilike.${like},name_ar.ilike.${like},name_fr.ilike.${like}`)
           .order("name", { ascending: true })
           .limit(4);
-        for (const row of data ?? []) {
+        if (result.error && (result.error.message ?? "").includes("name_fr")) {
+          result = await supabase
+            .from("menu_categories")
+            .select("id, name, name_ar")
+            .eq("business_id", businessId)
+            .or(`name.ilike.${like},name_ar.ilike.${like}`)
+            .order("name", { ascending: true })
+            .limit(4) as typeof result;
+        }
+        for (const row of result.data ?? []) {
           hits.push({
             id: `category:${row.id}`,
             kind: "category",
-            title: locale === "ar" && row.name_ar ? row.name_ar : row.name,
-            subtitle: locale === "ar" ? "قسم" : "Category",
+            title: locale === "ar" && row.name_ar ? row.name_ar : locale === "fr" && "name_fr" in row && row.name_fr ? row.name_fr : row.name,
+            subtitle: locale === "ar" ? "قسم" : locale === "fr" ? "Catégorie" : "Category",
             href: `${base}/menu?category=${row.id}`,
           });
         }
@@ -123,7 +141,7 @@ export async function searchBusinessRecordsAction(input: {
             id: `coupon:${row.id}`,
             kind: "coupon",
             title: row.code,
-            subtitle: locale === "ar" ? "كوبون" : "Coupon",
+            subtitle: locale === "ar" ? "كوبون" : locale === "fr" ? "Coupon" : "Coupon",
             href: `${base}/coupons?edit=${row.id}`,
           });
         }
@@ -134,20 +152,31 @@ export async function searchBusinessRecordsAction(input: {
   if (onPlan("hr")) {
     tasks.push(
       (async () => {
-        const { data } = await supabase
+        let result = await supabase
           .from("hr_employees")
-          .select("id, full_name, full_name_ar, job_title, employee_code")
+          .select("id, full_name, full_name_ar, full_name_fr, job_title, employee_code")
           .eq("business_id", businessId)
           .or(
-            `full_name.ilike.${like},full_name_ar.ilike.${like},job_title.ilike.${like},employee_code.ilike.${like}`,
+            `full_name.ilike.${like},full_name_ar.ilike.${like},full_name_fr.ilike.${like},job_title.ilike.${like},employee_code.ilike.${like}`,
           )
           .order("full_name", { ascending: true })
           .limit(5);
-        for (const row of data ?? []) {
+        if (result.error && (result.error.message ?? "").includes("full_name_fr")) {
+          result = await supabase
+            .from("hr_employees")
+            .select("id, full_name, full_name_ar, job_title, employee_code")
+            .eq("business_id", businessId)
+            .or(
+              `full_name.ilike.${like},full_name_ar.ilike.${like},job_title.ilike.${like},employee_code.ilike.${like}`,
+            )
+            .order("full_name", { ascending: true })
+            .limit(5) as typeof result;
+        }
+        for (const row of result.data ?? []) {
           hits.push({
             id: `employee:${row.id}`,
             kind: "employee",
-            title: locale === "ar" && row.full_name_ar ? row.full_name_ar : row.full_name,
+            title: locale === "ar" && row.full_name_ar ? row.full_name_ar : locale === "fr" && "full_name_fr" in row && row.full_name_fr ? row.full_name_fr : row.full_name,
             subtitle: row.job_title || row.employee_code,
             href: `${base}/hr/employees/${row.id}`,
           });

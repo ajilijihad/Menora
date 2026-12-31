@@ -60,7 +60,7 @@ import {
 import type { HomeChrome } from "@/lib/i18n/home-copy";
 import { formatMoney } from "@/lib/i18n/format";
 import type { HomepageEditorCopy } from "@/lib/i18n/homepage-editor-copy";
-import type { Locale } from "@/lib/i18n/locales";
+import { locales, type Locale } from "@/lib/i18n/locales";
 import { removeHomepageImageAction, saveHomepageAction, uploadHomepageImageAction, type HomepageActionCode } from "@/modules/homepage/actions";
 
 type EditorSection = HomepageSectionId | "website" | "footer" | "seo";
@@ -108,7 +108,7 @@ export function HomepageEditor({
   qrSvg: string | null;
   brand: string;
   dashboardLabel: string;
-  chrome: { en: HomeChrome; ar: HomeChrome };
+  chrome: Record<Locale, HomeChrome>;
 }) {
   const [content, setContent] = useState(initial);
   const [saved, setSaved] = useState(() => JSON.stringify(initial));
@@ -228,6 +228,7 @@ export function HomepageEditor({
             <div className="flex flex-wrap gap-2">
               <button type="button" onClick={() => setPreviewLocale("en")} className={chipClass(previewLocale === "en")}>{copy.english}</button>
               <button type="button" onClick={() => setPreviewLocale("ar")} className={chipClass(previewLocale === "ar")}>{copy.arabic}</button>
+              <button type="button" onClick={() => setPreviewLocale("fr")} className={chipClass(previewLocale === "fr")}>{copy.french}</button>
               <button type="button" onClick={() => setViewport("desktop")} className={chipClass(viewport === "desktop")}>{copy.desktop}</button>
               <button type="button" onClick={() => setViewport("mobile")} className={chipClass(viewport === "mobile")}>{copy.mobile}</button>
             </div>
@@ -290,9 +291,9 @@ function chipClass(selected: boolean) {
 function LocaleSwitch({ copy, language, onChange }: { copy: HomepageEditorCopy; language: Locale; onChange: (locale: Locale) => void }) {
   return (
     <div className="flex flex-wrap gap-2" role="tablist">
-      {(["en", "ar"] as const).map((item) => (
+      {locales.map((item) => (
         <button key={item} type="button" role="tab" aria-selected={language === item} onClick={() => onChange(item)} className={chipClass(language === item)}>
-          {item === "en" ? copy.english : copy.arabic}
+          {item === "en" ? copy.english : item === "ar" ? copy.arabic : copy.french}
         </button>
       ))}
     </div>
@@ -811,6 +812,7 @@ function FooterFields({ copy, content, update }: { copy: HomepageEditorCopy; con
       <div className="mt-4 grid gap-4 md:grid-cols-2">
         <Area label={links.descriptionEn} dir="ltr" value={content.footer.description.en} onChange={(value) => update((draft) => { draft.footer.description.en = value; })} />
         <Area label={links.descriptionAr} dir="rtl" value={content.footer.description.ar} onChange={(value) => update((draft) => { draft.footer.description.ar = value; })} />
+        <Area label={links.descriptionFr} dir="ltr" value={content.footer.description.fr} onChange={(value) => update((draft) => { draft.footer.description.fr = value; })} />
       </div>
       <div className="mt-4 flex gap-3 rounded-xl border border-sky-200 bg-sky-50 px-4 py-3 text-sm dark:border-sky-900 dark:bg-sky-950/30">
         <Info className="mt-0.5 size-4 shrink-0 text-sky-600" aria-hidden="true" />

@@ -13,6 +13,8 @@ const REQUEST_TIMEOUT_MS = 20_000;
 const KEEPALIVE_LIMIT = 60_000;
 
 const orderColumns =
+  "id, business_id, customer_user_id, public_code, fulfillment, status, payment_method, order_source, table_id, table_number, delivery_address_snapshot, currency, subtotal_cents, delivery_fee_cents, discount_cents, tva_cents, tax_cents, tax_snapshot, coupon_code, total_cents, customer_note, customer_name, customer_email, created_at, menu_order_items(id, product_id, name, name_ar, name_fr, unit_price_cents, quantity, options_snapshot, sort_order)";
+const orderColumnsWithoutFrench =
   "id, business_id, customer_user_id, public_code, fulfillment, status, payment_method, order_source, table_id, table_number, delivery_address_snapshot, currency, subtotal_cents, delivery_fee_cents, discount_cents, tva_cents, tax_cents, tax_snapshot, coupon_code, total_cents, customer_note, customer_name, customer_email, created_at, menu_order_items(id, product_id, name, name_ar, unit_price_cents, quantity, options_snapshot, sort_order)";
 
 export type PosOrderPayload = {
@@ -38,9 +40,22 @@ export async function fetchPosOrders(businessId: string, orderId?: string): Prom
     .limit(ORDER_LIMIT);
   if (orderId) query = query.eq("id", orderId);
 
-  const { data, error } = await query;
+  let { data, error } = await query;
+  if (error && (error.message ?? "").includes("name_fr")) {
+    let fallback = createBrowserSupabaseClient()
+      .from("menu_orders")
+      .select(orderColumnsWithoutFrench)
+      .eq("business_id", businessId)
+      .order("created_at", { ascending: false })
+      .order("sort_order", { referencedTable: "menu_order_items", ascending: true })
+      .limit(ORDER_LIMIT);
+    if (orderId) fallback = fallback.eq("id", orderId);
+    const fallbackResult = await fallback;
+    data = fallbackResult.data as typeof data;
+    error = fallbackResult.error;
+  }
   if (error) throwQueryError(error);
-  return data.map((row) =>
+  return (data ?? []).map((row) =>
     toOrderRecord(
       row,
       row.menu_order_items.map((item) => ({
@@ -48,6 +63,7 @@ export async function fetchPosOrders(businessId: string, orderId?: string): Prom
         productId: item.product_id,
         name: item.name,
         nameAr: item.name_ar,
+        nameFr: "name_fr" in item ? item.name_fr : null,
         unitPriceCents: item.unit_price_cents,
         quantity: item.quantity,
         optionsSnapshot: item.options_snapshot,

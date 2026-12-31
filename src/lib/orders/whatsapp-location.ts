@@ -45,11 +45,14 @@ export function deliveryLocationMessage(input: {
   orderCode: string;
   address: string;
   mapsQuery: string;
-  locale: "en" | "ar";
+  locale: "en" | "ar" | "fr";
 }): string {
   const maps = deliveryMapsUrl(input.mapsQuery);
   if (input.locale === "ar") {
     return `طلب #${input.orderCode}\nالموقع: ${input.address}\n${maps}`;
+  }
+  if (input.locale === "fr") {
+    return `Commande #${input.orderCode}\nAdresse : ${input.address}\n${maps}`;
   }
   return `Order #${input.orderCode}\nLocation: ${input.address}\n${maps}`;
 }

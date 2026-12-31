@@ -13,8 +13,7 @@ type LoginScreenProps = {
   copy: Dictionary;
   brand: string;
   logoUrl: string | null;
-  englishHref: string;
-  arabicHref: string;
+  languageHrefs: Record<Locale, string>;
   panelTitle?: string;
   panelBody?: string;
   introTitle?: string;
@@ -36,8 +35,7 @@ export function LoginScreen({
   copy,
   brand,
   logoUrl,
-  englishHref,
-  arabicHref,
+  languageHrefs,
   panelTitle,
   panelBody,
   introTitle,
@@ -83,7 +81,7 @@ export function LoginScreen({
         </div>
         <div className={`flex flex-col bg-white px-6 py-8 sm:px-10 sm:py-10 lg:px-14 dark:bg-surface ${formFirst ? "order-1 lg:order-2" : ""}`}>
           <div className="flex justify-end">
-            <LanguageSelect locale={locale} label={copy.auth.language} englishHref={englishHref} arabicHref={arabicHref} />
+            <LanguageSelect locale={locale} label={copy.auth.language} hrefs={languageHrefs} />
           </div>
           <div className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center py-8">
             {showIntro ? (

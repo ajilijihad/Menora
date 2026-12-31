@@ -24,8 +24,10 @@ type CategoryFormProps = {
   initial: {
     name: string;
     nameAr: string;
+    nameFr: string;
     description: string;
     descriptionAr: string;
+    descriptionFr: string;
     isActive: boolean;
     isPublished: boolean;
     icon: CategoryIcon | null;
@@ -71,6 +73,7 @@ export function CategoryForm({ locale, copy, businessId, categoryId, initial }: 
   const message = state?.message ?? null;
   const [description, setDescription] = useState(initial.description);
   const [descriptionAr, setDescriptionAr] = useState(initial.descriptionAr);
+  const [descriptionFr, setDescriptionFr] = useState(initial.descriptionFr);
   const selectionKey = `${categoryId ?? "new"}:${initial.icon ?? ""}:${initial.imageUrl ?? ""}`;
   const [trackedSelection, setTrackedSelection] = useState(selectionKey);
   const [picture, setPicture] = useState<Picture>(() => startingPicture(initial));
@@ -137,7 +140,7 @@ export function CategoryForm({ locale, copy, businessId, categoryId, initial }: 
         </div>
       ) : null}
 
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
         <NameField
           id="name"
           name="name"
@@ -154,7 +157,15 @@ export function CategoryForm({ locale, copy, businessId, categoryId, initial }: 
           placeholder={copy.nameArPlaceholder}
           defaultValue={initial.nameAr}
           dir="rtl"
-          required
+        />
+        <NameField
+          id="nameFr"
+          name="nameFr"
+          label={copy.fields.nameFr}
+          placeholder={copy.nameFrPlaceholder}
+          defaultValue={initial.nameFr}
+          dir="ltr"
+          lang="fr"
         />
         <DescriptionField
           id="description"
@@ -173,6 +184,16 @@ export function CategoryForm({ locale, copy, businessId, categoryId, initial }: 
           value={descriptionAr}
           dir="rtl"
           onChange={setDescriptionAr}
+        />
+        <DescriptionField
+          id="descriptionFr"
+          name="descriptionFr"
+          label={copy.fields.descriptionFr}
+          placeholder={copy.descriptionFrPlaceholder}
+          value={descriptionFr}
+          dir="ltr"
+          lang="fr"
+          onChange={setDescriptionFr}
         />
       </div>
 
@@ -261,6 +282,7 @@ function NameField({
   placeholder,
   defaultValue,
   dir,
+  lang,
   required,
 }: {
   id: string;
@@ -269,6 +291,7 @@ function NameField({
   placeholder: string;
   defaultValue: string;
   dir: "ltr" | "rtl";
+  lang?: string;
   required?: boolean;
 }) {
   return (
@@ -289,6 +312,7 @@ function NameField({
           name={name}
           type="text"
           dir={dir}
+          lang={lang}
           required={required}
           maxLength={categoryNameMax}
           autoComplete="off"
@@ -309,6 +333,7 @@ function DescriptionField({
   placeholder,
   value,
   dir,
+  lang,
   onChange,
 }: {
   id: string;
@@ -317,6 +342,7 @@ function DescriptionField({
   placeholder: string;
   value: string;
   dir: "ltr" | "rtl";
+  lang?: string;
   onChange: (value: string) => void;
 }) {
   return (
@@ -329,6 +355,7 @@ function DescriptionField({
           id={id}
           name={name}
           dir={dir}
+          lang={lang}
           rows={4}
           maxLength={categoryDescriptionMax}
           value={value}

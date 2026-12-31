@@ -565,6 +565,12 @@ export function businessTypeLabel(type: PublicMenu["businessType"], locale: Loca
     if (type === "bakery") return "مخبز";
     return null;
   }
+  if (locale === "fr") {
+    if (type === "restaurant") return "Restaurant";
+    if (type === "cafe") return "Café";
+    if (type === "bakery") return "Boulangerie";
+    return null;
+  }
   if (type === "restaurant") return "Restaurant";
   if (type === "cafe") return "Cafe";
   if (type === "bakery") return "Bakery";

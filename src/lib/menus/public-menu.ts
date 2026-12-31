@@ -13,7 +13,7 @@ import {
   type WeekDay,
 } from "@/lib/businesses/schema";
 import { isPublicSlug } from "@/lib/businesses/slug";
-import type { Locale } from "@/lib/i18n/locales";
+import { normalizeEnabledLanguages, type Locale } from "@/lib/i18n/locales";
 import type { PointsEarnMode } from "@/lib/orders/loyalty";
 import { defaultTvaRatePercent, displayUnitMinor } from "@/lib/orders/tax";
 
@@ -29,6 +29,7 @@ export type PublicOption = {
   id: string;
   name: string;
   nameAr: string | null;
+  nameFr: string | null;
   /** Base sale price (what the order is charged before TVA). */
   priceMinor: number;
   /** Price shown to customers: base price plus TVA when TVA applies to the product. */
@@ -42,8 +43,10 @@ export type PublicProduct = {
   categoryId: string;
   name: string;
   nameAr: string | null;
+  nameFr: string | null;
   description: string | null;
   descriptionAr: string | null;
+  descriptionFr: string | null;
   /** Base sale price (what the order is charged before TVA). */
   priceMinor: number;
   compareMinor: number | null;
@@ -70,8 +73,10 @@ export type PublicCategory = {
   id: string;
   name: string;
   nameAr: string | null;
+  nameFr: string | null;
   description: string | null;
   descriptionAr: string | null;
+  descriptionFr: string | null;
   icon: CategoryIcon | null;
   imageUrl: string | null;
   products: PublicProduct[];
@@ -121,9 +126,11 @@ export type PublicMenu = {
   slug: string;
   name: string;
   nameAr: string | null;
+  nameFr: string | null;
   businessType: BusinessType;
   description: string | null;
   descriptionAr: string | null;
+  descriptionFr: string | null;
   currency: string;
   theme: MenuTheme;
   appearance: MenuAppearance;
@@ -137,7 +144,8 @@ export type PublicMenu = {
   timeZone: string;
   ordering: PublicOrdering;
   rating: PublicRating | null;
-  defaultLanguage: "en" | "ar";
+  defaultLanguage: "en" | "ar" | "fr";
+  enabledLanguages: Locale[];
   categories: PublicCategory[];
   featured: PublicProduct[];
   ads: PublicAd[];
@@ -145,7 +153,7 @@ export type PublicMenu = {
 };
 
 export function publicMenuTag(slug: string) {
-  return `public-menu-v14:${slug}`;
+  return `public-menu-v16:${slug}`;
 }
 
 export const disabledPublicOrdering: PublicOrdering = {
@@ -194,9 +202,13 @@ export function resolveMenuTheme(stored: string | null | undefined, businessType
 }
 
 export function localizedPublicMenu(menu: PublicMenu, locale: Locale): PublicMenu {
-  const name = localizedText(locale, menu.name, menu.nameAr);
+  const name = localizedText(locale, menu.name, menu.nameAr, menu.nameFr);
   const description =
-    locale === "ar" ? (menu.descriptionAr ?? menu.description) : menu.description;
+    locale === "ar"
+      ? (menu.descriptionAr ?? menu.description)
+      : locale === "fr"
+        ? (menu.descriptionFr ?? menu.description)
+        : menu.description;
   if (name === menu.name && description === menu.description) {
     return menu;
   }
@@ -204,18 +216,33 @@ export function localizedPublicMenu(menu: PublicMenu, locale: Locale): PublicMen
   return { ...menu, name, description };
 }
 
-export function localizedText(locale: Locale, english: string, arabic: string | null): string {
+export function localizedText(
+  locale: Locale,
+  english: string,
+  arabic: string | null,
+  french?: string | null,
+): string {
   if (locale === "ar") {
     const arabicText = arabic?.trim() ?? "";
     return arabicText.length > 0 ? arabicText : english;
   }
 
+  if (locale === "fr") {
+    const frenchText = french?.trim() ?? "";
+    return frenchText.length > 0 ? frenchText : english;
+  }
+
   return english;
 }
 
-export function secondaryText(locale: Locale, english: string, arabic: string | null): string | null {
-  const primary = localizedText(locale, english, arabic);
-  const other = locale === "ar" ? english : arabic?.trim() ?? "";
+export function secondaryText(
+  locale: Locale,
+  english: string,
+  arabic: string | null,
+  french?: string | null,
+): string | null {
+  const primary = localizedText(locale, english, arabic, french);
+  const other = locale === "ar" || locale === "fr" ? english : arabic?.trim() ?? "";
   if (!other || other === primary) {
     return null;
   }
@@ -248,13 +275,16 @@ function matchesProduct(product: PublicProduct, category: PublicCategory, term: 
   return [
     product.name,
     product.nameAr,
+    product.nameFr,
     product.description,
     product.descriptionAr,
+    product.descriptionFr,
     category.name,
     category.nameAr,
+    category.nameFr,
     ...product.labels,
-    ...product.variants.flatMap((option) => [option.name, option.nameAr]),
-    ...product.addons.flatMap((option) => [option.name, option.nameAr]),
+    ...product.variants.flatMap((option) => [option.name, option.nameAr, option.nameFr]),
+    ...product.addons.flatMap((option) => [option.name, option.nameAr, option.nameFr]),
   ].some((value) => value?.toLocaleLowerCase().includes(term));
 }
 
@@ -272,9 +302,11 @@ export function phoneHref(phone: string | null): string | null {
 type BusinessSource = {
   name?: unknown;
   name_ar?: unknown;
+  name_fr?: unknown;
   slug?: unknown;
   description?: unknown;
   description_ar?: unknown;
+  description_fr?: unknown;
   currency?: unknown;
   business_type?: unknown;
   logo_path?: unknown;
@@ -286,14 +318,17 @@ type BusinessSource = {
   social_links?: unknown;
   time_zone?: unknown;
   default_language?: unknown;
+  enabled_languages?: unknown;
 };
 
 type CategorySource = {
   id?: unknown;
   name?: unknown;
   name_ar?: unknown;
+  name_fr?: unknown;
   description?: unknown;
   description_ar?: unknown;
+  description_fr?: unknown;
   icon?: unknown;
   image_path?: unknown;
   sort_order?: unknown;
@@ -304,8 +339,10 @@ type ProductSource = {
   category_id?: unknown;
   name?: unknown;
   name_ar?: unknown;
+  name_fr?: unknown;
   description?: unknown;
   description_ar?: unknown;
+  description_fr?: unknown;
   price_cents?: unknown;
   discount_percent?: unknown;
   compare_at_cents?: unknown;
@@ -323,6 +360,7 @@ type OptionSource = {
   product_id?: unknown;
   name?: unknown;
   name_ar?: unknown;
+  name_fr?: unknown;
   price_cents?: unknown;
   sort_order?: unknown;
 };
@@ -424,9 +462,11 @@ export function assemblePublicMenu(input: {
     slug,
     name,
     nameAr: optionalText(input.business.name_ar),
+    nameFr: optionalText(input.business.name_fr),
     businessType,
     description: optionalText(input.business.description),
     descriptionAr: optionalText(input.business.description_ar),
+    descriptionFr: optionalText(input.business.description_fr),
     currency,
     theme: appearance.theme,
     appearance,
@@ -440,7 +480,11 @@ export function assemblePublicMenu(input: {
     timeZone: parseTimeZone(input.business.time_zone),
     ordering: input.ordering ?? disabledPublicOrdering,
     rating: input.rating ?? null,
-    defaultLanguage: input.business.default_language === "ar" ? "ar" : "en",
+    defaultLanguage: input.business.default_language === "ar" || input.business.default_language === "fr" ? input.business.default_language : "en",
+    enabledLanguages: normalizeEnabledLanguages(
+      input.business.enabled_languages,
+      input.business.default_language === "ar" || input.business.default_language === "fr" ? input.business.default_language : "en",
+    ),
     categories: withProducts.map(stripSort),
     featured: featured.map(stripProductSort),
     ads: toPublicAds(input.ads ?? [], input.supabaseUrl, input.businessId, "banner"),
@@ -492,8 +536,10 @@ function toCategory(source: CategorySource, supabaseUrl: string, businessId: str
     id,
     name,
     nameAr: optionalText(source.name_ar),
+    nameFr: optionalText(source.name_fr),
     description: optionalText(source.description),
     descriptionAr: optionalText(source.description_ar),
+    descriptionFr: optionalText(source.description_fr),
     icon: imageUrl ? null : parseCategoryIcon(source.icon),
     imageUrl,
     products: [],
@@ -545,8 +591,10 @@ function toProduct(
     categoryId,
     name,
     nameAr: optionalText(source.name_ar),
+    nameFr: optionalText(source.name_fr),
     description: optionalText(source.description),
     descriptionAr: optionalText(source.description_ar),
+    descriptionFr: optionalText(source.description_fr),
     priceMinor: salePrice,
     compareMinor,
     priceIncludesTva,
@@ -669,6 +717,7 @@ function groupOptions(rows: OptionSource[], exponent: number): Map<string, Publi
       id,
       name,
       nameAr: optionalText(row.name_ar),
+      nameFr: optionalText(row.name_fr),
       priceMinor: price,
       displayPriceMinor: price,
       listMinor: null,

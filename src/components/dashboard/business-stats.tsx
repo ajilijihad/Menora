@@ -52,7 +52,7 @@ const cards: Array<{
 ];
 
 export function BusinessStats(props: BusinessStatsProps) {
-  const format = new Intl.NumberFormat(props.locale === "ar" ? "ar" : "en", { numberingSystem: "latn" });
+  const format = new Intl.NumberFormat(props.locale, { numberingSystem: "latn" });
   const copy = {
     users: { label: props.usersLabel, hint: props.usersHint, value: props.users },
     scans: { label: props.scansLabel, hint: props.scansHint, value: props.scans },

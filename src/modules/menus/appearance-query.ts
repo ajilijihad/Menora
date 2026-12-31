@@ -14,9 +14,17 @@ import { toPublicOrdering } from "./public-query";
 const themeColumns =
   "menu_theme, primary_color, accent_color, background_color, text_color, font_choice, type_scale, card_layout, image_ratio, radius_px, spacing_step, nav_style, featured_style";
 const categoryColumns = "id, name, name_ar, description, description_ar, icon, image_path, sort_order";
+const categoryColumnsFr = `${categoryColumns}, name_fr, description_fr`;
 const productColumns =
   "id, category_id, name, name_ar, description, description_ar, price_cents, discount_percent, compare_at_cents, stock_status, is_featured, free_delivery, price_includes_tva, points_earn, dietary_labels, sort_order";
+const productColumnsFr = `${productColumns}, name_fr, description_fr`;
 const optionColumns = "id, product_id, name, name_ar, price_cents, sort_order";
+const optionColumnsFr = `${optionColumns}, name_fr`;
+
+function missingFrench(error: { message?: string } | null): boolean {
+  const message = error?.message ?? "";
+  return message.includes("name_fr") || message.includes("description_fr");
+}
 const imageColumns = "product_id, image_path, sort_order";
 
 export async function loadAppearanceRows(businessId: string) {
@@ -39,20 +47,20 @@ export async function loadAppearanceRows(businessId: string) {
     supabase.from("business_theme_settings").select(themeColumns).eq("business_id", businessId).maybeSingle(),
     supabase
       .from("menu_categories")
-      .select(categoryColumns)
+      .select(categoryColumnsFr)
       .eq("business_id", businessId)
       .eq("is_active", true)
       .eq("is_published", true)
       .order("sort_order"),
     supabase
       .from("menu_products")
-      .select(productColumns)
+      .select(productColumnsFr)
       .eq("business_id", businessId)
       .eq("is_active", true)
       .eq("is_published", true)
       .order("sort_order"),
-    supabase.from("product_variants").select(optionColumns).eq("business_id", businessId).eq("is_active", true).order("sort_order"),
-    supabase.from("product_addons").select(optionColumns).eq("business_id", businessId).eq("is_active", true).order("sort_order"),
+    supabase.from("product_variants").select(optionColumnsFr).eq("business_id", businessId).eq("is_active", true).order("sort_order"),
+    supabase.from("product_addons").select(optionColumnsFr).eq("business_id", businessId).eq("is_active", true).order("sort_order"),
     supabase.from("product_images").select(imageColumns).eq("business_id", businessId).order("sort_order"),
     supabase
       .from("business_ads")
@@ -67,12 +75,36 @@ export async function loadAppearanceRows(businessId: string) {
     supabase.rpc("published_business_taxes", { target_business_id: businessId }),
   ]);
 
+  const frenchMissing = [categoriesResult, productsResult, variantsResult, addonsResult].some((result) =>
+    missingFrench(result.error),
+  );
+  const [categoriesReady, productsReady, variantsReady, addonsReady] = frenchMissing
+    ? await Promise.all([
+        supabase
+          .from("menu_categories")
+          .select(categoryColumns)
+          .eq("business_id", businessId)
+          .eq("is_active", true)
+          .eq("is_published", true)
+          .order("sort_order"),
+        supabase
+          .from("menu_products")
+          .select(productColumns)
+          .eq("business_id", businessId)
+          .eq("is_active", true)
+          .eq("is_published", true)
+          .order("sort_order"),
+        supabase.from("product_variants").select(optionColumns).eq("business_id", businessId).eq("is_active", true).order("sort_order"),
+        supabase.from("product_addons").select(optionColumns).eq("business_id", businessId).eq("is_active", true).order("sort_order"),
+      ])
+    : [categoriesResult, productsResult, variantsResult, addonsResult];
+
   const failure = [
     themeResult,
-    categoriesResult,
-    productsResult,
-    variantsResult,
-    addonsResult,
+    categoriesReady,
+    productsReady,
+    variantsReady,
+    addonsReady,
     imagesResult,
     adsResult,
     bestSellersResult,
@@ -84,10 +116,10 @@ export async function loadAppearanceRows(businessId: string) {
   return {
     currency,
     theme: themeResult.data,
-    categories: categoriesResult.data ?? [],
-    products: productsResult.data ?? [],
-    variants: variantsResult.data ?? [],
-    addons: addonsResult.data ?? [],
+    categories: categoriesReady.data ?? [],
+    products: productsReady.data ?? [],
+    variants: variantsReady.data ?? [],
+    addons: addonsReady.data ?? [],
     images: imagesResult.data ?? [],
     ads: adsResult.data ?? [],
     bestSellers: bestSellersResult.data ?? [],
@@ -135,9 +167,11 @@ export function appearancePreview(
     business: {
       name: business.name,
       name_ar: business.nameAr,
+      name_fr: business.nameFr,
       slug: business.slug,
       description: business.description,
       description_ar: business.descriptionAr,
+      description_fr: business.descriptionFr,
       currency: rows.currency,
       business_type: business.businessType,
       logo_path: business.logoPath,
@@ -148,6 +182,7 @@ export function appearancePreview(
       opening_hours: business.openingHours,
       social_links: business.socialLinks,
       default_language: business.defaultLanguage,
+      enabled_languages: business.enabledLanguages,
       time_zone: business.timeZone,
     },
     theme,

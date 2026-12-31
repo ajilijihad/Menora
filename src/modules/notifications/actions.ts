@@ -16,8 +16,10 @@ export type NotificationsActionResult =
 function revalidateNotifications(businessId: string) {
   revalidatePath(`/en/dashboard/businesses/${businessId}`);
   revalidatePath(`/ar/dashboard/businesses/${businessId}`);
+  revalidatePath(`/fr/dashboard/businesses/${businessId}`);
   revalidatePath(`/en/dashboard/businesses/${businessId}/notifications`);
   revalidatePath(`/ar/dashboard/businesses/${businessId}/notifications`);
+  revalidatePath(`/fr/dashboard/businesses/${businessId}/notifications`);
 }
 
 export async function loadBusinessNotificationsAction(

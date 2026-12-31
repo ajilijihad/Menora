@@ -16,7 +16,7 @@ import { createAdminSupabaseClient } from "@/lib/supabase/admin";
 import { deliverEmail } from "./deliver";
 
 function localeOf(value: string | null | undefined): EmailLocale {
-  return value === "ar" ? "ar" : "en";
+  return value === "ar" || value === "fr" ? value : "en";
 }
 
 async function paymentFacts(paymentId: string): Promise<{

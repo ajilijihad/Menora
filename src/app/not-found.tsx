@@ -11,13 +11,14 @@ export const metadata: Metadata = {
 export default function NotFound() {
   const en = getDictionary("en");
   const ar = getDictionary("ar");
+  const fr = getDictionary("fr");
 
   return (
     <main className="flex flex-1 flex-col justify-center">
       <NotFoundState
-        title={`${en.states.notFoundTitle} / ${ar.states.notFoundTitle}`}
-        description={`${en.states.notFoundDescription} ${ar.states.notFoundDescription}`}
-        actionLabel={`${en.states.backHome} / ${ar.states.backHome}`}
+        title={`${en.states.notFoundTitle} / ${ar.states.notFoundTitle} / ${fr.states.notFoundTitle}`}
+        description={`${en.states.notFoundDescription} ${ar.states.notFoundDescription} ${fr.states.notFoundDescription}`}
+        actionLabel={`${en.states.backHome} / ${ar.states.backHome} / ${fr.states.backHome}`}
       />
     </main>
   );

@@ -153,6 +153,7 @@ export function PosCashier({
       return (
         product.name.toLowerCase().includes(term)
         || (product.nameAr?.toLowerCase().includes(term) ?? false)
+        || (product.nameFr?.toLowerCase().includes(term) ?? false)
       );
     });
   }, [activeCategory, publishedCategories, productQuery]);
@@ -329,7 +330,7 @@ export function PosCashier({
                     )}
                   </span>
                   <span dir="auto" className="line-clamp-2 mt-2 text-sm font-bold leading-tight">
-                    {locale === "ar" ? category.nameAr || category.name : category.name}
+                    {locale === "ar" ? category.nameAr || category.name : locale === "fr" ? category.nameFr || category.name : category.name}
                   </span>
                 </button>
               );

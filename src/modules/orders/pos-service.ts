@@ -297,12 +297,16 @@ export async function placePosOrder(raw: unknown): Promise<PosPlaceResult> {
     product_id: line.productId,
     name: line.name,
     name_ar: line.nameAr,
+    name_fr: line.nameFr,
     unit_price_cents: line.unitPriceCents,
     quantity: line.quantity,
     options_snapshot: line.optionsSnapshot,
     sort_order: index,
   }));
-  const { error: itemsError } = await supabase.from("menu_order_items").insert(itemRows);
+  const insertedItems = await supabase.from("menu_order_items").insert(itemRows);
+  const itemsError = (insertedItems.error?.message ?? "").includes("name_fr")
+    ? (await supabase.from("menu_order_items").insert(itemRows.map(({ name_fr: _nameFr, ...row }) => row))).error
+    : insertedItems.error;
   throwIfUnanswered(itemsError);
   if (itemsError && itemsError.code !== UNIQUE_VIOLATION) {
     console.error("placePosOrder items insert failed", itemsError);
@@ -324,6 +328,7 @@ export async function placePosOrder(raw: unknown): Promise<PosPlaceResult> {
         productId: item.product_id,
         name: item.name,
         nameAr: item.name_ar,
+        nameFr: item.name_fr ?? null,
         unitPriceCents: item.unit_price_cents,
         quantity: item.quantity,
         optionsSnapshot: item.options_snapshot,

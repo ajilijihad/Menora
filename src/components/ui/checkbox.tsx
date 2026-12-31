@@ -23,7 +23,7 @@ type CheckboxProps = {
 };
 
 const boxClassName =
-  "peer col-start-1 row-start-1 size-5 cursor-pointer appearance-none rounded-md border border-line bg-surface transition checked:border-brand checked:bg-brand indeterminate:border-brand indeterminate:bg-brand hover:border-brand/60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:cursor-not-allowed disabled:border-line disabled:bg-surface-muted disabled:hover:border-line aria-invalid:border-red-600";
+  "peer col-start-1 row-start-1 size-5 cursor-pointer appearance-none rounded-md border border-line bg-surface transition checked:border-brand checked:bg-brand indeterminate:border-brand indeterminate:bg-brand hover:border-brand/60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:cursor-not-allowed disabled:border-line disabled:bg-surface-muted disabled:hover:border-line disabled:checked:border-brand disabled:checked:bg-brand aria-invalid:border-red-600";
 
 export function Checkbox({
   id,

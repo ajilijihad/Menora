@@ -7,7 +7,7 @@ import { Suspense, useEffect, useState } from "react";
 import type { OrdersCopy } from "@/lib/i18n/orders-copy";
 import type { PublicMenuCopy } from "@/lib/i18n/public-menu-copy";
 import type { ReservationsCopy } from "@/lib/i18n/reservations-copy";
-import type { Locale } from "@/lib/i18n/locales";
+import { localeNativeName, type Locale } from "@/lib/i18n/locales";
 import { localizedPublicMenu, type PublicMenu } from "@/lib/menus/public-menu";
 import { normalizeCouponCode } from "@/lib/orders/coupons";
 import type {
@@ -39,6 +39,7 @@ type MenuViewProps = {
   initialCartLines?: ReorderCartLine[];
   initialCouponCode?: string | null;
   bilingual?: boolean;
+  languages?: readonly Locale[];
 };
 
 type MenuMode = "browse" | "order" | "reserve";
@@ -105,6 +106,7 @@ function MenuViewInner({
   initialCartLines = [],
   initialCouponCode = null,
   bilingual = true,
+  languages,
 }: MenuViewProps) {
   const displayMenu = localizedPublicMenu(menu, locale);
   const orderingEnabled = menu.ordering.enabled;
@@ -129,7 +131,6 @@ function MenuViewInner({
     return "browse";
   });
   const [query, setQuery] = useState("");
-  const other = locale === "ar" ? "en" : "ar";
 
   function customerLoginHref(intent: GateIntent) {
     const params = new URLSearchParams({ intent });
@@ -252,10 +253,25 @@ function MenuViewInner({
     );
   }
 
-  const language = bilingual ? (
-    <a href={`/menu/${menu.slug}?lang=${other}`} className="font-medium underline-offset-4 hover:underline">
-      {copy.switchLanguage}
-    </a>
+  const menuLanguages = languages ?? (bilingual ? menu.enabledLanguages : [menu.defaultLanguage]);
+  const language = menuLanguages.length > 1 ? (
+    <details className="relative">
+      <summary className="cursor-pointer list-none font-medium underline-offset-4 hover:underline [&::-webkit-details-marker]:hidden">
+        {localeNativeName(locale)}
+      </summary>
+      <div className="absolute end-0 z-30 mt-2 min-w-32 overflow-hidden rounded-xl border border-black/10 bg-[var(--menu-bg)] py-1 shadow-md">
+        {menuLanguages.map((item) => (
+          <a
+            key={item}
+            href={`/menu/${menu.slug}?lang=${item}`}
+            hrefLang={item}
+            className={`block px-3 py-2 text-sm ${item === locale ? "font-semibold" : ""}`}
+          >
+            {localeNativeName(item)}
+          </a>
+        ))}
+      </div>
+    </details>
   ) : null;
   const props = {
     menu: displayMenu,

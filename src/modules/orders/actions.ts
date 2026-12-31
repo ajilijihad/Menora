@@ -347,6 +347,7 @@ export async function placeMenuOrderAction(payload: unknown): Promise<PlaceOrder
     productId: string;
     name: string;
     nameAr: string | null;
+    nameFr: string | null;
     unitPriceCents: number;
     grossUnitPriceCents: number;
     quantity: number;
@@ -391,6 +392,7 @@ export async function placeMenuOrderAction(payload: unknown): Promise<PlaceOrder
       productId: product.id,
       name: line.name.slice(0, 200),
       nameAr: product.nameAr,
+      nameFr: product.nameFr,
       unitPriceCents,
       grossUnitPriceCents,
       quantity: line.quantity,
@@ -670,18 +672,25 @@ export async function placeMenuOrderAction(payload: unknown): Promise<PlaceOrder
   }
   orderId = insertResult.orderId;
 
-  const { error: itemsError } = await supabase.from("menu_order_items").insert(
-    pricedLines.map((line, index) => ({
-      order_id: orderId!,
-      product_id: line.productId,
-      name: line.name,
-      name_ar: line.nameAr,
-      unit_price_cents: line.unitPriceCents,
-      quantity: line.quantity,
-      options_snapshot: line.optionsSnapshot,
-      sort_order: index,
-    })),
-  );
+  const itemRows = pricedLines.map((line, index) => ({
+    order_id: orderId!,
+    product_id: line.productId,
+    name: line.name,
+    name_ar: line.nameAr,
+    name_fr: line.nameFr,
+    unit_price_cents: line.unitPriceCents,
+    quantity: line.quantity,
+    options_snapshot: line.optionsSnapshot,
+    sort_order: index,
+  }));
+  const insertedItems = await supabase.from("menu_order_items").insert(itemRows);
+  const itemsError = (insertedItems.error?.message ?? "").includes("name_fr")
+    ? (
+        await supabase.from("menu_order_items").insert(
+          itemRows.map(({ name_fr: _nameFr, ...row }) => row),
+        )
+      ).error
+    : insertedItems.error;
 
   if (itemsError) {
     await supabase.from("menu_orders").delete().eq("id", orderId).eq("customer_user_id", user.id);
@@ -700,10 +709,13 @@ export async function placeMenuOrderAction(payload: unknown): Promise<PlaceOrder
 
   revalidatePath(`/en/menu/${menuResult.menu.slug}`);
   revalidatePath(`/ar/menu/${menuResult.menu.slug}`);
+  revalidatePath(`/fr/menu/${menuResult.menu.slug}`);
   revalidatePath(`/en/dashboard/businesses/${menuResult.menu.businessId}/tables`);
   revalidatePath(`/ar/dashboard/businesses/${menuResult.menu.businessId}/tables`);
+  revalidatePath(`/fr/dashboard/businesses/${menuResult.menu.businessId}/tables`);
   revalidatePath(`/en/dashboard/businesses/${menuResult.menu.businessId}/pos`);
   revalidatePath(`/ar/dashboard/businesses/${menuResult.menu.businessId}/pos`);
+  revalidatePath(`/fr/dashboard/businesses/${menuResult.menu.businessId}/pos`);
   return { ok: true, orderId, publicCode };
 }
 

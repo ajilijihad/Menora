@@ -29,7 +29,7 @@ export type ReminderRun = {
 };
 
 function localeOf(value: string | null | undefined): EmailLocale {
-  return value === "ar" ? "ar" : "en";
+  return value === "ar" || value === "fr" ? value : "en";
 }
 
 function templateFor(type: ReminderType): "reminder_7" | "reminder_3" | "reminder_1" | "subscription_expired" {

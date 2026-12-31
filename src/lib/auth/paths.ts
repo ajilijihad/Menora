@@ -1,6 +1,6 @@
 import { isLocale, type Locale } from "../i18n/locales";
 
-const localePath = /^\/(en|ar)(\/|$)/;
+const localePath = /^\/(en|ar|fr)(\/|$)/;
 
 export function safeNextPath(value: unknown): string | null {
   if (typeof value !== "string" || value.length === 0 || value.length > 2000) {
@@ -46,6 +46,6 @@ export function authConfirmRedirect(appUrl: string, nextPath: string): string {
 }
 
 export function localeOfPath(path: string, fallback: Locale): Locale {
-  const match = safeNextPath(path)?.match(/^\/(en|ar)(?:\/|$)/);
+  const match = safeNextPath(path)?.match(/^\/(en|ar|fr)(?:\/|$)/);
   return match && isLocale(match[1]) ? match[1] : fallback;
 }

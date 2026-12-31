@@ -11,6 +11,7 @@ export type OptionDraft = {
   id: string;
   name: string;
   nameAr: string;
+  nameFr: string;
   price: string;
   active: boolean;
 };
@@ -42,7 +43,7 @@ export function OptionEditor({ copy, prefix, legend, hint, icon, initial, onDirt
     setOpen(true);
     setRows((current) => [
       ...current,
-      { key: crypto.randomUUID(), id: "", name: "", nameAr: "", price: "", active: true },
+      { key: crypto.randomUUID(), id: "", name: "", nameAr: "", nameFr: "", price: "", active: true },
     ]);
   }
 
@@ -74,7 +75,7 @@ export function OptionEditor({ copy, prefix, legend, hint, icon, initial, onDirt
       </div>
       <div hidden={!open} className="flex flex-col gap-3 border-t border-line px-4 py-3">
         {rows.map((row) => (
-          <div key={row.key} className="grid gap-3 rounded-xl border border-line p-3 md:grid-cols-4">
+          <div key={row.key} className="grid gap-3 rounded-xl border border-line p-3 md:grid-cols-5">
             <input type="hidden" name={`${prefix}Id`} value={row.id} />
             <input type="hidden" name={`${prefix}Active`} value={row.active ? "1" : "0"} />
             <input
@@ -94,6 +95,16 @@ export function OptionEditor({ copy, prefix, legend, hint, icon, initial, onDirt
               className={inputClassName}
               aria-label={copy.fields.nameAr}
               dir="rtl"
+            />
+            <input
+              name={`${prefix}NameFr`}
+              value={row.nameFr}
+              onChange={(event) => update(row.key, { nameFr: event.target.value })}
+              placeholder={copy.fields.nameFr}
+              className={inputClassName}
+              aria-label={copy.fields.nameFr}
+              dir="ltr"
+              lang="fr"
             />
             <input
               name={`${prefix}Price`}

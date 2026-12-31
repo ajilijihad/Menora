@@ -4,6 +4,7 @@ import { Box, Maximize2, Minimize2, Search, ShoppingCart, Volume2, VolumeX } fro
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
+import { LocaleSwitcher } from "@/components/navigation/locale-switcher";
 import { useSoundPreference } from "@/hooks/use-sound-preference";
 import type { PosCopy } from "@/lib/i18n/pos-copy";
 import type { Locale } from "@/lib/i18n/locales";
@@ -78,7 +79,7 @@ export function PosHeader({
   }
 
   const timeLabel = now
-    ? new Intl.DateTimeFormat(locale === "ar" ? "ar" : "en", {
+    ? new Intl.DateTimeFormat(locale, {
         hour: "numeric",
         minute: "2-digit",
       }).format(now)
@@ -179,13 +180,14 @@ export function PosHeader({
         >
           {fullscreen ? <Minimize2 className="size-4" aria-hidden="true" /> : <Maximize2 className="size-4" aria-hidden="true" />}
         </button>
-        <Link
-          href={`/${locale === "ar" ? "en" : "ar"}/dashboard/businesses/${businessId}/pos`}
-          onNavigate={guardLeave}
-          className="hidden rounded-full border border-line px-3 py-1.5 text-xs font-semibold text-muted sm:inline"
-        >
-          {copy.language}
-        </Link>
+        <div className="hidden sm:block">
+          <LocaleSwitcher
+            locale={locale}
+            pathname={`/${locale}/dashboard/businesses/${businessId}/pos`}
+            label={copy.language}
+            className="inline-flex cursor-pointer list-none items-center rounded-full border border-line px-3 py-1.5 text-xs font-semibold text-muted [&::-webkit-details-marker]:hidden"
+          />
+        </div>
         <time
           dateTime={now ? now.toISOString() : undefined}
           className="min-w-12 text-end sm:min-w-[4.5rem] text-sm font-semibold tabular-nums text-foreground"

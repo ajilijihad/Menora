@@ -119,7 +119,7 @@ export async function submitOrderReviewAction(formData: FormData): Promise<void>
       review_id: reviewId,
       order_item_id: item.id,
       product_id: item.productId,
-      product_name: (locale === "ar" && item.nameAr ? item.nameAr : item.name).slice(0, 200),
+      product_name: (locale === "ar" && item.nameAr ? item.nameAr : locale === "fr" && item.nameFr ? item.nameFr : item.name).slice(0, 200),
       sentiment: itemSentiments.get(item.id)!,
     }));
 

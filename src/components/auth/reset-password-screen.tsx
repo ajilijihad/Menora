@@ -12,8 +12,7 @@ type ResetPasswordScreenProps = {
   copy: Dictionary;
   brand: string;
   logoUrl: string | null;
-  englishHref: string;
-  arabicHref: string;
+  languageHrefs: Record<Locale, string>;
   title: string;
   description: string;
   children: ReactNode;
@@ -24,8 +23,7 @@ export function ResetPasswordScreen({
   copy,
   brand,
   logoUrl,
-  englishHref,
-  arabicHref,
+  languageHrefs,
   title,
   description,
   children,
@@ -36,7 +34,7 @@ export function ResetPasswordScreen({
       <div className="pointer-events-none absolute -end-10 bottom-10 size-72 rounded-full bg-[#ffd8c4]/70 blur-2xl dark:bg-[#ff5722]/10" />
       <section className="relative w-full max-w-[40rem] rounded-[28px] border border-[#DCE5F1] bg-white px-5 py-8 shadow-[0_24px_70px_rgba(15,23,42,0.08)] sm:px-10 sm:py-10 dark:border-line dark:bg-surface dark:shadow-[var(--shadow-card)]">
         <div className="flex justify-end">
-          <LanguageSelect locale={locale} label={copy.auth.language} englishHref={englishHref} arabicHref={arabicHref} />
+          <LanguageSelect locale={locale} label={copy.auth.language} hrefs={languageHrefs} />
         </div>
         <div className="mt-2 flex flex-col items-center text-center">
           <BrandLockup name={brand} logoUrl={logoUrl} />

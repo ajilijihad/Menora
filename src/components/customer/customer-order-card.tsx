@@ -33,8 +33,10 @@ function fulfillmentLabel(order: MenuOrderRecord, copy: OrdersCopy): string {
   return copy.fulfillmentDineIn;
 }
 
-function itemName(locale: Locale, name: string, nameAr: string | null): string {
-  return locale === "ar" && nameAr ? nameAr : name;
+function itemName(locale: Locale, name: string, nameAr: string | null, nameFr: string | null): string {
+  if (locale === "ar" && nameAr) return nameAr;
+  if (locale === "fr" && nameFr) return nameFr;
+  return name;
 }
 
 export function CustomerOrderCard({
@@ -59,7 +61,7 @@ export function CustomerOrderCard({
   const itemCount = order.items.reduce((sum, item) => sum + item.quantity, 0);
   const summary = order.items
     .slice(0, 3)
-    .map((item) => `${item.quantity} × ${itemName(locale, item.name, item.nameAr)}`)
+    .map((item) => `${item.quantity} × ${itemName(locale, item.name, item.nameAr, item.nameFr)}`)
     .join(", ");
   const more = order.items.length > 3 ? "…" : "";
 
@@ -167,7 +169,7 @@ export function CustomerOrderCard({
                         <div className="min-w-0">
                           <p className="break-words font-medium" dir="auto">
                             <span className="tabular-nums text-[var(--menu-text)]/60">{item.quantity}×</span>{" "}
-                            {itemName(locale, item.name, item.nameAr)}
+                            {itemName(locale, item.name, item.nameAr, item.nameFr)}
                           </p>
                         </div>
                         <p className="shrink-0 font-semibold tabular-nums">

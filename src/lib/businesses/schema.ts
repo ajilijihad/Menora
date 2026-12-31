@@ -86,10 +86,12 @@ export type BusinessMessageCode = (typeof businessMessageCodes)[number];
 export type BusinessField =
   | "name"
   | "nameAr"
+  | "nameFr"
   | "slug"
   | "businessType"
   | "description"
   | "descriptionAr"
+  | "descriptionFr"
   | "phone"
   | "whatsapp"
   | "address"
@@ -97,6 +99,7 @@ export type BusinessField =
   | "hours"
   | "social"
   | "defaultLanguage"
+  | "enabledLanguages"
   | "timeZone"
   | "confirmSlug";
 
@@ -105,17 +108,20 @@ export type BusinessFieldErrors = Partial<Record<BusinessField, BusinessMessageC
 export type BusinessInput = {
   name: string;
   nameAr: string | null;
+  nameFr: string | null;
   slug: string;
   businessType: BusinessType;
   description: string | null;
   descriptionAr: string | null;
+  descriptionFr: string | null;
   phone: string | null;
   whatsapp: string | null;
   address: string | null;
   mapUrl: string | null;
   openingHours: OpeningHours;
   socialLinks: SocialLinks;
-  defaultLanguage: "en" | "ar";
+  defaultLanguage: "en" | "ar" | "fr";
+  enabledLanguages: ("en" | "ar" | "fr")[];
   timeZone: (typeof timeZones)[number];
 };
 
@@ -189,10 +195,12 @@ export const descriptionLimit = 2000;
 const businessProfileSchema = z.object({
   name: z.string().min(1).max(120),
   nameAr: z.string().max(120).nullable(),
+  nameFr: z.string().max(120).nullable(),
   slug: z.string().refine(isPublicSlug),
   businessType: z.enum(businessTypes),
   description: z.string().max(descriptionLimit).nullable(),
   descriptionAr: z.string().max(descriptionLimit).nullable(),
+  descriptionFr: z.string().max(descriptionLimit).nullable(),
   phone: z.string().regex(phonePattern).nullable(),
   whatsapp: z.string().regex(phonePattern).nullable(),
   address: z.string().min(1).max(300).nullable(),
@@ -213,8 +221,13 @@ const businessProfileSchema = z.object({
     x: httpsLink(8).optional(),
     website: httpsLink(8).optional(),
   }),
-  defaultLanguage: z.enum(["en", "ar"]),
+  defaultLanguage: z.enum(["en", "ar", "fr"]),
+  enabledLanguages: z.array(z.enum(["en", "ar", "fr"])).min(1).max(3),
   timeZone: z.enum(timeZones),
+}).superRefine((value, ctx) => {
+  if (!value.enabledLanguages.includes(value.defaultLanguage)) {
+    ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["enabledLanguages"], message: "language_invalid" });
+  }
 });
 
 function storedHours(
@@ -314,15 +327,18 @@ export function parseWhatsApp(value: unknown): string | null {
 export type BusinessFormValues = {
   name: string;
   nameAr: string;
+  nameFr: string;
   slug: string;
   businessType: string;
   description: string;
   descriptionAr: string;
+  descriptionFr: string;
   phone: string;
   whatsapp: string;
   address: string;
   mapUrl: string;
   defaultLanguage: string;
+  enabledLanguages: string[];
   timeZone: string;
   hours: OpeningHours;
   social: Record<SocialNetwork, string>;
@@ -359,28 +375,40 @@ export function readBusinessFormValues(source: Record<string, unknown>): Busines
   return {
     name: text(source.name),
     nameAr: text(source.nameAr),
+    nameFr: text(source.nameFr),
     slug: text(source.slug),
     businessType: text(source.businessType),
     description: text(source.description),
     descriptionAr: text(source.descriptionAr),
+    descriptionFr: text(source.descriptionFr),
     phone: text(source.phone),
     whatsapp: text(source.whatsapp),
     address: text(source.address),
     mapUrl: text(source.mapUrl),
     defaultLanguage: text(source.defaultLanguage) || "en",
+    enabledLanguages: enabledLanguagesFromSource(source),
     timeZone: text(source.timeZone) || "UTC",
     hours,
     social,
   };
 }
 
+function enabledLanguagesFromSource(source: Record<string, unknown>): string[] {
+  const raw = source.enabledLanguage ?? source.enabledLanguages;
+  const values = Array.isArray(raw) ? raw : typeof raw === "string" && raw.length > 0 ? [raw] : [];
+  const selected = ["en", "ar", "fr"].filter((item) => values.includes(item));
+  return selected.length > 0 ? selected : ["en", "ar", "fr"];
+}
+
 const fieldByPath: Record<string, BusinessField> = {
   name: "name",
   nameAr: "nameAr",
+  nameFr: "nameFr",
   slug: "slug",
   businessType: "businessType",
   description: "description",
   descriptionAr: "descriptionAr",
+  descriptionFr: "descriptionFr",
   phone: "phone",
   whatsapp: "whatsapp",
   address: "address",
@@ -388,6 +416,7 @@ const fieldByPath: Record<string, BusinessField> = {
   openingHours: "hours",
   socialLinks: "social",
   defaultLanguage: "defaultLanguage",
+  enabledLanguages: "enabledLanguages",
   timeZone: "timeZone",
 };
 
@@ -396,26 +425,28 @@ function fieldMessage(field: BusinessField, name: string, address: string | null
     return name.length > 120 ? "name_too_long" : "name_required";
   }
 
-  if (field === "nameAr") return "name_too_long";
+  if (field === "nameAr" || field === "nameFr") return "name_too_long";
   if (field === "slug") return "slug_invalid";
   if (field === "businessType") return "type_invalid";
-  if (field === "description" || field === "descriptionAr") return "description_too_long";
+  if (field === "description" || field === "descriptionAr" || field === "descriptionFr") return "description_too_long";
   if (field === "phone" || field === "whatsapp") return "phone_invalid";
   if (field === "address") return address && address.length > 300 ? "address_too_long" : "address_too_long";
   if (field === "mapUrl") return "map_invalid";
   if (field === "hours") return "hours_invalid";
   if (field === "social") return "social_invalid";
-  if (field === "defaultLanguage") return "language_invalid";
+  if (field === "defaultLanguage" || field === "enabledLanguages") return "language_invalid";
   return "timezone_invalid";
 }
 
 export function parseBusinessForm(source: Record<string, unknown>): BusinessParseResult {
   const name = text(source.name);
   const nameAr = optionalText(source.nameAr);
+  const nameFr = optionalText(source.nameFr);
   const requestedSlug = text(source.slug);
   const slug = requestedSlug || slugifyName(name) || "business";
   const description = optionalText(source.description);
   const descriptionAr = optionalText(source.descriptionAr);
+  const descriptionFr = optionalText(source.descriptionFr);
   const phone = optionalText(source.phone);
   const whatsapp = optionalText(source.whatsapp);
   const address = optionalText(source.address);
@@ -432,10 +463,12 @@ export function parseBusinessForm(source: Record<string, unknown>): BusinessPars
   const candidate = {
     name,
     nameAr,
+    nameFr,
     slug,
     businessType: text(source.businessType),
     description,
     descriptionAr,
+    descriptionFr,
     phone,
     whatsapp,
     address,
@@ -443,8 +476,13 @@ export function parseBusinessForm(source: Record<string, unknown>): BusinessPars
     openingHours: displayHours(source),
     socialLinks,
     defaultLanguage: text(source.defaultLanguage) || "en",
+    enabledLanguages: enabledLanguagesFromSource(source),
     timeZone: text(source.timeZone) || "UTC",
   };
+  const defaultLanguage = candidate.defaultLanguage === "ar" || candidate.defaultLanguage === "fr" ? candidate.defaultLanguage : "en";
+  if (!candidate.enabledLanguages.includes(defaultLanguage)) {
+    candidate.enabledLanguages = [...candidate.enabledLanguages, defaultLanguage];
+  }
 
   const parsed = businessProfileSchema.safeParse(candidate);
   if (!parsed.success) {
@@ -463,7 +501,13 @@ export function parseBusinessForm(source: Record<string, unknown>): BusinessPars
     return { ok: false, fieldErrors };
   }
 
-  return { ok: true, data: parsed.data };
+  return {
+    ok: true,
+    data: {
+      ...parsed.data,
+      enabledLanguages: (["en", "ar", "fr"] as const).filter((item) => parsed.data.enabledLanguages.includes(item)),
+    },
+  };
 }
 
 export function openingHoursForStorage(hours: OpeningHours) {

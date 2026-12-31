@@ -3,7 +3,7 @@
 import { useState } from "react";
 
 export type ProfitPdfPayload = {
-  locale: "en" | "ar";
+  locale: "en" | "ar" | "fr";
   businessName: string;
   logoUrl: string | null;
   title: string;

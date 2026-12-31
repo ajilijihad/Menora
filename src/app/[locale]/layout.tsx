@@ -99,7 +99,7 @@ function faviconMime(path: string) {
 }
 
 export function generateStaticParams() {
-  return [{ locale: "en" }, { locale: "ar" }];
+  return [{ locale: "en" }, { locale: "ar" }, { locale: "fr" }];
 }
 
 export default async function LocaleLayout({

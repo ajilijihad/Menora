@@ -14,6 +14,7 @@ export default function GlobalError({
 }) {
   const en = getDictionary("en");
   const ar = getDictionary("ar");
+  const fr = getDictionary("fr");
 
   return (
     <html lang="en">
@@ -22,9 +23,9 @@ export default function GlobalError({
           <ErrorState
             error={error}
             onRetry={retry}
-            title={`${en.states.errorTitle} / ${ar.states.errorTitle}`}
-            description={`${en.states.errorDescription} ${ar.states.errorDescription}`}
-            retryLabel={`${en.states.retry} / ${ar.states.retry}`}
+            title={`${en.states.errorTitle} / ${ar.states.errorTitle} / ${fr.states.errorTitle}`}
+            description={`${en.states.errorDescription} ${ar.states.errorDescription} ${fr.states.errorDescription}`}
+            retryLabel={`${en.states.retry} / ${ar.states.retry} / ${fr.states.retry}`}
           />
         </main>
       </body>

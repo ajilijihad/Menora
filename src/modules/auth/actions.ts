@@ -631,5 +631,6 @@ export async function signOutAction(formData: FormData) {
 
   revalidatePath("/en", "layout");
   revalidatePath("/ar", "layout");
+  revalidatePath("/fr", "layout");
   redirect(safeNextPath(formData.get("next")) ?? `/${locale}`);
 }

@@ -4,6 +4,8 @@ import { usePathname, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useRef, useState } from "react";
 
 import { LoadingOverlay } from "@/components/states/loading-overlay";
+import { getDictionary } from "@/lib/i18n/dictionaries";
+import { isLocale } from "@/lib/i18n/locales";
 import { isCustomerAppPath } from "@/lib/orders/customer-app-path";
 
 /** Pages already in the browser open faster than this, so the spinner does not flash over them. */
@@ -16,7 +18,7 @@ function routeKeyOf(pathname: string, search: string) {
 }
 
 function isDashboardPath(pathname: string) {
-  return /^\/(en|ar)\/dashboard(?:\/|$)/.test(pathname);
+  return /^\/(en|ar|fr)\/dashboard(?:\/|$)/.test(pathname);
 }
 
 /** Dashboard pages keep the shell visible, so the full-page spinner stays off. */
@@ -108,8 +110,8 @@ function RouteLoaderInner({ imageUrl }: { imageUrl: string | null }) {
       }
 
       // Locale soft-nav is handled by LocaleSwitchLink (full reload); skip blur spinner.
-      const currentLocale = window.location.pathname.match(/^\/(en|ar)(?=\/|$)/)?.[1];
-      const nextLocale = next.pathname.match(/^\/(en|ar)(?=\/|$)/)?.[1];
+      const currentLocale = window.location.pathname.match(/^\/(en|ar|fr)(?=\/|$)/)?.[1];
+      const nextLocale = next.pathname.match(/^\/(en|ar|fr)(?=\/|$)/)?.[1];
       if (currentLocale && nextLocale && currentLocale !== nextLocale) {
         return;
       }
@@ -193,7 +195,16 @@ function RouteLoaderInner({ imageUrl }: { imageUrl: string | null }) {
 
   if (!visible) return null;
 
-  return <LoadingOverlay imageUrl={imageUrl} tone={menuTone ? "menu" : "platform"} />;
+  const pageLang = document.documentElement.lang;
+  const locale = isLocale(pageLang) ? pageLang : "en";
+
+  return (
+    <LoadingOverlay
+      imageUrl={imageUrl}
+      tone={menuTone ? "menu" : "platform"}
+      label={getDictionary(locale).states.loading}
+    />
+  );
 }
 
 function applyStoredCustomerTheme() {

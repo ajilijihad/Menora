@@ -33,8 +33,10 @@ describe("menu validation", () => {
         categoryId,
         name: "Espresso",
         nameAr: "إسبريسو",
+        nameFr: "Espresso",
         description: "Short shot",
         descriptionAr: "جرعة قصيرة",
+        descriptionFr: "Dose courte",
         price: "4.00",
         discount: "20",
         isActive: "on",
@@ -45,11 +47,13 @@ describe("menu validation", () => {
         variantId: "",
         variantName: "Large",
         variantNameAr: "كبير",
+        variantNameFr: "Grand",
         variantPrice: "5.50",
         variantActive: "1",
         addonId: "",
         addonName: "Oat milk",
         addonNameAr: "حليب الشوفان",
+        addonNameFr: "Lait d'avoine",
         addonPrice: "0.75",
         addonActive: "1",
       },
@@ -65,6 +69,10 @@ describe("menu validation", () => {
     assert.equal(parsed.data.freeDelivery, true);
     assert.equal(parsed.data.variants[0]?.priceCents, 550);
     assert.equal(parsed.data.addons[0]?.nameAr, "حليب الشوفان");
+    assert.equal(parsed.data.nameFr, "Espresso");
+    assert.equal(parsed.data.descriptionFr, "Dose courte");
+    assert.equal(parsed.data.variants[0]?.nameFr, "Grand");
+    assert.equal(parsed.data.addons[0]?.nameFr, "Lait d'avoine");
 
     const invalid = parseProductForm(
       {
@@ -86,18 +94,47 @@ describe("menu validation", () => {
     const parsed = parseCategoryForm({
       name: "Coffee",
       nameAr: "القهوة",
+      nameFr: "Café",
       description: "Hot drinks",
+      descriptionFr: "Boissons chaudes",
       isPublished: "on",
     });
     assert.equal(parsed.ok, true);
     if (parsed.ok) {
       assert.equal(parsed.data.nameAr, "القهوة");
+      assert.equal(parsed.data.nameFr, "Café");
+      assert.equal(parsed.data.descriptionFr, "Boissons chaudes");
       assert.equal(parsed.data.isPublished, true);
       assert.equal(parsed.data.isActive, false);
     }
 
     const missing = parseCategoryForm({ name: "   " });
     assert.equal(missing.ok, false);
+  });
+
+  it("accepts category and product names without Arabic", () => {
+    const category = parseCategoryForm({
+      name: "Coffee",
+      nameAr: "   ",
+    });
+    assert.equal(category.ok, true);
+    if (category.ok) {
+      assert.equal(category.data.nameAr, null);
+    }
+
+    const product = parseProductForm(
+      {
+        categoryId,
+        name: "Espresso",
+        nameAr: "",
+        price: "4.00",
+      },
+      2,
+    );
+    assert.equal(product.ok, true);
+    if (product.ok) {
+      assert.equal(product.data.nameAr, null);
+    }
   });
 });
 

@@ -15,7 +15,7 @@ import { Notice } from "@/components/auth/notice";
 import { LoadingState } from "@/components/states/loading-state";
 import type { BillingCopy } from "@/lib/i18n/billing-copy";
 import { getDictionary } from "@/lib/i18n/dictionaries";
-import { isLocale, type Locale } from "@/lib/i18n/locales";
+import { isLocale, localeNativeName, type Locale } from "@/lib/i18n/locales";
 import {
   isEmailTemplate,
   previewFacts,
@@ -89,7 +89,8 @@ async function EmailPreviewContent({
   const studio = copy.emailStudio;
   const templateValue = first(query.template);
   const template = templateValue && isEmailTemplate(templateValue) ? templateValue : "payment_receipt";
-  const emailLocale: EmailLocale = first(query.emailLocale) === "ar" ? "ar" : "en";
+  const emailLocaleValue = first(query.emailLocale);
+  const emailLocale: EmailLocale = emailLocaleValue === "ar" || emailLocaleValue === "fr" ? emailLocaleValue : "en";
   const preview = renderEmail(template, emailLocale, previewFacts);
   const notice = noticeMessage(copy, first(query.notice));
   const provider = emailProviderStatus();
@@ -97,7 +98,7 @@ async function EmailPreviewContent({
   const recipient = profile?.email?.trim() || null;
   const selected = studio.templates[template];
   const category = groups.find((group) => group.templates.includes(template))?.id ?? "payments";
-  const languageName = emailLocale === "ar" ? studio.arabic : studio.english;
+  const languageName = localeNativeName(emailLocale);
   const providerLabel = provider === "ready"
     ? studio.resendReady
     : provider === "missing_from"
@@ -165,7 +166,7 @@ async function EmailPreviewContent({
                 <p className="mt-1 text-sm text-muted">{selected.description}</p>
               </div>
               <div className="inline-flex rounded-lg border border-line bg-surface-muted p-1" role="group" aria-label={studio.language}>
-                {(["en", "ar"] as const).map((item) => (
+                {(["en", "ar", "fr"] as const).map((item) => (
                   <Link
                     key={item}
                     href={href(locale, template, item)}
@@ -173,7 +174,7 @@ async function EmailPreviewContent({
                     aria-current={emailLocale === item ? "true" : undefined}
                     className={`rounded-md px-3 py-1.5 text-sm font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand ${emailLocale === item ? "bg-surface text-foreground shadow-sm" : "text-muted"}`}
                   >
-                    {item === "en" ? studio.english : studio.arabic}
+                    {localeNativeName(item)}
                   </Link>
                 ))}
               </div>

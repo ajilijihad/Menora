@@ -109,6 +109,11 @@ function formatDurationOption(minutes: number, locale: Locale): string {
     if (hours > 0) return hours === 1 ? "ساعة واحدة" : hours === 2 ? "ساعتان" : `${hours} ساعات`;
     return `${mins} دقيقة`;
   }
+  if (locale === "fr") {
+    if (hours > 0 && mins > 0) return `${hours} h ${mins} min`;
+    if (hours > 0) return hours === 1 ? "1 heure" : `${hours} heures`;
+    return mins === 1 ? "1 minute" : `${mins} minutes`;
+  }
   if (hours > 0 && mins > 0) return `${hours}h ${mins}m`;
   if (hours > 0) return hours === 1 ? "1 hour" : `${hours} hours`;
   return `${mins} minutes`;

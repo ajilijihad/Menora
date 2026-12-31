@@ -297,6 +297,7 @@ export function usePosOrders({
           productId: line.productId,
           name: line.name,
           nameAr: line.nameAr,
+          nameFr: line.nameFr,
           unitPriceCents: line.unitPriceCents,
           quantity: line.quantity,
           optionsSnapshot: line.optionsSnapshot,

@@ -42,8 +42,10 @@ type ProductFormProps = {
     categoryId: string;
     name: string;
     nameAr: string;
+    nameFr: string;
     description: string;
     descriptionAr: string;
+    descriptionFr: string;
     price: string;
     discount: string;
     isActive: boolean;
@@ -77,6 +79,7 @@ export function ProductForm(props: ProductFormProps) {
   const message = state?.message ?? null;
   const [description, setDescription] = useState(props.initial.description);
   const [descriptionAr, setDescriptionAr] = useState(props.initial.descriptionAr);
+  const [descriptionFr, setDescriptionFr] = useState(props.initial.descriptionFr);
   const existing = props.images[0] ?? null;
   const fileRef = useRef<HTMLInputElement>(null);
   const previewRef = useRef<string | null>(null);
@@ -166,7 +169,7 @@ export function ProductForm(props: ProductFormProps) {
         />
       </div>
 
-      <div className="mt-5 grid gap-4 sm:grid-cols-2">
+      <div className="mt-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
         <TextEntry
           id="product-name"
           name="name"
@@ -186,7 +189,17 @@ export function ProductForm(props: ProductFormProps) {
           defaultValue={props.initial.nameAr}
           dir="rtl"
           icon={<Tag className="size-4" aria-hidden="true" />}
-          required
+          maxLength={productNameMax}
+        />
+        <TextEntry
+          id="product-name-fr"
+          name="nameFr"
+          label={props.copy.fields.nameFr}
+          placeholder={props.copy.productNameFrPlaceholder}
+          defaultValue={props.initial.nameFr}
+          dir="ltr"
+          lang="fr"
+          icon={<Tag className="size-4" aria-hidden="true" />}
           maxLength={productNameMax}
         />
         <AreaEntry
@@ -206,6 +219,16 @@ export function ProductForm(props: ProductFormProps) {
           value={descriptionAr}
           dir="rtl"
           onChange={setDescriptionAr}
+        />
+        <AreaEntry
+          id="product-description-fr"
+          name="descriptionFr"
+          label={props.copy.fields.descriptionFr}
+          placeholder={props.copy.productDescriptionFrPlaceholder}
+          value={descriptionFr}
+          dir="ltr"
+          lang="fr"
+          onChange={setDescriptionFr}
         />
         <PriceEntry
           id="price"
@@ -379,6 +402,7 @@ function TextEntry({
   placeholder,
   defaultValue,
   dir,
+  lang,
   icon,
   required,
   maxLength,
@@ -389,6 +413,7 @@ function TextEntry({
   placeholder: string;
   defaultValue: string;
   dir: "ltr" | "rtl";
+  lang?: string;
   icon: ReactNode;
   required?: boolean;
   maxLength: number;
@@ -406,6 +431,7 @@ function TextEntry({
           name={name}
           type="text"
           dir={dir}
+          lang={lang}
           required={required}
           maxLength={maxLength}
           autoComplete="off"
@@ -425,6 +451,7 @@ function AreaEntry({
   placeholder,
   value,
   dir,
+  lang,
   onChange,
 }: {
   id: string;
@@ -433,6 +460,7 @@ function AreaEntry({
   placeholder: string;
   value: string;
   dir: "ltr" | "rtl";
+  lang?: string;
   onChange: (value: string) => void;
 }) {
   return (
@@ -444,6 +472,7 @@ function AreaEntry({
           id={id}
           name={name}
           dir={dir}
+          lang={lang}
           rows={4}
           maxLength={productDescriptionMax}
           value={value}
@@ -483,7 +512,7 @@ function PriceEntry({
   const hintId = `${id}-hint`;
   let mark: string = currency;
   try {
-    mark = new Intl.NumberFormat(locale === "ar" ? "ar" : "en", {
+    mark = new Intl.NumberFormat(locale, {
       style: "currency",
       currency,
       currencyDisplay: "narrowSymbol",

@@ -2,7 +2,7 @@
 
 import { useSearchParams } from "next/navigation";
 
-import { LocaleSwitchLink } from "@/components/navigation/locale-switch-link";
+import { LocaleSwitcher } from "@/components/navigation/locale-switcher";
 import { ThemeToggle } from "@/components/theme/theme-toggle";
 import { businessIdFromPath } from "@/lib/businesses/ids";
 import type { DashboardFont, DashboardFontSize } from "@/lib/dashboard/appearance";
@@ -65,9 +65,7 @@ export function DashboardTopbar({
   const search = useSearchParams();
   const currentId = businessIdFromPath(pathname);
   const current = businesses.find((business) => business.id.toLowerCase() === currentId) ?? null;
-  const targetLocale = locale === "en" ? "ar" : "en";
   const query = search.toString();
-  const languageHref = `${pathname.replace(/^\/(en|ar)/, `/${targetLocale}`)}${query ? `?${query}` : ""}`;
   const accountName = current?.name ?? displayName;
   const accountRole = current
     ? current.role === "owner"
@@ -113,12 +111,15 @@ export function DashboardTopbar({
           emptyLabel={copy.noNotifications}
         />
       ) : null}
-      <LocaleSwitchLink
-        href={languageHref}
-        className="hidden rounded-full border border-line bg-surface px-3 py-2 text-xs font-medium text-muted md:inline-flex"
-      >
-        {languageLabel}
-      </LocaleSwitchLink>
+      <div className="hidden md:block">
+        <LocaleSwitcher
+          locale={locale}
+          pathname={pathname}
+          query={query}
+          label={languageLabel}
+          className="inline-flex h-10 cursor-pointer list-none items-center gap-1.5 rounded-full border border-line bg-surface px-3 text-xs font-medium text-muted [&::-webkit-details-marker]:hidden"
+        />
+      </div>
       {businesses.length > 1 ? (
         <div className="hidden min-w-0 md:block">
           <BusinessSwitcher locale={locale} label={selectorLabel} currentId={currentId} businesses={businesses} />
@@ -138,12 +139,14 @@ export function DashboardTopbar({
         locale={locale}
         mobileExtras={
           <>
-            <LocaleSwitchLink
-              href={languageHref}
-              className="flex min-h-10 w-full items-center rounded-xl px-3 py-2 text-start text-sm hover:bg-surface-muted"
-            >
-              {languageLabel}
-            </LocaleSwitchLink>
+            <LocaleSwitcher
+              locale={locale}
+              pathname={pathname}
+              query={query}
+              label={languageLabel}
+              className="flex min-h-10 w-full cursor-pointer list-none items-center rounded-xl px-3 py-2 text-start text-sm hover:bg-surface-muted [&::-webkit-details-marker]:hidden"
+              menuClassName="relative z-30 mt-1 min-w-36 overflow-hidden rounded-xl border border-line bg-surface py-1"
+            />
             <div className="flex min-h-10 items-center justify-between gap-3 px-3">
               <span className="min-w-0 truncate text-sm">{copy.theme}</span>
               <ThemeToggle label={copy.theme} />

@@ -219,8 +219,9 @@ export function Select({
     }
   }
 
-  const searchLabel = typeof document !== "undefined" && document.documentElement.lang.startsWith("ar") ? "بحث" : "Search";
-  const emptyLabel = typeof document !== "undefined" && document.documentElement.lang.startsWith("ar") ? "لا توجد نتائج" : "No matches";
+  const pageLang = typeof document !== "undefined" ? document.documentElement.lang : "en";
+  const searchLabel = pageLang.startsWith("ar") ? "بحث" : pageLang.startsWith("fr") ? "Rechercher" : "Search";
+  const emptyLabel = pageLang.startsWith("ar") ? "لا توجد نتائج" : pageLang.startsWith("fr") ? "Aucun résultat" : "No matches";
 
   const panel = open ? (
     <div

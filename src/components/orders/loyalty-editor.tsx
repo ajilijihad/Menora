@@ -134,7 +134,9 @@ export function LoyaltyEditor({
                     const name =
                       locale === "ar" && product.nameAr?.trim()
                         ? product.nameAr
-                        : product.name;
+                        : locale === "fr" && product.nameFr?.trim()
+                          ? product.nameFr
+                          : product.name;
                     return (
                       <li
                         key={product.id}
@@ -144,7 +146,7 @@ export function LoyaltyEditor({
                           <p className="truncate text-sm font-medium text-foreground">{name}</p>
                           {!product.isPublished ? (
                             <p className="mt-0.5 text-xs text-muted">
-                              {locale === "ar" ? "مسودة" : "Draft"}
+                              {locale === "ar" ? "مسودة" : locale === "fr" ? "Brouillon" : "Draft"}
                             </p>
                           ) : null}
                         </div>
@@ -222,7 +224,9 @@ function groupProductsByCategory(products: LoyaltyProductRow[], locale: Locale) 
       const name =
         locale === "ar" && product.categoryNameAr?.trim()
           ? product.categoryNameAr
-          : product.categoryName?.trim() || (locale === "ar" ? "بدون قسم" : "Uncategorized");
+          : locale === "fr" && product.categoryNameFr?.trim()
+            ? product.categoryNameFr
+            : product.categoryName?.trim() || (locale === "ar" ? "بدون قسم" : locale === "fr" ? "Sans catégorie" : "Uncategorized");
       indexById.set(product.categoryId, groups.length);
       groups.push({ id: product.categoryId, name, products: [product] });
       continue;

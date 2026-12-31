@@ -196,7 +196,7 @@ export function RateOrderForm({
         <ul className="mt-6 divide-y divide-[var(--menu-primary)]/10 border-y border-[var(--menu-primary)]/10">
           {items.map((item) => {
             const name =
-              locale === "ar" && item.nameAr ? item.nameAr : item.name;
+              locale === "ar" && item.nameAr ? item.nameAr : locale === "fr" && item.nameFr ? item.nameFr : item.name;
             const sentiment = itemSentiment[item.id];
             return (
               <li key={item.id} className="flex items-center gap-3 py-3">

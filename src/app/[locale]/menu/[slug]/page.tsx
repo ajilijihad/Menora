@@ -10,7 +10,7 @@ import { StatusPanel } from "@/components/states/status-panel";
 import { EnvConfigError } from "@/lib/env/error";
 import { getPublicEnv } from "@/lib/env/public";
 import { getDictionary } from "@/lib/i18n/dictionaries";
-import { isLocale, LOCALE_COOKIE, menuLanguageChoice } from "@/lib/i18n/locales";
+import { isLocale, localeNativeName, locales, LOCALE_COOKIE, menuLanguageChoice, publicMenuLanguages } from "@/lib/i18n/locales";
 import { isPublicSlug } from "@/lib/businesses/slug";
 import { localizedPublicMenu } from "@/lib/menus/public-menu";
 import { menuJsonLd } from "@/lib/menus/structured-data";
@@ -63,6 +63,8 @@ export async function generateMetadata({ params }: MenuPageProps): Promise<Metad
   const localized = localizedPublicMenu(result.menu, locale);
   const description = (localized.description ?? localized.name).slice(0, 180);
   const app = publicApp();
+  const { loadBusinessEntitlement } = await import("@/modules/billing/plan-guard");
+  const plan = await loadBusinessEntitlement(result.menu.businessId);
   return publishedMenuMetadata({
     name: localized.name,
     description,
@@ -71,6 +73,11 @@ export async function generateMetadata({ params }: MenuPageProps): Promise<Metad
     imageUrl: result.menu.coverUrl ?? result.menu.logoUrl,
     appUrl: app.url,
     nodeEnv: app.nodeEnv,
+    enabledLanguages: publicMenuLanguages(
+      result.menu.enabledLanguages,
+      result.menu.defaultLanguage,
+      plan.featureBilingual,
+    ),
   });
 }
 
@@ -143,20 +150,22 @@ async function PublicMenuContent({ params, searchParams }: MenuPageProps) {
     notFound();
   }
 
-  let bilingual = true;
+  let menuLanguages = result.status === "ready" ? result.menu.enabledLanguages : [];
   if (result.status === "ready") {
     const cookieStore = await cookies();
+    const { loadBusinessEntitlement } = await import("@/modules/billing/plan-guard");
+    const plan = await loadBusinessEntitlement(result.menu.businessId);
+    menuLanguages = publicMenuLanguages(
+      result.menu.enabledLanguages,
+      result.menu.defaultLanguage,
+      plan.featureBilingual,
+    );
     const choice = menuLanguageChoice(
       cookieStore.get(LOCALE_COOKIE)?.value,
       result.menu.defaultLanguage,
       locale,
+      menuLanguages,
     );
-    const { loadBusinessEntitlement } = await import("@/modules/billing/plan-guard");
-    const plan = await loadBusinessEntitlement(result.menu.businessId);
-    bilingual = plan.featureBilingual;
-    if (!plan.featureBilingual && locale !== result.menu.defaultLanguage) {
-      redirect(`/${result.menu.defaultLanguage}/menu/${result.menu.slug}${menuQuerySuffix(query)}`);
-    }
     if (choice.redirect) {
       redirect(
         `/menu/${result.menu.slug}${menuQuerySuffix(query, { "menu-lang": choice.locale })}`,
@@ -165,15 +174,16 @@ async function PublicMenuContent({ params, searchParams }: MenuPageProps) {
   }
 
   if (result.status === "unconfigured") {
-    const other = locale === "ar" ? "en" : "ar";
     return (
       <main data-public-menu className="flex flex-1 flex-col justify-center">
         <style>{`body > header { display: none !important; }`}</style>
         <StatusPanel title={copy.unavailableTitle} description={copy.unavailableDescription} />
-        <p className="mx-auto px-6 pb-16 text-center">
-          <a href={`/menu/${slug}?lang=${other}`} className="text-sm font-medium underline-offset-4 hover:underline">
-            {getDictionary(locale).language.switchTo}
-          </a>
+        <p className="mx-auto flex flex-wrap justify-center gap-3 px-6 pb-16 text-center">
+          {locales.filter((item) => item !== locale).map((item) => (
+            <a key={item} href={`/menu/${slug}?lang=${item}`} hrefLang={item} className="text-sm font-medium underline-offset-4 hover:underline">
+              {localeNativeName(item)}
+            </a>
+          ))}
         </p>
       </main>
     );
@@ -236,7 +246,7 @@ async function PublicMenuContent({ params, searchParams }: MenuPageProps) {
         activeOrders={activeOrders}
         initialCartLines={initialCartLines}
         initialCouponCode={couponCode}
-        bilingual={bilingual}
+        languages={menuLanguages}
       />
     </div>
   );

@@ -193,8 +193,10 @@ export async function placeReservationAction(payload: unknown): Promise<PlaceRes
 
   revalidatePath(`/en/dashboard/businesses/${parsed.data.businessId}/reservations`);
   revalidatePath(`/ar/dashboard/businesses/${parsed.data.businessId}/reservations`);
+  revalidatePath(`/fr/dashboard/businesses/${parsed.data.businessId}/reservations`);
   revalidatePath(`/en/account/reservations`);
   revalidatePath(`/ar/account/reservations`);
+  revalidatePath(`/fr/account/reservations`);
   return { ok: true, reservationId, publicCode };
 }
 
@@ -229,11 +231,15 @@ export async function updateReservationStatusAction(input: {
 
   revalidatePath(`/en/dashboard/businesses/${businessId}/reservations`);
   revalidatePath(`/ar/dashboard/businesses/${businessId}/reservations`);
+  revalidatePath(`/fr/dashboard/businesses/${businessId}/reservations`);
   revalidatePath(`/en/dashboard/businesses/${businessId}/tables`);
   revalidatePath(`/ar/dashboard/businesses/${businessId}/tables`);
+  revalidatePath(`/fr/dashboard/businesses/${businessId}/tables`);
   revalidatePath(`/en/dashboard/businesses/${businessId}/pos`);
   revalidatePath(`/ar/dashboard/businesses/${businessId}/pos`);
+  revalidatePath(`/fr/dashboard/businesses/${businessId}/pos`);
   revalidatePath(`/en/account/reservations`);
   revalidatePath(`/ar/account/reservations`);
+  revalidatePath(`/fr/account/reservations`);
   return { ok: true };
 }

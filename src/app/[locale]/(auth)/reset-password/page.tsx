@@ -12,7 +12,7 @@ import { getPublicEnv } from "@/lib/env/public";
 import { homepageImageUrl } from "@/lib/homepage/media";
 import { localizedText } from "@/lib/homepage/schema";
 import { getDictionary } from "@/lib/i18n/dictionaries";
-import { isLocale, type Locale } from "@/lib/i18n/locales";
+import { isLocale, localeHrefs, type Locale } from "@/lib/i18n/locales";
 import { getVerifiedUser } from "@/modules/auth";
 import { loadHomepage } from "@/modules/homepage/queries";
 
@@ -71,8 +71,7 @@ async function ResetPasswordContent({ locale }: { locale: Locale }) {
     copy: dict,
     brand,
     logoUrl,
-    englishHref: "/en/reset-password",
-    arabicHref: "/ar/reset-password",
+    languageHrefs: localeHrefs("/reset-password"),
     title: dict.auth.resetTitle,
   };
 

@@ -45,3 +45,19 @@ export const customersCopyAr: CustomersCopy = {
   firstSeen: "أول ظهور",
   showing: "{count} عميل",
 };
+
+export const customersCopyFr: CustomersCopy = {
+  title: "Clients",
+  description: "Personnes qui ont commandé ou réservé depuis votre menu public.",
+  emptyTitle: "Aucun client pour le moment",
+  emptyDescription: "Les clients apparaissent ici après leur première commande ou réservation.",
+  searchPlaceholder: "Rechercher par nom, e-mail ou téléphone…",
+  name: "Nom",
+  email: "E-mail",
+  phone: "Téléphone",
+  orders: "Commandes",
+  reservations: "Réservations",
+  lastActivity: "Dernière activité",
+  firstSeen: "Première visite",
+  showing: "{count} clients",
+};

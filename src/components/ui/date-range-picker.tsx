@@ -64,7 +64,7 @@ export function DateRangePicker({
   const baselineFrom = useRef(from);
   const baselineTo = useRef(to);
   const weekStart = weekStartsOn(locale);
-  const localeTag = locale === "ar" ? "ar" : "en-US";
+  const localeTag = locale === "ar" ? "ar" : locale === "fr" ? "fr-FR" : "en-US";
   const canApply = Boolean(draftFrom && draftTo && draftFrom <= draftTo && isWithinBounds(draftFrom, min, max) && isWithinBounds(draftTo, min, max));
   const todayAllowed = isWithinBounds(today, min, max);
 

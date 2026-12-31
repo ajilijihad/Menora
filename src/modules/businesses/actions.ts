@@ -46,7 +46,10 @@ function failure(
 }
 
 function formRecord(formData: FormData): Record<string, unknown> {
-  return Object.fromEntries(formData.entries());
+  return {
+    ...Object.fromEntries(formData.entries()),
+    enabledLanguage: formData.getAll("enabledLanguage"),
+  };
 }
 
 async function requestIp() {
@@ -84,26 +87,31 @@ function adminClient() {
 function profilePayload(data: {
   name: string;
   nameAr: string | null;
+  nameFr: string | null;
   slug: string;
   businessType: "restaurant" | "cafe" | "bakery" | "other";
   description: string | null;
   descriptionAr: string | null;
+  descriptionFr: string | null;
   phone: string | null;
   whatsapp: string | null;
   address: string | null;
   mapUrl: string | null;
   openingHours: Parameters<typeof openingHoursForStorage>[0];
   socialLinks: Record<string, string>;
-  defaultLanguage: "en" | "ar";
+  defaultLanguage: "en" | "ar" | "fr";
+  enabledLanguages: ("en" | "ar" | "fr")[];
   timeZone: string;
 }) {
   return {
     name: data.name,
     name_ar: data.nameAr,
+    name_fr: data.nameFr,
     slug: data.slug,
     business_type: data.businessType,
     description: data.description,
     description_ar: data.descriptionAr,
+    description_fr: data.descriptionFr,
     phone: data.phone,
     whatsapp: data.whatsapp,
     address: data.address,
@@ -111,6 +119,7 @@ function profilePayload(data: {
     opening_hours: openingHoursForStorage(data.openingHours) as Json,
     social_links: data.socialLinks as Json,
     default_language: data.defaultLanguage,
+    enabled_languages: data.enabledLanguages,
     time_zone: data.timeZone,
   };
 }
@@ -123,6 +132,96 @@ function missingArabicColumns(error: { message?: string } | null): boolean {
 function withoutArabicColumns<T extends { name_ar?: string | null; description_ar?: string | null }>(payload: T) {
   const { name_ar: _nameAr, description_ar: _descriptionAr, ...rest } = payload;
   return rest;
+}
+
+function missingFrenchColumns(error: { message?: string } | null): boolean {
+  const message = error?.message ?? "";
+  return message.includes("name_fr") || message.includes("description_fr");
+}
+
+function withoutFrenchColumns<T extends { name_fr?: string | null; description_fr?: string | null }>(payload: T) {
+  const { name_fr: _nameFr, description_fr: _descriptionFr, ...rest } = payload;
+  return rest;
+}
+
+function missingMenuLanguages(error: { message?: string } | null): boolean {
+  return (error?.message ?? "").includes("enabled_languages");
+}
+
+function withoutMenuLanguages<T extends { enabled_languages?: string[] }>(payload: T) {
+  const { enabled_languages: _enabledLanguages, ...rest } = payload;
+  return rest;
+}
+
+function customizedMenuLanguages(languages: readonly string[] | undefined): boolean {
+  return (languages ?? []).length !== 3;
+}
+
+async function writeBusinessRow(
+  write: (payload: Record<string, unknown>) => PromiseLike<{ error: { message?: string; code?: string } | null }>,
+  payload: Record<string, unknown>,
+): Promise<{
+  error: { message?: string; code?: string } | null;
+  missingFrench: boolean;
+  missingArabic: boolean;
+  missingWhatsApp: boolean;
+  missingLanguages: boolean;
+}> {
+  let current: Record<string, unknown> = payload;
+  let missingFrench = false;
+  let missingArabic = false;
+  let missingWhatsApp = false;
+  let missingLanguages = false;
+
+  for (let attempt = 0; attempt < 6; attempt += 1) {
+    const result = await write(current);
+    if (!result.error) {
+      return { error: null, missingFrench, missingArabic, missingWhatsApp, missingLanguages };
+    }
+
+    if (missingMenuLanguages(result.error) && "enabled_languages" in current) {
+      current = withoutMenuLanguages(current);
+      missingLanguages = true;
+      continue;
+    }
+
+    if (missingFrenchColumns(result.error) && ("name_fr" in current || "description_fr" in current)) {
+      current = withoutFrenchColumns(current);
+      missingFrench = true;
+      continue;
+    }
+
+    if (missingArabicColumns(result.error) && ("name_ar" in current || "description_ar" in current)) {
+      current = withoutArabicColumns(current);
+      missingArabic = true;
+      continue;
+    }
+
+    if ((result.error.message ?? "").includes("whatsapp") && "whatsapp" in current) {
+      const {
+        whatsapp: _whatsapp,
+        name_ar: _nameAr,
+        description_ar: _descriptionAr,
+        name_fr: _nameFr,
+        description_fr: _descriptionFr,
+        enabled_languages: _enabledLanguages,
+        ...rest
+      } = current;
+      current = rest;
+      missingWhatsApp = true;
+      continue;
+    }
+
+    return { error: result.error, missingFrench, missingArabic, missingWhatsApp, missingLanguages };
+  }
+
+  return {
+    error: { message: "The database request failed." },
+    missingFrench,
+    missingArabic,
+    missingWhatsApp,
+    missingLanguages,
+  };
 }
 
 type ImageChoice =
@@ -246,55 +345,39 @@ async function insertBusiness(
 
   for (let attempt = 0; attempt < 8; attempt += 1) {
     const payload = profilePayload({ ...data, slug });
-    const inserted = await supabase.from("businesses").insert({
-      id: businessId,
-      owner_id: ownerId,
-      status: "draft",
-      is_published: false,
-      ...payload,
-    });
-    const missingArabic = missingArabicColumns(inserted.error);
-    const withoutArabic = missingArabic
-      ? await supabase.from("businesses").insert({
-          id: businessId,
-          owner_id: ownerId,
-          status: "draft",
-          is_published: false,
-          ...withoutArabicColumns(payload),
-        })
-      : inserted;
-    const missingWhatsApp = (withoutArabic.error?.message ?? "").includes("whatsapp");
-    const error = missingWhatsApp
-      ? (
-          await supabase.from("businesses").insert({
-            id: businessId,
-            owner_id: ownerId,
-            status: "draft",
-            is_published: false,
-            name: payload.name,
-            slug: payload.slug,
-            business_type: payload.business_type,
-            description: payload.description,
-            phone: payload.phone,
-            address: payload.address,
-            map_url: payload.map_url,
-            opening_hours: payload.opening_hours,
-            social_links: payload.social_links,
-            default_language: payload.default_language,
-            time_zone: payload.time_zone,
-          })
-        ).error
-      : withoutArabic.error;
+    const written = await writeBusinessRow(
+      (row) => supabase.from("businesses").insert({
+        id: businessId,
+        owner_id: ownerId,
+        status: "draft",
+        is_published: false,
+        ...row,
+      } as never),
+      payload,
+    );
+    const { error, missingFrench, missingArabic, missingWhatsApp, missingLanguages } = written;
 
-    if (!error && !(missingWhatsApp && data.whatsapp) && !(missingArabic && (data.nameAr || data.descriptionAr))) {
+    if (
+      !error
+      && !(missingWhatsApp && data.whatsapp)
+      && !(missingArabic && (data.nameAr || data.descriptionAr))
+      && !(missingFrench && (data.nameFr || data.descriptionFr))
+      && !(missingLanguages && customizedMenuLanguages(data.enabledLanguages))
+    ) {
       return { ok: true };
     }
 
-    if (!error || (missingWhatsApp && data.whatsapp) || (missingArabic && (data.nameAr || data.descriptionAr))) {
+    if (
+      !error
+      || (missingWhatsApp && data.whatsapp)
+      || (missingArabic && (data.nameAr || data.descriptionAr))
+      || (missingFrench && (data.nameFr || data.descriptionFr))
+      || (missingLanguages && customizedMenuLanguages(data.enabledLanguages))
+    ) {
       return { ok: false, message: "save_failed" };
     }
 
-    if (error.message.includes("business_limit")) {
+    if ((error.message ?? "").includes("business_limit")) {
       return { ok: false, message: "plan_limit" };
     }
 
@@ -400,38 +483,18 @@ export async function saveBusinessAction(
       ...profilePayload(parsed.data),
       ...(nextCurrency ? { currency: nextCurrency } : {}),
     };
-    const updated = await supabase.from("businesses").update(payload).eq("id", existingId);
-    const missingArabic = missingArabicColumns(updated.error);
-    const withoutArabic = missingArabic
-      ? await supabase.from("businesses").update(withoutArabicColumns(payload)).eq("id", existingId)
-      : updated;
-    const missingWhatsApp = (withoutArabic.error?.message ?? "").includes("whatsapp");
-    const error = missingWhatsApp
-      ? (
-          await supabase
-            .from("businesses")
-            .update({
-              name: payload.name,
-              slug: payload.slug,
-              business_type: payload.business_type,
-              description: payload.description,
-              phone: payload.phone,
-              address: payload.address,
-              map_url: payload.map_url,
-              opening_hours: payload.opening_hours,
-              social_links: payload.social_links,
-              default_language: payload.default_language,
-              time_zone: payload.time_zone,
-              ...(nextCurrency ? { currency: nextCurrency } : {}),
-            })
-            .eq("id", existingId)
-        ).error
-      : withoutArabic.error;
+    const written = await writeBusinessRow(
+      (row) => supabase.from("businesses").update(row as never).eq("id", existingId),
+      payload,
+    );
+    const { error, missingFrench, missingArabic, missingWhatsApp, missingLanguages } = written;
 
     if (
       error
       || (missingWhatsApp && parsed.data.whatsapp)
       || (missingArabic && (parsed.data.nameAr || parsed.data.descriptionAr))
+      || (missingFrench && (parsed.data.nameFr || parsed.data.descriptionFr))
+      || (missingLanguages && customizedMenuLanguages(parsed.data.enabledLanguages))
     ) {
       return failure(error?.code === "23505" ? "slug_taken" : "save_failed", values, {
         slug: error?.code === "23505" ? "slug_taken" : undefined,

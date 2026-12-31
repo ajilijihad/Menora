@@ -83,7 +83,7 @@ async function EditorContent({ params }: PageProps) {
       qrSvg={qrSvg}
       brand={dict.brand}
       dashboardLabel={dict.nav.dashboard}
-      chrome={{ en: homeChrome("en"), ar: homeChrome("ar") }}
+      chrome={{ en: homeChrome("en"), ar: homeChrome("ar"), fr: homeChrome("fr") }}
     />
   );
 }

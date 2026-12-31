@@ -89,6 +89,7 @@ function localized(max: number) {
   return z.object({
     en: z.string().trim().max(max),
     ar: z.string().trim().max(max),
+    fr: z.string().trim().max(max).optional().default(""),
   });
 }
 
@@ -135,7 +136,7 @@ const exampleSchema = z
     id: item.id,
     enabled: item.enabled,
     imagePath: item.imagePath && isHomepageImagePath(item.imagePath) ? item.imagePath : "",
-    imageAlt: item.imageAlt ?? { en: "", ar: "" },
+    imageAlt: item.imageAlt ?? { en: "", ar: "", fr: "" },
     title: item.title,
     body: item.body,
   }));
@@ -300,7 +301,7 @@ export const homepageSchema = z.object({
   site: z
     .object({
       name: z.preprocess(
-        (value) => (typeof value === "string" ? { en: value, ar: "" } : value ?? { en: "", ar: "" }),
+        (value) => (typeof value === "string" ? { en: value, ar: "", fr: "" } : value ?? { en: "", ar: "", fr: "" }),
         localized(80),
       ),
       logoPath: z.string().optional().default(""),
@@ -309,7 +310,7 @@ export const homepageSchema = z.object({
       loaderPath: z.string().optional().default(""),
     })
     .optional()
-    .default({ name: { en: "", ar: "" }, logoPath: "", iconPath: "", brandColor: "#ff5a24", loaderPath: "" })
+    .default({ name: { en: "", ar: "", fr: "" }, logoPath: "", iconPath: "", brandColor: "#ff5a24", loaderPath: "" })
     .transform((site) => ({
       name: site.name,
       logoPath: site.logoPath && isHomepageImagePath(site.logoPath) ? site.logoPath : "",
@@ -336,7 +337,7 @@ export type PublicPlan = StoredPlan & {
   id: string;
 };
 
-const text = (en: string, ar: string): LocalizedText => ({ en, ar });
+const text = (en: string, ar: string, fr = en): LocalizedText => ({ en, ar, fr });
 
 const ids = {
   instant: "6f1c0a2e-1b4a-4c1a-9a11-0a0b0c0d0001",
@@ -404,184 +405,185 @@ export function defaultHomepageContent(): HomepageContent {
   return homepageSchema.parse({
     order: [...homepageSectionIds],
     nav: {
-      features: text("Features", "المزايا"),
-      platform: text("Platform", "المنصة"),
-      pricing: text("Pricing", "الأسعار"),
-      how: text("How it works", "كيف يعمل"),
-      examples: text("Menu examples", "أمثلة القوائم"),
-      faq: text("FAQ", "الأسئلة"),
-      login: text("Log in", "تسجيل الدخول"),
-      register: text("Create account", "إنشاء حساب"),
+      features: text("Features", "المزايا", "Fonctionnalités"),
+      platform: text("Platform", "المنصة", "Plateforme"),
+      pricing: text("Pricing", "الأسعار", "Tarifs"),
+      how: text("How it works", "كيف يعمل", "Comment ça marche"),
+      examples: text("Menu examples", "أمثلة القوائم", "Exemples de menus"),
+      faq: text("FAQ", "الأسئلة", "FAQ"),
+      login: text("Log in", "تسجيل الدخول", "Connexion"),
+      register: text("Create account", "إنشاء حساب", "Créer un compte"),
     },
     hero: {
       enabled: true,
-      badge: text("Complete restaurant system", "نظام مطاعم متكامل"),
-      title: text("Run the menu, the floor, and the business from one place.", "أدِر القائمة والصالة والعمل من مكان واحد."),
+      badge: text("Complete restaurant system", "نظام مطاعم متكامل", "Système restaurant complet"),
+      title: text("Run the menu, the floor, and the business from one place.", "أدِر القائمة والصالة والعمل من مكان واحد.", "Gérez le menu, la salle et l'activité depuis un seul endroit."),
       description: text(
         "Menor is a complete restaurant platform. Publish a digital menu, take online and counter orders, manage tables and reservations, run coupons and loyalty, and follow sales, staff, expenses, and profit from one dashboard.",
         "مينور منصة مطاعم متكاملة. انشر قائمة رقمية، واستقبل طلبات الموقع والكاشير، وأدر الطاولات والحجوزات، وشغّل الكوبونات والولاء، وتابع المبيعات والموظفين والمصروفات والأرباح من لوحة واحدة.",
+        "Menor est une plateforme restaurant complète. Publiez un menu numérique, prenez les commandes en ligne et au comptoir, gérez les tables et les réservations, lancez les coupons et la fidélité, et suivez les ventes, le personnel, les dépenses et le bénéfice depuis un seul tableau de bord.",
       ),
-      primaryLabel: text("Start free", "ابدأ مجانًا"),
-      secondaryLabel: text("See the platform", "شاهد المنصة"),
+      primaryLabel: text("Start free", "ابدأ مجانًا", "Commencer gratuitement"),
+      secondaryLabel: text("See the platform", "شاهد المنصة", "Voir la plateforme"),
       secondaryHref: "#platform",
       imagePath: "",
-      imageAlt: text("Restaurant dashboard beside a digital menu and QR code", "لوحة المطعم بجانب قائمة رقمية ورمز QR"),
+      imageAlt: text("Restaurant dashboard beside a digital menu and QR code", "لوحة المطعم بجانب قائمة رقمية ورمز QR", "Tableau de bord restaurant à côté d'un menu numérique et d'un code QR"),
       points: [
-        text("Digital menu and QR", "قائمة رقمية ورمز QR"),
-        text("Orders, POS, and tables", "طلبات ونقطة بيع وطاولات"),
-        text("Staff, costs, and profit", "موظفون وتكاليف وأرباح"),
+        text("Digital menu and QR", "قائمة رقمية ورمز QR", "Menu numérique et QR"),
+        text("Orders, POS, and tables", "طلبات ونقطة بيع وطاولات", "Commandes, caisse et tables"),
+        text("Staff, costs, and profit", "موظفون وتكاليف وأرباح", "Personnel, coûts et bénéfice"),
       ],
     },
     features: {
       enabled: true,
-      title: text("Everything a restaurant needs", "كل ما يحتاجه المطعم"),
+      title: text("Everything a restaurant needs", "كل ما يحتاجه المطعم", "Tout ce dont un restaurant a besoin"),
       items: [
-        { id: ids.instant, enabled: true, icon: "qr", title: text("Digital menu and QR", "قائمة رقمية ورمز QR"), body: text("Guests open a bilingual menu from a link or QR code, with your colors, photos, and layout.", "يفتح الزبائن قائمة ثنائية اللغة من رابط أو رمز QR، بألوانك وصورك وتخطيطك.") },
-        { id: ids.ordering, enabled: true, icon: "utensils", title: text("Online ordering", "الطلب أونلاين"), body: text("Guests order from the public menu for pickup or delivery, with tax, coupons, and loyalty.", "يطلب الزبائن من القائمة العامة للاستلام أو التوصيل، مع الضريبة والكوبونات والولاء.") },
-        { id: ids.pos, enabled: true, icon: "receipt", title: text("Point of sale", "نقطة البيع"), body: text("Staff take counter orders, apply discounts, and keep online and POS sales in one place.", "يسجّل الموظفون طلبات الكاشير ويطبّقون الخصم، وتبقى مبيعات الموقع ونقطة البيع في مكان واحد.") },
-        { id: ids.floor, enabled: true, icon: "calendar", title: text("Tables and reservations", "الطاولات والحجوزات"), body: text("Keep a floor plan, seat guests, and receive reservation requests from the public menu.", "احتفظ بمخطط الصالة، وأجلس الزبائن، واستقبل طلبات الحجز من القائمة العامة.") },
-        { id: ids.loyalty, enabled: true, icon: "gift", title: text("Coupons, loyalty, and ads", "كوبونات وولاء وإعلانات"), body: text("Publish offers, reward returning guests, and show banner or intro ads on the menu.", "انشر العروض، وكافئ الزبائن العائدين، واعرض إعلانات البنر أو الافتتاح على القائمة.") },
-        { id: ids.growth, enabled: true, icon: "chart", title: text("Analytics", "التحليلات"), body: text("See menu views, orders, and sales for the retention window included in the plan.", "شاهد مشاهدات القائمة والطلبات والمبيعات ضمن مدة الاحتفاظ المشمولة في الخطة.") },
-        { id: ids.team, enabled: true, icon: "users", title: text("Team, staff, and payroll", "الفريق والموظفون والرواتب"), body: text("Invite staff with roles, keep employee records, and run payroll from the same account.", "ادعُ الموظفين بأدوار محددة، واحفظ سجلاتهم، وشغّل الرواتب من الحساب نفسه.") },
-        { id: ids.locations, enabled: true, icon: "languages", title: text("Branches, languages, and domains", "الفروع واللغات والنطاقات"), body: text("Manage more than one business, show English and Arabic, and connect a custom domain when the plan includes it.", "أدر أكثر من نشاط، واعرض العربية والإنجليزية، واربط نطاقًا خاصًا عندما تشمله الخطة.") },
+        { id: ids.instant, enabled: true, icon: "qr", title: text("Digital menu and QR", "قائمة رقمية ورمز QR", "Menu numérique et QR"), body: text("Guests open a multilingual menu from a link or QR code, with your colors, photos, and layout.", "يفتح الزبائن قائمة متعددة اللغات من رابط أو رمز QR، بألوانك وصورك وتخطيطك.", "Les clients ouvrent un menu multilingue depuis un lien ou un code QR, avec vos couleurs, photos et mise en page.") },
+        { id: ids.ordering, enabled: true, icon: "utensils", title: text("Online ordering", "الطلب أونلاين", "Commande en ligne"), body: text("Guests order from the public menu for pickup or delivery, with tax, coupons, and loyalty.", "يطلب الزبائن من القائمة العامة للاستلام أو التوصيل، مع الضريبة والكوبونات والولاء.", "Les clients commandent depuis le menu public pour un retrait ou une livraison, avec taxe, coupons et fidélité.") },
+        { id: ids.pos, enabled: true, icon: "receipt", title: text("Point of sale", "نقطة البيع", "Point de vente"), body: text("Staff take counter orders, apply discounts, and keep online and POS sales in one place.", "يسجّل الموظفون طلبات الكاشير ويطبّقون الخصم، وتبقى مبيعات الموقع ونقطة البيع في مكان واحد.", "Le personnel prend les commandes au comptoir, applique les remises, et garde les ventes en ligne et caisse au même endroit.") },
+        { id: ids.floor, enabled: true, icon: "calendar", title: text("Tables and reservations", "الطاولات والحجوزات", "Tables et réservations"), body: text("Keep a floor plan, seat guests, and receive reservation requests from the public menu.", "احتفظ بمخطط الصالة، وأجلس الزبائن، واستقبل طلبات الحجز من القائمة العامة.", "Gardez un plan de salle, placez les clients et recevez les demandes de réservation depuis le menu public.") },
+        { id: ids.loyalty, enabled: true, icon: "gift", title: text("Coupons, loyalty, and ads", "كوبونات وولاء وإعلانات", "Coupons, fidélité et publicités"), body: text("Publish offers, reward returning guests, and show banner or intro ads on the menu.", "انشر العروض، وكافئ الزبائن العائدين، واعرض إعلانات البنر أو الافتتاح على القائمة.", "Publiez des offres, récompensez les clients fidèles et affichez des bannières ou des publicités d'introduction sur le menu.") },
+        { id: ids.growth, enabled: true, icon: "chart", title: text("Analytics", "التحليلات", "Analyses"), body: text("See menu views, orders, and sales for the retention window included in the plan.", "شاهد مشاهدات القائمة والطلبات والمبيعات ضمن مدة الاحتفاظ المشمولة في الخطة.", "Consultez les vues du menu, les commandes et les ventes pendant la période de conservation incluse dans la formule.") },
+        { id: ids.team, enabled: true, icon: "users", title: text("Team, staff, and payroll", "الفريق والموظفون والرواتب", "Équipe, personnel et paie"), body: text("Invite staff with roles, keep employee records, and run payroll from the same account.", "ادعُ الموظفين بأدوار محددة، واحفظ سجلاتهم، وشغّل الرواتب من الحساب نفسه.", "Invitez le personnel avec des rôles, conservez les fiches employés et gérez la paie depuis le même compte.") },
+        { id: ids.locations, enabled: true, icon: "languages", title: text("Branches, languages, and domains", "الفروع واللغات والنطاقات", "Succursales, langues et domaines"), body: text("Manage more than one business, show English, Arabic, and French, and connect a custom domain when the plan includes it.", "أدر أكثر من نشاط، واعرض العربية والإنجليزية والفرنسية، واربط نطاقًا خاصًا عندما تشمله الخطة.", "Gérez plus d'un établissement, affichez l'anglais, l'arabe et le français, et connectez un domaine personnalisé lorsque la formule l'inclut.") },
       ],
     },
     platform: {
       enabled: true,
-      eyebrow: text("The platform", "المنصة"),
-      title: text("One system for guests, staff, and owners.", "نظام واحد للزبائن والموظفين وأصحاب العمل."),
-      description: text("Each part of the restaurant stays connected. Guests use the menu. Staff run service. Owners see the full picture.", "كل جزء من المطعم يبقى متصلًا. الزبون يستخدم القائمة. الموظف يدير الخدمة. وصاحب العمل يرى الصورة كاملة."),
+      eyebrow: text("The platform", "المنصة", "La plateforme"),
+      title: text("One system for guests, staff, and owners.", "نظام واحد للزبائن والموظفين وأصحاب العمل.", "Un seul système pour les clients, le personnel et les propriétaires."),
+      description: text("Each part of the restaurant stays connected. Guests use the menu. Staff run service. Owners see the full picture.", "كل جزء من المطعم يبقى متصلًا. الزبون يستخدم القائمة. الموظف يدير الخدمة. وصاحب العمل يرى الصورة كاملة.", "Chaque partie du restaurant reste connectée. Les clients utilisent le menu. Le personnel gère le service. Les propriétaires voient l'ensemble."),
       groups: [
         {
           id: ids.guest,
           enabled: true,
-          title: text("Guest experience", "تجربة الزبون"),
-          body: text("The public menu is the front door: browse, order, reserve, and come back.", "القائمة العامة هي الباب الأول: تصفح، اطلب، احجز، وعد مرة أخرى."),
+          title: text("Guest experience", "تجربة الزبون", "Expérience client"),
+          body: text("The public menu is the front door: browse, order, reserve, and come back.", "القائمة العامة هي الباب الأول: تصفح، اطلب، احجز، وعد مرة أخرى.", "Le menu public est la porte d'entrée : parcourir, commander, réserver et revenir."),
           items: [
-            { id: ids.guestMenu, enabled: true, title: text("Branded digital menu", "قائمة رقمية بهوية المطعم"), body: text("Five menu styles, theme colors, photos, categories, and featured items.", "خمسة أنماط للقائمة، وألوان، وصور، وتصنيفات، وأصناف مميزة.") },
-            { id: ids.guestQr, enabled: true, title: text("QR code and share link", "رمز QR ورابط المشاركة"), body: text("Print a QR code or send a link. Guests open the menu without an app.", "اطبع رمز QR أو أرسل رابطًا. يفتح الزبائن القائمة بلا تطبيق.") },
-            { id: ids.guestLang, enabled: true, title: text("English and Arabic", "العربية والإنجليزية"), body: text("Show the menu in both languages, or keep the business default language.", "اعرض القائمة باللغتين، أو أبقِ لغة العمل الافتراضية.") },
-            { id: ids.guestOrder, enabled: true, title: text("Online ordering", "الطلب أونلاين"), body: text("Pickup and delivery orders land in the dashboard with the guest details.", "تصل طلبات الاستلام والتوصيل إلى اللوحة مع بيانات الزبون.") },
-            { id: ids.guestAds, enabled: true, title: text("Menu ads", "إعلانات القائمة"), body: text("Banner ads and intro ads appear on the public menu.", "تظهر إعلانات البنر والإعلانات الافتتاحية على القائمة العامة.") },
-            { id: ids.guestReviews, enabled: true, title: text("Order reviews", "تقييم الطلبات"), body: text("Guests can rate a completed order.", "يستطيع الزبون تقييم طلب مكتمل.") },
+            { id: ids.guestMenu, enabled: true, title: text("Branded digital menu", "قائمة رقمية بهوية المطعم", "Menu numérique à l'image du restaurant"), body: text("Five menu styles, theme colors, photos, categories, and featured items.", "خمسة أنماط للقائمة، وألوان، وصور، وتصنيفات، وأصناف مميزة.", "Cinq styles de menu, couleurs du thème, photos, catégories et articles mis en avant.") },
+            { id: ids.guestQr, enabled: true, title: text("QR code and share link", "رمز QR ورابط المشاركة", "Code QR et lien de partage"), body: text("Print a QR code or send a link. Guests open the menu without an app.", "اطبع رمز QR أو أرسل رابطًا. يفتح الزبائن القائمة بلا تطبيق.", "Imprimez un code QR ou envoyez un lien. Les clients ouvrent le menu sans application.") },
+            { id: ids.guestLang, enabled: true, title: text("English, Arabic, and French", "العربية والإنجليزية والفرنسية", "Anglais, arabe et français"), body: text("Show the menu in English, Arabic, and French, or keep the business default language.", "اعرض القائمة بالعربية والإنجليزية والفرنسية، أو أبقِ لغة العمل الافتراضية.", "Affichez le menu en anglais, en arabe et en français, ou conservez la langue par défaut de l'établissement.") },
+            { id: ids.guestOrder, enabled: true, title: text("Online ordering", "الطلب أونلاين", "Commande en ligne"), body: text("Pickup and delivery orders land in the dashboard with the guest details.", "تصل طلبات الاستلام والتوصيل إلى اللوحة مع بيانات الزبون.", "Les commandes à emporter et en livraison arrivent dans le tableau de bord avec les informations du client.") },
+            { id: ids.guestAds, enabled: true, title: text("Menu ads", "إعلانات القائمة", "Publicités du menu"), body: text("Banner ads and intro ads appear on the public menu.", "تظهر إعلانات البنر والإعلانات الافتتاحية على القائمة العامة.", "Les bannières et les publicités d'introduction apparaissent sur le menu public.") },
+            { id: ids.guestReviews, enabled: true, title: text("Order reviews", "تقييم الطلبات", "Avis sur les commandes"), body: text("Guests can rate a completed order.", "يستطيع الزبون تقييم طلب مكتمل.", "Les clients peuvent noter une commande terminée.") },
           ],
         },
         {
           id: ids.service,
           enabled: true,
-          title: text("Service floor", "صالة الخدمة"),
-          body: text("Counter, tables, and reservations stay in the same workspace as online orders.", "الكاشير والطاولات والحجوزات تبقى في مساحة العمل نفسها مع طلبات الموقع."),
+          title: text("Service floor", "صالة الخدمة", "Salle de service"),
+          body: text("Counter, tables, and reservations stay in the same workspace as online orders.", "الكاشير والطاولات والحجوزات تبقى في مساحة العمل نفسها مع طلبات الموقع.", "Le comptoir, les tables et les réservations restent dans le même espace que les commandes en ligne."),
           items: [
-            { id: ids.servicePos, enabled: true, title: text("Point of sale", "نقطة البيع"), body: text("Staff build a ticket, take payment notes, and send the order through.", "يبني الموظف التذكرة ويسجّل الطلب ويكمل البيع.") },
-            { id: ids.serviceOrders, enabled: true, title: text("Order board", "لوحة الطلبات"), body: text("Online and POS orders appear together for the kitchen and the counter.", "تظهر طلبات الموقع ونقطة البيع معًا للمطبخ والكاشير.") },
-            { id: ids.serviceTables, enabled: true, title: text("Floor plan", "مخطط الطاولات"), body: text("Save tables, follow occupancy, and keep the floor organized.", "احفظ الطاولات، وتابع الإشغال، وأبقِ الصالة مرتبة.") },
-            { id: ids.serviceReserve, enabled: true, title: text("Reservations", "الحجوزات"), body: text("Guests request a table from the menu. Staff confirm and seat them.", "يطلب الزبون طاولة من القائمة. يؤكد الموظف الحجز ويجلسه.") },
+            { id: ids.servicePos, enabled: true, title: text("Point of sale", "نقطة البيع", "Point de vente"), body: text("Staff build a ticket, take payment notes, and send the order through.", "يبني الموظف التذكرة ويسجّل الطلب ويكمل البيع.", "Le personnel compose un ticket, note le paiement et envoie la commande.") },
+            { id: ids.serviceOrders, enabled: true, title: text("Order board", "لوحة الطلبات", "Tableau des commandes"), body: text("Online and POS orders appear together for the kitchen and the counter.", "تظهر طلبات الموقع ونقطة البيع معًا للمطبخ والكاشير.", "Les commandes en ligne et caisse apparaissent ensemble pour la cuisine et le comptoir.") },
+            { id: ids.serviceTables, enabled: true, title: text("Floor plan", "مخطط الطاولات", "Plan de salle"), body: text("Save tables, follow occupancy, and keep the floor organized.", "احفظ الطاولات، وتابع الإشغال، وأبقِ الصالة مرتبة.", "Enregistrez les tables, suivez l'occupation et gardez la salle organisée.") },
+            { id: ids.serviceReserve, enabled: true, title: text("Reservations", "الحجوزات", "Réservations"), body: text("Guests request a table from the menu. Staff confirm and seat them.", "يطلب الزبون طاولة من القائمة. يؤكد الموظف الحجز ويجلسه.", "Les clients demandent une table depuis le menu. Le personnel confirme et les place.") },
           ],
         },
         {
           id: ids.growthGroup,
           enabled: true,
-          title: text("Growth", "النمو"),
-          body: text("Offers, returning guests, and a clear view of what the menu is doing.", "عروض، وزبائن عائدون، وصورة واضحة لما تحققه القائمة."),
+          title: text("Growth", "النمو", "Croissance"),
+          body: text("Offers, returning guests, and a clear view of what the menu is doing.", "عروض، وزبائن عائدون، وصورة واضحة لما تحققه القائمة.", "Offres, clients fidèles et une vue claire de ce que produit le menu."),
           items: [
-            { id: ids.growthCoupons, enabled: true, title: text("Coupons", "الكوبونات"), body: text("Create codes and apply them to online or counter orders.", "أنشئ رموزًا وطبّقها على طلبات الموقع أو الكاشير.") },
-            { id: ids.growthLoyalty, enabled: true, title: text("Loyalty", "الولاء"), body: text("Guests earn points and spend them on later orders.", "يكسب الزبائن نقاطًا ويصرفونها في طلبات لاحقة.") },
-            { id: ids.growthAnalytics, enabled: true, title: text("Analytics", "التحليلات"), body: text("Track menu opens, orders, and sales for the plan window.", "تابع فتح القائمة والطلبات والمبيعات ضمن مدة الخطة.") },
-            { id: ids.growthDomain, enabled: true, title: text("Custom domain", "نطاق خاص"), body: text("Connect the restaurant domain when the plan includes it.", "اربط نطاق المطعم عندما تشمله الخطة.") },
+            { id: ids.growthCoupons, enabled: true, title: text("Coupons", "الكوبونات", "Coupons"), body: text("Create codes and apply them to online or counter orders.", "أنشئ رموزًا وطبّقها على طلبات الموقع أو الكاشير.", "Créez des codes et appliquez-les aux commandes en ligne ou au comptoir.") },
+            { id: ids.growthLoyalty, enabled: true, title: text("Loyalty", "الولاء", "Fidélité"), body: text("Guests earn points and spend them on later orders.", "يكسب الزبائن نقاطًا ويصرفونها في طلبات لاحقة.", "Les clients gagnent des points et les utilisent sur des commandes suivantes.") },
+            { id: ids.growthAnalytics, enabled: true, title: text("Analytics", "التحليلات", "Analyses"), body: text("Track menu opens, orders, and sales for the plan window.", "تابع فتح القائمة والطلبات والمبيعات ضمن مدة الخطة.", "Suivez les ouvertures du menu, les commandes et les ventes pendant la période de la formule.") },
+            { id: ids.growthDomain, enabled: true, title: text("Custom domain", "نطاق خاص", "Domaine personnalisé"), body: text("Connect the restaurant domain when the plan includes it.", "اربط نطاق المطعم عندما تشمله الخطة.", "Connectez le domaine du restaurant lorsque la formule l'inclut.") },
           ],
         },
         {
           id: ids.operations,
           enabled: true,
-          title: text("Operations", "التشغيل"),
-          body: text("People, costs, tax, and profit stay next to the daily sales.", "الأشخاص والتكاليف والضريبة والأرباح تبقى بجانب مبيعات اليوم."),
+          title: text("Operations", "التشغيل", "Exploitation"),
+          body: text("People, costs, tax, and profit stay next to the daily sales.", "الأشخاص والتكاليف والضريبة والأرباح تبقى بجانب مبيعات اليوم.", "Les personnes, les coûts, la taxe et le bénéfice restent à côté des ventes du jour."),
           items: [
-            { id: ids.opsTeam, enabled: true, title: text("Team roles", "أدوار الفريق"), body: text("Give each staff member only the pages they need.", "امنح كل موظف الصفحات التي يحتاجها فقط.") },
-            { id: ids.opsHr, enabled: true, title: text("Staff and payroll", "الموظفون والرواتب"), body: text("Keep employee records and run payroll.", "احفظ سجلات الموظفين وشغّل الرواتب.") },
-            { id: ids.opsExpenses, enabled: true, title: text("Expenses and invoices", "المصروفات والفواتير"), body: text("Record fixed costs and expense invoices.", "سجّل التكاليف الثابتة وفواتير المصروف.") },
-            { id: ids.opsProfit, enabled: true, title: text("Profit report", "تقرير الأرباح"), body: text("See sales against costs in one report.", "شاهد المبيعات مقابل التكاليف في تقرير واحد.") },
-            { id: ids.opsTax, enabled: true, title: text("Tax", "الضريبة"), body: text("Add tax on orders when the business needs it.", "أضف الضريبة على الطلبات عندما يحتاجها العمل.") },
-            { id: ids.opsLocations, enabled: true, title: text("Multiple businesses", "عدة أنشطة"), body: text("One account can run more than one restaurant, up to the plan limit.", "حساب واحد يدير أكثر من مطعم، حتى حد الخطة.") },
+            { id: ids.opsTeam, enabled: true, title: text("Team roles", "أدوار الفريق", "Rôles d'équipe"), body: text("Give each staff member only the pages they need.", "امنح كل موظف الصفحات التي يحتاجها فقط.", "Donnez à chaque membre du personnel uniquement les pages dont il a besoin.") },
+            { id: ids.opsHr, enabled: true, title: text("Staff and payroll", "الموظفون والرواتب", "Personnel et paie"), body: text("Keep employee records and run payroll.", "احفظ سجلات الموظفين وشغّل الرواتب.", "Conservez les fiches employés et gérez la paie.") },
+            { id: ids.opsExpenses, enabled: true, title: text("Expenses and invoices", "المصروفات والفواتير", "Dépenses et factures"), body: text("Record fixed costs and expense invoices.", "سجّل التكاليف الثابتة وفواتير المصروف.", "Enregistrez les coûts fixes et les factures de dépenses.") },
+            { id: ids.opsProfit, enabled: true, title: text("Profit report", "تقرير الأرباح", "Rapport de bénéfices"), body: text("See sales against costs in one report.", "شاهد المبيعات مقابل التكاليف في تقرير واحد.", "Comparez les ventes et les coûts dans un seul rapport.") },
+            { id: ids.opsTax, enabled: true, title: text("Tax", "الضريبة", "Taxe"), body: text("Add tax on orders when the business needs it.", "أضف الضريبة على الطلبات عندما يحتاجها العمل.", "Ajoutez la taxe sur les commandes lorsque l'établissement en a besoin.") },
+            { id: ids.opsLocations, enabled: true, title: text("Multiple businesses", "عدة أنشطة", "Plusieurs établissements"), body: text("One account can run more than one restaurant, up to the plan limit.", "حساب واحد يدير أكثر من مطعم، حتى حد الخطة.", "Un compte peut gérer plus d'un restaurant, jusqu'à la limite de la formule.") },
           ],
         },
       ],
     },
     how: {
       enabled: true,
-      eyebrow: text("How it works", "كيف يعمل"),
-      title: text("Open the restaurant system in a few steps.", "افتح نظام المطعم خلال خطوات قليلة."),
+      eyebrow: text("How it works", "كيف يعمل", "Comment ça marche"),
+      title: text("Open the restaurant system in a few steps.", "افتح نظام المطعم خلال خطوات قليلة.", "Ouvrez le système restaurant en quelques étapes."),
       items: [
-        { id: ids.step1, enabled: true, title: text("Create your account", "أنشئ حسابك"), body: text("Sign up and add the restaurant name, languages, and contact details.", "سجّل وأضف اسم المطعم واللغات وبيانات التواصل.") },
-        { id: ids.step2, enabled: true, title: text("Build the menu", "ابنِ القائمة"), body: text("Add categories, items, photos, prices, and the menu style.", "أضف التصنيفات والأصناف والصور والأسعار ونمط القائمة.") },
-        { id: ids.step3, enabled: true, title: text("Turn on service", "شغّل الخدمة"), body: text("Enable ordering, point of sale, tables, and reservations as the plan allows.", "فعّل الطلب ونقطة البيع والطاولات والحجوزات حسب ما تسمح به الخطة.") },
-        { id: ids.step4, enabled: true, title: text("Invite the team and share", "ادعُ الفريق وشارك"), body: text("Give staff their roles, then share the QR code or menu link with guests.", "امنح الموظفين أدوارهم، ثم شارك رمز QR أو رابط القائمة مع الزبائن.") },
+        { id: ids.step1, enabled: true, title: text("Create your account", "أنشئ حسابك", "Créez votre compte"), body: text("Sign up and add the restaurant name, languages, and contact details.", "سجّل وأضف اسم المطعم واللغات وبيانات التواصل.", "Inscrivez-vous et ajoutez le nom du restaurant, les langues et les coordonnées.") },
+        { id: ids.step2, enabled: true, title: text("Build the menu", "ابنِ القائمة", "Construisez le menu"), body: text("Add categories, items, photos, prices, and the menu style.", "أضف التصنيفات والأصناف والصور والأسعار ونمط القائمة.", "Ajoutez les catégories, les articles, les photos, les prix et le style du menu.") },
+        { id: ids.step3, enabled: true, title: text("Turn on service", "شغّل الخدمة", "Activez le service"), body: text("Enable ordering, point of sale, tables, and reservations as the plan allows.", "فعّل الطلب ونقطة البيع والطاولات والحجوزات حسب ما تسمح به الخطة.", "Activez la commande, la caisse, les tables et les réservations selon ce que permet la formule.") },
+        { id: ids.step4, enabled: true, title: text("Invite the team and share", "ادعُ الفريق وشارك", "Invitez l'équipe et partagez"), body: text("Give staff their roles, then share the QR code or menu link with guests.", "امنح الموظفين أدوارهم، ثم شارك رمز QR أو رابط القائمة مع الزبائن.", "Attribuez les rôles au personnel, puis partagez le code QR ou le lien du menu avec les clients.") },
       ],
     },
     examples: {
       enabled: true,
-      eyebrow: text("Beautiful menus", "قوائم جميلة"),
-      title: text("Make your menu look amazing.", "اجعل قائمتك تبدو مميزة."),
-      description: text("Upload a picture of each menu you want to show.", "ارفع صورة لكل قائمة تريد عرضها."),
+      eyebrow: text("Beautiful menus", "قوائم جميلة", "De beaux menus"),
+      title: text("Make your menu look amazing.", "اجعل قائمتك تبدو مميزة.", "Rendez votre menu remarquable."),
+      description: text("Upload a picture of each menu you want to show.", "ارفع صورة لكل قائمة تريد عرضها.", "Téléversez une image de chaque menu que vous voulez montrer."),
       items: [
-        { id: ids.modern, enabled: true, imagePath: "", imageAlt: text("Modern menu", "قائمة حديثة"), title: text("Modern", "حديث"), body: text("A bright layout for everyday menus.", "تخطيط فاتح للقوائم اليومية.") },
-        { id: ids.minimal, enabled: true, imagePath: "", imageAlt: text("Minimal menu", "قائمة بسيطة"), title: text("Minimal", "بسيط"), body: text("A calm layout with room for photos.", "تخطيط هادئ يترك مساحة للصور.") },
-        { id: ids.dark, enabled: true, imagePath: "", imageAlt: text("Dark menu", "قائمة داكنة"), title: text("Dark", "داكن"), body: text("A dark layout for evening service.", "تخطيط داكن مناسب للخدمة المسائية.") },
+        { id: ids.modern, enabled: true, imagePath: "", imageAlt: text("Modern menu", "قائمة حديثة", "Menu moderne"), title: text("Modern", "حديث", "Moderne"), body: text("A bright layout for everyday menus.", "تخطيط فاتح للقوائم اليومية.", "Une mise en page claire pour les menus du quotidien.") },
+        { id: ids.minimal, enabled: true, imagePath: "", imageAlt: text("Minimal menu", "قائمة بسيطة", "Menu minimal"), title: text("Minimal", "بسيط", "Minimal"), body: text("A calm layout with room for photos.", "تخطيط هادئ يترك مساحة للصور.", "Une mise en page calme avec de la place pour les photos.") },
+        { id: ids.dark, enabled: true, imagePath: "", imageAlt: text("Dark menu", "قائمة داكنة", "Menu sombre"), title: text("Dark", "داكن", "Sombre"), body: text("A dark layout for evening service.", "تخطيط داكن مناسب للخدمة المسائية.", "Une mise en page sombre pour le service du soir.") },
       ],
     },
     pricing: {
       enabled: true,
-      eyebrow: text("Simple pricing", "أسعار واضحة"),
-      title: text("Plans for every stage.", "خطط لكل مرحلة."),
-      description: text("Prices, limits, and billing periods come from the live plans. Start free and upgrade when you need higher limits.", "الأسعار والحدود وفترة الفوترة تأتي من الخطط الفعلية. ابدأ بالمجان ورقِّ عندما تحتاج حدودًا أعلى."),
+      eyebrow: text("Simple pricing", "أسعار واضحة", "Tarifs simples"),
+      title: text("Plans for every stage.", "خطط لكل مرحلة.", "Des formules pour chaque étape."),
+      description: text("Prices, limits, and billing periods come from the live plans. Start free and upgrade when you need higher limits.", "الأسعار والحدود وفترة الفوترة تأتي من الخطط الفعلية. ابدأ بالمجان ورقِّ عندما تحتاج حدودًا أعلى.", "Les prix, les limites et les périodes de facturation viennent des formules en ligne. Commencez gratuitement et passez à une formule supérieure lorsque vous avez besoin de limites plus élevées."),
       cards: [
-        { code: "free", visible: true, badge: text("", ""), blurb: text("", ""), features: [], cta: text("Get started", "ابدأ الآن") },
-        { code: "starter", visible: true, badge: text("", ""), blurb: text("", ""), features: [], cta: text("Choose plan", "اختر الخطة") },
-        { code: "pro", visible: true, badge: text("Most popular", "الأكثر طلبًا"), blurb: text("", ""), features: [], cta: text("Choose plan", "اختر الخطة") },
+        { code: "free", visible: true, badge: text("", "", ""), blurb: text("", "", ""), features: [], cta: text("Get started", "ابدأ الآن", "Commencer") },
+        { code: "starter", visible: true, badge: text("", "", ""), blurb: text("", "", ""), features: [], cta: text("Choose plan", "اختر الخطة", "Choisir la formule") },
+        { code: "pro", visible: true, badge: text("Most popular", "الأكثر طلبًا", "Le plus populaire"), blurb: text("", "", ""), features: [], cta: text("Choose plan", "اختر الخطة", "Choisir la formule") },
       ],
     },
     testimonials: {
       enabled: false,
-      title: text("What businesses say", "ماذا تقول الأعمال"),
+      title: text("What businesses say", "ماذا تقول الأعمال", "Ce que disent les établissements"),
       items: [],
     },
     faq: {
       enabled: true,
-      title: text("Frequently asked questions.", "الأسئلة الشائعة."),
+      title: text("Frequently asked questions.", "الأسئلة الشائعة.", "Questions fréquentes."),
       items: [
-        { id: ids.faq1, enabled: true, question: text("Do customers need an app to view my menu?", "هل يحتاج الزبائن إلى تطبيق لمشاهدة قائمتي؟"), answer: text("No. Customers open the menu in their browser from a link or QR code.", "لا. يفتح الزبائن القائمة في المتصفح عبر رابط أو رمز QR.") },
-        { id: ids.faq2, enabled: true, question: text("Can I customize the design?", "هل يمكنني تخصيص التصميم؟"), answer: text("Yes. Choose a menu theme and adjust colors and layout from your dashboard.", "نعم. اختر ثيم القائمة وعدّل الألوان والتخطيط من لوحة التحكم.") },
-        { id: ids.faq3, enabled: true, question: text("Is there a free plan?", "هل توجد خطة مجانية؟"), answer: text("Yes. The Free plan is available without a payment. Paid plans stay optional.", "نعم. الخطة المجانية متاحة دون دفعة. الخطط المدفوعة اختيارية.") },
-        { id: ids.faq4, enabled: true, question: text("Can I use my own domain?", "هل يمكنني استخدام نطاقي؟"), answer: text("Custom domains are available on plans that include that feature.", "النطاق الخاص متاح في الخطط التي تتضمن هذه الميزة.") },
-        { id: ids.faq5, enabled: true, question: text("Can I manage multiple locations?", "هل يمكنني إدارة عدة فروع؟"), answer: text("Yes, up to the location limit on your current plan.", "نعم، حتى حد الفروع في خطتك الحالية.") },
-        { id: ids.faq6, enabled: true, question: text("Can I change my plan later?", "هل يمكنني تغيير الخطة لاحقًا؟"), answer: text("Yes. You can choose another plan from billing. A paid plan starts after payment is confirmed.", "نعم. يمكنك اختيار خطة أخرى من الفوترة. تبدأ الخطة المدفوعة بعد تأكيد الدفع.") },
-        { id: ids.faq7, enabled: true, question: text("Does Menor include a point of sale?", "هل يتضمن مينور نقطة بيع؟"), answer: text("Yes. Staff can take counter orders from the point of sale when the plan includes it.", "نعم. يستطيع الموظف أخذ طلبات الكاشير من نقطة البيع عندما تتضمنها الخطة.") },
-        { id: ids.faq8, enabled: true, question: text("Can guests reserve a table?", "هل يستطيع الزبائن حجز طاولة؟"), answer: text("Yes. Guests can send a reservation request from the menu, and staff manage tables from the dashboard.", "نعم. يستطيع الزبون إرسال طلب حجز من القائمة، ويدير الموظف الطاولات من اللوحة.") },
-        { id: ids.faq9, enabled: true, question: text("Can I add staff with different permissions?", "هل يمكنني إضافة موظفين بصلاحيات مختلفة؟"), answer: text("Yes. Team roles control which pages each staff member can open.", "نعم. أدوار الفريق تحدد الصفحات التي يفتحها كل موظف.") },
-        { id: ids.faq10, enabled: true, question: text("Can I see expenses and profit?", "هل يمكنني رؤية المصروفات والأرباح؟"), answer: text("Yes. Record expenses and invoices, then open the profit report for the business.", "نعم. سجّل المصروفات والفواتير، ثم افتح تقرير الأرباح للعمل.") },
+        { id: ids.faq1, enabled: true, question: text("Do customers need an app to view my menu?", "هل يحتاج الزبائن إلى تطبيق لمشاهدة قائمتي؟", "Les clients ont-ils besoin d'une application pour voir mon menu ?"), answer: text("No. Customers open the menu in their browser from a link or QR code.", "لا. يفتح الزبائن القائمة في المتصفح عبر رابط أو رمز QR.", "Non. Les clients ouvrent le menu dans leur navigateur depuis un lien ou un code QR.") },
+        { id: ids.faq2, enabled: true, question: text("Can I customize the design?", "هل يمكنني تخصيص التصميم؟", "Puis-je personnaliser le design ?"), answer: text("Yes. Choose a menu theme and adjust colors and layout from your dashboard.", "نعم. اختر ثيم القائمة وعدّل الألوان والتخطيط من لوحة التحكم.", "Oui. Choisissez un thème de menu et ajustez les couleurs et la mise en page depuis votre tableau de bord.") },
+        { id: ids.faq3, enabled: true, question: text("Is there a free plan?", "هل توجد خطة مجانية؟", "Existe-t-il une formule gratuite ?"), answer: text("Yes. The Free plan is available without a payment. Paid plans stay optional.", "نعم. الخطة المجانية متاحة دون دفعة. الخطط المدفوعة اختيارية.", "Oui. La formule gratuite est disponible sans paiement. Les formules payantes restent facultatives.") },
+        { id: ids.faq4, enabled: true, question: text("Can I use my own domain?", "هل يمكنني استخدام نطاقي؟", "Puis-je utiliser mon propre domaine ?"), answer: text("Custom domains are available on plans that include that feature.", "النطاق الخاص متاح في الخطط التي تتضمن هذه الميزة.", "Les domaines personnalisés sont disponibles sur les formules qui incluent cette fonctionnalité.") },
+        { id: ids.faq5, enabled: true, question: text("Can I manage multiple locations?", "هل يمكنني إدارة عدة فروع؟", "Puis-je gérer plusieurs établissements ?"), answer: text("Yes, up to the location limit on your current plan.", "نعم، حتى حد الفروع في خطتك الحالية.", "Oui, jusqu'à la limite d'établissements de votre formule actuelle.") },
+        { id: ids.faq6, enabled: true, question: text("Can I change my plan later?", "هل يمكنني تغيير الخطة لاحقًا؟", "Puis-je changer de formule plus tard ?"), answer: text("Yes. You can choose another plan from billing. A paid plan starts after payment is confirmed.", "نعم. يمكنك اختيار خطة أخرى من الفوترة. تبدأ الخطة المدفوعة بعد تأكيد الدفع.", "Oui. Vous pouvez choisir une autre formule depuis la facturation. Une formule payante commence après confirmation du paiement.") },
+        { id: ids.faq7, enabled: true, question: text("Does Menor include a point of sale?", "هل يتضمن مينور نقطة بيع؟", "Menor inclut-il un point de vente ?"), answer: text("Yes. Staff can take counter orders from the point of sale when the plan includes it.", "نعم. يستطيع الموظف أخذ طلبات الكاشير من نقطة البيع عندما تتضمنها الخطة.", "Oui. Le personnel peut prendre les commandes au comptoir depuis le point de vente lorsque la formule l'inclut.") },
+        { id: ids.faq8, enabled: true, question: text("Can guests reserve a table?", "هل يستطيع الزبائن حجز طاولة؟", "Les clients peuvent-ils réserver une table ?"), answer: text("Yes. Guests can send a reservation request from the menu, and staff manage tables from the dashboard.", "نعم. يستطيع الزبون إرسال طلب حجز من القائمة، ويدير الموظف الطاولات من اللوحة.", "Oui. Les clients peuvent envoyer une demande de réservation depuis le menu, et le personnel gère les tables depuis le tableau de bord.") },
+        { id: ids.faq9, enabled: true, question: text("Can I add staff with different permissions?", "هل يمكنني إضافة موظفين بصلاحيات مختلفة؟", "Puis-je ajouter du personnel avec des autorisations différentes ?"), answer: text("Yes. Team roles control which pages each staff member can open.", "نعم. أدوار الفريق تحدد الصفحات التي يفتحها كل موظف.", "Oui. Les rôles d'équipe contrôlent les pages que chaque membre du personnel peut ouvrir.") },
+        { id: ids.faq10, enabled: true, question: text("Can I see expenses and profit?", "هل يمكنني رؤية المصروفات والأرباح؟", "Puis-je voir les dépenses et le bénéfice ?"), answer: text("Yes. Record expenses and invoices, then open the profit report for the business.", "نعم. سجّل المصروفات والفواتير، ثم افتح تقرير الأرباح للعمل.", "Oui. Enregistrez les dépenses et les factures, puis ouvrez le rapport de bénéfices de l'établissement.") },
       ],
     },
     cta: {
       enabled: true,
-      title: text("Open your restaurant system today.", "افتح نظام مطعمك اليوم."),
-      description: text("Start with the free plan, publish the menu, and add ordering, service, and reports as you grow.", "ابدأ بالخطة المجانية، وانشر القائمة، ثم أضف الطلب والخدمة والتقارير مع نمو العمل."),
-      label: text("Create account", "إنشاء حساب"),
+      title: text("Open your restaurant system today.", "افتح نظام مطعمك اليوم.", "Ouvrez votre système restaurant dès aujourd'hui."),
+      description: text("Start with the free plan, publish the menu, and add ordering, service, and reports as you grow.", "ابدأ بالخطة المجانية، وانشر القائمة، ثم أضف الطلب والخدمة والتقارير مع نمو العمل.", "Commencez avec la formule gratuite, publiez le menu, puis ajoutez la commande, le service et les rapports au fur et à mesure."),
+      label: text("Create account", "إنشاء حساب", "Créer un compte"),
     },
     footer: {
       enabled: true,
-      description: text("A complete restaurant system for menus, orders, service, staff, and profit.", "نظام مطاعم متكامل للقوائم والطلبات والخدمة والموظفين والأرباح."),
+      description: text("A complete restaurant system for menus, orders, service, staff, and profit.", "نظام مطاعم متكامل للقوائم والطلبات والخدمة والموظفين والأرباح.", "Un système restaurant complet pour les menus, les commandes, le service, le personnel et le bénéfice."),
       links: [
-        { id: ids.linkFeatures, enabled: true, label: text("Features", "المزايا"), kind: "section" as const, href: "#features" },
-        { id: ids.linkPlatform, enabled: true, label: text("Platform", "المنصة"), kind: "section" as const, href: "#platform" },
-        { id: ids.linkPricing, enabled: true, label: text("Pricing", "الأسعار"), kind: "section" as const, href: "#pricing" },
-        { id: ids.linkHow, enabled: true, label: text("How it works", "كيف يعمل"), kind: "section" as const, href: "#how-it-works" },
-        { id: ids.linkFaq, enabled: true, label: text("FAQ", "الأسئلة"), kind: "section" as const, href: "#faq" },
-        { id: ids.linkPrivacy, enabled: false, label: text("Privacy Policy", "سياسة الخصوصية"), kind: "section" as const, href: "" },
-        { id: ids.linkTerms, enabled: false, label: text("Terms of Service", "شروط الخدمة"), kind: "section" as const, href: "" },
-        { id: ids.linkSupport, enabled: false, label: text("Support", "الدعم"), kind: "section" as const, href: "" },
+        { id: ids.linkFeatures, enabled: true, label: text("Features", "المزايا", "Fonctionnalités"), kind: "section" as const, href: "#features" },
+        { id: ids.linkPlatform, enabled: true, label: text("Platform", "المنصة", "Plateforme"), kind: "section" as const, href: "#platform" },
+        { id: ids.linkPricing, enabled: true, label: text("Pricing", "الأسعار", "Tarifs"), kind: "section" as const, href: "#pricing" },
+        { id: ids.linkHow, enabled: true, label: text("How it works", "كيف يعمل", "Comment ça marche"), kind: "section" as const, href: "#how-it-works" },
+        { id: ids.linkFaq, enabled: true, label: text("FAQ", "الأسئلة", "FAQ"), kind: "section" as const, href: "#faq" },
+        { id: ids.linkPrivacy, enabled: false, label: text("Privacy Policy", "سياسة الخصوصية", "Politique de confidentialité"), kind: "section" as const, href: "" },
+        { id: ids.linkTerms, enabled: false, label: text("Terms of Service", "شروط الخدمة", "Conditions d'utilisation"), kind: "section" as const, href: "" },
+        { id: ids.linkSupport, enabled: false, label: text("Support", "الدعم", "Assistance"), kind: "section" as const, href: "" },
       ],
     },
     site: {
-      name: text("", ""),
+      name: text("", "", ""),
       logoPath: "",
       iconPath: "",
       brandColor: "#ff5a24",
@@ -590,30 +592,31 @@ export function defaultHomepageContent(): HomepageContent {
     contact: {
       email: "",
       phone: "",
-      address: text("", ""),
+      address: text("", "", ""),
       supportUrl: "",
       socials: socialNetworks.map((network) => ({ network, enabled: false, url: "" })),
     },
     seo: {
-      title: text("Menor · Restaurant system", "مينور · نظام المطاعم"),
-      description: text("Run digital menus, orders, point of sale, reservations, staff, and profit from one restaurant platform.", "أدِر القوائم الرقمية والطلبات ونقطة البيع والحجوزات والموظفين والأرباح من منصة مطاعم واحدة."),
-      ogTitle: text("Menor · Restaurant system", "مينور · نظام المطاعم"),
-      ogDescription: text("A complete restaurant platform for menus, service, staff, and profit.", "منصة مطاعم متكاملة للقوائم والخدمة والموظفين والأرباح."),
+      title: text("Menor · Restaurant system", "مينور · نظام المطاعم", "Menor · Système restaurant"),
+      description: text("Run digital menus, orders, point of sale, reservations, staff, and profit from one restaurant platform.", "أدِر القوائم الرقمية والطلبات ونقطة البيع والحجوزات والموظفين والأرباح من منصة مطاعم واحدة.", "Gérez les menus numériques, les commandes, le point de vente, les réservations, le personnel et le bénéfice depuis une seule plateforme restaurant."),
+      ogTitle: text("Menor · Restaurant system", "مينور · نظام المطاعم", "Menor · Système restaurant"),
+      ogDescription: text("A complete restaurant platform for menus, service, staff, and profit.", "منصة مطاعم متكاملة للقوائم والخدمة والموظفين والأرباح.", "Une plateforme restaurant complète pour les menus, le service, le personnel et le bénéfice."),
       imagePath: "",
-      imageAlt: text("Menor digital menu", "قائمة مينور الرقمية"),
+      imageAlt: text("Menor digital menu", "قائمة مينور الرقمية", "Menu numérique Menor"),
       index: true,
     },
   });
 }
 
-function localizedValue(value: unknown): { en: string; ar: string } | null {
+function localizedValue(value: unknown): { en: string; ar: string; fr: string } | null {
   if (!value || typeof value !== "object") {
     return null;
   }
-  const record = value as { en?: unknown; ar?: unknown };
+  const record = value as { en?: unknown; ar?: unknown; fr?: unknown };
   return {
     en: typeof record.en === "string" ? record.en : "",
     ar: typeof record.ar === "string" ? record.ar : "",
+    fr: typeof record.fr === "string" ? record.fr : "",
   };
 }
 
@@ -698,12 +701,76 @@ export function upgradeHomepageDocument(value: unknown): unknown {
   return draft;
 }
 
+const knownFrenchByEnglish: Record<string, string> = {
+  "These are Menor menu themes. They are product previews, not customer restaurants.":
+    "Voici les thèmes de menu Menor. Ce sont des aperçus du produit, pas des restaurants clients.",
+};
+
+function isLocalizedRecord(value: unknown): value is { en: string; ar: string; fr?: string } {
+  return Boolean(
+    value
+    && typeof value === "object"
+    && !Array.isArray(value)
+    && typeof (value as { en?: unknown }).en === "string"
+    && typeof (value as { ar?: unknown }).ar === "string",
+  );
+}
+
+function fillMissingFrench(value: unknown, defaults: unknown): unknown {
+  if (isLocalizedRecord(value)) {
+    const french = typeof value.fr === "string" ? value.fr : "";
+    if (french.trim()) {
+      return { en: value.en, ar: value.ar, fr: french };
+    }
+    if (isLocalizedRecord(defaults) && defaults.en === value.en && (defaults.fr ?? "").trim()) {
+      return { en: value.en, ar: value.ar, fr: defaults.fr ?? "" };
+    }
+    const known = knownFrenchByEnglish[value.en];
+    if (known) {
+      return { en: value.en, ar: value.ar, fr: known };
+    }
+    return { en: value.en, ar: value.ar, fr: french };
+  }
+
+  if (Array.isArray(value)) {
+    const fallback = Array.isArray(defaults) ? defaults : [];
+    return value.map((item, index) => {
+      if (item && typeof item === "object" && !Array.isArray(item)) {
+        const record = item as { id?: unknown; code?: unknown };
+        const match = fallback.find((candidate) => {
+          if (!candidate || typeof candidate !== "object" || Array.isArray(candidate)) {
+            return false;
+          }
+          const other = candidate as { id?: unknown; code?: unknown };
+          return (typeof record.id === "string" && other.id === record.id)
+            || (typeof record.code === "string" && other.code === record.code);
+        });
+        return fillMissingFrench(item, match ?? fallback[index]);
+      }
+      return fillMissingFrench(item, fallback[index]);
+    });
+  }
+
+  if (value && typeof value === "object" && defaults && typeof defaults === "object" && !Array.isArray(defaults)) {
+    const source = value as Record<string, unknown>;
+    const base = defaults as Record<string, unknown>;
+    const next: Record<string, unknown> = { ...source };
+    for (const key of Object.keys(source)) {
+      next[key] = fillMissingFrench(source[key], base[key]);
+    }
+    return next;
+  }
+
+  return value;
+}
+
 export function readHomepage(value: unknown): { content: HomepageContent; valid: boolean } {
   const parsed = homepageSchema.safeParse(upgradeHomepageDocument(value));
   if (!parsed.success) {
     return { content: defaultHomepageContent(), valid: false };
   }
-  return { content: parsed.data, valid: true };
+  const filled = homepageSchema.safeParse(fillMissingFrench(parsed.data, defaultHomepageContent()));
+  return { content: filled.success ? filled.data : parsed.data, valid: true };
 }
 
 export function sectionTargetVisible(content: HomepageContent, id: FooterTargetId): boolean {
@@ -729,7 +796,7 @@ export function sectionTargetVisible(content: HomepageContent, id: FooterTargetI
     return content.pricing.enabled;
   }
   if (id === "testimonials") {
-    return content.testimonials.enabled && content.testimonials.items.some((item) => item.enabled && item.quote.en.trim().length + item.quote.ar.trim().length > 0);
+    return content.testimonials.enabled && content.testimonials.items.some((item) => item.enabled && item.quote.en.trim().length + item.quote.ar.trim().length + item.quote.fr.trim().length > 0);
   }
   if (id === "faq") {
     return content.faq.enabled && content.faq.items.some((item) => item.enabled);
@@ -738,11 +805,14 @@ export function sectionTargetVisible(content: HomepageContent, id: FooterTargetI
 }
 
 export function localizedText(value: LocalizedText, locale: Locale): string {
-  const chosen = value[locale].trim();
+  const chosen = (value[locale] ?? "").trim();
   if (chosen) {
     return chosen;
   }
-  return value[locale === "en" ? "ar" : "en"].trim();
+  if (value.en.trim()) {
+    return value.en.trim();
+  }
+  return value.ar.trim();
 }
 
 export function isSafePublicHref(value: string): boolean {

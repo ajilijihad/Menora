@@ -12,7 +12,7 @@ import { homepageImageUrl } from "@/lib/homepage/media";
 import { localizedText } from "@/lib/homepage/schema";
 import { safeNextPath } from "@/lib/auth/paths";
 import { getDictionary } from "@/lib/i18n/dictionaries";
-import { isLocale, type Locale } from "@/lib/i18n/locales";
+import { isLocale, localeHrefs, type Locale } from "@/lib/i18n/locales";
 import { loadHomepage } from "@/modules/homepage/queries";
 
 type RegisterPageProps = {
@@ -91,8 +91,7 @@ async function RegisterContent({
       copy={dict}
       brand={brand}
       logoUrl={logoUrl}
-      englishHref={`/en/register${suffix}`}
-      arabicHref={`/ar/register${suffix}`}
+      languageHrefs={localeHrefs(`/register${suffix}`)}
       panelTitle={dict.auth.registerPanelTitle}
       panelBody={dict.auth.welcomeBody}
       introTitle={dict.auth.registerTitle}

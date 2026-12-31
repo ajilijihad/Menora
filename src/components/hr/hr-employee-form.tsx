@@ -56,6 +56,7 @@ export function HrEmployeeForm({
         <div className="mt-4 grid gap-4 sm:grid-cols-2">
           <Field label={copy.fullName} name="fullName" required defaultValue={employee?.fullName} />
           <Field label={copy.fullNameAr} name="fullNameAr" defaultValue={employee?.fullNameAr ?? ""} />
+          <Field label={copy.fullNameFr} name="fullNameFr" defaultValue={employee?.fullNameFr ?? ""} />
           <Field label={copy.employeeCode} name="employeeCode" defaultValue={employee?.employeeCode ?? ""} />
           <Field label={copy.nationalId} name="nationalId" defaultValue={employee?.nationalId ?? ""} />
           <Field label={copy.phone} name="phone" defaultValue={employee?.phone ?? ""} />

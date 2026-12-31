@@ -124,6 +124,7 @@ export async function saveHrEmployeeAction(formData: FormData) {
     employee_code: text(formData, "employeeCode", 40),
     full_name: fullName,
     full_name_ar: text(formData, "fullNameAr", 120),
+    full_name_fr: text(formData, "fullNameFr", 120),
     phone: text(formData, "phone", 40),
     email: text(formData, "email", 160),
     national_id: text(formData, "nationalId", 40),
@@ -153,25 +154,44 @@ export async function saveHrEmployeeAction(formData: FormData) {
 
   const supabase = await createServerSupabaseClient();
   if (employeeId) {
-    const { error } = await supabase
+    const updated = await supabase
       .from("hr_employees")
       .update(payload)
       .eq("id", employeeId)
       .eq("business_id", business.id);
-    if (error) {
-      const code = error.code === "23505" ? "duplicate_code" : "save_failed";
+    const missingFrench = (updated.error?.message ?? "").includes("full_name_fr");
+    const error = missingFrench
+      ? (
+          await supabase
+            .from("hr_employees")
+            .update((({ full_name_fr: _fullNameFr, ...rest }) => rest)(payload))
+            .eq("id", employeeId)
+            .eq("business_id", business.id)
+        ).error
+      : updated.error;
+    if (error || (missingFrench && payload.full_name_fr)) {
+      const code = error?.code === "23505" ? "duplicate_code" : "save_failed";
       redirect(overviewReturn(formData, locale, business.id, code) ?? hrPath(locale, business.id, suffix, code));
     }
     refreshHr(locale, business.id);
     redirect(overviewReturn(formData, locale, business.id, "saved") ?? hrPath(locale, business.id, suffix, "saved"));
   }
 
-  const { data, error } = await supabase
+  const inserted = await supabase
     .from("hr_employees")
     .insert({ ...payload, business_id: business.id })
     .select("id")
     .maybeSingle();
-  if (error || !data) {
+  const missingFrench = (inserted.error?.message ?? "").includes("full_name_fr");
+  const retried = missingFrench
+    ? await supabase
+        .from("hr_employees")
+        .insert({ ...(({ full_name_fr: _fullNameFr, ...rest }) => rest)(payload), business_id: business.id })
+        .select("id")
+        .maybeSingle()
+    : inserted;
+  const { data, error } = retried;
+  if (error || !data || (missingFrench && payload.full_name_fr)) {
     const code = error?.code === "23505" ? "duplicate_code" : "save_failed";
     redirect(overviewReturn(formData, locale, business.id, code) ?? hrPath(locale, business.id, "/employees/new", code));
   }

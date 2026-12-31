@@ -18,7 +18,8 @@ export async function GET(request: Request) {
   const url = new URL(request.url);
   const lat = parseCoord(url.searchParams.get("lat"), -90, 90);
   const lng = parseCoord(url.searchParams.get("lng"), -180, 180);
-  const locale = url.searchParams.get("locale") === "ar" ? "ar" : "en";
+  const localeParam = url.searchParams.get("locale");
+  const locale = localeParam === "ar" || localeParam === "fr" ? localeParam : "en";
   if (lat == null || lng == null) {
     return Response.json({ ok: false }, { status: 422 });
   }

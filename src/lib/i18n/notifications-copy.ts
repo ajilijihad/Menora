@@ -52,3 +52,22 @@ export const notificationsCopyAr: NotificationsCopy = {
   newOrderBody: "طلب {code} من {name}.",
   newReservationBody: "حجز {code} لـ {name} · طاولة {table}.",
 };
+
+export const notificationsCopyFr: NotificationsCopy = {
+  title: "Notifications",
+  description: "Commandes, réservations et nouveaux clients pour cet établissement.",
+  empty: "Aucune notification pour le moment.",
+  markAllRead: "Tout marquer comme lu",
+  markRead: "Marquer comme lu",
+  loading: "Chargement…",
+  open: "Ouvrir",
+  viewAll: "Toutes les notifications",
+  kinds: {
+    new_customer: "Nouveau client",
+    new_order: "Nouvelle commande",
+    new_reservation: "Nouvelle réservation",
+  },
+  newCustomerBody: "{name} a effectué sa première réservation chez vous.",
+  newOrderBody: "Commande {code} de {name}.",
+  newReservationBody: "Réservation {code} pour {name} · table {table}.",
+};

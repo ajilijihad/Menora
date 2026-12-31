@@ -10,7 +10,8 @@ export async function GET(request: Request) {
 
   const url = new URL(request.url);
   const query = (url.searchParams.get("q") ?? "").trim();
-  const locale = url.searchParams.get("locale") === "ar" ? "ar" : "en";
+  const localeParam = url.searchParams.get("locale");
+  const locale = localeParam === "ar" || localeParam === "fr" ? localeParam : "en";
   if (query.length < 3 || query.length > 300) {
     return Response.json({ ok: false }, { status: 422 });
   }

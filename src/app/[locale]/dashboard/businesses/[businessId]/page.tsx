@@ -82,7 +82,7 @@ export default function BusinessPage({ params, searchParams }: BusinessPageProps
 }
 
 function countLabel(value: number, locale: Locale): string {
-  return new Intl.NumberFormat(locale === "ar" ? "ar" : "en", { numberingSystem: "latn" }).format(value);
+  return new Intl.NumberFormat(locale, { numberingSystem: "latn" }).format(value);
 }
 
 async function BusinessContent({

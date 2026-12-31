@@ -32,7 +32,7 @@ export function menuStructuredData(menu: PublicMenu, locale: Locale, canonicalUr
 
   const sections: Record<string, unknown>[] = [];
   for (const category of menu.categories) {
-    const sectionName = localizedText(locale, category.name, category.nameAr).trim();
+    const sectionName = localizedText(locale, category.name, category.nameAr, category.nameFr).trim();
     const items = category.products
       .map((product) => menuItem(product, menu.currency, locale))
       .filter((item): item is Record<string, unknown> => item !== null);
@@ -139,13 +139,13 @@ function menuItem(
   currency: string,
   locale: Locale,
 ): Record<string, unknown> | null {
-  const name = localizedText(locale, product.name, product.nameAr).trim();
+  const name = localizedText(locale, product.name, product.nameAr, product.nameFr).trim();
   if (!name) {
     return null;
   }
 
   const item: Record<string, unknown> = { "@type": "MenuItem", name };
-  const description = localizedText(locale, product.description ?? "", product.descriptionAr).trim();
+  const description = localizedText(locale, product.description ?? "", product.descriptionAr, product.descriptionFr).trim();
   if (description) {
     item.description = description;
   }

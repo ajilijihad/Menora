@@ -12,7 +12,7 @@ import { messageFromQuery } from "@/lib/auth/messages";
 import { safeNextPath } from "@/lib/auth/paths";
 import { hasPublicSupabaseEnv } from "@/lib/env/public";
 import { getDictionary } from "@/lib/i18n/dictionaries";
-import { isLocale, type Locale } from "@/lib/i18n/locales";
+import { isLocale, localeHrefs, type Locale } from "@/lib/i18n/locales";
 import { getAuthenticatedUser, getOwnProfile } from "@/modules/auth";
 
 type PageProps = {
@@ -63,8 +63,7 @@ async function CustomerLoginContent({ params, searchParams }: PageProps) {
       body={businessSession ? orders.businessSessionBody : orders.customerLoginBody}
       backHref={backHref}
       nextPath={nextPath}
-      englishHref={`/en/account/login${suffix}`}
-      arabicHref={`/ar/account/login${suffix}`}
+      languageHrefs={localeHrefs(`/account/login${suffix}`)}
     >
       {hasPublicSupabaseEnv() ? null : (
         <div className="mb-4">

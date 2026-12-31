@@ -61,41 +61,63 @@ function writePendingCoupon(businessId: string, code: string | null) {
 }
 
 export function menuOrderingUi(locale: ThemeProps["locale"]) {
-  return locale === "ar"
-    ? {
-        add: "أضف",
-        cart: "السلة",
-        items: "عناصر",
-        decrease: "أنقص",
-        increase: "زد",
-        share: "مشاركة",
-        shared: "تم نسخ الرابط",
-        shareFailed: "تعذرت المشاركة",
-        search: "بحث",
-        closeSearch: "إغلاق البحث",
-        confirm: "أضف إلى السلة",
-        chooseOptions: "تخصيص الطلب",
-        chooseSize: "اختر الحجم المناسب",
-        addMore: "يمكنك إضافة المزيد",
-        off: "خصم",
-      }
-    : {
-        add: "Add",
-        cart: "Cart",
-        items: "items",
-        decrease: "Decrease",
-        increase: "Increase",
-        share: "Share",
-        shared: "Link copied",
-        shareFailed: "Could not share",
-        search: "Search",
-        closeSearch: "Close search",
-        confirm: "Add to cart",
-        chooseOptions: "Customize order",
-        chooseSize: "Choose a size",
-        addMore: "You can add more",
-        off: "off",
-      };
+  if (locale === "ar") {
+    return {
+      add: "أضف",
+      cart: "السلة",
+      items: "عناصر",
+      decrease: "أنقص",
+      increase: "زد",
+      share: "مشاركة",
+      shared: "تم نسخ الرابط",
+      shareFailed: "تعذرت المشاركة",
+      search: "بحث",
+      closeSearch: "إغلاق البحث",
+      confirm: "أضف إلى السلة",
+      chooseOptions: "تخصيص الطلب",
+      chooseSize: "اختر الحجم المناسب",
+      addMore: "يمكنك إضافة المزيد",
+      off: "خصم",
+    };
+  }
+
+  if (locale === "fr") {
+    return {
+      add: "Ajouter",
+      cart: "Panier",
+      items: "articles",
+      decrease: "Diminuer",
+      increase: "Augmenter",
+      share: "Partager",
+      shared: "Lien copié",
+      shareFailed: "Impossible de partager",
+      search: "Rechercher",
+      closeSearch: "Fermer la recherche",
+      confirm: "Ajouter au panier",
+      chooseOptions: "Personnaliser la commande",
+      chooseSize: "Choisir une taille",
+      addMore: "Vous pouvez en ajouter d'autres",
+      off: "de réduction",
+    };
+  }
+
+  return {
+    add: "Add",
+    cart: "Cart",
+    items: "items",
+    decrease: "Decrease",
+    increase: "Increase",
+    share: "Share",
+    shared: "Link copied",
+    shareFailed: "Could not share",
+    search: "Search",
+    closeSearch: "Close search",
+    confirm: "Add to cart",
+    chooseOptions: "Customize order",
+    chooseSize: "Choose a size",
+    addMore: "You can add more",
+    off: "off",
+  };
 }
 
 export function useMenuOrdering({

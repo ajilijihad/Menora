@@ -16,6 +16,7 @@ export type PricedPosLine = {
   productId: string;
   name: string;
   nameAr: string | null;
+  nameFr: string | null;
   unitPriceCents: number;
   quantity: number;
   optionsSnapshot: {
@@ -77,6 +78,7 @@ export function pricePosOrder(input: {
       productId: product.id,
       name: line.name.slice(0, 200),
       nameAr: product.nameAr,
+      nameFr: product.nameFr,
       unitPriceCents: chargedUnitMinor(
         grossUnitCents,
         ordering.pricesIncludeTva,

@@ -161,11 +161,11 @@ async function MenuContent({
       if (!categoryTerm) {
         return true;
       }
-      return `${category.name} ${category.nameAr ?? ""}`.toLocaleLowerCase().includes(categoryTerm.toLocaleLowerCase());
+      return `${category.name} ${category.nameAr ?? ""} ${category.nameFr ?? ""}`.toLocaleLowerCase().includes(categoryTerm.toLocaleLowerCase());
     })
     .sort((left, right) => (
       categorySort === "name"
-        ? displayCategory(left.name, left.nameAr, locale).localeCompare(displayCategory(right.name, right.nameAr, locale), locale)
+        ? displayCategory(left.name, left.nameAr, left.nameFr, locale).localeCompare(displayCategory(right.name, right.nameAr, right.nameFr, locale), locale)
         : left.sortOrder - right.sortOrder
     ));
   const canReorder = categorySort === "order" && !categoryTerm;
@@ -289,7 +289,7 @@ async function MenuContent({
           <CategorySorter locale={locale} businessId={business.id} ids={shownCategories.map((category) => category.id)} enabled={canReorder} label={copy.moveUp}>
             {shownCategories.map((category) => {
               const count = stats.byCategory.get(category.id) ?? 0;
-              const primary = displayCategory(category.name, category.nameAr, locale);
+              const primary = displayCategory(category.name, category.nameAr, category.nameFr, locale);
               const cover = menuPhotoUrl(category.imagePath);
               return (
                 <div key={category.id} className="flex min-w-0 flex-1 flex-wrap items-center gap-3">
@@ -333,7 +333,7 @@ async function MenuContent({
                 ariaLabel={copy.categoryLabel}
                 defaultValue={selectedCategory ?? ""}
                 submitOnChange
-                options={[{ value: "", label: copy.allCategories }, ...categories.map((category) => ({ value: category.id, label: displayCategory(category.name, category.nameAr, locale) }))]}
+                options={[{ value: "", label: copy.allCategories }, ...categories.map((category) => ({ value: category.id, label: displayCategory(category.name, category.nameAr, category.nameFr, locale) }))]}
                 className="h-10 rounded-xl border border-line bg-surface px-3 text-sm"
               />
               <Select
@@ -382,7 +382,7 @@ async function MenuContent({
             locale={locale}
             copy={copy}
             businessId={business.id}
-            initial={{ name: "", nameAr: "", description: "", descriptionAr: "", isActive: true, isPublished: false, icon: null, imageUrl: null }}
+            initial={{ name: "", nameAr: "", nameFr: "", description: "", descriptionAr: "", descriptionFr: "", isActive: true, isPublished: false, icon: null, imageUrl: null }}
           />
         </MenuEditorDialog>
       ) : null}
@@ -397,8 +397,10 @@ async function MenuContent({
             initial={{
               name: editingCategory.name,
               nameAr: editingCategory.nameAr ?? "",
+              nameFr: editingCategory.nameFr ?? "",
               description: editingCategory.description ?? "",
               descriptionAr: editingCategory.descriptionAr ?? "",
+              descriptionFr: editingCategory.descriptionFr ?? "",
               isActive: editingCategory.isActive,
               isPublished: editingCategory.isPublished,
               icon: editingCategory.icon,
@@ -425,8 +427,10 @@ async function MenuContent({
                 categoryId: categories[0]?.id ?? "",
                 name: "",
                 nameAr: "",
+                nameFr: "",
                 description: "",
                 descriptionAr: "",
+                descriptionFr: "",
                 price: "",
                 discount: "",
                 isActive: true,
@@ -458,8 +462,10 @@ async function MenuContent({
               categoryId: editingProduct.categoryId,
               name: editingProduct.name,
               nameAr: editingProduct.nameAr ?? "",
+              nameFr: editingProduct.nameFr ?? "",
               description: editingProduct.description ?? "",
               descriptionAr: editingProduct.descriptionAr ?? "",
+              descriptionFr: editingProduct.descriptionFr ?? "",
               price: formatMinor(editingProduct.priceCents, exponent),
               discount: editingProduct.discountPercent === null ? "" : String(editingProduct.discountPercent),
               isActive: editingProduct.isActive,
@@ -476,6 +482,7 @@ async function MenuContent({
               id: variant.id,
               name: variant.name,
               nameAr: variant.nameAr ?? "",
+              nameFr: variant.nameFr ?? "",
               price: formatMinor(variant.priceCents, exponent),
               active: variant.isActive,
             }))}
@@ -484,6 +491,7 @@ async function MenuContent({
               id: addon.id,
               name: addon.name,
               nameAr: addon.nameAr ?? "",
+              nameFr: addon.nameFr ?? "",
               price: formatMinor(addon.priceCents, exponent),
               active: addon.isActive,
             }))}
@@ -520,16 +528,20 @@ function StatusBadge({ published, copy }: { published: boolean; copy: MenuCopy }
 }
 
 function displayName(product: MenuProductRecord, locale: Locale) {
-  return locale === "ar" && product.nameAr ? product.nameAr : product.name;
+  if (locale === "ar" && product.nameAr) return product.nameAr;
+  if (locale === "fr" && product.nameFr) return product.nameFr;
+  return product.name;
 }
 
-function displayCategory(name: string, nameAr: string | null, locale: Locale) {
-  return locale === "ar" && nameAr ? nameAr : name;
+function displayCategory(name: string, nameAr: string | null, nameFr: string | null, locale: Locale) {
+  if (locale === "ar" && nameAr) return nameAr;
+  if (locale === "fr" && nameFr) return nameFr;
+  return name;
 }
 
 function categoryLabel(categories: MenuCategoryRecord[], categoryId: string, locale: Locale) {
   const category = categories.find((item) => item.id === categoryId);
-  return category ? displayCategory(category.name, category.nameAr, locale) : "";
+  return category ? displayCategory(category.name, category.nameAr, category.nameFr, locale) : "";
 }
 
 function clearProductFilters(base: string, categoryTerm: string, categorySort: string) {

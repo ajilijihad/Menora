@@ -258,7 +258,7 @@ export async function cancelOwnedPayment(input: { businessId: string; paymentId:
 export async function startPayPalCheckout(input: {
   businessId: string;
   planCode: string;
-  locale: "en" | "ar";
+  locale: "en" | "ar" | "fr";
 }): Promise<{ approveUrl: string } | { error: "plan_invalid" | "unconfigured" | "live_not_released" | "checkout_failed" }> {
   let config: PayPalConfig;
   try {

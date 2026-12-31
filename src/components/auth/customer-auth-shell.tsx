@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 
 import { CustomerThemeVars } from "@/components/customer/customer-theme-vars";
 import type { OrdersCopy } from "@/lib/i18n/orders-copy";
-import type { Locale } from "@/lib/i18n/locales";
+import { localeNativeName, locales, type Locale } from "@/lib/i18n/locales";
 import { appearanceStyle } from "@/lib/menus/appearance";
 import { cleanLightThemeAttr } from "@/lib/menus/clean-light-glass";
 import { resolveCustomerMenuAppearance } from "@/lib/orders/customer-menu-theme";
@@ -14,8 +14,7 @@ type Props = {
   title: string;
   body: string;
   backHref: string | null;
-  englishHref: string;
-  arabicHref: string;
+  languageHrefs: Record<Locale, string>;
   nextPath?: string | null;
   children: ReactNode;
 };
@@ -26,8 +25,7 @@ export async function CustomerAuthShell({
   title,
   body,
   backHref,
-  englishHref,
-  arabicHref,
+  languageHrefs,
   nextPath,
   children,
 }: Props) {
@@ -52,12 +50,23 @@ export async function CustomerAuthShell({
         ) : (
           <span />
         )}
-        <Link
-          href={locale === "ar" ? englishHref : arabicHref}
-          className="text-sm font-medium text-[var(--menu-primary)] underline-offset-4 hover:underline"
-        >
-          {locale === "ar" ? "EN" : "عربي"}
-        </Link>
+        <details className="relative">
+          <summary className="cursor-pointer list-none text-sm font-medium text-[var(--menu-primary)] underline-offset-4 hover:underline [&::-webkit-details-marker]:hidden">
+            {localeNativeName(locale)}
+          </summary>
+          <div className="absolute end-0 z-20 mt-2 min-w-32 overflow-hidden rounded-xl border border-[var(--menu-primary)]/15 bg-[var(--menu-bg)] py-1 shadow-md">
+            {locales.map((item) => (
+              <Link
+                key={item}
+                href={languageHrefs[item]}
+                hrefLang={item}
+                className={`block px-3 py-2 text-sm ${item === locale ? "font-semibold text-[var(--menu-primary)]" : "text-[var(--menu-text)]"}`}
+              >
+                {localeNativeName(item)}
+              </Link>
+            ))}
+          </div>
+        </details>
       </div>
 
       <div className="flex flex-1 flex-col justify-center">

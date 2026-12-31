@@ -11,7 +11,7 @@ import { isCustomerAccount } from "@/lib/auth/account-kind";
 import { safeNextPath } from "@/lib/auth/paths";
 import { hasPublicSupabaseEnv } from "@/lib/env/public";
 import { getDictionary } from "@/lib/i18n/dictionaries";
-import { isLocale, type Locale } from "@/lib/i18n/locales";
+import { isLocale, localeHrefs, type Locale } from "@/lib/i18n/locales";
 import { getAuthenticatedUser, getOwnProfile } from "@/modules/auth";
 
 type PageProps = {
@@ -61,8 +61,7 @@ async function CustomerRegisterContent({ params, searchParams }: PageProps) {
       body={businessSession ? orders.businessSessionBody : orders.customerRegisterBody}
       backHref={backHref}
       nextPath={nextPath}
-      englishHref={`/en/account/register${suffix}`}
-      arabicHref={`/ar/account/register${suffix}`}
+      languageHrefs={localeHrefs(`/account/register${suffix}`)}
     >
       {hasPublicSupabaseEnv() ? null : (
         <div className="mb-4">

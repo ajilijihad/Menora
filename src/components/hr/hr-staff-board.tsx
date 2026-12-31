@@ -24,7 +24,9 @@ import type { HrEmployeeRecord } from "@/modules/hr/queries";
 type Panel = "absences" | "leave" | "payroll";
 
 function displayName(employee: HrEmployeeRecord, locale: Locale) {
-  return locale === "ar" && employee.fullNameAr ? employee.fullNameAr : employee.fullName;
+  if (locale === "ar" && employee.fullNameAr) return employee.fullNameAr;
+  if (locale === "fr" && employee.fullNameFr) return employee.fullNameFr;
+  return employee.fullName;
 }
 
 type AbsenceItem = {

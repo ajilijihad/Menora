@@ -14,6 +14,7 @@ import {
   type BusinessType,
 } from "@/lib/businesses/schema";
 import { defaultBrandColor, parseBrandColor } from "@/lib/businesses/brand-color";
+import { normalizeEnabledLanguages } from "@/lib/i18n/locales";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { throwQueryError } from "@/lib/supabase/query-error";
 
@@ -22,17 +23,19 @@ const businessColumns =
 const businessColumnsWithArabic = `${businessColumns}, name_ar, description_ar`;
 const businessColumnsWithWhatsApp = `${businessColumnsWithArabic}, whatsapp`;
 const businessColumnsWithColor = `${businessColumnsWithWhatsApp}, dashboard_color`;
-const businessColumnsLegacyWhatsApp = `${businessColumns}, whatsapp`;
-const businessColumnsLegacyColor = `${businessColumnsLegacyWhatsApp}, dashboard_color`;
+const businessColumnsWithFrench = `${businessColumnsWithColor}, name_fr, description_fr`;
+const businessColumnsWithMenuLanguages = `${businessColumnsWithFrench}, enabled_languages`;
 
 type BusinessRow = {
   id: string;
   name: string;
   name_ar?: string | null;
+  name_fr?: string | null;
   slug: string;
   business_type: string;
   description: string | null;
   description_ar?: string | null;
+  description_fr?: string | null;
   phone: string | null;
   whatsapp?: string | null;
   address: string | null;
@@ -40,6 +43,7 @@ type BusinessRow = {
   opening_hours: unknown;
   social_links: unknown;
   default_language: string;
+  enabled_languages?: string[] | null;
   time_zone: string;
   logo_path: string | null;
   cover_path: string | null;
@@ -74,17 +78,23 @@ function toRecord(role: BusinessRole, row: BusinessRow): BusinessRecord {
     role,
     name: row.name,
     nameAr: optionalProfileText(row.name_ar),
+    nameFr: optionalProfileText(row.name_fr),
     slug: row.slug,
     businessType: businessType(row.business_type),
     description: row.description,
     descriptionAr: optionalProfileText(row.description_ar),
+    descriptionFr: optionalProfileText(row.description_fr),
     phone: row.phone,
     whatsapp: parseWhatsApp(row.whatsapp),
     address: row.address,
     mapUrl: row.map_url,
     openingHours: parseOpeningHours(row.opening_hours),
     socialLinks: parseSocialLinks(row.social_links),
-    defaultLanguage: row.default_language === "ar" ? "ar" : "en",
+    defaultLanguage: row.default_language === "ar" || row.default_language === "fr" ? row.default_language : "en",
+    enabledLanguages: normalizeEnabledLanguages(
+      row.enabled_languages,
+      row.default_language === "ar" || row.default_language === "fr" ? row.default_language : "en",
+    ),
     timeZone: row.time_zone,
     logoPath: row.logo_path,
     coverPath: row.cover_path,
@@ -110,22 +120,55 @@ function missingArabic(error: { message?: string; code?: string } | null): boole
   return missingColumn(error, "name_ar") || missingColumn(error, "description_ar");
 }
 
+function missingFrench(error: { message?: string; code?: string } | null): boolean {
+  return missingColumn(error, "name_fr") || missingColumn(error, "description_fr");
+}
+
+function missingMenuLanguages(error: { message?: string; code?: string } | null): boolean {
+  return missingColumn(error, "enabled_languages");
+}
+
 function optionalProfileText(value: string | null | undefined): string | null {
   const trimmed = value?.trim() ?? "";
   return trimmed.length > 0 ? trimmed : null;
 }
 
-const businessColumnSets = [
-  businessColumnsWithColor,
-  businessColumnsLegacyColor,
-  businessColumnsWithWhatsApp,
-  businessColumnsLegacyWhatsApp,
-  businessColumnsWithArabic,
-  businessColumns,
-] as const;
+function omitColumns(columns: string, names: string[]): string {
+  const drop = new Set(names);
+  return columns
+    .split(",")
+    .map((column) => column.trim())
+    .filter((column) => column.length > 0 && !drop.has(column))
+    .join(", ");
+}
 
 function shouldRetryBusinessColumns(error: { message?: string; code?: string } | null): boolean {
-  return missingArabic(error) || missingDashboardColor(error) || missingWhatsApp(error);
+  return (
+    missingMenuLanguages(error)
+    || missingFrench(error)
+    || missingArabic(error)
+    || missingDashboardColor(error)
+    || missingWhatsApp(error)
+  );
+}
+
+function columnsWithoutMissing(columns: string, error: { message?: string; code?: string } | null): string | null {
+  if (missingDashboardColor(error) && columns.includes("dashboard_color")) {
+    return omitColumns(columns, ["dashboard_color"]);
+  }
+  if (missingMenuLanguages(error) && columns.includes("enabled_languages")) {
+    return omitColumns(columns, ["enabled_languages"]);
+  }
+  if (missingFrench(error) && (columns.includes("name_fr") || columns.includes("description_fr"))) {
+    return omitColumns(columns, ["name_fr", "description_fr"]);
+  }
+  if (missingWhatsApp(error) && columns.includes("whatsapp")) {
+    return omitColumns(columns, ["whatsapp"]);
+  }
+  if (missingArabic(error) && (columns.includes("name_ar") || columns.includes("description_ar"))) {
+    return omitColumns(columns, ["name_ar", "description_ar"]);
+  }
+  return null;
 }
 
 type MemberBusinessQuery = {
@@ -139,8 +182,9 @@ async function loadMemberBusinesses(
 ): Promise<MemberBusinessQuery> {
   const supabase = await createServerSupabaseClient();
   let last: MemberBusinessQuery = { data: null, error: null };
+  let columns = businessColumnsWithMenuLanguages;
 
-  for (const columns of businessColumnSets) {
+  for (let attempt = 0; attempt < 8; attempt += 1) {
     const query = supabase
       .from("business_members")
       .select(`role, businesses(${columns})`)
@@ -151,6 +195,12 @@ async function loadMemberBusinesses(
     if (!last.error || !shouldRetryBusinessColumns(last.error)) {
       return last;
     }
+
+    const nextColumns = columnsWithoutMissing(columns, last.error);
+    if (!nextColumns || nextColumns === columns) {
+      return last;
+    }
+    columns = nextColumns;
   }
 
   return last;

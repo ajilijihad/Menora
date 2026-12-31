@@ -26,9 +26,17 @@ export type PublicMenuResult =
   | { status: "unconfigured" };
 
 const categoryColumns = "id, name, name_ar, description, description_ar, icon, image_path, sort_order";
+const categoryColumnsFr = `${categoryColumns}, name_fr, description_fr`;
 const productColumns =
   "id, category_id, name, name_ar, description, description_ar, price_cents, discount_percent, compare_at_cents, stock_status, is_featured, free_delivery, price_includes_tva, points_earn, dietary_labels, sort_order";
+const productColumnsFr = `${productColumns}, name_fr, description_fr`;
 const optionColumns = "id, product_id, name, name_ar, price_cents, sort_order";
+const optionColumnsFr = `${optionColumns}, name_fr`;
+
+function missingFrench(error: { message?: string } | null): boolean {
+  const message = error?.message ?? "";
+  return message.includes("name_fr") || message.includes("description_fr");
+}
 const imageColumns = "product_id, image_path, sort_order";
 
 export async function resolvePublishedSlug(
@@ -120,27 +128,27 @@ async function loadPublishedMenu(slug: string): Promise<PublicMenuResult> {
   const menuFanOutPromise = Promise.all([
     supabase
       .from("menu_categories")
-      .select(categoryColumns)
+      .select(categoryColumnsFr)
       .eq("business_id", business.id)
       .eq("is_active", true)
       .eq("is_published", true)
       .order("sort_order"),
     supabase
       .from("menu_products")
-      .select(productColumns)
+      .select(productColumnsFr)
       .eq("business_id", business.id)
       .eq("is_active", true)
       .eq("is_published", true)
       .order("sort_order"),
     supabase
       .from("product_variants")
-      .select(optionColumns)
+      .select(optionColumnsFr)
       .eq("business_id", business.id)
       .eq("is_active", true)
       .order("sort_order"),
     supabase
       .from("product_addons")
-      .select(optionColumns)
+      .select(optionColumnsFr)
       .eq("business_id", business.id)
       .eq("is_active", true)
       .order("sort_order"),
@@ -182,12 +190,46 @@ async function loadPublishedMenu(slug: string): Promise<PublicMenuResult> {
     menuFanOutPromise,
   ]);
 
+  const frenchMissing = [categoriesResult, productsResult, variantsResult, addonsResult].some((result) =>
+    missingFrench(result.error),
+  );
+  const [categoriesReady, productsReady, variantsReady, addonsReady] = frenchMissing
+    ? await Promise.all([
+        supabase
+          .from("menu_categories")
+          .select(categoryColumns)
+          .eq("business_id", business.id)
+          .eq("is_active", true)
+          .eq("is_published", true)
+          .order("sort_order"),
+        supabase
+          .from("menu_products")
+          .select(productColumns)
+          .eq("business_id", business.id)
+          .eq("is_active", true)
+          .eq("is_published", true)
+          .order("sort_order"),
+        supabase
+          .from("product_variants")
+          .select(optionColumns)
+          .eq("business_id", business.id)
+          .eq("is_active", true)
+          .order("sort_order"),
+        supabase
+          .from("product_addons")
+          .select(optionColumns)
+          .eq("business_id", business.id)
+          .eq("is_active", true)
+          .order("sort_order"),
+      ])
+    : [categoriesResult, productsResult, variantsResult, addonsResult];
+
   const failure = [
     themeResult,
-    categoriesResult,
-    productsResult,
-    variantsResult,
-    addonsResult,
+    categoriesReady,
+    productsReady,
+    variantsReady,
+    addonsReady,
     imagesResult,
     adsResult,
     bestSellersResult,
@@ -246,10 +288,10 @@ async function loadPublishedMenu(slug: string): Promise<PublicMenuResult> {
     theme: entitled.data,
     themeSettings: themeResult.data ? { ...themeResult.data, menu_theme: entitled.data } : null,
     supabaseUrl: getPublicEnv().NEXT_PUBLIC_SUPABASE_URL,
-    categories: categoriesResult.data ?? [],
-    products: productsResult.data ?? [],
-    variants: variantsResult.data ?? [],
-    addons: addonsResult.data ?? [],
+    categories: categoriesReady.data ?? [],
+    products: productsReady.data ?? [],
+    variants: variantsReady.data ?? [],
+    addons: addonsReady.data ?? [],
     images: imagesResult.data ?? [],
     ads: adsResult.data ?? [],
     bestSellerRanks,

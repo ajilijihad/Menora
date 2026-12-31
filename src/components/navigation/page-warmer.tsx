@@ -18,7 +18,7 @@ const ACTIVE_WITHIN_MS = 120_000;
 /** Skips links the pointer only passes over. */
 const HOVER_DELAY_MS = 60;
 
-const dashboardPath = /^\/(en|ar)\/dashboard(?:\/|$)/;
+const dashboardPath = /^\/(en|ar|fr)\/dashboard(?:\/|$)/;
 
 function slowOrMeteredConnection(): boolean {
   const connection = (navigator as Navigator & {

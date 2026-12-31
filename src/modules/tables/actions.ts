@@ -27,10 +27,13 @@ export type TablesActionResult =
 function revalidateTables(businessId: string) {
   revalidatePath(`/en/dashboard/businesses/${businessId}/tables`);
   revalidatePath(`/ar/dashboard/businesses/${businessId}/tables`);
+  revalidatePath(`/fr/dashboard/businesses/${businessId}/tables`);
   revalidatePath(`/en/dashboard/businesses/${businessId}/pos`);
   revalidatePath(`/ar/dashboard/businesses/${businessId}/pos`);
+  revalidatePath(`/fr/dashboard/businesses/${businessId}/pos`);
   revalidatePath(`/en/dashboard/businesses/${businessId}/reservations`);
   revalidatePath(`/ar/dashboard/businesses/${businessId}/reservations`);
+  revalidatePath(`/fr/dashboard/businesses/${businessId}/reservations`);
 }
 
 export async function saveFloorPlanAction(payload: {

@@ -28,6 +28,7 @@ export type HrEmployeeRecord = {
   employeeCode: string | null;
   fullName: string;
   fullNameAr: string | null;
+  fullNameFr: string | null;
   phone: string | null;
   email: string | null;
   nationalId: string | null;
@@ -114,6 +115,7 @@ function mapEmployee(row: {
   employee_code: string | null;
   full_name: string;
   full_name_ar: string | null;
+  full_name_fr?: string | null;
   phone: string | null;
   email: string | null;
   national_id: string | null;
@@ -144,6 +146,7 @@ function mapEmployee(row: {
     employeeCode: row.employee_code,
     fullName: row.full_name,
     fullNameAr: row.full_name_ar,
+    fullNameFr: row.full_name_fr ?? null,
     phone: row.phone,
     email: row.email,
     nationalId: row.national_id,
@@ -173,28 +176,48 @@ function mapEmployee(row: {
 
 const employeeColumns =
   "id, business_id, employee_code, full_name, full_name_ar, phone, email, national_id, job_title, department, employment_type, status, hire_date, end_date, salary_cents, salary_period, annual_leave_days, bank_name, bank_account, emergency_name, emergency_phone, address, notes, login_username, auth_user_id, account_created_at, team_role_id, created_at";
+const employeeColumnsFr = `${employeeColumns}, full_name_fr`;
+
+function missingFrenchName(error: { message?: string } | null): boolean {
+  return (error?.message ?? "").includes("full_name_fr");
+}
 
 export async function listHrEmployees(businessId: string): Promise<HrEmployeeRecord[]> {
   const supabase = await createServerSupabaseClient();
-  const { data, error } = await supabase
+  let result = await supabase
     .from("hr_employees")
-    .select(employeeColumns)
+    .select(employeeColumnsFr)
     .eq("business_id", businessId)
     .order("full_name", { ascending: true });
-  if (error) throwQueryError(error);
-  return (data ?? []).map(mapEmployee);
+  if (result.error && missingFrenchName(result.error)) {
+    result = await supabase
+      .from("hr_employees")
+      .select(employeeColumns)
+      .eq("business_id", businessId)
+      .order("full_name", { ascending: true }) as typeof result;
+  }
+  if (result.error) throwQueryError(result.error);
+  return (result.data ?? []).map(mapEmployee);
 }
 
 export async function getHrEmployee(businessId: string, employeeId: string): Promise<HrEmployeeRecord | null> {
   const supabase = await createServerSupabaseClient();
-  const { data, error } = await supabase
+  let result = await supabase
     .from("hr_employees")
-    .select(employeeColumns)
+    .select(employeeColumnsFr)
     .eq("business_id", businessId)
     .eq("id", employeeId)
     .maybeSingle();
-  if (error) throwQueryError(error);
-  return data ? mapEmployee(data) : null;
+  if (result.error && missingFrenchName(result.error)) {
+    result = await supabase
+      .from("hr_employees")
+      .select(employeeColumns)
+      .eq("business_id", businessId)
+      .eq("id", employeeId)
+      .maybeSingle() as typeof result;
+  }
+  if (result.error) throwQueryError(result.error);
+  return result.data ? mapEmployee(result.data) : null;
 }
 
 export async function listHrLeaves(businessId: string, employeeId?: string): Promise<HrLeaveRecord[]> {

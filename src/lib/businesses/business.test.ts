@@ -34,10 +34,12 @@ describe("business profile validation", () => {
     const parsed = parseBusinessForm({
       name: "North Cafe",
       nameAr: "مقهى الشمال",
+      nameFr: "Café du Nord",
       slug: "north-cafe",
       businessType: "cafe",
       description: "Coffee and pastries",
       descriptionAr: "قهوة ومعجنات",
+      descriptionFr: "Café et pâtisseries",
       phone: "+1 202 555 0100",
       whatsapp: "+966 50 123 4567",
       address: "12 Market Street",
@@ -67,7 +69,51 @@ describe("business profile validation", () => {
     assert.equal(parsed.data.socialLinks.instagram, "https://instagram.com/north");
     assert.equal(parsed.data.whatsapp, "+966 50 123 4567");
     assert.equal(parsed.data.nameAr, "مقهى الشمال");
+    assert.equal(parsed.data.nameFr, "Café du Nord");
     assert.equal(parsed.data.descriptionAr, "قهوة ومعجنات");
+    assert.equal(parsed.data.descriptionFr, "Café et pâtisseries");
+    assert.equal(parsed.data.defaultLanguage, "ar");
+    assert.deepEqual(parsed.data.enabledLanguages, ["en", "ar", "fr"]);
+
+    const french = parseBusinessForm({
+      name: "North Cafe",
+      slug: "north-cafe",
+      businessType: "cafe",
+      defaultLanguage: "fr",
+      timeZone: "Asia/Riyadh",
+      mondayClosed: "on",
+      tuesdayClosed: "on",
+      wednesdayClosed: "on",
+      thursdayClosed: "on",
+      fridayClosed: "on",
+      saturdayClosed: "on",
+      sundayClosed: "on",
+    });
+    assert.equal(french.ok, true);
+    if (french.ok) {
+      assert.equal(french.data.defaultLanguage, "fr");
+      assert.deepEqual(french.data.enabledLanguages, ["en", "ar", "fr"]);
+    }
+
+    const selected = parseBusinessForm({
+      name: "North Cafe",
+      slug: "north-cafe",
+      businessType: "cafe",
+      defaultLanguage: "en",
+      enabledLanguage: ["en", "fr"],
+      timeZone: "Asia/Riyadh",
+      mondayClosed: "on",
+      tuesdayClosed: "on",
+      wednesdayClosed: "on",
+      thursdayClosed: "on",
+      fridayClosed: "on",
+      saturdayClosed: "on",
+      sundayClosed: "on",
+    });
+    assert.equal(selected.ok, true);
+    if (selected.ok) {
+      assert.deepEqual(selected.data.enabledLanguages, ["en", "fr"]);
+    }
 
     const openAllDay = parseBusinessForm({
       name: "All Day Cafe",

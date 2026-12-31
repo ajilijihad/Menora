@@ -1,6 +1,6 @@
 import { formatMoney } from "@/lib/i18n/format";
 
-export type EmailLocale = "en" | "ar";
+export type EmailLocale = "en" | "ar" | "fr";
 
 export const reminderTypes = ["reminder_7", "reminder_3", "reminder_1", "expired"] as const;
 export type ReminderType = (typeof reminderTypes)[number];
@@ -158,6 +158,30 @@ const copy = {
     expiredBody: "انتهت الفترة المدفوعة. ادفع شهرًا جديدًا عندما تريد الخطة المدفوعة مرة أخرى.",
     receiptNotice: "هذا إيصال دفع لسجلاتك. ليس فاتورة ضريبية.",
     essential: "هذه رسالة عن حسابك أو خطتك في مينور. ليست رسالة تسويقية.",
+  },
+  fr: {
+    dir: "ltr",
+    welcomeSubject: "Bienvenue sur Menor",
+    welcomeIntro: "Votre compte Menor est prêt.",
+    receiptSubject: "Reçu de paiement",
+    renewalSubject: "Votre formule a été renouvelée",
+    failedSubject: "Le paiement n'a pas été effectué",
+    reminderSubject: "Votre formule expire bientôt",
+    expiredSubject: "Votre formule a expiré",
+    account: "Compte",
+    business: "Établissement",
+    plan: "Formule",
+    amount: "Montant",
+    paid: "Date de paiement",
+    period: "Période d'abonnement",
+    expiration: "Expiration",
+    reference: "Référence de la transaction",
+    receiptLink: "Ouvrir le reçu",
+    failedBody: "Le paiement n'a pas été effectué, la formule n'a donc pas été prolongée.",
+    reminderBody: "Payez un mois supplémentaire avant la date d'expiration pour conserver cette formule.",
+    expiredBody: "La période payée est terminée. Payez un nouveau mois lorsque vous voudrez à nouveau la formule payante.",
+    receiptNotice: "Ceci est un reçu de paiement pour vos archives. Ce n'est pas une facture fiscale.",
+    essential: "Ce message concerne votre compte ou votre formule Menor. Ce n'est pas un e-mail marketing.",
   },
 } as const;
 

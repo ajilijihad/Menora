@@ -29,6 +29,16 @@ import { canAddCategory, canAddProduct } from "@/modules/billing/queries";
 import { requireMenu } from "./menu-access";
 import { businessCurrency } from "./queries";
 
+function missingFrenchColumns(error: { message?: string } | null): boolean {
+  const message = error?.message ?? "";
+  return message.includes("name_fr") || message.includes("description_fr");
+}
+
+function withoutFrenchColumns<T extends { name_fr?: string | null; description_fr?: string | null }>(payload: T) {
+  const { name_fr: _nameFr, description_fr: _descriptionFr, ...rest } = payload;
+  return rest;
+}
+
 const mediaBucket = "menu-media";
 
 /** Clears product analytics so ON DELETE SET NULL does not hit hour-dedupe uniqueness. */
@@ -140,28 +150,50 @@ async function replaceOptions(
     const payload = {
       name: row.name,
       name_ar: row.nameAr,
+      name_fr: row.nameFr,
       price_cents: row.priceCents,
       sort_order: index,
       is_active: row.isActive,
     };
     if (row.id) {
-      const { error: updateError } = await supabase
+      const updated = await supabase
         .from(table)
         .update(payload)
         .eq("id", row.id)
         .eq("business_id", businessId)
         .eq("product_id", productId);
-      if (updateError) {
-        return updateError.code === "23505" ? "name_taken" : "save_failed";
+      const missingFrench = missingFrenchColumns(updated.error);
+      const updateError = missingFrench
+        ? (
+            await supabase
+              .from(table)
+              .update(withoutFrenchColumns(payload))
+              .eq("id", row.id)
+              .eq("business_id", businessId)
+              .eq("product_id", productId)
+          ).error
+        : updated.error;
+      if (updateError || (missingFrench && row.nameFr)) {
+        return updateError?.code === "23505" ? "name_taken" : "save_failed";
       }
     } else {
-      const { error: insertError } = await supabase.from(table).insert({
+      const inserted = await supabase.from(table).insert({
         ...payload,
         business_id: businessId,
         product_id: productId,
       });
-      if (insertError) {
-        return insertError.code === "23505" ? "name_taken" : "save_failed";
+      const missingFrench = missingFrenchColumns(inserted.error);
+      const insertError = missingFrench
+        ? (
+            await supabase.from(table).insert({
+              ...withoutFrenchColumns(payload),
+              business_id: businessId,
+              product_id: productId,
+            })
+          ).error
+        : inserted.error;
+      if (insertError || (missingFrench && row.nameFr)) {
+        return insertError?.code === "23505" ? "name_taken" : "save_failed";
       }
     }
   }
@@ -388,8 +420,10 @@ export async function saveCategoryAction(_state: unknown, formData: FormData) {
   const payload = {
     name: parsed.data.name,
     name_ar: parsed.data.nameAr,
+    name_fr: parsed.data.nameFr,
     description: parsed.data.description,
     description_ar: parsed.data.descriptionAr,
+    description_fr: parsed.data.descriptionFr,
     is_active: parsed.data.isActive,
     is_published: parsed.data.isPublished,
     icon: hasFile ? null : chosenIcon,
@@ -410,14 +444,24 @@ export async function saveCategoryAction(_state: unknown, formData: FormData) {
     }
     previousPath = existing.data.image_path;
     payload.image_path = removeImage ? null : previousPath;
-    const { data, error } = await access.supabase
+    const updated = await access.supabase
       .from("menu_categories")
       .update(payload)
       .eq("id", requestedId)
       .eq("business_id", access.business.id)
       .select("id");
-    if (error) {
-      return { message: error.code === "23505" ? ("name_taken" as const) : ("save_failed" as const) };
+    const missingFrench = missingFrenchColumns(updated.error);
+    const retried = missingFrench
+      ? await access.supabase
+          .from("menu_categories")
+          .update(withoutFrenchColumns(payload))
+          .eq("id", requestedId)
+          .eq("business_id", access.business.id)
+          .select("id")
+      : updated;
+    const { data, error } = retried;
+    if (error || (missingFrench && (parsed.data.nameFr || parsed.data.descriptionFr))) {
+      return { message: error?.code === "23505" ? ("name_taken" as const) : ("save_failed" as const) };
     }
     if (!data?.length) {
       return { message: "not_found" as const };
@@ -434,17 +478,28 @@ export async function saveCategoryAction(_state: unknown, formData: FormData) {
 
     categoryId = crypto.randomUUID();
     const sortOrder = await nextCategorySort(access.supabase, access.business.id);
-    const { error } = await access.supabase.from("menu_categories").insert({
+    const inserted = await access.supabase.from("menu_categories").insert({
       ...payload,
       id: categoryId,
       business_id: access.business.id,
       sort_order: sortOrder,
     });
-    if (error) {
-      if (error.message.includes("category_limit")) {
+    const missingFrench = missingFrenchColumns(inserted.error);
+    const error = missingFrench
+      ? (
+          await access.supabase.from("menu_categories").insert({
+            ...withoutFrenchColumns(payload),
+            id: categoryId,
+            business_id: access.business.id,
+            sort_order: sortOrder,
+          })
+        ).error
+      : inserted.error;
+    if (error || (missingFrench && (parsed.data.nameFr || parsed.data.descriptionFr))) {
+      if (error?.message.includes("category_limit")) {
         return { message: "category_plan_limit" as const };
       }
-      return { message: error.code === "23505" ? ("name_taken" as const) : ("save_failed" as const) };
+      return { message: error?.code === "23505" ? ("name_taken" as const) : ("save_failed" as const) };
     }
   }
 
@@ -516,8 +571,10 @@ export async function saveProductAction(_state: unknown, formData: FormData) {
     category_id: category.id,
     name: parsed.data.name,
     name_ar: parsed.data.nameAr,
+    name_fr: parsed.data.nameFr,
     description: parsed.data.description,
     description_ar: parsed.data.descriptionAr,
+    description_fr: parsed.data.descriptionFr,
     price_cents: parsed.data.priceCents,
     discount_percent: parsed.data.discountPercent,
     compare_at_cents: null,
@@ -534,14 +591,24 @@ export async function saveProductAction(_state: unknown, formData: FormData) {
   const requestedId = parseBusinessId(formData.get("productId"));
   let productId = requestedId;
   if (requestedId) {
-    const { data, error } = await access.supabase
+    const updated = await access.supabase
       .from("menu_products")
       .update(payload)
       .eq("id", requestedId)
       .eq("business_id", access.business.id)
       .select("id");
-    if (error) {
-      return { message: error.code === "23505" ? ("name_taken" as const) : ("save_failed" as const) };
+    const missingFrench = missingFrenchColumns(updated.error);
+    const retried = missingFrench
+      ? await access.supabase
+          .from("menu_products")
+          .update(withoutFrenchColumns(payload))
+          .eq("id", requestedId)
+          .eq("business_id", access.business.id)
+          .select("id")
+      : updated;
+    const { data, error } = retried;
+    if (error || (missingFrench && (parsed.data.nameFr || parsed.data.descriptionFr))) {
+      return { message: error?.code === "23505" ? ("name_taken" as const) : ("save_failed" as const) };
     }
     if (!data?.length) {
       return { message: "not_found" as const };
@@ -558,17 +625,28 @@ export async function saveProductAction(_state: unknown, formData: FormData) {
 
     productId = crypto.randomUUID();
     const sortOrder = await nextProductSort(access.supabase, access.business.id, category.id);
-    const { error } = await access.supabase.from("menu_products").insert({
+    const inserted = await access.supabase.from("menu_products").insert({
       ...payload,
       id: productId,
       business_id: access.business.id,
       sort_order: sortOrder,
     });
-    if (error) {
-      if (error.message.includes("product_limit")) {
+    const missingFrench = missingFrenchColumns(inserted.error);
+    const error = missingFrench
+      ? (
+          await access.supabase.from("menu_products").insert({
+            ...withoutFrenchColumns(payload),
+            id: productId,
+            business_id: access.business.id,
+            sort_order: sortOrder,
+          })
+        ).error
+      : inserted.error;
+    if (error || (missingFrench && (parsed.data.nameFr || parsed.data.descriptionFr))) {
+      if (error?.message.includes("product_limit")) {
         return { message: "plan_limit" as const };
       }
-      return { message: error.code === "23505" ? ("name_taken" as const) : ("save_failed" as const) };
+      return { message: error?.code === "23505" ? ("name_taken" as const) : ("save_failed" as const) };
     }
   }
 

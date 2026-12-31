@@ -66,7 +66,7 @@ const english: PlanDisplayCopy = {
     tax: "Tax",
     profit: "Profit report",
     qr: "QR code",
-    bilingual: "English and Arabic",
+    bilingual: "English, Arabic, and French",
   },
   styleNames: {
     "modern-dark": "Modern App",
@@ -107,7 +107,7 @@ const arabic: PlanDisplayCopy = {
     tax: "الضريبة",
     profit: "تقرير الأرباح",
     qr: "رمز QR",
-    bilingual: "العربية والإنجليزية",
+    bilingual: "العربية والإنجليزية والفرنسية",
   },
   styleNames: {
     "modern-dark": "تطبيق حديث",
@@ -118,6 +118,48 @@ const arabic: PlanDisplayCopy = {
   },
 };
 
+const french: PlanDisplayCopy = {
+  businesses: "Établissements",
+  products: "Produits",
+  categories: "Catégories",
+  menuStyle: "Style de menu : {name}",
+  analytics: "Analyses",
+  analyticsDays: "{count} jours",
+  domains: "Domaines personnalisés",
+  unlimited: "Illimité",
+  counts: {
+    menuViews: "Vues du menu / mois",
+    employees: "Employés",
+    roles: "Rôles d’équipe",
+    tables: "Tables",
+    banners: "Bannières publicitaires",
+    intros: "Publicités d’accueil",
+    coupons: "Coupons",
+    fixedExpenses: "Dépenses fixes",
+    invoices: "Factures",
+    orders: "Commandes / mois",
+    reservations: "Réservations / mois",
+  },
+  features: {
+    ordering: "Commande en ligne",
+    pos: "Point de vente",
+    loyalty: "Fidélité",
+    reviews: "Avis",
+    tax: "Taxe",
+    profit: "Rapport de bénéfices",
+    qr: "Code QR",
+    bilingual: "Anglais, arabe et français",
+  },
+  styleNames: {
+    "modern-dark": "Application moderne",
+    "clean-light": "Clair épuré",
+    "premium-gold": "Or premium",
+    "fresh-green": "Carnet",
+    "traditional-beige": "Beige traditionnel",
+  },
+};
+
 export function planDisplayCopy(locale: Locale): PlanDisplayCopy {
+  if (locale === "fr") return french;
   return locale === "ar" ? arabic : english;
 }

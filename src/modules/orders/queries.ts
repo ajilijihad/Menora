@@ -40,6 +40,7 @@ export type MenuOrderItemRecord = {
   productId: string | null;
   name: string;
   nameAr: string | null;
+  nameFr: string | null;
   unitPriceCents: number;
   quantity: number;
   optionsSnapshot: Json;
@@ -161,7 +162,7 @@ export async function listBusinessOrdersPaginated(
   let listQuery = supabase
     .from("menu_orders")
     .select(
-      "id, business_id, customer_user_id, public_code, fulfillment, status, payment_method, order_source, table_number, delivery_address_snapshot, currency, subtotal_cents, delivery_fee_cents, discount_cents, tva_cents, tax_cents, tax_snapshot, coupon_code, total_cents, customer_note, customer_name, customer_email, created_at, menu_order_items(id, order_id, product_id, name, name_ar, unit_price_cents, quantity, options_snapshot, sort_order)",
+      "id, business_id, customer_user_id, public_code, fulfillment, status, payment_method, order_source, table_number, delivery_address_snapshot, currency, subtotal_cents, delivery_fee_cents, discount_cents, tva_cents, tax_cents, tax_snapshot, coupon_code, total_cents, customer_note, customer_name, customer_email, created_at, menu_order_items(id, order_id, product_id, name, name_ar, name_fr, unit_price_cents, quantity, options_snapshot, sort_order)",
       { count: "exact" },
     )
     .eq("business_id", businessId)
@@ -172,10 +173,29 @@ export async function listBusinessOrdersPaginated(
     listQuery = listQuery.ilike("public_code", `%${codeQuery}%`);
   }
 
-  const { data, error, count } = await listQuery;
+  let { data, error, count } = await listQuery;
+  if (error && (error.message ?? "").includes("name_fr")) {
+    let fallbackQuery = supabase
+      .from("menu_orders")
+      .select(
+        "id, business_id, customer_user_id, public_code, fulfillment, status, payment_method, order_source, table_number, delivery_address_snapshot, currency, subtotal_cents, delivery_fee_cents, discount_cents, tva_cents, tax_cents, tax_snapshot, coupon_code, total_cents, customer_note, customer_name, customer_email, created_at, menu_order_items(id, order_id, product_id, name, name_ar, unit_price_cents, quantity, options_snapshot, sort_order)",
+        { count: "exact" },
+      )
+      .eq("business_id", businessId)
+      .order("created_at", { ascending: false })
+      .order("sort_order", { referencedTable: "menu_order_items", ascending: true })
+      .range(from, from + pageSize - 1);
+    if (codeQuery) {
+      fallbackQuery = fallbackQuery.ilike("public_code", `%${codeQuery}%`);
+    }
+    const fallback = await fallbackQuery;
+    data = fallback.data as typeof data;
+    error = fallback.error;
+    count = fallback.count;
+  }
 
   // The requested page is past the end: show the last one.
-  if (requestedPage > 1 && (error?.code === "PGRST103" || (!error && data.length === 0))) {
+  if (requestedPage > 1 && (error?.code === "PGRST103" || (!error && data && data.length === 0))) {
     const counted = await countOrders();
     if (counted.error) {
       throwQueryError(counted.error);
@@ -190,10 +210,10 @@ export async function listBusinessOrdersPaginated(
     throwQueryError(error);
   }
 
-  const total = count ?? data.length;
-  const itemsByOrder = await groupItemsByOrder(data.flatMap((order) => order.menu_order_items));
+  const total = count ?? (data?.length ?? 0);
+  const itemsByOrder = await groupItemsByOrder((data ?? []).flatMap((order) => order.menu_order_items));
   return {
-    orders: data.map((order) => toOrderRecord(order, itemsByOrder.get(order.id) ?? [])),
+    orders: (data ?? []).map((order) => toOrderRecord(order, itemsByOrder.get(order.id) ?? [])),
     total,
     page: requestedPage,
     pageSize,
@@ -432,11 +452,19 @@ async function loadItemsByOrder(orderIds: string[]): Promise<Map<string, MenuOrd
   }
 
   const supabase = await createServerSupabaseClient();
-  const { data, error } = await supabase
+  let result = await supabase
     .from("menu_order_items")
-    .select("id, order_id, product_id, name, name_ar, unit_price_cents, quantity, options_snapshot, sort_order")
+    .select("id, order_id, product_id, name, name_ar, name_fr, unit_price_cents, quantity, options_snapshot, sort_order")
     .in("order_id", orderIds)
     .order("sort_order", { ascending: true });
+  if (result.error && (result.error.message ?? "").includes("name_fr")) {
+    result = await supabase
+      .from("menu_order_items")
+      .select("id, order_id, product_id, name, name_ar, unit_price_cents, quantity, options_snapshot, sort_order")
+      .in("order_id", orderIds)
+      .order("sort_order", { ascending: true }) as typeof result;
+  }
+  const { data, error } = result;
 
   if (error) {
     throwQueryError(error);
@@ -451,6 +479,7 @@ type OrderItemRow = {
   product_id: string | null;
   name: string;
   name_ar: string | null;
+  name_fr?: string | null;
   unit_price_cents: number;
   quantity: number;
   options_snapshot: Json;
@@ -475,6 +504,7 @@ async function groupItemsByOrder(rows: OrderItemRow[]): Promise<Map<string, Menu
       productId: row.product_id,
       name: row.name,
       nameAr: row.name_ar,
+      nameFr: row.name_fr ?? null,
       unitPriceCents: row.unit_price_cents,
       quantity: row.quantity,
       optionsSnapshot: row.options_snapshot,

@@ -58,15 +58,18 @@ export type PricedOption = {
   id: string | null;
   name: string;
   nameAr: string | null;
+  nameFr: string | null;
   priceCents: number;
   isActive: boolean;
 };
 
 export type CategoryInput = {
   name: string;
-  nameAr: string;
+  nameAr: string | null;
+  nameFr: string | null;
   description: string | null;
   descriptionAr: string | null;
+  descriptionFr: string | null;
   isActive: boolean;
   isPublished: boolean;
 };
@@ -74,9 +77,11 @@ export type CategoryInput = {
 export type ProductInput = {
   categoryId: string;
   name: string;
-  nameAr: string;
+  nameAr: string | null;
+  nameFr: string | null;
   description: string | null;
   descriptionAr: string | null;
+  descriptionFr: string | null;
   priceCents: number;
   discountPercent: number | null;
   isActive: boolean;
@@ -98,9 +103,11 @@ export const productDescriptionMax = 4000;
 
 const categorySchema = z.object({
   name: z.string().trim().min(1).max(categoryNameMax),
-  nameAr: z.string().trim().min(1).max(categoryNameMax),
+  nameAr: z.string().trim().max(categoryNameMax).nullable(),
+  nameFr: z.string().trim().max(categoryNameMax).nullable(),
   description: z.string().trim().max(categoryDescriptionMax).nullable(),
   descriptionAr: z.string().trim().max(categoryDescriptionMax).nullable(),
+  descriptionFr: z.string().trim().max(categoryDescriptionMax).nullable(),
   isActive: z.boolean(),
   isPublished: z.boolean(),
 });
@@ -109,6 +116,7 @@ const optionSchema = z.object({
   id: z.string().nullable(),
   name: z.string().trim().min(1).max(120),
   nameAr: z.string().trim().min(1).max(120).nullable(),
+  nameFr: z.string().trim().max(120).nullable(),
   priceCents: z.number().int().min(0).max(2_000_000_000),
   isActive: z.boolean(),
 });
@@ -117,8 +125,10 @@ const productSchema = categorySchema.extend({
   categoryId: z.string(),
   description: z.string().trim().max(productDescriptionMax).nullable(),
   descriptionAr: z.string().trim().max(productDescriptionMax).nullable(),
+  descriptionFr: z.string().trim().max(productDescriptionMax).nullable(),
   name: z.string().trim().min(1).max(productNameMax),
-  nameAr: z.string().trim().min(1).max(productNameMax),
+  nameAr: z.string().trim().max(productNameMax).nullable(),
+  nameFr: z.string().trim().max(productNameMax).nullable(),
   priceCents: z.number().int().min(0).max(2_000_000_000),
   discountPercent: z.number().int().min(1).max(90).nullable(),
   isFeatured: z.boolean(),
@@ -183,13 +193,14 @@ function options(
 ): PricedOption[] | null {
   const names = strings(source[`${prefix}Name`]);
   const arabic = strings(source[`${prefix}NameAr`]);
+  const french = strings(source[`${prefix}NameFr`]);
   const prices = strings(source[`${prefix}Price`]);
   const ids = strings(source[`${prefix}Id`]);
   const active = strings(source[`${prefix}Active`]);
-  const length = Math.max(names.length, arabic.length, prices.length, ids.length, active.length);
+  const length = Math.max(names.length, arabic.length, french.length, prices.length, ids.length, active.length);
   if (
     length > 0 &&
-    [names, arabic, prices, ids, active].some((list) => list.length !== length)
+    [names, arabic, french, prices, ids, active].some((list) => list.length !== length)
   ) {
     return null;
   }
@@ -198,10 +209,11 @@ function options(
   for (let index = 0; index < length; index += 1) {
     const name = text(names[index]);
     const nameAr = optionalText(arabic[index]);
+    const nameFr = optionalText(french[index]);
     const price = text(prices[index]);
     const id = text(ids[index]);
     const isActive = active[index] !== "0";
-    if (!name && !nameAr && !price && !id) {
+    if (!name && !nameAr && !nameFr && !price && !id) {
       continue;
     }
     const priceCents = minorUnits(price || "0", exponent);
@@ -209,7 +221,7 @@ function options(
     if (!name || priceCents === null || (id && !parsedId)) {
       return null;
     }
-    rows.push({ id: parsedId, name, nameAr, priceCents, isActive });
+    rows.push({ id: parsedId, name, nameAr, nameFr, priceCents, isActive });
   }
 
   const seen = new Set<string>();
@@ -229,9 +241,11 @@ export function parseCategoryForm(
 ): { ok: true; data: CategoryInput } | { ok: false; message: MenuMessageCode } {
   const candidate = {
     name: text(source.name),
-    nameAr: text(source.nameAr),
+    nameAr: optionalText(source.nameAr),
+    nameFr: optionalText(source.nameFr),
     description: optionalText(source.description),
     descriptionAr: optionalText(source.descriptionAr),
+    descriptionFr: optionalText(source.descriptionFr),
     isActive: checked(source, "isActive"),
     isPublished: checked(source, "isPublished"),
   };
@@ -242,10 +256,10 @@ export function parseCategoryForm(
       return { ok: false, message: candidate.name.length > 120 ? "name_too_long" : "name_required" };
     }
     if (field === "nameAr") {
-      return {
-        ok: false,
-        message: (candidate.nameAr?.length ?? 0) > 120 ? "name_ar_too_long" : "name_ar_required",
-      };
+      return { ok: false, message: "name_ar_too_long" };
+    }
+    if (field === "nameFr") {
+      return { ok: false, message: "name_too_long" };
     }
     return { ok: false, message: "description_too_long" };
   }
@@ -294,9 +308,11 @@ export function parseProductForm(
   const candidate = {
     categoryId,
     name: text(source.name),
-    nameAr: text(source.nameAr),
+    nameAr: optionalText(source.nameAr),
+    nameFr: optionalText(source.nameFr),
     description: optionalText(source.description),
     descriptionAr: optionalText(source.descriptionAr),
+    descriptionFr: optionalText(source.descriptionFr),
     priceCents,
     discountPercent,
     isActive: checked(source, "isActive"),
@@ -318,10 +334,10 @@ export function parseProductForm(
       return { ok: false, message: candidate.name.length > 160 ? "name_too_long" : "name_required" };
     }
     if (field === "nameAr") {
-      return {
-        ok: false,
-        message: (candidate.nameAr?.length ?? 0) > 160 ? "name_ar_too_long" : "name_ar_required",
-      };
+      return { ok: false, message: "name_ar_too_long" };
+    }
+    if (field === "nameFr") {
+      return { ok: false, message: "name_too_long" };
     }
     if (field === "discountPercent") return { ok: false, message: "discount_invalid" };
     if (field === "variants") return { ok: false, message: "variant_invalid" };

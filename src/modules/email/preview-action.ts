@@ -12,7 +12,8 @@ import { deliverEmail } from "./deliver";
 export async function sendPreviewEmailAction(formData: FormData): Promise<void> {
   const locale = parseLocale(formData.get("locale"));
   const templateValue = String(formData.get("template") ?? "");
-  const emailLocale: EmailLocale = formData.get("emailLocale") === "ar" ? "ar" : "en";
+  const emailLocaleValue = formData.get("emailLocale");
+  const emailLocale: EmailLocale = emailLocaleValue === "ar" || emailLocaleValue === "fr" ? emailLocaleValue : "en";
   if (!locale || !isEmailTemplate(templateValue)) {
     return;
   }

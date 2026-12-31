@@ -40,6 +40,7 @@ export async function saveHomepageAction(payload: unknown): Promise<{ ok: true }
   refreshHomepageCache();
   revalidatePath("/en");
   revalidatePath("/ar");
+  revalidatePath("/fr");
   revalidatePath("/favicon.ico");
   return { ok: true };
 }

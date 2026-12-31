@@ -54,8 +54,11 @@ describe("email templates", () => {
     for (const template of emailTemplates) {
       const english = renderEmail(template, "en", previewFacts);
       const arabic = renderEmail(template, "ar", { ...previewFacts, businessName: "مطعم <script>" });
+      const french = renderEmail(template, "fr", previewFacts);
       assert.match(english.html, /dir="ltr"/);
       assert.match(arabic.html, /dir="rtl"/);
+      assert.match(french.html, /dir="ltr"/);
+      assert.equal(french.text.length > 0, true);
       assert.match(arabic.html, /مطعم &lt;script&gt;/);
       assert.equal(english.text.includes(english.subject), true);
       assert.equal(arabic.text.length > 0, true);

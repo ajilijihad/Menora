@@ -89,7 +89,7 @@ async function HrEmployeeContent({ params, searchParams }: PageProps) {
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">
-            {locale === "ar" && employee.fullNameAr ? employee.fullNameAr : employee.fullName}
+            {locale === "ar" && employee.fullNameAr ? employee.fullNameAr : locale === "fr" && employee.fullNameFr ? employee.fullNameFr : employee.fullName}
           </h1>
           <p className="mt-1 text-sm text-muted">
             {employee.jobTitle} · {copy.remainingLeave}: {remaining}

@@ -74,7 +74,7 @@ export function HrEmployeeAccountDialog({
                   {copy.accountTitle}
                 </h2>
                 <p className="mt-1 text-sm text-muted">
-                  {locale === "ar" && employee.fullNameAr ? employee.fullNameAr : employee.fullName}
+                  {locale === "ar" && employee.fullNameAr ? employee.fullNameAr : locale === "fr" && employee.fullNameFr ? employee.fullNameFr : employee.fullName}
                 </p>
               </div>
               <button

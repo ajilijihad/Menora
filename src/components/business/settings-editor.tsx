@@ -31,7 +31,7 @@ import { playNotificationSound } from "@/lib/sound/play";
 import { descriptionLimit, open24Hours, socialNetworks, timeZones, weekDays, type BusinessField, type BusinessFormValues, type BusinessMessageCode, type OpeningHours, type SocialNetwork, type WeekDay } from "@/lib/businesses/schema";
 import { idleBusinessState } from "@/lib/businesses/form-state";
 import type { BusinessCopy } from "@/lib/i18n/business-copy";
-import type { Locale } from "@/lib/i18n/locales";
+import { locales, type Locale } from "@/lib/i18n/locales";
 import { saveBusinessAction } from "@/modules/businesses/actions";
 
 const fieldClassName =
@@ -82,6 +82,9 @@ export function SettingsEditor({
   const [slug, setSlug] = useState(values.slug);
   const [descriptionCount, setDescriptionCount] = useState(values.description.length);
   const [descriptionArCount, setDescriptionArCount] = useState(values.descriptionAr.length);
+  const [descriptionFrCount, setDescriptionFrCount] = useState(values.descriptionFr.length);
+  const [defaultLanguage, setDefaultLanguage] = useState(values.defaultLanguage);
+  const [enabledLanguages, setEnabledLanguages] = useState<string[]>(values.enabledLanguages ?? ["en", "ar", "fr"]);
   const [active, setActive] = useState<(typeof sections)[number]>("business-info");
   const [copied, setCopied] = useState(false);
   const fieldError = (field: BusinessField) => {
@@ -98,6 +101,9 @@ export function SettingsEditor({
     setSlug(values.slug);
     setDescriptionCount(values.description.length);
     setDescriptionArCount(values.descriptionAr.length);
+    setDescriptionFrCount(values.descriptionFr.length);
+    setDefaultLanguage(values.defaultLanguage);
+    setEnabledLanguages(values.enabledLanguages ?? ["en", "ar", "fr"]);
   }
 
   useEffect(() => {
@@ -230,12 +236,15 @@ export function SettingsEditor({
       <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1.45fr)_minmax(18rem,0.8fr)]">
         <div className="flex min-w-0 flex-col gap-4">
           <Section id="business-info" icon={<Store className="size-4" aria-hidden="true" />} title={copy.infoTitle} hint={copy.infoHint}>
-            <div className="grid items-start gap-4 lg:grid-cols-2">
+            <div className="grid items-start gap-4 lg:grid-cols-2 xl:grid-cols-3">
               <Field label={copy.fields.name} htmlFor="name" required error={fieldError("name")}>
                 <input id="name" name="name" required defaultValue={values.name} autoComplete="organization" className={fieldClassName} />
               </Field>
               <Field label={copy.fields.nameAr} htmlFor="nameAr" error={fieldError("nameAr")}>
                 <input id="nameAr" name="nameAr" defaultValue={values.nameAr} dir="rtl" lang="ar" autoComplete="off" className={fieldClassName} />
+              </Field>
+              <Field label={copy.fields.nameFr} htmlFor="nameFr" error={fieldError("nameFr")}>
+                <input id="nameFr" name="nameFr" defaultValue={values.nameFr} dir="ltr" lang="fr" autoComplete="off" className={fieldClassName} />
               </Field>
               <Field label={copy.fields.description} htmlFor="description" error={fieldError("description")}>
                 <textarea
@@ -262,6 +271,20 @@ export function SettingsEditor({
                   className={textareaClassName}
                 />
                 <p className="text-end text-xs text-muted">{descriptionArCount}/{descriptionLimit}</p>
+              </Field>
+              <Field label={copy.fields.descriptionFr} htmlFor="descriptionFr" error={fieldError("descriptionFr")}>
+                <textarea
+                  id="descriptionFr"
+                  name="descriptionFr"
+                  rows={5}
+                  maxLength={descriptionLimit}
+                  defaultValue={values.descriptionFr}
+                  dir="ltr"
+                  lang="fr"
+                  onChange={(event) => setDescriptionFrCount(event.target.value.length)}
+                  className={textareaClassName}
+                />
+                <p className="text-end text-xs text-muted">{descriptionFrCount}/{descriptionLimit}</p>
               </Field>
               <Field label={copy.fields.type} htmlFor="businessType" error={fieldError("businessType")}>
                 <Select
@@ -359,8 +382,13 @@ export function SettingsEditor({
             <Select
               id="defaultLanguage"
               name="defaultLanguage"
-              defaultValue={values.defaultLanguage}
-              options={[{ value: "en", label: copy.languages.en }, { value: "ar", label: copy.languages.ar }]}
+              value={defaultLanguage}
+              onValueChange={(next) => {
+                setDefaultLanguage(next);
+                setEnabledLanguages((current) => (current.includes(next) ? current : [...current, next]));
+                markDirty();
+              }}
+              options={[{ value: "en", label: copy.languages.en }, { value: "ar", label: copy.languages.ar }, { value: "fr", label: copy.languages.fr }]}
               className={fieldClassName}
             />
           </Field>
@@ -378,6 +406,38 @@ export function SettingsEditor({
             />
           </Field>
         </div>
+        <fieldset className="mt-4">
+          <legend className="text-sm font-medium">{copy.fields.menuLanguages}</legend>
+          <p className="mt-1 text-sm text-muted">{copy.fields.menuLanguagesHint}</p>
+          <div className="mt-3 grid gap-3 sm:grid-cols-3">
+            {locales.map((item) => {
+              const locked = item === defaultLanguage;
+              const checked = locked || (enabledLanguages ?? []).includes(item);
+              return (
+                <Checkbox
+                  key={item}
+                  id={`enabledLanguage-${item}`}
+                  name={locked ? undefined : "enabledLanguage"}
+                  value={item}
+                  checked={checked}
+                  disabled={locked}
+                  onCheckedChange={(next) => {
+                    setEnabledLanguages((current) => {
+                      if (next) {
+                        return current.includes(item) ? current : [...current, item];
+                      }
+                      return current.filter((language) => language !== item && language !== defaultLanguage).concat(defaultLanguage);
+                    });
+                    markDirty();
+                  }}
+                  label={copy.languages[item]}
+                />
+              );
+            })}
+          </div>
+          <input type="hidden" name="enabledLanguage" value={defaultLanguage} />
+          {fieldError("enabledLanguages") ? <p className="mt-2 text-sm text-red-600">{fieldError("enabledLanguages")}</p> : null}
+        </fieldset>
       </Section>
 
       {creating ? null : (

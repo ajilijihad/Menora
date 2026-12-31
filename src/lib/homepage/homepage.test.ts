@@ -62,7 +62,7 @@ test("homepage content", async (t) => {
     delete withoutSite.site;
     const kept = readHomepage(withoutSite);
     assert.equal(kept.valid, true);
-    assert.deepEqual(kept.content.site.name, { en: "", ar: "" });
+    assert.deepEqual(kept.content.site.name, { en: "", ar: "", fr: "" });
     assert.equal(kept.content.site.logoPath, "");
     assert.equal(kept.content.site.iconPath, "");
     assert.equal(kept.content.site.brandColor, "#ff5a24");

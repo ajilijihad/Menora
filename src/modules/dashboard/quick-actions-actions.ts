@@ -28,7 +28,7 @@ export async function saveQuickActionsAction(
     maxAge: 60 * 60 * 24 * 365,
     sameSite: "lax",
   });
-  revalidatePath(`/${locale === "ar" ? "ar" : "en"}/dashboard/businesses/${business.id}`);
+  revalidatePath(`/${locale === "ar" || locale === "fr" ? locale : "en"}/dashboard/businesses/${business.id}`);
   return { ok: true };
 }
 
@@ -37,6 +37,6 @@ export async function resetQuickActionsAction(rawBusinessId: string, locale: str
   if (!businessId) return { ok: false };
   const store = await cookies();
   store.set(quickActionsCookieName(businessId), "", { path: "/", maxAge: 0 });
-  revalidatePath(`/${locale === "ar" ? "ar" : "en"}/dashboard/businesses/${businessId}`);
+  revalidatePath(`/${locale === "ar" || locale === "fr" ? locale : "en"}/dashboard/businesses/${businessId}`);
   return { ok: true };
 }
