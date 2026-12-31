@@ -3,12 +3,14 @@ import type { MenuTheme } from "@/lib/menus/appearance";
 export function ThemePreview({ theme }: { theme: MenuTheme }) {
   if (theme === "clean-light") {
     return (
-      <div className="flex h-28 flex-col gap-2 rounded-xl bg-[#fffaf6] p-2">
-        <div className="h-8 rounded-lg bg-[#ffe8d2]" />
-        <div className="h-4 w-10 rounded-full bg-[#ff7a1a]" />
-        <div className="grid flex-1 grid-cols-2 gap-1">
-          <div className="rounded-md bg-white shadow-sm" />
-          <div className="rounded-md bg-white shadow-sm" />
+      <div className="relative flex h-28 flex-col gap-2 overflow-hidden rounded-xl bg-[#f3e6d8] p-2">
+        <div className="absolute -end-3 -top-4 size-16 rounded-full bg-[#ff7a1a]/35 blur-md" />
+        <div className="absolute -start-4 bottom-0 size-14 rounded-full bg-[#c4a484]/40 blur-md" />
+        <div className="relative h-8 rounded-lg border border-white/70 bg-white/45 backdrop-blur-sm" />
+        <div className="relative h-4 w-10 rounded-full bg-[#ff7a1a]" />
+        <div className="relative grid flex-1 grid-cols-2 gap-1">
+          <div className="rounded-xl border border-white/70 bg-white/40 shadow-sm backdrop-blur-sm" />
+          <div className="rounded-xl border border-white/70 bg-white/40 shadow-sm backdrop-blur-sm" />
         </div>
       </div>
     );

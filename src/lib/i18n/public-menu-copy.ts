@@ -52,6 +52,8 @@ export type PublicMenuCopy = {
   bookContents: string;
   bookPage: string;
   viewAll: string;
+  foodMenu: string;
+  bookATable: string;
   openMenu: string;
   closeMenu: string;
   openInfo: string;
@@ -181,6 +183,8 @@ export const publicMenuCopyEn: PublicMenuCopy = {
   bookContents: "Contents",
   bookPage: "{current} / {total}",
   viewAll: "View all",
+  foodMenu: "Food Menu",
+  bookATable: "Book a Table",
   openMenu: "Open menu details",
   closeMenu: "Close menu details",
   openInfo: "Restaurant info",
@@ -257,6 +261,8 @@ export const publicMenuCopyAr: PublicMenuCopy = {
   bookContents: "المحتويات",
   bookPage: "{current} / {total}",
   viewAll: "عرض الكل",
+  foodMenu: "قائمة الطعام",
+  bookATable: "احجز طاولة",
   openMenu: "فتح تفاصيل المنيو",
   closeMenu: "إغلاق تفاصيل المنيو",
   openInfo: "معلومات المطعم",

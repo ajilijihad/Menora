@@ -18,9 +18,15 @@ type Props = {
   locale: Locale;
   copy: PublicMenuCopy;
   onViewPromos?: () => void;
+  className?: string;
 };
 
-export function MenuPromoOffers({ menu, locale, copy, onViewPromos }: Props) {
+const cardClass =
+  "flex min-w-0 items-center gap-2.5 rounded-[var(--menu-radius)] border border-[var(--menu-primary)]/18 bg-[color-mix(in_srgb,var(--menu-primary)_10%,var(--menu-bg))] px-3 py-2.5 text-start text-[var(--menu-text)] shadow-[0_8px_20px_color-mix(in_srgb,var(--menu-text)_6%,transparent)] backdrop-blur-md";
+const iconClass =
+  "grid size-9 shrink-0 place-items-center rounded-full bg-[var(--menu-primary)] text-[var(--menu-on-primary)]";
+
+export function MenuPromoOffers({ menu, locale, copy, onViewPromos, className = "mt-3" }: Props) {
   const promoProducts = discountedProducts(menu);
   const showDelivery = showFreeDeliveryOffer(menu);
   const showPromo = promoProducts.length > 0;
@@ -32,22 +38,26 @@ export function MenuPromoOffers({ menu, locale, copy, onViewPromos }: Props) {
     : "";
 
   return (
-    <div className="-mx-4 mt-3 overflow-x-auto px-4 pb-0.5 [scrollbar-width:none] snap-x snap-mandatory @md:-mx-5 @md:px-5 [&::-webkit-scrollbar]:hidden">
-      <div className="mx-auto flex w-max gap-2">
+    <div
+      className={`${className} grid gap-2 ${showDelivery && showPromo ? "grid-cols-1 @xl:grid-cols-2" : "grid-cols-1"}`}
+    >
       {showDelivery ? (
-        <div className="flex w-[min(16.5rem,78vw)] shrink-0 snap-start items-center gap-2.5 rounded-2xl border border-emerald-200/80 bg-emerald-50/90 px-3 py-2.5 text-start shadow-sm">
-          <span className="grid size-9 shrink-0 place-items-center rounded-full bg-emerald-700 text-white">
+        <div className={cardClass}>
+          <span className={iconClass}>
             <Bike className="size-4" aria-hidden="true" />
           </span>
           <span className="min-w-0 flex-1">
-            <span className="block whitespace-nowrap text-sm font-bold leading-tight text-emerald-800">
+            <span className="block truncate text-sm font-bold leading-tight text-[var(--menu-primary)]">
               {copy.freeDeliveryTitle}
             </span>
-            <span className="mt-0.5 block whitespace-nowrap text-xs font-medium text-zinc-700">
+            <span className="mt-0.5 block truncate text-xs font-medium text-[var(--menu-text)]/70">
               {copy.freeDeliveryMin.replace("{amount}", minLabel)}
             </span>
           </span>
-          <ChevronRight className="size-4 shrink-0 text-emerald-700 rtl:rotate-180" aria-hidden="true" />
+          <ChevronRight
+            className="size-4 shrink-0 text-[var(--menu-primary)] rtl:rotate-180"
+            aria-hidden="true"
+          />
         </div>
       ) : null}
 
@@ -59,25 +69,24 @@ export function MenuPromoOffers({ menu, locale, copy, onViewPromos }: Props) {
             const node = document.getElementById(`category-${PROMO_CATEGORY_ID}`);
             node?.scrollIntoView({ behavior: "smooth", block: "start" });
           }}
-          className="flex w-[min(16.5rem,78vw)] shrink-0 snap-start items-center gap-2.5 rounded-2xl border border-orange-200/80 bg-amber-50/95 px-3 py-2.5 text-start shadow-sm transition hover:border-orange-300"
+          className={`${cardClass} transition hover:border-[var(--menu-primary)]/35`}
         >
-          <span className="grid size-9 shrink-0 place-items-center rounded-full bg-orange-600 text-amber-200">
+          <span className={iconClass}>
             <Tag className="size-4" aria-hidden="true" />
           </span>
           <span className="min-w-0 flex-1">
-            <span className="block whitespace-nowrap text-sm font-bold leading-tight text-orange-700">
+            <span className="block truncate text-sm font-bold leading-tight text-[var(--menu-primary)]">
               {copy.promoUpTo.replace("{percent}", String(maxOff))}
             </span>
-            <span className="mt-0.5 block whitespace-nowrap text-xs font-medium text-zinc-700">
+            <span className="mt-0.5 block truncate text-xs font-medium text-[var(--menu-text)]/70">
               {copy.promoOnSelectItems}
             </span>
           </span>
-          <span className="shrink-0 rounded-full bg-amber-300 px-2.5 py-1 text-[11px] font-bold text-zinc-900">
+          <span className="shrink-0 rounded-full bg-[var(--menu-primary)] px-2.5 py-1 text-[11px] font-bold text-[var(--menu-on-primary)]">
             {copy.promoView}
           </span>
         </button>
       ) : null}
-      </div>
     </div>
   );
 }
