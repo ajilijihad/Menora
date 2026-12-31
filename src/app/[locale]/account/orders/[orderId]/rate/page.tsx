@@ -8,6 +8,7 @@ import { RateOrderForm } from "@/components/reviews/rate-order-form";
 import { getDictionary } from "@/lib/i18n/dictionaries";
 import { isLocale } from "@/lib/i18n/locales";
 import { appearanceStyle } from "@/lib/menus/appearance";
+import { cleanLightThemeAttr } from "@/lib/menus/clean-light-glass";
 import { publicMediaUrl } from "@/lib/businesses/media";
 import { getPublicEnv } from "@/lib/env/public";
 import { resolveCustomerMenuAppearance } from "@/lib/orders/customer-menu-theme";
@@ -51,6 +52,7 @@ export default async function RateOrderPage({ params, searchParams }: PageProps)
   if (existing && notice !== "saved") {
     return (
       <main
+        data-menu-theme={cleanLightThemeAttr(appearance.theme)}
         className="mx-auto flex min-h-dvh w-full max-w-lg flex-col items-center justify-center bg-[var(--menu-bg)] px-4 text-center text-[var(--menu-text)]"
         style={themeStyle}
       >
@@ -70,6 +72,7 @@ export default async function RateOrderPage({ params, searchParams }: PageProps)
   if (order.status !== "completed" && notice !== "saved") {
     return (
       <main
+        data-menu-theme={cleanLightThemeAttr(appearance.theme)}
         className="mx-auto flex min-h-dvh w-full max-w-lg flex-col items-center justify-center bg-[var(--menu-bg)] px-4 text-center text-[var(--menu-text)]"
         style={themeStyle}
       >
@@ -95,7 +98,11 @@ export default async function RateOrderPage({ params, searchParams }: PageProps)
   }
 
   return (
-    <main className="min-h-dvh bg-[var(--menu-bg)] text-[var(--menu-text)]" style={themeStyle}>
+    <main
+      data-menu-theme={cleanLightThemeAttr(appearance.theme)}
+      className="min-h-dvh bg-[var(--menu-bg)] text-[var(--menu-text)]"
+      style={themeStyle}
+    >
       <CustomerThemeVars appearance={appearance} />
       <header className="sticky top-0 z-10 border-b border-[var(--menu-primary)]/10 bg-[var(--menu-bg)]/95 pt-[env(safe-area-inset-top)] backdrop-blur">
         <div className="mx-auto flex h-12 max-w-lg items-center gap-2 px-2">

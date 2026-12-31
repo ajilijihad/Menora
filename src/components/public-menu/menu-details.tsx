@@ -56,6 +56,7 @@ export function PricePair({
   currency,
   className,
   compareClassName,
+  stacked = false,
 }: {
   product: PublicProduct;
   copy: PublicMenuCopy;
@@ -63,11 +64,15 @@ export function PricePair({
   currency: string;
   className?: string;
   compareClassName?: string;
+  stacked?: boolean;
 }) {
   const compare =
     product.displayCompareMinor === null ? "" : formatMoney(product.displayCompareMinor, currency, locale);
   return (
-    <p className={`flex flex-wrap items-baseline gap-x-2 ${className ?? ""}`} style={{ fontSize: "var(--menu-price)" }}>
+    <p
+      className={`${stacked ? "flex flex-col items-center gap-0.5" : "flex flex-wrap items-baseline gap-x-2"} ${className ?? ""}`}
+      style={{ fontSize: "var(--menu-price)" }}
+    >
       {compare ? (
         <span className={compareClassName}>
           <span className="sr-only">{copy.was} </span>

@@ -4,6 +4,7 @@ import { ArrowRight, ShoppingBag } from "lucide-react";
 import dynamic from "next/dynamic";
 
 import { CustomerBottomNav } from "@/components/customer/customer-bottom-nav";
+import { cleanLightThemeAttr } from "@/lib/menus/clean-light-glass";
 import { currencyExponent } from "@/lib/menus/money";
 import { clearPersistedCart } from "@/lib/orders/menu-cart";
 import {
@@ -107,7 +108,7 @@ export function MenuOrderingChrome({
   return (
     // `contents` keeps the wrapper out of layout while exposing the theme CSS
     // variables to fixed overlays rendered outside the theme root.
-    <div className="contents" style={themeStyle(menu.appearance, scheme)}>
+    <div className="contents" data-menu-theme={cleanLightThemeAttr(menu.appearance.theme)} style={themeStyle(menu.appearance, scheme)}>
       {showCustomerNav && customerUserId && ordersCopy ? (
         <MenuActiveOrderBar
           businessId={menu.businessId}

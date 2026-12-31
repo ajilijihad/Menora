@@ -266,6 +266,7 @@ export function MenuInfoDialog({ menu, locale, copy, dialogRef, titleId }: MenuI
       ref={dialogRef}
       aria-labelledby={titleId}
       dir={dir}
+      data-menu-theme={menu.appearance.theme === "clean-light" ? "clean-light" : undefined}
       className="scrollbar-menu fixed left-1/2 top-1/2 z-50 m-0 max-h-[min(92dvh,44rem)] w-[min(calc(100%-1.5rem),26rem)] -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-[1.75rem] border-0 bg-white p-0 text-zinc-900 shadow-[0_24px_64px_-16px_rgba(0,0,0,0.45)] open:flex open:flex-col backdrop:bg-black/50 backdrop:backdrop-blur-[2px]"
     >
       <MenuInfoPanel

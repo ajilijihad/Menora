@@ -9,6 +9,8 @@ import type { Locale } from "@/lib/i18n/locales";
 import { filterPublicMenu, type PublicMenu, type PublicProduct } from "@/lib/menus/public-menu";
 
 import { productDescription, productName } from "./menu-details";
+import { cleanLightThemeAttr } from "@/lib/menus/clean-light-glass";
+
 import { themeStyle } from "./menu-theme-basics";
 import {
   ProductAddButton,
@@ -86,13 +88,14 @@ export function MenuSearchOverlay({
 
   return (
     <div
+      data-menu-theme={cleanLightThemeAttr(menu.appearance.theme)}
       className="fixed inset-0 z-[60] flex flex-col bg-[var(--menu-bg)] text-[var(--menu-text)]"
       style={themeStyle(menu.appearance, scheme)}
       role="dialog"
       aria-modal="true"
       aria-label={copy.searchLabel}
     >
-      <div className="shrink-0 border-b border-[var(--menu-primary)]/15 bg-[var(--menu-bg)] px-3 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
+      <div className="shrink-0 border-b border-[var(--menu-primary)]/15 bg-[var(--menu-bg)]/70 px-3 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))] backdrop-blur-xl">
         <div className="mx-auto flex max-w-lg items-center gap-2">
           <button
             type="button"
@@ -194,7 +197,7 @@ function SearchResultRow({
               }
             : undefined
         }
-        className={`flex w-full items-start gap-3 rounded-2xl text-start ${
+        className={`flex w-full items-start gap-3 rounded-2xl px-2 py-1 text-start ${
           clickable ? "cursor-pointer active:scale-[0.99]" : product.unavailable ? "opacity-70" : ""
         }`}
       >

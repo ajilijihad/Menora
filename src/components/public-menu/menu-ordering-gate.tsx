@@ -9,6 +9,8 @@ import type { Locale } from "@/lib/i18n/locales";
 import { hasOpenHours, isRestaurantOpenNow, type PublicMenu } from "@/lib/menus/public-menu";
 
 import { MenuInfoPanel } from "./menu-info-dialog";
+import { cleanLightThemeAttr } from "@/lib/menus/clean-light-glass";
+
 import { ProductPhoto, heroSource, themeStyle } from "./menu-theme-basics";
 
 type Props = {
@@ -48,6 +50,7 @@ export function MenuOrderingGate({
   if (restaurantClosed) {
     return (
       <div
+        data-menu-theme={cleanLightThemeAttr(menu.appearance.theme)}
         className="flex min-h-dvh items-center justify-center bg-[var(--menu-bg)] px-3 py-6 text-[var(--menu-text)] sm:px-4"
         style={themeStyle(menu.appearance, "light")}
         dir={locale === "ar" ? "rtl" : "ltr"}
@@ -66,6 +69,7 @@ export function MenuOrderingGate({
 
   return (
     <div
+      data-menu-theme={cleanLightThemeAttr(menu.appearance.theme)}
       className="flex min-h-dvh items-center justify-center bg-[var(--menu-bg)] px-4 text-[var(--menu-text)]"
       style={themeStyle(menu.appearance, "light")}
     >

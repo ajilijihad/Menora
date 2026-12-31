@@ -488,3 +488,41 @@ body:has([data-auth]:not([style*="display: none"])) > header {
 .scrollbar-menu::-webkit-scrollbar-corner {
   background: transparent;
 }
+
+[data-menu-theme="clean-light"]:not([data-public-menu]) {
+  background-color: var(--menu-bg);
+  background-image:
+    radial-gradient(circle at 80% 8%, color-mix(in srgb, var(--menu-primary) 26%, transparent), transparent 42%),
+    linear-gradient(to bottom, rgb(255 255 255 / 0.28), transparent 46%);
+}
+
+[data-menu-theme="clean-light"]:not([data-public-menu]) :is(
+  .rounded-2xl,
+  .rounded-3xl,
+  .rounded-\[1\.75rem\],
+  .rounded-t-\[1\.75rem\],
+  .rounded-t-\[1\.5rem\]
+) {
+  border: 1px solid rgb(255 255 255 / 0.58);
+  background-color: rgb(255 255 255 / 0.42);
+  box-shadow: 0 12px 40px rgb(80 40 10 / 0.12);
+  backdrop-filter: blur(20px);
+}
+
+[data-menu-theme="clean-light"] :is(.rounded-t-\[1\.75rem\], .rounded-t-\[1\.5rem\]) :is(.bg-white, .bg-neutral-100) {
+  background-color: rgb(255 255 255 / 0.38);
+  backdrop-filter: blur(16px);
+}
+
+[data-menu-theme="clean-light"] nav[aria-label] {
+  border-color: rgb(255 255 255 / 0.5);
+  background-color: rgb(255 255 255 / 0.38);
+  backdrop-filter: blur(18px);
+}
+
+dialog[data-menu-theme="clean-light"]:not([data-public-menu]) {
+  border: 1px solid rgb(255 255 255 / 0.58);
+  background-color: rgb(255 255 255 / 0.55);
+  background-image: none;
+  backdrop-filter: blur(22px);
+}

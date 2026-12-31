@@ -7,7 +7,7 @@ import { MenuAdsBanner } from "./menu-ads-banner";
 import { MenuDeliveryInfoBar } from "./menu-delivery-info-bar";
 import { MenuOrderingChrome } from "./menu-ordering-chrome";
 import { MenuPromoOffers } from "./menu-promo-offers";
-import { MenuBookButton, MenuTrackingChip } from "./menu-header-actions";
+import { MenuBookButton, MenuShareButton, MenuTrackingChip } from "./menu-header-actions";
 import { MenuSearchButton, MenuSearchOverlay } from "./menu-search-overlay";
 import {
   BrandMark,
@@ -58,6 +58,11 @@ export function PremiumGoldMenu(props: ThemeProps) {
                 onShow={() => ordering.setTrackingCollapsed(false)}
               />
               <MenuBookButton menu={menu} ordersCopy={ordersCopy} onRequestReserve={onRequestReserve} />
+              <MenuShareButton
+                menu={menu}
+                locale={locale}
+                className="grid size-10 place-items-center rounded-full border border-[var(--menu-primary)]/40 text-[var(--menu-primary)]"
+              />
               <MenuChromeTools
                 menu={menu}
                 locale={locale}

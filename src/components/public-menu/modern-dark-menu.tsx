@@ -1,14 +1,7 @@
 "use client";
 
-import {
-  Share2,
-  Tag,
-} from "lucide-react";
-import {
-  useEffect,
-  useState,
-  type ReactNode,
-} from "react";
+import { Tag } from "lucide-react";
+import { useState } from "react";
 
 import { MenuRatingSummary } from "@/components/reviews/menu-rating-summary";
 import { PROMO_CATEGORY_ID } from "@/lib/menus/promo-offers";
@@ -16,7 +9,7 @@ import { PROMO_CATEGORY_ID } from "@/lib/menus/promo-offers";
 import { productName } from "./menu-details";
 import { MenuAdsBanner } from "./menu-ads-banner";
 import { MenuDeliveryInfoBar } from "./menu-delivery-info-bar";
-import { MenuBookButton, MenuTrackingChip } from "./menu-header-actions";
+import { MenuBookButton, MenuShareButton, MenuTrackingChip } from "./menu-header-actions";
 import { MenuOrderingChrome } from "./menu-ordering-chrome";
 import { MenuPromoOffers } from "./menu-promo-offers";
 import {
@@ -41,10 +34,8 @@ export function ModernDarkMenu(props: ThemeProps) {
   const { menu, locale, copy, query, onQueryChange, language, ordersCopy, onRequestReserve } = props;
   const ordering = useMenuOrdering(props);
   const {
-    ui,
     promoSection,
     navCategories,
-    showCustomerNav,
     showTrackingChip,
     trackingCount,
     setTrackingCollapsed,
@@ -52,41 +43,7 @@ export function ModernDarkMenu(props: ThemeProps) {
   } = ordering;
   const hero = heroSource(menu);
   const [searchOpen, setSearchOpen] = useState(false);
-  const [shareNote, setShareNote] = useState<string | null>(null);
   const typeLabel = businessTypeLabel(menu.businessType, locale);
-
-  useEffect(() => {
-    if (!shareNote) {
-      return;
-    }
-    const timer = window.setTimeout(() => setShareNote(null), 1800);
-    return () => window.clearTimeout(timer);
-  }, [shareNote]);
-
-  async function shareMenu() {
-    const url = typeof window !== "undefined" ? window.location.href : "";
-    try {
-      if (
-        typeof navigator !== "undefined" &&
-        typeof navigator.share === "function"
-      ) {
-        await navigator.share({
-          title: menu.name,
-          text: menu.description ?? menu.name,
-          url,
-        });
-        return;
-      }
-      if (typeof navigator !== "undefined" && navigator.clipboard) {
-        await navigator.clipboard.writeText(url);
-        setShareNote(ui.shared);
-        return;
-      }
-      setShareNote(ui.shareFailed);
-    } catch {
-      setShareNote(ui.shareFailed);
-    }
-  }
 
   return (
     <div
@@ -119,9 +76,11 @@ export function ModernDarkMenu(props: ThemeProps) {
                 onShow={() => setTrackingCollapsed(false)}
               />
               <MenuBookButton menu={menu} ordersCopy={ordersCopy} onRequestReserve={onRequestReserve} />
-              <IconButton label={ui.share} onClick={shareMenu}>
-                <Share2 className="size-4" />
-              </IconButton>
+              <MenuShareButton
+                menu={menu}
+                locale={locale}
+                className="grid size-10 place-items-center rounded-full text-[var(--menu-text)] transition hover:bg-black/5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--menu-primary)]"
+              />
               <MenuSearchButton
                 label={copy.searchLabel}
                 onClick={() => setSearchOpen(true)}
@@ -271,43 +230,6 @@ export function ModernDarkMenu(props: ThemeProps) {
         onQueryChange={onQueryChange}
         ordering={ordering.productOrdering}
       />
-
-      {shareNote ? (
-        <p
-          role="status"
-          className={`fixed inset-x-0 z-50 mx-auto w-fit rounded-full bg-black/80 px-3 py-1.5 text-xs text-white ${
-            showCustomerNav
-              ? "bottom-[calc(9.5rem+env(safe-area-inset-bottom))]"
-              : "bottom-[calc(5rem+env(safe-area-inset-bottom))]"
-          }`}
-        >
-          {shareNote}
-        </p>
-      ) : null}
     </div>
-  );
-}
-
-function IconButton({
-  label,
-  onClick,
-  pressed,
-  children,
-}: {
-  label: string;
-  onClick: () => void;
-  pressed?: boolean;
-  children: ReactNode;
-}) {
-  return (
-    <button
-      type="button"
-      aria-label={label}
-      aria-pressed={pressed}
-      onClick={onClick}
-      className="grid size-10 place-items-center rounded-full text-[var(--menu-text)] transition hover:bg-black/5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--menu-primary)]"
-    >
-      {children}
-    </button>
   );
 }

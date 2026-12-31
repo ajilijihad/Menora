@@ -84,7 +84,7 @@ export function PublicReviewsList({ copy, average, count, reviews }: Props) {
         </p>
         <div className="pb-1">
           <Stars rating={Math.round(average)} />
-          <p className="mt-1 text-sm text-[#777]">
+          <p className="mt-1 text-sm text-[var(--menu-text)]/55">
             {copy.ratingsCount.replace("{count}", String(count))}
           </p>
         </div>
@@ -103,8 +103,8 @@ export function PublicReviewsList({ copy, average, count, reviews }: Props) {
               }}
               className={`shrink-0 rounded-full border px-3 py-1.5 text-xs font-semibold ${
                 active
-                  ? "border-[#f5c518] bg-[#fff8d6] text-black"
-                  : "border-black/10 text-[#555]"
+                  ? "border-[var(--menu-primary)] bg-[var(--menu-primary)] text-[var(--menu-on-primary)]"
+                  : "border-[var(--menu-primary)]/20 text-[var(--menu-text)]/70"
               }`}
             >
               {entry.label}
@@ -124,8 +124,8 @@ export function PublicReviewsList({ copy, average, count, reviews }: Props) {
               }}
               className={`shrink-0 rounded-full border px-3 py-1.5 text-xs font-semibold ${
                 active
-                  ? "border-[#f5c518] bg-[#fff8d6] text-black"
-                  : "border-black/10 text-[#555]"
+                  ? "border-[var(--menu-primary)] bg-[var(--menu-primary)] text-[var(--menu-on-primary)]"
+                  : "border-[var(--menu-primary)]/20 text-[var(--menu-text)]/70"
               }`}
             >
               {label} {tagCount}
@@ -135,9 +135,9 @@ export function PublicReviewsList({ copy, average, count, reviews }: Props) {
       </div>
 
       {visible.length === 0 ? (
-        <p className="mt-10 text-center text-sm text-[#888]">{copy.noReviews}</p>
+        <p className="mt-10 text-center text-sm text-[var(--menu-text)]/55">{copy.noReviews}</p>
       ) : (
-        <ul className="mt-4 divide-y divide-black/5">
+        <ul className="mt-4 grid gap-3">
           {visible.map((review) => {
             const name =
               review.isAnonymous || !review.displayName
@@ -145,19 +145,19 @@ export function PublicReviewsList({ copy, average, count, reviews }: Props) {
                 : review.displayName;
             const initial = name.slice(0, 1).toUpperCase();
             return (
-              <li key={review.id} className="py-5">
+              <li key={review.id} className="rounded-2xl bg-[color-mix(in_srgb,var(--menu-bg)_82%,white)] px-3 py-4">
                 <div className="flex items-start gap-3">
-                  <span className="grid size-10 shrink-0 place-items-center rounded-full bg-[#ececec] text-sm font-bold text-[#555]">
+                  <span className="grid size-10 shrink-0 place-items-center rounded-full bg-[var(--menu-primary)]/12 text-sm font-bold text-[var(--menu-primary)]">
                     {initial}
                   </span>
                   <div className="min-w-0 flex-1">
                     <p className="font-semibold">{name}</p>
                     <div className="mt-1 flex flex-wrap items-center gap-2">
                       <Stars rating={review.rating} />
-                      <span className="text-xs text-[#888]">{review.createdAtLabel}</span>
+                      <span className="text-xs text-[var(--menu-text)]/50">{review.createdAtLabel}</span>
                     </div>
                     {review.body ? (
-                      <p dir="auto" className="mt-2 break-words text-sm leading-6 text-[#333]">
+                      <p dir="auto" className="mt-2 break-words text-sm leading-6 text-[var(--menu-text)]/80">
                         {review.body}
                       </p>
                     ) : null}
@@ -166,7 +166,7 @@ export function PublicReviewsList({ copy, average, count, reviews }: Props) {
                         {review.tags.map((tag) => (
                           <span
                             key={tag}
-                            className="rounded-full bg-[#fde8e4] px-2.5 py-1 text-[11px] font-semibold text-[#9a3b2f]"
+                            className="rounded-full bg-[var(--menu-primary)]/12 px-2.5 py-1 text-[11px] font-semibold text-[var(--menu-primary)]"
                           >
                             {isReviewTagId(tag) ? copy.tags[tag] : tag}
                           </span>
@@ -174,7 +174,7 @@ export function PublicReviewsList({ copy, average, count, reviews }: Props) {
                       </div>
                     ) : null}
                     {review.likedItems.length > 0 ? (
-                      <p className="mt-2.5 text-xs text-[#666]">
+                      <p className="mt-2.5 text-xs text-[var(--menu-text)]/60">
                         <span className="me-1">😋 {copy.liked}</span>
                         {review.likedItems.join(" · ")}
                       </p>

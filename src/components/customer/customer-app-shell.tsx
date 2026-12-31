@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import type { OrdersCopy } from "@/lib/i18n/orders-copy";
 import type { Locale } from "@/lib/i18n/locales";
 import { appearanceStyle } from "@/lib/menus/appearance";
+import { cleanLightThemeAttr } from "@/lib/menus/clean-light-glass";
 import { resolveCustomerMenuAppearance } from "@/lib/orders/customer-menu-theme";
 
 import { CustomerBottomNav } from "./customer-bottom-nav";
@@ -21,6 +22,7 @@ export async function CustomerAppShell({ locale, copy, children, slug }: Props) 
   return (
     <div
       data-customer-app=""
+      data-menu-theme={cleanLightThemeAttr(appearance.theme)}
       className="min-h-dvh w-full bg-[var(--menu-bg)] text-[var(--menu-text)]"
       style={appearanceStyle(appearance)}
     >

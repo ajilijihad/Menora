@@ -289,7 +289,7 @@ export function MenuCheckoutSheet({
   }
 
   return (
-    <div className="fixed inset-0 z-[60]">
+    <div className="fixed inset-0 z-[60]" data-menu-theme={menu.appearance.theme === "clean-light" ? "clean-light" : undefined}>
       <button type="button" className="absolute inset-0 bg-black/50" aria-label={copy.checkout} onClick={onClose} />
       <div className="absolute inset-x-0 bottom-0 mx-auto flex max-h-[94dvh] w-full max-w-lg flex-col overflow-hidden rounded-t-[1.75rem] bg-white text-neutral-900 shadow-2xl">
         <div className="relative shrink-0 overflow-hidden bg-[var(--menu-primary)] px-4 pb-5 pt-4 text-[var(--menu-on-primary)]">

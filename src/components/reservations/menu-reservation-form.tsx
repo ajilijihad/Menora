@@ -190,6 +190,7 @@ export function MenuReservationForm({
     return (
       <div
         dir={locale === "ar" ? "rtl" : "ltr"}
+        data-menu-theme={menu.appearance.theme === "clean-light" ? "clean-light" : undefined}
         className="flex min-h-dvh items-center justify-center bg-[var(--menu-bg)] px-4 text-[var(--menu-text)]"
         style={themeStyle(menu.appearance, "light")}
       >
@@ -212,6 +213,7 @@ export function MenuReservationForm({
     return (
       <div
         dir={locale === "ar" ? "rtl" : "ltr"}
+        data-menu-theme={menu.appearance.theme === "clean-light" ? "clean-light" : undefined}
         className="flex min-h-dvh items-center justify-center bg-[var(--menu-bg)] px-4 text-[var(--menu-text)]"
         style={themeStyle(menu.appearance, "light")}
       >
@@ -238,6 +240,7 @@ export function MenuReservationForm({
   return (
     <div
       dir={locale === "ar" ? "rtl" : "ltr"}
+      data-menu-theme={menu.appearance.theme === "clean-light" ? "clean-light" : undefined}
       className="flex min-h-dvh items-center justify-center bg-[var(--menu-bg)] px-3 py-6 text-[var(--menu-text)] sm:px-4 sm:py-8"
       style={themeStyle(menu.appearance, "light")}
     >
@@ -290,7 +293,7 @@ export function MenuReservationForm({
               required
               value={guestName}
               onChange={(event) => setGuestName(event.target.value)}
-              className="h-11 rounded-xl border border-black/10 bg-white px-3"
+              className="h-11 rounded-2xl border border-black/10 bg-white px-3"
             />
           </label>
 
@@ -301,7 +304,7 @@ export function MenuReservationForm({
               inputMode="tel"
               value={guestPhone}
               onChange={(event) => setGuestPhone(event.target.value)}
-              className="h-11 rounded-xl border border-black/10 bg-white px-3"
+              className="h-11 rounded-2xl border border-black/10 bg-white px-3"
             />
           </label>
         </div>
@@ -316,7 +319,7 @@ export function MenuReservationForm({
               max={30}
               value={partySize}
               onChange={(event) => setPartySize(Number(event.target.value))}
-              className="h-11 rounded-xl border border-black/10 bg-white px-3"
+              className="h-11 rounded-2xl border border-black/10 bg-white px-3"
             />
           </label>
           <label className="grid gap-1.5 text-sm font-medium">
@@ -327,7 +330,7 @@ export function MenuReservationForm({
               min={toLocalDateValue(new Date())}
               value={date}
               onChange={(event) => setDate(event.target.value)}
-              className="h-11 rounded-xl border border-black/10 bg-white px-3"
+              className="h-11 rounded-2xl border border-black/10 bg-white px-3"
             />
           </label>
           <label className="grid gap-1.5 text-sm font-medium">
@@ -337,7 +340,7 @@ export function MenuReservationForm({
               type="time"
               value={time}
               onChange={(event) => setTime(event.target.value)}
-              className="h-11 rounded-xl border border-black/10 bg-white px-3"
+              className="h-11 rounded-2xl border border-black/10 bg-white px-3"
             />
           </label>
           <label className="grid gap-1.5 text-sm font-medium">
@@ -346,7 +349,7 @@ export function MenuReservationForm({
               required
               value={durationMinutes}
               onChange={(event) => setDurationMinutes(Number(event.target.value))}
-              className="h-11 rounded-xl border border-black/10 bg-white px-3"
+              className="h-11 rounded-2xl border border-black/10 bg-white px-3"
             >
               {durationChoices.map((minutes) => (
                 <option key={minutes} value={minutes}>
@@ -430,7 +433,7 @@ export function MenuReservationForm({
             onChange={(event) => setNote(event.target.value)}
             placeholder={copy.notePlaceholder}
             rows={2}
-            className="rounded-xl border border-black/10 bg-white px-3 py-2"
+            className="rounded-2xl border border-black/10 bg-white px-3 py-2"
           />
         </label>
 

@@ -5,6 +5,7 @@ import { CustomerThemeVars } from "@/components/customer/customer-theme-vars";
 import type { OrdersCopy } from "@/lib/i18n/orders-copy";
 import type { Locale } from "@/lib/i18n/locales";
 import { appearanceStyle } from "@/lib/menus/appearance";
+import { cleanLightThemeAttr } from "@/lib/menus/clean-light-glass";
 import { resolveCustomerMenuAppearance } from "@/lib/orders/customer-menu-theme";
 
 type Props = {
@@ -35,6 +36,7 @@ export async function CustomerAuthShell({
   return (
     <main
       data-customer-auth=""
+      data-menu-theme={cleanLightThemeAttr(appearance.theme)}
       className="mx-auto flex min-h-dvh w-full max-w-md flex-col bg-[var(--menu-bg)] px-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-[max(1rem,env(safe-area-inset-top))] text-[var(--menu-text)]"
       style={appearanceStyle(appearance)}
     >

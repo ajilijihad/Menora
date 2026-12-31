@@ -10,6 +10,8 @@ import { LoadingState } from "@/components/states/loading-state";
 import { getDictionary } from "@/lib/i18n/dictionaries";
 import { isLocale, type Locale } from "@/lib/i18n/locales";
 import { isPublicSlug } from "@/lib/businesses/slug";
+import { appearanceStyle } from "@/lib/menus/appearance";
+import { cleanLightThemeAttr } from "@/lib/menus/clean-light-glass";
 import { localizedPublicMenu } from "@/lib/menus/public-menu";
 import { getPublishedMenu } from "@/modules/menus/public-query";
 import {
@@ -39,7 +41,7 @@ export default function MenuReviewsPage({ params }: PageProps) {
   return (
     <Suspense
       fallback={
-        <main className="flex min-h-dvh flex-col justify-center bg-white">
+        <main className="flex min-h-dvh flex-col justify-center bg-[var(--menu-bg,#f3e6d8)]">
           <LoadingState fullscreen />
         </main>
       }
@@ -89,9 +91,13 @@ async function MenuReviewsContent({ params }: PageProps) {
   }));
 
   return (
-    <main className="min-h-dvh bg-white text-black">
+    <main
+      data-menu-theme={cleanLightThemeAttr(menu.appearance.theme)}
+      className="min-h-dvh bg-[var(--menu-bg)] text-[var(--menu-text)]"
+      style={appearanceStyle(menu.appearance)}
+    >
       <style>{`body > header { display: none !important; }`}</style>
-      <header className="sticky top-0 z-10 border-b border-black/5 bg-white/95 pt-[env(safe-area-inset-top)] backdrop-blur">
+      <header className="sticky top-0 z-10 border-b border-[var(--menu-primary)]/15 bg-[var(--menu-bg)]/80 pt-[env(safe-area-inset-top)] backdrop-blur-xl">
         <div className="mx-auto flex h-12 max-w-lg items-center gap-2 px-2">
           <Link
             href={`/${locale}/menu/${menu.slug}`}

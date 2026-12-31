@@ -21,7 +21,7 @@ export function CustomerCouponEnter({
 
   return (
     <form
-      className="mt-4 flex h-[3.25rem] items-center gap-3 rounded-[1.15rem] bg-white px-4 shadow-[0_1px_2px_color-mix(in_srgb,var(--menu-text)_8%,transparent)]"
+      className="mt-4 flex h-[3.25rem] items-center gap-3 rounded-2xl bg-white px-4 shadow-[0_1px_2px_color-mix(in_srgb,var(--menu-text)_8%,transparent)]"
       onSubmit={(event) => {
         event.preventDefault();
         const normalized = normalizeCouponCode(code);
