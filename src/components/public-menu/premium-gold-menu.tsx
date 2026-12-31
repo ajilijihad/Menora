@@ -37,7 +37,7 @@ export function PremiumGoldMenu(props: ThemeProps) {
         <a href="#menu-content" className="sr-only focus:not-sr-only focus:absolute focus:z-20 focus:bg-black focus:px-4 focus:py-2">
           {copy.skipToMenu}
         </a>
-        <header>
+        <div className="sticky top-0 z-20 bg-[var(--menu-bg)]/95 pt-[env(safe-area-inset-top)] backdrop-blur-md">
           <div className="flex items-center justify-between gap-3 px-4 py-3 @xl:px-6">
             <MenuSearchButton
               label={copy.searchLabel}
@@ -73,6 +73,8 @@ export function PremiumGoldMenu(props: ThemeProps) {
               />
             </div>
           </div>
+        </div>
+        <header>
           <div
             className="relative mx-4 min-h-80 overflow-hidden border border-[var(--menu-primary)]/30 @xl:mx-6 @xl:min-h-[28rem]"
             style={{ borderRadius: "var(--menu-radius)" }}
@@ -108,7 +110,7 @@ export function PremiumGoldMenu(props: ThemeProps) {
           locale={locale}
           copy={copy}
           navStyle={menu.appearance.navStyle}
-          className="sticky top-0 z-10 bg-[var(--menu-bg)]/95 backdrop-blur"
+          className="sticky top-[calc(4rem+env(safe-area-inset-top))] z-10 bg-[var(--menu-bg)]/95 backdrop-blur"
           itemClassName={(active) =>
             active ? "text-black" : "border border-white/15 text-[var(--menu-secondary)]"
           }

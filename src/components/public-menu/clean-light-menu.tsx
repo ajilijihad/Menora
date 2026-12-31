@@ -81,7 +81,7 @@ export function CleanLightMenu(props: ThemeProps) {
       <div
         data-public-menu=""
         data-menu-theme={cleanLightThemeAttr(menu.appearance.theme)}
-        className="@container relative min-h-dvh overflow-x-hidden text-[var(--menu-text)]"
+        className="@container relative min-h-dvh overflow-x-clip text-[var(--menu-text)]"
         style={themeStyle(menu.appearance, "light")}
       >
         <div className="pointer-events-none absolute inset-0 z-0 overflow-hidden" aria-hidden="true">
@@ -102,8 +102,7 @@ export function CleanLightMenu(props: ThemeProps) {
           {copy.skipToMenu}
         </a>
 
-        <header className="relative z-10">
-          <div className={`sticky top-0 z-20 ${glassSoft}`}>
+        <div className="sticky top-0 z-20 border-b border-white/60 bg-[color-mix(in_srgb,var(--menu-bg)_42%,white)]/95 shadow-[0_8px_24px_rgba(80,40,10,0.08)] backdrop-blur-xl">
             <div className={`${sideShell} flex items-center justify-between gap-3 py-2.5 @xl:hidden`}>
               <BrandMark
                 menu={menu}
@@ -136,7 +135,7 @@ export function CleanLightMenu(props: ThemeProps) {
                   language={language}
                   onSearch={() => setSearchOpen(true)}
                   buttonClassName={`grid size-10 place-items-center rounded-full ${glass}`}
-                  menuClassName={`absolute end-0 top-[calc(100%+0.4rem)] z-40 min-w-44 overflow-hidden rounded-2xl py-1 ${glass}`}
+                  menuClassName="absolute end-0 top-[calc(100%+0.4rem)] z-40 min-w-44 overflow-hidden rounded-2xl border border-white/80 bg-white py-1 shadow-[0_12px_40px_rgba(80,40,10,0.16)]"
                   itemClassName="flex w-full items-center gap-2 px-3 py-2.5 text-start text-sm text-[var(--menu-text)]"
                 />
               </div>
@@ -175,8 +174,9 @@ export function CleanLightMenu(props: ThemeProps) {
                 />
               </div>
             </div>
-          </div>
+        </div>
 
+        <header className="relative z-10">
           <div className={`${sideShell} grid items-center gap-6 py-6 @xl:grid-cols-[minmax(0,1.05fr)_minmax(14rem,0.95fr)] @xl:gap-10 @xl:py-10`}>
             <div className="flex min-w-0 flex-col items-center text-center @xl:items-start @xl:text-start">
               <h1
@@ -216,7 +216,7 @@ export function CleanLightMenu(props: ThemeProps) {
           locale={locale}
           copy={copy}
           navStyle={menu.appearance.navStyle}
-          className={`sticky top-[4.15rem] z-10 @xl:top-[4.25rem] ${glassSoft} ${sideShell}`}
+          className={`sticky top-[4.15rem] z-[15] @xl:top-[4.25rem] ${glassSoft} ${sideShell}`}
           itemClassName={(active) =>
             active ? "text-white" : `${glass} text-[var(--menu-text)]`
           }

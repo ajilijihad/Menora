@@ -53,7 +53,7 @@ export function TraditionalBeigeMenu(props: ThemeProps) {
           >
             {copy.skipToMenu}
           </a>
-          <header>
+          <div className="sticky top-0 z-20 bg-[var(--menu-bg)]/95 pt-[env(safe-area-inset-top)] backdrop-blur-md">
             <div className="flex items-center justify-between gap-3 px-3 py-3 @xl:px-5">
               <MenuSearchButton
                 label={copy.searchLabel}
@@ -89,6 +89,8 @@ export function TraditionalBeigeMenu(props: ThemeProps) {
                 />
               </div>
             </div>
+          </div>
+          <header>
             <div
               className="relative mx-3 overflow-hidden border border-[#8a5a32]/40 @xl:mx-5"
               style={{ borderRadius: "var(--menu-radius)" }}
@@ -123,7 +125,7 @@ export function TraditionalBeigeMenu(props: ThemeProps) {
             locale={locale}
             copy={copy}
             navStyle={menu.appearance.navStyle}
-            className="sticky top-0 z-10 bg-[var(--menu-bg)]/95"
+            className="sticky top-[calc(5.75rem+env(safe-area-inset-top))] z-10 bg-[var(--menu-bg)]/95"
             itemClassName={(active) => (active ? "text-[#f4e7d2]" : "bg-[#ead7b8] text-[#3b2415]")}
           />
           <main id="menu-content" className={ordering.bottomPad}>

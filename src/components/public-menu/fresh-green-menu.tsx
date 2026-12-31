@@ -149,7 +149,7 @@ export function FreshGreenMenu(props: ThemeProps) {
         <a href="#menu-content" className="sr-only focus:not-sr-only focus:absolute focus:z-20 focus:bg-[#f6f3ea] focus:px-4 focus:py-2">
           {copy.skipToMenu}
         </a>
-        <header className="relative z-20 shrink-0">
+        <header className="sticky top-0 z-30 shrink-0 bg-[var(--menu-bg)] pt-[env(safe-area-inset-top)]">
           <div className="mx-auto flex w-full max-w-5xl items-center justify-between gap-3 px-3 py-3 @xl:hidden">
             <BrandMark
               menu={menu}
