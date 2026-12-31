@@ -7,6 +7,8 @@ const nextConfig: NextConfig = {
   // could not be loaded into the browser before the click.
   partialPrefetching: false,
   experimental: {
+    // Root layout lives under [locale], so unmatched URLs need a full-document 404.
+    globalNotFound: true,
     // How long (seconds) the browser may reuse a dashboard page it already has.
     // Server actions that call revalidatePath clear it immediately.
     staleTimes: {

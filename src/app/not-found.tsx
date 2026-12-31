@@ -1,25 +1,47 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 
-import { NotFoundState } from "@/components/states/not-found-state";
-import { getDictionary } from "@/lib/i18n/dictionaries";
+import { PlatformBrandStyle } from "@/components/business/platform-brand-style";
+import { NotFoundDocumentAttrs } from "@/components/states/not-found-document-attrs";
+import { NotFoundScreen } from "@/components/states/not-found-screen";
+import { LoadingState } from "@/components/states/loading-state";
+import { loadPlatformBrand } from "@/lib/homepage/platform-brand";
+import { resolveRequestLocale } from "@/lib/i18n/request-locale";
+import { requestPathname } from "@/middleware-path";
+
+import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Page not found",
+  title: "404",
   robots: { index: false, follow: false },
 };
 
 export default function NotFound() {
-  const en = getDictionary("en");
-  const ar = getDictionary("ar");
-  const fr = getDictionary("fr");
+  return (
+    <div className="flex min-h-dvh flex-col bg-background font-sans text-foreground">
+      <Suspense fallback={<LoadingState fullscreen />}>
+        <LocalizedRootNotFound />
+      </Suspense>
+    </div>
+  );
+}
+
+async function LocalizedRootNotFound() {
+  const locale = await resolveRequestLocale();
+  const pathname = await requestPathname();
+  const brand = await loadPlatformBrand(locale);
 
   return (
-    <main className="flex flex-1 flex-col justify-center">
-      <NotFoundState
-        title={`${en.states.notFoundTitle} / ${ar.states.notFoundTitle} / ${fr.states.notFoundTitle}`}
-        description={`${en.states.notFoundDescription} ${ar.states.notFoundDescription} ${fr.states.notFoundDescription}`}
-        actionLabel={`${en.states.backHome} / ${ar.states.backHome} / ${fr.states.backHome}`}
+    <>
+      <PlatformBrandStyle color={brand.brandColor} />
+      <NotFoundDocumentAttrs locale={locale} />
+      <NotFoundScreen
+        locale={locale}
+        pathname={pathname}
+        standalone
+        brandName={brand.name}
+        logoUrl={brand.logoUrl}
       />
-    </main>
+    </>
   );
 }

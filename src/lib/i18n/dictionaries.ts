@@ -288,7 +288,7 @@ const en = {
   states: {
     loading: "Loading",
     notFoundTitle: "Page not found",
-    notFoundDescription: "This address does not match a page in Menor.",
+    notFoundDescription: "This address does not match a page. Check the link, or return home.",
     backHome: "Back to home",
     errorTitle: "Something went wrong",
     errorDescription: "This page could not be loaded. Try again.",
@@ -444,7 +444,7 @@ const ar = {
   states: {
     loading: "جار التحميل",
     notFoundTitle: "الصفحة غير موجودة",
-    notFoundDescription: "هذا العنوان لا يطابق صفحة في مينور.",
+    notFoundDescription: "هذا العنوان لا يطابق أي صفحة. تحقق من الرابط أو عد إلى الرئيسية.",
     backHome: "العودة إلى الرئيسية",
     errorTitle: "حدث خطأ",
     errorDescription: "تعذر تحميل هذه الصفحة. حاول مرة أخرى.",
@@ -600,7 +600,7 @@ const fr = {
   states: {
     loading: "Chargement",
     notFoundTitle: "Page introuvable",
-    notFoundDescription: "Cette adresse ne correspond à aucune page de Menor.",
+    notFoundDescription: "Cette adresse ne correspond à aucune page. Vérifiez le lien, ou revenez à l'accueil.",
     backHome: "Retour à l'accueil",
     errorTitle: "Une erreur s'est produite",
     errorDescription: "Cette page n'a pas pu être chargée. Réessayez.",

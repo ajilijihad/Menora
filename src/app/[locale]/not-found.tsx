@@ -1,23 +1,21 @@
-"use client";
+import { Suspense } from "react";
 
-import { usePathname } from "next/navigation";
-
-import { NotFoundState } from "@/components/states/not-found-state";
-import { getDictionary } from "@/lib/i18n/dictionaries";
-import { localeFromPathname } from "@/lib/i18n/locales";
+import { NotFoundScreen } from "@/components/states/not-found-screen";
+import { LoadingState } from "@/components/states/loading-state";
+import { resolveRequestLocale } from "@/lib/i18n/request-locale";
+import { requestPathname } from "@/middleware-path";
 
 export default function NotFound() {
-  const locale = localeFromPathname(usePathname()) ?? "en";
-  const dict = getDictionary(locale);
-
   return (
-    <main className="flex flex-1 flex-col justify-center">
-      <NotFoundState
-        title={dict.states.notFoundTitle}
-        description={dict.states.notFoundDescription}
-        homeHref={`/${locale}`}
-        actionLabel={dict.states.backHome}
-      />
-    </main>
+    <Suspense fallback={<LoadingState fill />}>
+      <LocalizedNotFound />
+    </Suspense>
   );
+}
+
+async function LocalizedNotFound() {
+  const locale = await resolveRequestLocale();
+  const pathname = await requestPathname();
+
+  return <NotFoundScreen locale={locale} pathname={pathname} />;
 }
