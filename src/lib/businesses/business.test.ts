@@ -33,9 +33,11 @@ describe("business profile validation", () => {
   it("accepts a complete cafe profile and rejects unsafe links", () => {
     const parsed = parseBusinessForm({
       name: "North Cafe",
+      nameAr: "مقهى الشمال",
       slug: "north-cafe",
       businessType: "cafe",
       description: "Coffee and pastries",
+      descriptionAr: "قهوة ومعجنات",
       phone: "+1 202 555 0100",
       whatsapp: "+966 50 123 4567",
       address: "12 Market Street",
@@ -64,6 +66,8 @@ describe("business profile validation", () => {
     assert.equal(parsed.data.openingHours.sunday.closed, true);
     assert.equal(parsed.data.socialLinks.instagram, "https://instagram.com/north");
     assert.equal(parsed.data.whatsapp, "+966 50 123 4567");
+    assert.equal(parsed.data.nameAr, "مقهى الشمال");
+    assert.equal(parsed.data.descriptionAr, "قهوة ومعجنات");
 
     const openAllDay = parseBusinessForm({
       name: "All Day Cafe",

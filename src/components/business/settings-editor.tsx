@@ -37,6 +37,9 @@ import { saveBusinessAction } from "@/modules/businesses/actions";
 const fieldClassName =
   "h-11 w-full rounded-xl border border-line bg-surface px-3 text-sm text-foreground outline-none transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:cursor-not-allowed disabled:bg-surface-muted disabled:text-muted";
 
+const textareaClassName =
+  "min-h-[8.5rem] w-full resize-y rounded-xl border border-line bg-surface px-3 py-2 text-sm text-foreground outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand";
+
 const sections = ["business-info", "opening-hours", "social-links", "media", "localization", "currency", "sound", "advanced"] as const;
 const createSections = ["business-info", "opening-hours", "social-links", "media", "localization"] as const;
 
@@ -78,6 +81,7 @@ export function SettingsEditor({
   const [hours, setHours] = useState<OpeningHours>(() => normalizeOpeningHours(values.hours));
   const [slug, setSlug] = useState(values.slug);
   const [descriptionCount, setDescriptionCount] = useState(values.description.length);
+  const [descriptionArCount, setDescriptionArCount] = useState(values.descriptionAr.length);
   const [active, setActive] = useState<(typeof sections)[number]>("business-info");
   const [copied, setCopied] = useState(false);
   const fieldError = (field: BusinessField) => {
@@ -93,6 +97,7 @@ export function SettingsEditor({
     setHours(normalizeOpeningHours(values.hours));
     setSlug(values.slug);
     setDescriptionCount(values.description.length);
+    setDescriptionArCount(values.descriptionAr.length);
   }
 
   useEffect(() => {
@@ -225,70 +230,83 @@ export function SettingsEditor({
       <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1.45fr)_minmax(18rem,0.8fr)]">
         <div className="flex min-w-0 flex-col gap-4">
           <Section id="business-info" icon={<Store className="size-4" aria-hidden="true" />} title={copy.infoTitle} hint={copy.infoHint}>
-            <div className="grid gap-4 lg:grid-cols-2">
-              <div className="flex flex-col gap-4">
-                <Field label={copy.fields.name} htmlFor="name" required error={fieldError("name")}>
-                  <input id="name" name="name" required defaultValue={values.name} autoComplete="organization" className={fieldClassName} />
-                </Field>
-                <Field label={copy.fields.type} htmlFor="businessType" error={fieldError("businessType")}>
-                  <Select
-                    id="businessType"
-                    name="businessType"
-                    defaultValue={values.businessType}
-                    options={(["restaurant", "cafe", "bakery", "other"] as const).map((type) => ({ value: type, label: copy.types[type] }))}
-                    className={fieldClassName}
-                  />
-                </Field>
-                <Field label={copy.fields.description} htmlFor="description" error={fieldError("description")}>
-                  <textarea
-                    id="description"
-                    name="description"
-                    rows={5}
-                    maxLength={descriptionLimit}
-                    defaultValue={values.description}
-                    onChange={(event) => setDescriptionCount(event.target.value.length)}
-                    className="w-full rounded-xl border border-line bg-surface px-3 py-2 text-sm text-foreground outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
-                  />
-                  <p className="text-end text-xs text-muted">{descriptionCount}/{descriptionLimit}</p>
-                </Field>
-              </div>
-              <div className="flex flex-col gap-4">
-                <Field label={copy.fields.slug} htmlFor="slug" required error={fieldError("slug")}>
-                  <input id="slug" name="slug" required value={slug} onChange={(event) => setSlug(event.target.value)} autoComplete="off" className={fieldClassName} />
-                  <div className="mt-2 flex items-center gap-2 text-xs text-muted">
-                    <span className="min-w-0 flex-1 truncate">{menuUrl}</span>
-                    <button type="button" onClick={copyMenuUrl} className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg border border-line text-foreground hover:bg-surface-muted" aria-label={copy.copyUrl}>
-                      {copied ? <Check className="size-3.5 text-emerald-600" aria-hidden="true" /> : <Copy className="size-3.5" aria-hidden="true" />}
-                    </button>
-                  </div>
-                  <p className="text-xs text-muted">{copy.slugRule}</p>
-                </Field>
-                <Field label={copy.fields.phone} htmlFor="phone" error={fieldError("phone")}>
-                  <span className="relative block">
-                    <Phone className="pointer-events-none absolute start-3 top-3 size-4 text-muted" aria-hidden="true" />
-                    <input id="phone" name="phone" type="tel" defaultValue={values.phone} autoComplete="tel" className={`${fieldClassName} ps-9`} />
-                  </span>
-                </Field>
-                <Field label={copy.fields.whatsapp} htmlFor="whatsapp" error={fieldError("whatsapp")}>
-                  <span className="relative block">
-                    <Phone className="pointer-events-none absolute start-3 top-3 size-4 text-muted" aria-hidden="true" />
-                    <input id="whatsapp" name="whatsapp" type="tel" defaultValue={values.whatsapp} autoComplete="tel" className={`${fieldClassName} ps-9`} />
-                  </span>
-                  <p className="text-xs text-muted">{copy.fields.whatsappHint}</p>
-                </Field>
-                <Field label={copy.fields.address} htmlFor="address" error={fieldError("address")}>
-                  <span className="relative block">
-                    <MapPin className="pointer-events-none absolute start-3 top-3 size-4 text-muted" aria-hidden="true" />
-                    <input id="address" name="address" defaultValue={values.address} autoComplete="street-address" className={`${fieldClassName} ps-9`} />
-                  </span>
-                </Field>
-                <Field label={copy.fields.mapUrl} htmlFor="mapUrl" error={fieldError("mapUrl")}>
-                  <span className="relative block">
-                    <Link2 className="pointer-events-none absolute start-3 top-3 size-4 text-muted" aria-hidden="true" />
-                    <input id="mapUrl" name="mapUrl" type="url" defaultValue={values.mapUrl} autoComplete="url" className={`${fieldClassName} ps-9`} />
-                  </span>
-                </Field>
-              </div>
+            <div className="grid items-start gap-4 lg:grid-cols-2">
+              <Field label={copy.fields.name} htmlFor="name" required error={fieldError("name")}>
+                <input id="name" name="name" required defaultValue={values.name} autoComplete="organization" className={fieldClassName} />
+              </Field>
+              <Field label={copy.fields.nameAr} htmlFor="nameAr" error={fieldError("nameAr")}>
+                <input id="nameAr" name="nameAr" defaultValue={values.nameAr} dir="rtl" lang="ar" autoComplete="off" className={fieldClassName} />
+              </Field>
+              <Field label={copy.fields.description} htmlFor="description" error={fieldError("description")}>
+                <textarea
+                  id="description"
+                  name="description"
+                  rows={5}
+                  maxLength={descriptionLimit}
+                  defaultValue={values.description}
+                  onChange={(event) => setDescriptionCount(event.target.value.length)}
+                  className={textareaClassName}
+                />
+                <p className="text-end text-xs text-muted">{descriptionCount}/{descriptionLimit}</p>
+              </Field>
+              <Field label={copy.fields.descriptionAr} htmlFor="descriptionAr" error={fieldError("descriptionAr")}>
+                <textarea
+                  id="descriptionAr"
+                  name="descriptionAr"
+                  rows={5}
+                  maxLength={descriptionLimit}
+                  defaultValue={values.descriptionAr}
+                  dir="rtl"
+                  lang="ar"
+                  onChange={(event) => setDescriptionArCount(event.target.value.length)}
+                  className={textareaClassName}
+                />
+                <p className="text-end text-xs text-muted">{descriptionArCount}/{descriptionLimit}</p>
+              </Field>
+              <Field label={copy.fields.type} htmlFor="businessType" error={fieldError("businessType")}>
+                <Select
+                  id="businessType"
+                  name="businessType"
+                  defaultValue={values.businessType}
+                  options={(["restaurant", "cafe", "bakery", "other"] as const).map((type) => ({ value: type, label: copy.types[type] }))}
+                  className={fieldClassName}
+                />
+              </Field>
+              <Field label={copy.fields.slug} htmlFor="slug" required error={fieldError("slug")}>
+                <input id="slug" name="slug" required value={slug} onChange={(event) => setSlug(event.target.value)} autoComplete="off" className={fieldClassName} />
+                <div className="mt-2 flex items-center gap-2 text-xs text-muted">
+                  <span className="min-w-0 flex-1 truncate">{menuUrl}</span>
+                  <button type="button" onClick={copyMenuUrl} className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg border border-line text-foreground hover:bg-surface-muted" aria-label={copy.copyUrl}>
+                    {copied ? <Check className="size-3.5 text-emerald-600" aria-hidden="true" /> : <Copy className="size-3.5" aria-hidden="true" />}
+                  </button>
+                </div>
+                <p className="text-xs text-muted">{copy.slugRule}</p>
+              </Field>
+              <Field label={copy.fields.phone} htmlFor="phone" error={fieldError("phone")}>
+                <span className="relative block">
+                  <Phone className="pointer-events-none absolute start-3 top-3 size-4 text-muted" aria-hidden="true" />
+                  <input id="phone" name="phone" type="tel" defaultValue={values.phone} autoComplete="tel" className={`${fieldClassName} ps-9`} />
+                </span>
+              </Field>
+              <Field label={copy.fields.whatsapp} htmlFor="whatsapp" error={fieldError("whatsapp")}>
+                <span className="relative block">
+                  <Phone className="pointer-events-none absolute start-3 top-3 size-4 text-muted" aria-hidden="true" />
+                  <input id="whatsapp" name="whatsapp" type="tel" defaultValue={values.whatsapp} autoComplete="tel" className={`${fieldClassName} ps-9`} />
+                </span>
+                <p className="text-xs text-muted">{copy.fields.whatsappHint}</p>
+              </Field>
+              <Field label={copy.fields.address} htmlFor="address" error={fieldError("address")}>
+                <span className="relative block">
+                  <MapPin className="pointer-events-none absolute start-3 top-3 size-4 text-muted" aria-hidden="true" />
+                  <input id="address" name="address" defaultValue={values.address} autoComplete="street-address" className={`${fieldClassName} ps-9`} />
+                </span>
+              </Field>
+              <Field label={copy.fields.mapUrl} htmlFor="mapUrl" error={fieldError("mapUrl")}>
+                <span className="relative block">
+                  <Link2 className="pointer-events-none absolute start-3 top-3 size-4 text-muted" aria-hidden="true" />
+                  <input id="mapUrl" name="mapUrl" type="url" defaultValue={values.mapUrl} autoComplete="url" className={`${fieldClassName} ps-9`} />
+                </span>
+              </Field>
             </div>
           </Section>
 

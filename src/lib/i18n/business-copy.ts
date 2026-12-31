@@ -30,9 +30,11 @@ export type BusinessCopy = {
   emptyDescription: string;
   fields: {
     name: string;
+    nameAr: string;
     slug: string;
     type: string;
     description: string;
+    descriptionAr: string;
     phone: string;
     whatsapp: string;
     whatsappHint: string;
@@ -139,9 +141,11 @@ export const businessCopyEn: BusinessCopy = {
   emptyDescription: "No description yet.",
   fields: {
     name: "Business name",
+    nameAr: "Business name in Arabic",
     slug: "Public slug",
     type: "Business type",
     description: "Description",
+    descriptionAr: "Description in Arabic",
     phone: "Phone number",
     whatsapp: "WhatsApp number",
     whatsappHint: "Used to send delivery locations to drivers from the POS.",
@@ -303,9 +307,11 @@ export const businessCopyAr: BusinessCopy = {
   emptyDescription: "لا يوجد وصف بعد.",
   fields: {
     name: "اسم العمل",
+    nameAr: "اسم المطعم بالعربية",
     slug: "المعرّف العام",
     type: "نوع العمل",
     description: "الوصف",
+    descriptionAr: "الوصف بالعربية",
     phone: "رقم الهاتف",
     whatsapp: "رقم واتساب",
     whatsappHint: "يُستخدم لإرسال مواقع التوصيل إلى المندوبين من نقطة البيع.",

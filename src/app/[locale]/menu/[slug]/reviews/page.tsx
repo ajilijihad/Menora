@@ -10,6 +10,7 @@ import { LoadingState } from "@/components/states/loading-state";
 import { getDictionary } from "@/lib/i18n/dictionaries";
 import { isLocale, type Locale } from "@/lib/i18n/locales";
 import { isPublicSlug } from "@/lib/businesses/slug";
+import { localizedPublicMenu } from "@/lib/menus/public-menu";
 import { getPublishedMenu } from "@/modules/menus/public-query";
 import {
   getPublishedRatingSummary,
@@ -71,7 +72,7 @@ async function MenuReviewsContent({ params }: PageProps) {
   const result = await getPublishedMenu(slug);
   if (result.status !== "ready") notFound();
 
-  const menu = result.menu;
+  const menu = localizedPublicMenu(result.menu, locale);
   const [summary, reviews] = await Promise.all([
     getPublishedRatingSummary(menu.businessId),
     listPublishedReviews(menu.businessId),

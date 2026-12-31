@@ -8,7 +8,7 @@ import type { OrdersCopy } from "@/lib/i18n/orders-copy";
 import type { PublicMenuCopy } from "@/lib/i18n/public-menu-copy";
 import type { ReservationsCopy } from "@/lib/i18n/reservations-copy";
 import type { Locale } from "@/lib/i18n/locales";
-import type { PublicMenu } from "@/lib/menus/public-menu";
+import { localizedPublicMenu, type PublicMenu } from "@/lib/menus/public-menu";
 import { normalizeCouponCode } from "@/lib/orders/coupons";
 import type {
   PublicReservationFloorElement,
@@ -106,6 +106,7 @@ function MenuViewInner({
   initialCouponCode = null,
   bilingual = true,
 }: MenuViewProps) {
+  const displayMenu = localizedPublicMenu(menu, locale);
   const orderingEnabled = menu.ordering.enabled;
   const reservationEnabled = menu.ordering.reservationEnabled;
   const searchParams = useSearchParams();
@@ -218,7 +219,7 @@ function MenuViewInner({
   if (mode === null && ordersCopy) {
     return (
       <MenuOrderingGate
-        menu={menu}
+        menu={displayMenu}
         locale={locale}
         copy={ordersCopy}
         menuCopy={copy}
@@ -240,7 +241,7 @@ function MenuViewInner({
   ) {
     return (
       <MenuReservationForm
-        menu={menu}
+        menu={displayMenu}
         locale={locale}
         copy={reservationsCopy}
         tables={reservationTables}
@@ -257,7 +258,7 @@ function MenuViewInner({
     </a>
   ) : null;
   const props = {
-    menu,
+    menu: displayMenu,
     locale,
     copy,
     query,

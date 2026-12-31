@@ -83,9 +83,11 @@ function adminClient() {
 
 function profilePayload(data: {
   name: string;
+  nameAr: string | null;
   slug: string;
   businessType: "restaurant" | "cafe" | "bakery" | "other";
   description: string | null;
+  descriptionAr: string | null;
   phone: string | null;
   whatsapp: string | null;
   address: string | null;
@@ -97,9 +99,11 @@ function profilePayload(data: {
 }) {
   return {
     name: data.name,
+    name_ar: data.nameAr,
     slug: data.slug,
     business_type: data.businessType,
     description: data.description,
+    description_ar: data.descriptionAr,
     phone: data.phone,
     whatsapp: data.whatsapp,
     address: data.address,
@@ -109,6 +113,16 @@ function profilePayload(data: {
     default_language: data.defaultLanguage,
     time_zone: data.timeZone,
   };
+}
+
+function missingArabicColumns(error: { message?: string } | null): boolean {
+  const message = error?.message ?? "";
+  return message.includes("name_ar") || message.includes("description_ar");
+}
+
+function withoutArabicColumns<T extends { name_ar?: string | null; description_ar?: string | null }>(payload: T) {
+  const { name_ar: _nameAr, description_ar: _descriptionAr, ...rest } = payload;
+  return rest;
 }
 
 type ImageChoice =
@@ -239,7 +253,17 @@ async function insertBusiness(
       is_published: false,
       ...payload,
     });
-    const missingWhatsApp = (inserted.error?.message ?? "").includes("whatsapp");
+    const missingArabic = missingArabicColumns(inserted.error);
+    const withoutArabic = missingArabic
+      ? await supabase.from("businesses").insert({
+          id: businessId,
+          owner_id: ownerId,
+          status: "draft",
+          is_published: false,
+          ...withoutArabicColumns(payload),
+        })
+      : inserted;
+    const missingWhatsApp = (withoutArabic.error?.message ?? "").includes("whatsapp");
     const error = missingWhatsApp
       ? (
           await supabase.from("businesses").insert({
@@ -260,13 +284,13 @@ async function insertBusiness(
             time_zone: payload.time_zone,
           })
         ).error
-      : inserted.error;
+      : withoutArabic.error;
 
-    if (!error && !(missingWhatsApp && data.whatsapp)) {
+    if (!error && !(missingWhatsApp && data.whatsapp) && !(missingArabic && (data.nameAr || data.descriptionAr))) {
       return { ok: true };
     }
 
-    if (!error || (missingWhatsApp && data.whatsapp)) {
+    if (!error || (missingWhatsApp && data.whatsapp) || (missingArabic && (data.nameAr || data.descriptionAr))) {
       return { ok: false, message: "save_failed" };
     }
 
@@ -377,7 +401,11 @@ export async function saveBusinessAction(
       ...(nextCurrency ? { currency: nextCurrency } : {}),
     };
     const updated = await supabase.from("businesses").update(payload).eq("id", existingId);
-    const missingWhatsApp = (updated.error?.message ?? "").includes("whatsapp");
+    const missingArabic = missingArabicColumns(updated.error);
+    const withoutArabic = missingArabic
+      ? await supabase.from("businesses").update(withoutArabicColumns(payload)).eq("id", existingId)
+      : updated;
+    const missingWhatsApp = (withoutArabic.error?.message ?? "").includes("whatsapp");
     const error = missingWhatsApp
       ? (
           await supabase
@@ -398,9 +426,13 @@ export async function saveBusinessAction(
             })
             .eq("id", existingId)
         ).error
-      : updated.error;
+      : withoutArabic.error;
 
-    if (error || (missingWhatsApp && parsed.data.whatsapp)) {
+    if (
+      error
+      || (missingWhatsApp && parsed.data.whatsapp)
+      || (missingArabic && (parsed.data.nameAr || parsed.data.descriptionAr))
+    ) {
       return failure(error?.code === "23505" ? "slug_taken" : "save_failed", values, {
         slug: error?.code === "23505" ? "slug_taken" : undefined,
       });

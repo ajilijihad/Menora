@@ -5,9 +5,11 @@ export type BusinessRecord = {
   id: string;
   role: BusinessRole;
   name: string;
+  nameAr: string | null;
   slug: string;
   businessType: BusinessType;
   description: string | null;
+  descriptionAr: string | null;
   phone: string | null;
   whatsapp: string | null;
   address: string | null;

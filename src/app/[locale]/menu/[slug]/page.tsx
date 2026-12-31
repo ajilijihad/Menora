@@ -12,6 +12,7 @@ import { getPublicEnv } from "@/lib/env/public";
 import { getDictionary } from "@/lib/i18n/dictionaries";
 import { isLocale, LOCALE_COOKIE, menuLanguageChoice } from "@/lib/i18n/locales";
 import { isPublicSlug } from "@/lib/businesses/slug";
+import { localizedPublicMenu } from "@/lib/menus/public-menu";
 import { menuJsonLd } from "@/lib/menus/structured-data";
 import { absoluteMenuUrl, publishedMenuMetadata } from "@/lib/seo/public-metadata";
 import { isCustomerAccount } from "@/lib/auth/account-kind";
@@ -59,10 +60,11 @@ export async function generateMetadata({ params }: MenuPageProps): Promise<Metad
     };
   }
 
-  const description = (result.menu.description ?? result.menu.name).slice(0, 180);
+  const localized = localizedPublicMenu(result.menu, locale);
+  const description = (localized.description ?? localized.name).slice(0, 180);
   const app = publicApp();
   return publishedMenuMetadata({
-    name: result.menu.name,
+    name: localized.name,
     description,
     slug: result.menu.slug,
     locale,

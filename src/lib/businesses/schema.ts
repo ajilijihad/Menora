@@ -85,9 +85,11 @@ export const businessMessageCodes = [
 export type BusinessMessageCode = (typeof businessMessageCodes)[number];
 export type BusinessField =
   | "name"
+  | "nameAr"
   | "slug"
   | "businessType"
   | "description"
+  | "descriptionAr"
   | "phone"
   | "whatsapp"
   | "address"
@@ -102,9 +104,11 @@ export type BusinessFieldErrors = Partial<Record<BusinessField, BusinessMessageC
 
 export type BusinessInput = {
   name: string;
+  nameAr: string | null;
   slug: string;
   businessType: BusinessType;
   description: string | null;
+  descriptionAr: string | null;
   phone: string | null;
   whatsapp: string | null;
   address: string | null;
@@ -184,9 +188,11 @@ export const descriptionLimit = 2000;
 
 const businessProfileSchema = z.object({
   name: z.string().min(1).max(120),
+  nameAr: z.string().max(120).nullable(),
   slug: z.string().refine(isPublicSlug),
   businessType: z.enum(businessTypes),
   description: z.string().max(descriptionLimit).nullable(),
+  descriptionAr: z.string().max(descriptionLimit).nullable(),
   phone: z.string().regex(phonePattern).nullable(),
   whatsapp: z.string().regex(phonePattern).nullable(),
   address: z.string().min(1).max(300).nullable(),
@@ -307,9 +313,11 @@ export function parseWhatsApp(value: unknown): string | null {
 
 export type BusinessFormValues = {
   name: string;
+  nameAr: string;
   slug: string;
   businessType: string;
   description: string;
+  descriptionAr: string;
   phone: string;
   whatsapp: string;
   address: string;
@@ -350,9 +358,11 @@ export function readBusinessFormValues(source: Record<string, unknown>): Busines
 
   return {
     name: text(source.name),
+    nameAr: text(source.nameAr),
     slug: text(source.slug),
     businessType: text(source.businessType),
     description: text(source.description),
+    descriptionAr: text(source.descriptionAr),
     phone: text(source.phone),
     whatsapp: text(source.whatsapp),
     address: text(source.address),
@@ -366,9 +376,11 @@ export function readBusinessFormValues(source: Record<string, unknown>): Busines
 
 const fieldByPath: Record<string, BusinessField> = {
   name: "name",
+  nameAr: "nameAr",
   slug: "slug",
   businessType: "businessType",
   description: "description",
+  descriptionAr: "descriptionAr",
   phone: "phone",
   whatsapp: "whatsapp",
   address: "address",
@@ -384,9 +396,10 @@ function fieldMessage(field: BusinessField, name: string, address: string | null
     return name.length > 120 ? "name_too_long" : "name_required";
   }
 
+  if (field === "nameAr") return "name_too_long";
   if (field === "slug") return "slug_invalid";
   if (field === "businessType") return "type_invalid";
-  if (field === "description") return "description_too_long";
+  if (field === "description" || field === "descriptionAr") return "description_too_long";
   if (field === "phone" || field === "whatsapp") return "phone_invalid";
   if (field === "address") return address && address.length > 300 ? "address_too_long" : "address_too_long";
   if (field === "mapUrl") return "map_invalid";
@@ -398,9 +411,11 @@ function fieldMessage(field: BusinessField, name: string, address: string | null
 
 export function parseBusinessForm(source: Record<string, unknown>): BusinessParseResult {
   const name = text(source.name);
+  const nameAr = optionalText(source.nameAr);
   const requestedSlug = text(source.slug);
   const slug = requestedSlug || slugifyName(name) || "business";
   const description = optionalText(source.description);
+  const descriptionAr = optionalText(source.descriptionAr);
   const phone = optionalText(source.phone);
   const whatsapp = optionalText(source.whatsapp);
   const address = optionalText(source.address);
@@ -416,9 +431,11 @@ export function parseBusinessForm(source: Record<string, unknown>): BusinessPars
 
   const candidate = {
     name,
+    nameAr,
     slug,
     businessType: text(source.businessType),
     description,
+    descriptionAr,
     phone,
     whatsapp,
     address,

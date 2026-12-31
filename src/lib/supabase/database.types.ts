@@ -85,8 +85,10 @@ export type Database = {
           id: string;
           owner_id: string;
           name: string;
+          name_ar: string | null;
           slug: string;
           description: string | null;
+          description_ar: string | null;
           currency: string;
           status: BusinessStatus;
           is_published: boolean;
@@ -112,8 +114,10 @@ export type Database = {
           id?: string;
           owner_id: string;
           name: string;
+          name_ar?: string | null;
           slug: string;
           description?: string | null;
+          description_ar?: string | null;
           currency?: string;
           status?: BusinessStatus;
           is_published?: boolean;
@@ -137,8 +141,10 @@ export type Database = {
         };
         Update: {
           name?: string;
+          name_ar?: string | null;
           slug?: string;
           description?: string | null;
+          description_ar?: string | null;
           currency?: string;
           status?: BusinessStatus;
           is_published?: boolean;
@@ -2403,8 +2409,10 @@ export type Database = {
         Row: {
           id: string | null;
           name: string | null;
+          name_ar: string | null;
           slug: string | null;
           description: string | null;
+          description_ar: string | null;
           currency: string | null;
           business_type: string | null;
           logo_path: string | null;
@@ -2750,6 +2758,8 @@ export type Database = {
           social_links: Json;
           default_language: string;
           time_zone: string;
+          name_ar: string | null;
+          description_ar: string | null;
         }[];
       };
       published_ordering_settings: {

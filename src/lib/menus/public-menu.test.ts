@@ -6,6 +6,7 @@ import { isPublicMenuPath, menuLanguageChoice, publicMenuRewritePath } from "@/l
 import {
   assemblePublicMenu,
   filterPublicMenu,
+  localizedPublicMenu,
   isRestaurantOpenNow,
   parseMenuTheme,
   resolveMenuTheme,
@@ -40,8 +41,10 @@ describe("public menu assembly", () => {
       businessId,
       business: {
         name: "Harbor Grill",
+        name_ar: "هاربر جريل",
         slug: "harbor-grill",
         description: "Wood fire",
+        description_ar: "شواء على الحطب",
         currency: "USD",
         business_type: "restaurant",
         phone: "+1 202 555 0147",
@@ -119,6 +122,11 @@ describe("public menu assembly", () => {
     assert.equal(menu.theme, "clean-light");
     assert.equal(menu.mapUrl, null);
     assert.equal(menu.phone, "+1 202 555 0147");
+    assert.equal(menu.nameAr, "هاربر جريل");
+    assert.equal(menu.descriptionAr, "شواء على الحطب");
+    assert.equal(localizedPublicMenu(menu, "ar").name, "هاربر جريل");
+    assert.equal(localizedPublicMenu(menu, "ar").description, "شواء على الحطب");
+    assert.equal(localizedPublicMenu(menu, "en").name, "Harbor Grill");
     assert.equal(menu.timeZone, "UTC");
     assert.equal(menu.featured.length, 1);
     assert.equal(menu.featured[0]?.unavailable, true);

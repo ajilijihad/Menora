@@ -120,8 +120,10 @@ export type PublicMenu = {
   businessId: string;
   slug: string;
   name: string;
+  nameAr: string | null;
   businessType: BusinessType;
   description: string | null;
+  descriptionAr: string | null;
   currency: string;
   theme: MenuTheme;
   appearance: MenuAppearance;
@@ -191,6 +193,17 @@ export function resolveMenuTheme(stored: string | null | undefined, businessType
   return "modern-dark";
 }
 
+export function localizedPublicMenu(menu: PublicMenu, locale: Locale): PublicMenu {
+  const name = localizedText(locale, menu.name, menu.nameAr);
+  const description =
+    locale === "ar" ? (menu.descriptionAr ?? menu.description) : menu.description;
+  if (name === menu.name && description === menu.description) {
+    return menu;
+  }
+
+  return { ...menu, name, description };
+}
+
 export function localizedText(locale: Locale, english: string, arabic: string | null): string {
   if (locale === "ar") {
     const arabicText = arabic?.trim() ?? "";
@@ -258,8 +271,10 @@ export function phoneHref(phone: string | null): string | null {
 
 type BusinessSource = {
   name?: unknown;
+  name_ar?: unknown;
   slug?: unknown;
   description?: unknown;
+  description_ar?: unknown;
   currency?: unknown;
   business_type?: unknown;
   logo_path?: unknown;
@@ -408,8 +423,10 @@ export function assemblePublicMenu(input: {
     businessId: input.businessId,
     slug,
     name,
+    nameAr: optionalText(input.business.name_ar),
     businessType,
     description: optionalText(input.business.description),
+    descriptionAr: optionalText(input.business.description_ar),
     currency,
     theme: appearance.theme,
     appearance,

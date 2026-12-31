@@ -134,8 +134,10 @@ export function appearancePreview(
     businessId: business.id,
     business: {
       name: business.name,
+      name_ar: business.nameAr,
       slug: business.slug,
       description: business.description,
+      description_ar: business.descriptionAr,
       currency: rows.currency,
       business_type: business.businessType,
       logo_path: business.logoPath,

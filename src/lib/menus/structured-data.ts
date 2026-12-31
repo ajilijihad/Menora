@@ -1,7 +1,7 @@
 import { weekDays, type WeekDay } from "@/lib/businesses/schema";
 import type { Locale } from "@/lib/i18n/locales";
 import { currencyExponent, formatMinor } from "@/lib/menus/money";
-import { localizedText, type PublicMenu } from "@/lib/menus/public-menu";
+import { localizedPublicMenu, localizedText, type PublicMenu } from "@/lib/menus/public-menu";
 
 const schemaDays: Record<WeekDay, string> = {
   monday: "Monday",
@@ -24,7 +24,8 @@ const businessTypes = {
  * A layout theme is not treated as the business type.
  */
 export function menuStructuredData(menu: PublicMenu, locale: Locale, canonicalUrl: string | null): Record<string, unknown> | null {
-  const name = menu.name.trim();
+  const localized = localizedPublicMenu(menu, locale);
+  const name = localized.name.trim();
   if (!name) {
     return null;
   }
@@ -49,7 +50,7 @@ export function menuStructuredData(menu: PublicMenu, locale: Locale, canonicalUr
     name,
     inLanguage: locale,
   };
-  const description = menu.description?.trim();
+  const description = localized.description?.trim();
   if (description) {
     menuNode.description = description;
   }

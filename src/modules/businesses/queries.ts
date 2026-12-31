@@ -19,15 +19,20 @@ import { throwQueryError } from "@/lib/supabase/query-error";
 
 const businessColumns =
   "id, name, slug, business_type, description, phone, address, map_url, opening_hours, social_links, default_language, time_zone, logo_path, cover_path, status, is_published";
-const businessColumnsWithWhatsApp = `${businessColumns}, whatsapp`;
+const businessColumnsWithArabic = `${businessColumns}, name_ar, description_ar`;
+const businessColumnsWithWhatsApp = `${businessColumnsWithArabic}, whatsapp`;
 const businessColumnsWithColor = `${businessColumnsWithWhatsApp}, dashboard_color`;
+const businessColumnsLegacyWhatsApp = `${businessColumns}, whatsapp`;
+const businessColumnsLegacyColor = `${businessColumnsLegacyWhatsApp}, dashboard_color`;
 
 type BusinessRow = {
   id: string;
   name: string;
+  name_ar?: string | null;
   slug: string;
   business_type: string;
   description: string | null;
+  description_ar?: string | null;
   phone: string | null;
   whatsapp?: string | null;
   address: string | null;
@@ -68,9 +73,11 @@ function toRecord(role: BusinessRole, row: BusinessRow): BusinessRecord {
     id: row.id,
     role,
     name: row.name,
+    nameAr: optionalProfileText(row.name_ar),
     slug: row.slug,
     businessType: businessType(row.business_type),
     description: row.description,
+    descriptionAr: optionalProfileText(row.description_ar),
     phone: row.phone,
     whatsapp: parseWhatsApp(row.whatsapp),
     address: row.address,
@@ -99,40 +106,70 @@ function missingWhatsApp(error: { message?: string; code?: string } | null): boo
   return missingColumn(error, "whatsapp");
 }
 
+function missingArabic(error: { message?: string; code?: string } | null): boolean {
+  return missingColumn(error, "name_ar") || missingColumn(error, "description_ar");
+}
+
+function optionalProfileText(value: string | null | undefined): string | null {
+  const trimmed = value?.trim() ?? "";
+  return trimmed.length > 0 ? trimmed : null;
+}
+
+const businessColumnSets = [
+  businessColumnsWithColor,
+  businessColumnsLegacyColor,
+  businessColumnsWithWhatsApp,
+  businessColumnsLegacyWhatsApp,
+  businessColumnsWithArabic,
+  businessColumns,
+] as const;
+
+function shouldRetryBusinessColumns(error: { message?: string; code?: string } | null): boolean {
+  return missingArabic(error) || missingDashboardColor(error) || missingWhatsApp(error);
+}
+
+type MemberBusinessQuery = {
+  data: unknown;
+  error: { message?: string; code?: string } | null;
+};
+
+async function loadMemberBusinesses(
+  userId: string,
+  businessId?: string,
+): Promise<MemberBusinessQuery> {
+  const supabase = await createServerSupabaseClient();
+  let last: MemberBusinessQuery = { data: null, error: null };
+
+  for (const columns of businessColumnSets) {
+    const query = supabase
+      .from("business_members")
+      .select(`role, businesses(${columns})`)
+      .eq("user_id", userId);
+    last = businessId
+      ? await query.eq("business_id", businessId).maybeSingle()
+      : await query.order("created_at", { ascending: true });
+    if (!last.error || !shouldRetryBusinessColumns(last.error)) {
+      return last;
+    }
+  }
+
+  return last;
+}
+
 export const listMyBusinesses = cache(async function listMyBusinesses(): Promise<BusinessRecord[]> {
   const user = await getAuthenticatedUser();
   if (!user) {
     return [];
   }
 
-  const supabase = await createServerSupabaseClient();
-  const listed = await supabase
-    .from("business_members")
-    .select(`role, businesses(${businessColumnsWithColor})`)
-    .eq("user_id", user.id)
-    .order("created_at", { ascending: true });
-  const withoutColor = listed.error && (missingDashboardColor(listed.error) || missingWhatsApp(listed.error))
-    ? await supabase
-        .from("business_members")
-        .select(`role, businesses(${businessColumnsWithWhatsApp})`)
-        .eq("user_id", user.id)
-        .order("created_at", { ascending: true })
-    : listed;
-  const fallback = withoutColor.error && missingWhatsApp(withoutColor.error)
-    ? await supabase
-        .from("business_members")
-        .select(`role, businesses(${businessColumns})`)
-        .eq("user_id", user.id)
-        .order("created_at", { ascending: true })
-    : withoutColor;
-  const { data, error } = fallback;
+  const { data, error } = await loadMemberBusinesses(user.id);
 
   if (error) {
     throwQueryError(error);
   }
 
   const businesses: BusinessRecord[] = [];
-  for (const member of data ?? []) {
+  for (const member of (data as { role: string; businesses: unknown }[] | null) ?? []) {
     const row = oneBusiness(member.businesses as BusinessRow | BusinessRow[] | null);
     if (!row || !isBusinessRole(member.role)) {
       continue;
@@ -204,39 +241,17 @@ export const getMyBusiness = cache(async function getMyBusiness(businessId: stri
     return null;
   }
 
-  const supabase = await createServerSupabaseClient();
-  const loaded = await supabase
-    .from("business_members")
-    .select(`role, businesses(${businessColumnsWithColor})`)
-    .eq("user_id", user.id)
-    .eq("business_id", id)
-    .maybeSingle();
-  const withoutColor = loaded.error && (missingDashboardColor(loaded.error) || missingWhatsApp(loaded.error))
-    ? await supabase
-        .from("business_members")
-        .select(`role, businesses(${businessColumnsWithWhatsApp})`)
-        .eq("user_id", user.id)
-        .eq("business_id", id)
-        .maybeSingle()
-    : loaded;
-  const fallback = withoutColor.error && missingWhatsApp(withoutColor.error)
-    ? await supabase
-        .from("business_members")
-        .select(`role, businesses(${businessColumns})`)
-        .eq("user_id", user.id)
-        .eq("business_id", id)
-        .maybeSingle()
-    : withoutColor;
-  const { data, error } = fallback;
+  const { data, error } = await loadMemberBusinesses(user.id, id);
 
   if (error) {
     throwQueryError(error);
   }
 
-  const row = oneBusiness((data?.businesses ?? null) as BusinessRow | BusinessRow[] | null);
-  if (!data || !row || !isBusinessRole(data.role)) {
+  const member = data as { role: string; businesses: unknown } | null;
+  const row = oneBusiness((member?.businesses ?? null) as BusinessRow | BusinessRow[] | null);
+  if (!member || !row || !isBusinessRole(member.role)) {
     return null;
   }
 
-  return toRecord(data.role, row);
+  return toRecord(member.role, row);
 });

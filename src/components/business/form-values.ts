@@ -4,9 +4,11 @@ import type { BusinessRecord } from "@/lib/businesses/record";
 export function blankBusinessForm(): BusinessFormValues {
   return {
     name: "",
+    nameAr: "",
     slug: "",
     businessType: "restaurant",
     description: "",
+    descriptionAr: "",
     phone: "",
     whatsapp: "",
     address: "",
@@ -27,9 +29,11 @@ export function blankBusinessForm(): BusinessFormValues {
 export function formValuesFromBusiness(business: BusinessRecord): BusinessFormValues {
   return {
     name: business.name,
+    nameAr: business.nameAr ?? "",
     slug: business.slug,
     businessType: business.businessType,
     description: business.description ?? "",
+    descriptionAr: business.descriptionAr ?? "",
     phone: business.phone ?? "",
     whatsapp: business.whatsapp ?? "",
     address: business.address ?? "",
