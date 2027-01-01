@@ -8,6 +8,7 @@ import { MenuDeliveryInfoBar } from "./menu-delivery-info-bar";
 import { MenuOrderingChrome } from "./menu-ordering-chrome";
 import { MenuPromoOffers } from "./menu-promo-offers";
 import { MenuBookButton, MenuShareButton, MenuTrackingChip } from "./menu-header-actions";
+import { MenuMobileBurger } from "./menu-mobile-tools";
 import { MenuSearchButton, MenuSearchOverlay } from "./menu-search-overlay";
 import {
   BrandMark,
@@ -54,17 +55,12 @@ export function TraditionalBeigeMenu(props: ThemeProps) {
             {copy.skipToMenu}
           </a>
           <div className="sticky top-0 z-20 bg-[var(--menu-bg)]/95 pt-[env(safe-area-inset-top)] backdrop-blur-md">
-            <div className="flex items-center justify-between gap-3 px-3 py-3 @xl:px-5">
-              <MenuSearchButton
-                label={copy.searchLabel}
-                onClick={() => setSearchOpen(true)}
-                className="grid size-10 place-items-center rounded-full border border-[#6b3e26]/30"
-              />
+            <div className="flex items-center justify-between gap-3 px-3 py-2.5 @xl:hidden">
               <BrandMark
                 menu={menu}
-                className="flex min-w-0 flex-col items-center gap-1 text-center"
-                imageClassName="size-12 rounded-full object-cover"
-                subtitle={brandRatingSubtitle(menu, locale, "mt-0.5 [&>p]:justify-center")}
+                className="flex min-w-0 flex-1 items-center gap-2.5"
+                imageClassName="size-11 shrink-0 rounded-full object-cover"
+                subtitle={brandRatingSubtitle(menu, locale)}
               />
               <div className="flex shrink-0 items-center gap-1.5">
                 <MenuTrackingChip
@@ -73,7 +69,54 @@ export function TraditionalBeigeMenu(props: ThemeProps) {
                   count={ordering.trackingCount}
                   onShow={() => ordering.setTrackingCollapsed(false)}
                 />
-                <MenuBookButton menu={menu} ordersCopy={ordersCopy} onRequestReserve={onRequestReserve} />
+                <MenuBookButton
+                  menu={menu}
+                  ordersCopy={ordersCopy}
+                  onRequestReserve={onRequestReserve}
+                  className="inline-flex h-10 items-center rounded-full border border-[#6b3e26]/30 px-3 text-xs font-semibold"
+                />
+                <MenuShareButton
+                  menu={menu}
+                  locale={locale}
+                  className="grid size-10 place-items-center rounded-full border border-[#6b3e26]/30"
+                />
+                <MenuMobileBurger
+                  menu={menu}
+                  locale={locale}
+                  copy={copy}
+                  language={language}
+                  onSearch={() => setSearchOpen(true)}
+                  buttonClassName="grid size-10 place-items-center rounded-full border border-[#6b3e26]/30"
+                  menuClassName="absolute end-0 top-[calc(100%+0.4rem)] z-40 min-w-44 overflow-hidden rounded-2xl border border-[#6b3e26]/25 bg-[#f4e7d2] py-1 shadow-[0_12px_40px_rgba(80,40,10,0.18)]"
+                  itemClassName="flex w-full items-center gap-2 px-3 py-2.5 text-start text-sm text-[#3b2415]"
+                />
+              </div>
+            </div>
+            <div className="hidden items-center justify-between gap-3 px-3 py-3 @xl:flex @xl:px-5">
+              <MenuSearchButton
+                label={copy.searchLabel}
+                onClick={() => setSearchOpen(true)}
+                className="grid size-10 place-items-center rounded-full border border-[#6b3e26]/30"
+              />
+              <BrandMark
+                menu={menu}
+                className="flex min-w-0 items-center gap-2"
+                imageClassName="size-10 rounded-full object-cover"
+                subtitle={brandRatingSubtitle(menu, locale)}
+              />
+              <div className="flex shrink-0 items-center gap-1.5">
+                <MenuTrackingChip
+                  ordersCopy={ordersCopy}
+                  show={ordering.showTrackingChip}
+                  count={ordering.trackingCount}
+                  onShow={() => ordering.setTrackingCollapsed(false)}
+                />
+                <MenuBookButton
+                  menu={menu}
+                  ordersCopy={ordersCopy}
+                  onRequestReserve={onRequestReserve}
+                  className="inline-flex h-10 items-center rounded-full border border-[#6b3e26]/30 px-3 text-xs font-semibold"
+                />
                 <MenuShareButton
                   menu={menu}
                   locale={locale}
@@ -125,7 +168,7 @@ export function TraditionalBeigeMenu(props: ThemeProps) {
             locale={locale}
             copy={copy}
             navStyle={menu.appearance.navStyle}
-            className="sticky top-[calc(5.75rem+env(safe-area-inset-top))] z-10 bg-[var(--menu-bg)]/95"
+            className="sticky top-[calc(4.15rem+env(safe-area-inset-top))] z-10 bg-[var(--menu-bg)]/95 @xl:top-[calc(4.25rem+env(safe-area-inset-top))]"
             itemClassName={(active) => (active ? "text-[#f4e7d2]" : "bg-[#ead7b8] text-[#3b2415]")}
           />
           <main id="menu-content" className={ordering.bottomPad}>
