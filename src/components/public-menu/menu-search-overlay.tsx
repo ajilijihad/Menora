@@ -49,6 +49,45 @@ export function MenuSearchButton({
   );
 }
 
+export function MenuThemeSearchOverlay({
+  open,
+  onCloseSearch,
+  menu,
+  locale,
+  copy,
+  query,
+  onQueryChange,
+  ordering,
+  scheme = "light",
+}: {
+  open: boolean;
+  onCloseSearch: () => void;
+  menu: PublicMenu;
+  locale: Locale;
+  copy: PublicMenuCopy;
+  query: string;
+  onQueryChange: (value: string) => void;
+  ordering?: MenuProductsOrdering;
+  scheme?: "light" | "dark";
+}) {
+  return (
+    <MenuSearchOverlay
+      open={open}
+      onClose={() => {
+        onCloseSearch();
+        onQueryChange("");
+      }}
+      menu={menu}
+      locale={locale}
+      copy={copy}
+      query={query}
+      onQueryChange={onQueryChange}
+      ordering={ordering}
+      scheme={scheme}
+    />
+  );
+}
+
 export function MenuSearchOverlay({
   open,
   onClose,

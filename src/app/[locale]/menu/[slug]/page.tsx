@@ -23,7 +23,7 @@ import {
   listActiveCustomerOrdersForBusiness,
   listCustomerAddresses,
 } from "@/modules/orders/queries";
-import { getPublishedMenu, resolvePublishedSlug } from "@/modules/menus/public-query";
+import { getPublishedMenu, loadPublicMenuEntitlement, resolvePublishedSlug } from "@/modules/menus/public-query";
 import {
   listPublishedReservationFloorElements,
   listPublishedReservationTables,
@@ -62,8 +62,7 @@ export async function generateMetadata({ params }: MenuPageProps): Promise<Metad
   const localized = localizedPublicMenu(result.menu, locale);
   const description = (localized.description ?? localized.name).slice(0, 180);
   const app = publicApp();
-  const { loadBusinessEntitlement } = await import("@/modules/billing/plan-guard");
-  const plan = await loadBusinessEntitlement(result.menu.businessId);
+  const plan = await loadPublicMenuEntitlement(result.menu.slug, result.menu.businessId);
   return {
     ...publishedMenuMetadata({
       name: localized.name,
@@ -149,7 +148,11 @@ async function PublicMenuContent({ params, searchParams }: MenuPageProps) {
     notFound();
   }
 
-  const canonical = await resolvePublishedSlug(slug);
+  const [canonical, result, user] = await Promise.all([
+    resolvePublishedSlug(slug),
+    getPublishedMenu(slug),
+    getAuthenticatedUser(),
+  ]);
   if (canonical.status === "missing") {
     notFound();
   }
@@ -157,7 +160,6 @@ async function PublicMenuContent({ params, searchParams }: MenuPageProps) {
     permanentRedirect(`/menu/${canonical.slug}${menuQuerySuffix(query)}`);
   }
 
-  const result = await getPublishedMenu(slug);
   const copy = getDictionary(locale).publicMenu;
   if (result.status === "missing") {
     notFound();
@@ -165,8 +167,7 @@ async function PublicMenuContent({ params, searchParams }: MenuPageProps) {
 
   let menuLanguages = result.status === "ready" ? result.menu.enabledLanguages : [];
   if (result.status === "ready") {
-    const { loadBusinessEntitlement } = await import("@/modules/billing/plan-guard");
-    const plan = await loadBusinessEntitlement(result.menu.businessId);
+    const plan = await loadPublicMenuEntitlement(result.menu.slug, result.menu.businessId);
     menuLanguages = publicMenuLanguages(
       result.menu.enabledLanguages,
       result.menu.defaultLanguage,
@@ -193,14 +194,13 @@ async function PublicMenuContent({ params, searchParams }: MenuPageProps) {
   const app = publicApp();
   const jsonLd = menuJsonLd(result.menu, locale, absoluteMenuUrl(result.menu.slug, app.url, app.nodeEnv));
   const dict = getDictionary(locale);
-  const user = await getAuthenticatedUser();
   const profile = user ? await getOwnProfile() : null;
   const customerSession = Boolean(user && isCustomerAccount(profile?.account_kind));
   const businessPreview = Boolean(user && !customerSession);
   const floorPromise: Promise<[
     Awaited<ReturnType<typeof listPublishedReservationTables>>,
     Awaited<ReturnType<typeof listPublishedReservationFloorElements>>,
-  ]> = result.menu.ordering.reservationEnabled
+  ]> = customerSession && result.menu.ordering.reservationEnabled
     ? Promise.all([
         listPublishedReservationTables(result.menu.businessId),
         listPublishedReservationFloorElements(result.menu.businessId),

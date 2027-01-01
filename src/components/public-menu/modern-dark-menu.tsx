@@ -28,7 +28,7 @@ import {
   themeStyle,
   type ThemeProps,
 } from "./theme-parts";
-import { MenuSearchButton, MenuSearchOverlay } from "./menu-search-overlay";
+import { MenuSearchButton, MenuThemeSearchOverlay } from "./menu-search-overlay";
 import { useMenuOrdering } from "./use-menu-ordering";
 
 export function ModernDarkMenu(props: ThemeProps) {
@@ -45,6 +45,7 @@ export function ModernDarkMenu(props: ThemeProps) {
   const hero = heroSource(menu);
   const [searchOpen, setSearchOpen] = useState(false);
   const typeLabel = businessTypeLabel(menu.businessType, locale);
+  const cardClassName = "bg-[var(--menu-bg)] shadow-[0_8px_24px_rgba(15,23,42,0.06)]";
 
   return (
     <div
@@ -156,7 +157,7 @@ export function ModernDarkMenu(props: ThemeProps) {
           navStyle={menu.appearance.navStyle}
           className={`sticky top-[calc(2.75rem+env(safe-area-inset-top))] z-20 border-b border-black/5 bg-[var(--menu-bg)]/95 backdrop-blur-md ${menuDesktopSideShell}`}
           listClassName="@xl:px-0"
-          itemClassName={(active) => (active ? "text-[var(--menu-primary)]" : "bg-black/[0.04] text-[var(--menu-text)]")}
+          itemClassName={(active) => (active ? "text-[var(--menu-primary)]" : "bg-[var(--menu-card)] text-[var(--menu-text)]")}
         />
 
         <main id="menu-content" className={`${menuDesktopSideShell} ${bottomPad}`}>
@@ -165,7 +166,7 @@ export function ModernDarkMenu(props: ThemeProps) {
             menu={menu}
             locale={locale}
             copy={copy}
-            cardClassName="bg-white shadow-[0_8px_24px_rgba(15,23,42,0.06)]"
+            cardClassName={cardClassName}
             priceClassName="mt-2 font-semibold text-[var(--menu-primary)]"
             ordering={ordering.productOrdering}
             sectionClassName="px-4 @md:px-5 @xl:px-0"
@@ -186,7 +187,7 @@ export function ModernDarkMenu(props: ThemeProps) {
                 menu={menu}
                 locale={locale}
                 copy={copy}
-                cardClassName="bg-white shadow-[0_8px_24px_rgba(15,23,42,0.06)]"
+                cardClassName={cardClassName}
                 priceClassName="mt-2 font-semibold text-[var(--menu-primary)]"
                 ordering={ordering.productOrdering}
               />
@@ -209,7 +210,7 @@ export function ModernDarkMenu(props: ThemeProps) {
                 menu={menu}
                 locale={locale}
                 copy={copy}
-                cardClassName="bg-white shadow-[0_8px_24px_rgba(15,23,42,0.06)]"
+                cardClassName={cardClassName}
                 priceClassName="mt-2 font-semibold text-[var(--menu-primary)]"
                 ordering={ordering.productOrdering}
               />
@@ -220,12 +221,9 @@ export function ModernDarkMenu(props: ThemeProps) {
 
       <MenuOrderingChrome props={props} ordering={ordering} />
 
-      <MenuSearchOverlay
+      <MenuThemeSearchOverlay
         open={searchOpen}
-        onClose={() => {
-          setSearchOpen(false);
-          onQueryChange("");
-        }}
+        onCloseSearch={() => setSearchOpen(false)}
         menu={menu}
         locale={locale}
         copy={copy}

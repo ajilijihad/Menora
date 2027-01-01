@@ -142,7 +142,7 @@ async function publishedMenuLocaleInfo(
       },
       body: JSON.stringify({ target_slug: slug }),
       signal: controller.signal,
-      cache: "no-store",
+      next: { revalidate: 60 },
     });
     if (!response.ok) {
       return null;

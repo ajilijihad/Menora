@@ -272,6 +272,7 @@ export function appearanceStyle(appearance: MenuAppearance): CSSProperties {
     ["--menu-primary" as string]: appearance.primary,
     ["--menu-secondary" as string]: appearance.secondary,
     ["--menu-bg" as string]: appearance.background,
+    ["--menu-card" as string]: menuCardBackground(appearance.background, appearance.text),
     ["--menu-text" as string]: appearance.text,
     ["--menu-on-primary" as string]: readableOn(appearance.primary),
     ["--menu-radius" as string]: `${appearance.radius}px`,
@@ -466,6 +467,14 @@ function radiusPx(value: unknown): number | null {
 
 function readableOn(color: string): string {
   return contrastRatio(color, "#FFFFFF") >= 4.5 ? "#FFFFFF" : "#111111";
+}
+
+function menuCardBackground(background: string, _text: string): string {
+  if (luminance(background) >= 0.45) {
+    return `color-mix(in srgb, ${background} 90%, #000000)`;
+  }
+
+  return `color-mix(in srgb, ${background} 88%, #ffffff)`;
 }
 
 function luminance(color: string): number {

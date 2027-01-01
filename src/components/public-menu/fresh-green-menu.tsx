@@ -14,7 +14,7 @@ import { MenuBookButton, MenuShareButton, MenuTrackingChip } from "./menu-header
 import { MenuMobileBurger } from "./menu-mobile-tools";
 import { MenuOrderingChrome } from "./menu-ordering-chrome";
 import { MenuPromoOffers } from "./menu-promo-offers";
-import { MenuSearchButton, MenuSearchOverlay } from "./menu-search-overlay";
+import { MenuSearchButton, MenuThemeSearchOverlay } from "./menu-search-overlay";
 import {
   BrandMark,
   MenuChromeTools,
@@ -298,12 +298,9 @@ export function FreshGreenMenu(props: ThemeProps) {
         scheme="light"
         hideBrowseBar={hideBrowseBar}
       />
-      <MenuSearchOverlay
+      <MenuThemeSearchOverlay
         open={searchOpen}
-        onClose={() => {
-          setSearchOpen(false);
-          onQueryChange("");
-        }}
+        onCloseSearch={() => setSearchOpen(false)}
         menu={menu}
         locale={locale}
         copy={copy}

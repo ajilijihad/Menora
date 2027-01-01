@@ -68,7 +68,7 @@ export async function GET(request: Request, context: RouteContext) {
     {
       headers: {
         "Content-Type": "application/manifest+json",
-        "Cache-Control": "no-store",
+        "Cache-Control": "public, max-age=60",
       },
     },
   );

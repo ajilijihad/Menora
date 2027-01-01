@@ -10,7 +10,7 @@ import { MenuPromoOffers } from "./menu-promo-offers";
 import { MenuBookButton, MenuShareButton, MenuTrackingChip } from "./menu-header-actions";
 import { MenuMobileBurger } from "./menu-mobile-tools";
 import { cleanLightGlass, cleanLightGlassSoft, cleanLightThemeAttr } from "@/lib/menus/clean-light-glass";
-import { MenuSearchButton, MenuSearchOverlay } from "./menu-search-overlay";
+import { MenuSearchButton, MenuThemeSearchOverlay } from "./menu-search-overlay";
 import {
   BrandMark,
   CategoryMark,
@@ -219,7 +219,7 @@ export function CleanLightMenu(props: ThemeProps) {
           navStyle={menu.appearance.navStyle}
           className={`sticky top-[4.15rem] z-[15] @xl:top-[4.25rem] ${glassSoft} ${sideShell}`}
           itemClassName={(active) =>
-            active ? "text-white" : `${glass} text-[var(--menu-text)]`
+            active ? "text-white" : "bg-[var(--menu-card)] text-[var(--menu-text)]"
           }
         />
 
@@ -254,12 +254,9 @@ export function CleanLightMenu(props: ThemeProps) {
         </main>
       </div>
       <MenuOrderingChrome props={props} ordering={ordering} scheme="light" />
-      <MenuSearchOverlay
+      <MenuThemeSearchOverlay
         open={searchOpen}
-        onClose={() => {
-          setSearchOpen(false);
-          onQueryChange("");
-        }}
+        onCloseSearch={() => setSearchOpen(false)}
         menu={menu}
         locale={locale}
         copy={copy}

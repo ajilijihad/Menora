@@ -9,7 +9,7 @@ import { MenuOrderingChrome } from "./menu-ordering-chrome";
 import { MenuPromoOffers } from "./menu-promo-offers";
 import { MenuBookButton, MenuShareButton, MenuTrackingChip } from "./menu-header-actions";
 import { MenuMobileBurger } from "./menu-mobile-tools";
-import { MenuSearchButton, MenuSearchOverlay } from "./menu-search-overlay";
+import { MenuSearchButton, MenuThemeSearchOverlay } from "./menu-search-overlay";
 import {
   BrandMark,
   CategoryMark,
@@ -171,7 +171,7 @@ export function TraditionalBeigeMenu(props: ThemeProps) {
             navStyle={menu.appearance.navStyle}
             className={`sticky top-[calc(4.15rem+env(safe-area-inset-top))] z-10 bg-[var(--menu-bg)]/95 @xl:top-[calc(4.25rem+env(safe-area-inset-top))] ${menuDesktopSideShell}`}
             listClassName="@xl:px-0"
-            itemClassName={(active) => (active ? "text-[#f4e7d2]" : "bg-[#ead7b8] text-[#3b2415]")}
+            itemClassName={(active) => (active ? "text-[#f4e7d2]" : "bg-[var(--menu-card)] text-[#3b2415]")}
           />
           <main id="menu-content" className={`${menuDesktopSideShell} ${ordering.bottomPad}`}>
             <MenuStatus menu={menu} copy={copy} query="" />
@@ -179,7 +179,7 @@ export function TraditionalBeigeMenu(props: ThemeProps) {
               menu={menu}
               locale={locale}
               copy={copy}
-              cardClassName="border-b border-[#6b3e26]/20"
+              cardClassName="border-b border-[#6b3e26]/20 bg-[var(--menu-card)]"
               priceClassName="mt-1 text-sm font-semibold text-[#6b3e26]"
               ordering={ordering.productOrdering}
               sectionClassName="px-3 @xl:px-0"
@@ -202,7 +202,7 @@ export function TraditionalBeigeMenu(props: ThemeProps) {
                   menu={menu}
                   locale={locale}
                   copy={copy}
-                  cardClassName="border-b border-[#6b3e26]/20"
+                  cardClassName="border-b border-[#6b3e26]/20 bg-[var(--menu-card)]"
                   priceClassName="mt-1 text-sm font-semibold text-[#6b3e26]"
                   ordering={ordering.productOrdering}
                 />
@@ -212,12 +212,9 @@ export function TraditionalBeigeMenu(props: ThemeProps) {
         </div>
       </div>
       <MenuOrderingChrome props={props} ordering={ordering} scheme="light" />
-      <MenuSearchOverlay
+      <MenuThemeSearchOverlay
         open={searchOpen}
-        onClose={() => {
-          setSearchOpen(false);
-          onQueryChange("");
-        }}
+        onCloseSearch={() => setSearchOpen(false)}
         menu={menu}
         locale={locale}
         copy={copy}

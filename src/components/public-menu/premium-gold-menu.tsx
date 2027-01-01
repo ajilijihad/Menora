@@ -9,7 +9,7 @@ import { MenuOrderingChrome } from "./menu-ordering-chrome";
 import { MenuPromoOffers } from "./menu-promo-offers";
 import { MenuBookButton, MenuShareButton, MenuTrackingChip } from "./menu-header-actions";
 import { MenuMobileBurger } from "./menu-mobile-tools";
-import { MenuSearchButton, MenuSearchOverlay } from "./menu-search-overlay";
+import { MenuSearchButton, MenuThemeSearchOverlay } from "./menu-search-overlay";
 import {
   BrandMark,
   CategoryMark,
@@ -157,7 +157,7 @@ export function PremiumGoldMenu(props: ThemeProps) {
           className={`sticky top-[calc(4.15rem+env(safe-area-inset-top))] z-10 bg-[var(--menu-bg)]/95 backdrop-blur @xl:top-[calc(4.25rem+env(safe-area-inset-top))] ${menuDesktopSideShell}`}
           listClassName="@xl:px-0"
           itemClassName={(active) =>
-            active ? "text-black" : "border border-white/15 text-[var(--menu-secondary)]"
+            active ? "text-black" : "border border-white/15 bg-[var(--menu-card)] text-[var(--menu-secondary)]"
           }
         />
         <main id="menu-content" className={`w-full ${menuDesktopSideShell} ${ordering.bottomPad}`}>
@@ -166,7 +166,7 @@ export function PremiumGoldMenu(props: ThemeProps) {
             menu={menu}
             locale={locale}
             copy={copy}
-            cardClassName="border border-[var(--menu-primary)]/25 bg-white/[0.03]"
+            cardClassName="border border-[var(--menu-primary)]/25 bg-[var(--menu-card)]"
             priceClassName="mt-2 text-sm text-[var(--menu-primary)]"
             ordering={ordering.productOrdering}
             sectionClassName="px-4 @xl:px-0"
@@ -191,7 +191,7 @@ export function PremiumGoldMenu(props: ThemeProps) {
                 menu={menu}
                 locale={locale}
                 copy={copy}
-                cardClassName="border border-[var(--menu-primary)]/20"
+                cardClassName="border border-[var(--menu-primary)]/20 bg-[var(--menu-card)]"
                 priceClassName="mt-2 text-sm text-[var(--menu-primary)]"
                 ordering={ordering.productOrdering}
               />
@@ -200,12 +200,9 @@ export function PremiumGoldMenu(props: ThemeProps) {
         </main>
       </div>
       <MenuOrderingChrome props={props} ordering={ordering} scheme="dark" />
-      <MenuSearchOverlay
+      <MenuThemeSearchOverlay
         open={searchOpen}
-        onClose={() => {
-          setSearchOpen(false);
-          onQueryChange("");
-        }}
+        onCloseSearch={() => setSearchOpen(false)}
         menu={menu}
         locale={locale}
         copy={copy}

@@ -210,14 +210,14 @@ export function CategoryScroller({
           aria-label={copy.categoriesScrollLeft}
           disabled={!canScrollLeft}
           onClick={() => scrollCategories("left")}
-          className="absolute left-0 top-0 z-10 flex h-full w-9 items-center justify-center text-[var(--menu-text)] disabled:opacity-30"
+          className="absolute left-0 top-0 z-10 hidden h-full w-9 items-center justify-center text-[var(--menu-text)] disabled:opacity-30 md:flex"
         >
           <ChevronLeft className="size-6" strokeWidth={2.4} aria-hidden="true" />
         </button>
       ) : null}
       <ul
         ref={listRef}
-        className={`${navListClass(navStyle)} ${navStyle === "list" ? "w-full" : "mx-auto w-max max-w-full"} py-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${listClassName ?? ""} ${showArrows ? "px-10" : "px-4 @xl:px-6"}`}
+        className={`${navListClass(navStyle)} ${navStyle === "list" ? "w-full" : "mx-auto w-max max-w-full"} py-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${listClassName ?? ""} ${showArrows ? "px-4 md:px-10" : "px-4 @xl:px-6"}`}
       >
         {categories.map((category) => {
           const active = activeId === category.id;
@@ -228,7 +228,7 @@ export function CategoryScroller({
                 href={`#category-${category.id}`}
                 className={
                   chip
-                    ? `relative flex h-11 items-center gap-2.5 whitespace-nowrap rounded-xl px-4 text-[length:var(--menu-dish)] font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--menu-secondary)] ${navStyle === "list" ? "w-full" : ""} ${active ? "ps-5 text-[var(--menu-primary)]" : itemClassName(false)}`
+                    ? `relative flex h-11 items-center gap-2.5 whitespace-nowrap rounded-xl px-4 text-[length:var(--menu-dish)] font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--menu-secondary)] ${navStyle === "list" ? "w-full" : ""} ${active ? "ps-5 text-[var(--menu-primary)]" : `bg-[var(--menu-card)] ${itemClassName(false)}`}`
                     : `${navLinkClass(navStyle)} gap-2.5 whitespace-nowrap text-[length:var(--menu-dish)] ${active ? "font-semibold" : "opacity-80"}`
                 }
                 style={active ? navLinkStyle(chip ? "pills" : navStyle) : undefined}
@@ -261,7 +261,7 @@ export function CategoryScroller({
           aria-label={copy.categoriesScrollRight}
           disabled={!canScrollRight}
           onClick={() => scrollCategories("right")}
-          className="absolute right-0 top-0 z-10 flex h-full w-9 items-center justify-center text-[var(--menu-text)] disabled:opacity-30"
+          className="absolute right-0 top-0 z-10 hidden h-full w-9 items-center justify-center text-[var(--menu-text)] disabled:opacity-30 md:flex"
         >
           <ChevronRight className="size-6" strokeWidth={2.4} aria-hidden="true" />
         </button>

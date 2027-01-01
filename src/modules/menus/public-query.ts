@@ -1,6 +1,7 @@
 import "server-only";
 
 import { cacheLife, cacheTag } from "next/cache";
+import { cache } from "react";
 
 import { applyPlanToPublicMenu } from "@/lib/billing/plan-features";
 import { EnvConfigError } from "@/lib/env/error";
@@ -39,7 +40,7 @@ function missingFrench(error: { message?: string } | null): boolean {
 }
 const imageColumns = "product_id, image_path, sort_order";
 
-export async function resolvePublishedSlug(
+export const resolvePublishedSlug = cache(async function resolvePublishedSlug(
   slug: string,
 ): Promise<{ status: "ready"; slug: string } | { status: "missing" } | { status: "unconfigured" }> {
   if (!isPublicSlug(slug)) {
@@ -57,7 +58,7 @@ export async function resolvePublishedSlug(
   }
 
   return loadPublishedSlug(slug);
-}
+});
 
 async function loadPublishedSlug(
   slug: string,
@@ -75,7 +76,7 @@ async function loadPublishedSlug(
   return data ? { status: "ready", slug: data } : { status: "missing" };
 }
 
-export async function getPublishedMenu(slug: string): Promise<PublicMenuResult> {
+export const getPublishedMenu = cache(async function getPublishedMenu(slug: string): Promise<PublicMenuResult> {
   if (!isPublicSlug(slug)) {
     return { status: "missing" };
   }
@@ -94,8 +95,22 @@ export async function getPublishedMenu(slug: string): Promise<PublicMenuResult> 
   if (result.status !== "ready") {
     return result;
   }
-  const entitlement = await loadBusinessEntitlement(result.menu.businessId);
+  const entitlement = await loadPublicMenuEntitlement(result.menu.slug, result.menu.businessId);
   return { status: "ready", menu: applyPlanToPublicMenu(result.menu, entitlement) };
+});
+
+export const loadPublicMenuEntitlement = cache(async function loadPublicMenuEntitlement(
+  slug: string,
+  businessId: string,
+) {
+  return readPublicMenuEntitlement(slug, businessId);
+});
+
+async function readPublicMenuEntitlement(slug: string, businessId: string) {
+  "use cache";
+  cacheLife("minutes");
+  cacheTag(publicMenuTag(slug));
+  return loadBusinessEntitlement(businessId);
 }
 
 async function loadPublishedMenu(slug: string): Promise<PublicMenuResult> {
