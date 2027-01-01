@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { developmentPlatformHost, normalizeHostname, registrablePlatformHost, shouldResolveCustomHost, verificationName } from "./host";
+import { restoredDomainStatus } from "./restore-status";
 
 test("hostnames reject addresses, local names, and the deployment host", () => {
   assert.equal(normalizeHostname("Menu.Example.com."), "menu.example.com");
@@ -23,4 +24,13 @@ test("local development registers a stand-in platform host", () => {
 
 test("verification records use a dedicated name", () => {
   assert.equal(verificationName("menu.example.com"), "_menora-verify.menu.example.com");
+});
+
+test("a restored domain returns to its last entitled status", () => {
+  assert.equal(restoredDomainStatus(null, "pending"), "pending");
+  assert.equal(restoredDomainStatus("2026-12-15T00:00:00.000Z", "verified"), "verified");
+  assert.equal(restoredDomainStatus("2026-12-15T00:00:00.000Z", "active"), "active");
+  assert.equal(restoredDomainStatus(null), "pending");
+  assert.equal(restoredDomainStatus("2026-12-15T00:00:00.000Z"), "verified");
+  assert.equal(restoredDomainStatus(null, "active"), "verified");
 });

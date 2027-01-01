@@ -80,10 +80,8 @@ function usersHref(pathname: string, input: { q?: string; page?: number; user?: 
   return query ? `${pathname}?${query}` : pathname;
 }
 
-function upgradeChoices(plans: PlanChoice[], business: BusinessChoice): PlanChoice[] {
-  return plans.filter((plan) => plan.id !== business.planId && (
-    plan.currency !== business.planCurrency || (business.planAmount ?? 0) < plan.amountCents
-  ));
+function planChoices(plans: PlanChoice[], business: BusinessChoice): PlanChoice[] {
+  return plans.filter((plan) => plan.id !== business.planId);
 }
 
 async function Users({ locale, searchParams }: { locale: Locale; searchParams: PageProps["searchParams"] }) {
@@ -101,7 +99,7 @@ async function Users({ locale, searchParams }: { locale: Locale; searchParams: P
   const pages = Math.max(1, Math.ceil(list.total / list.pageSize));
   const selected = list.rows.find((row) => row.id === first(query.user)) ?? null;
   const business = selected?.businesses.find((item) => item.id === first(query.business)) ?? selected?.businesses[0] ?? null;
-  const choices = business ? upgradeChoices(list.plans, business) : [];
+  const choices = business ? planChoices(list.plans, business) : [];
   const listHref = usersHref(pathname, { q: list.term, page: list.page });
   const previousHref = usersHref(pathname, { q: list.term, page: list.page - 1, user: selected?.id, business: business?.id });
   const nextHref = usersHref(pathname, { q: list.term, page: list.page + 1, user: selected?.id, business: business?.id });
@@ -382,10 +380,6 @@ function UserDetails({
                 }))}
                 className={fieldClassName}
               />
-            </label>
-            <label className="flex flex-col gap-1.5 text-sm font-medium text-foreground">
-              {copy.reason}
-              <textarea name="reason" required minLength={8} maxLength={500} rows={4} placeholder={copy.reason} className={`${fieldClassName} h-auto min-h-24 resize-y py-3`} />
             </label>
             <label className="flex items-center gap-2 text-sm text-foreground">
               <Checkbox name="confirm" value="yes" required />

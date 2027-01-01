@@ -894,6 +894,7 @@ export type Database = {
           verification_token: string;
           verified_at: string | null;
           last_checked_at: string | null;
+          status_before_disable: string | null;
           created_at: string;
           updated_at: string;
         };
@@ -905,6 +906,7 @@ export type Database = {
           verification_token?: string;
           verified_at?: string | null;
           last_checked_at?: string | null;
+          status_before_disable?: string | null;
           created_at?: string;
           updated_at?: string;
         };
@@ -914,6 +916,7 @@ export type Database = {
           verification_token?: string;
           verified_at?: string | null;
           last_checked_at?: string | null;
+          status_before_disable?: string | null;
           updated_at?: string;
         };
         Relationships: [

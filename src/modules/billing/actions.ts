@@ -6,6 +6,7 @@ import { parseLocale } from "@/lib/auth/schemas";
 import { planSelection } from "@/lib/billing/entitlements";
 import { basePlanColumns, fullPlanColumns, isMissingAllowedThemesColumn, isMissingPlanCapabilityColumn, planLimitsFromRow, themePlanColumns, type PlanLimitSource } from "@/lib/billing/plan-catalog";
 import { refreshPublicMenu } from "@/lib/menus/refresh-public-menu";
+import { syncCustomDomainEntitlement } from "@/modules/domains/entitlement";
 import { createAdminSupabaseClient } from "@/lib/supabase/admin";
 import { EnvConfigError } from "@/lib/env/error";
 import { getVerifiedUser } from "@/modules/auth";
@@ -170,9 +171,10 @@ export async function cancelPaidPlanAction(_state: BillingActionState, formData:
 }
 
 async function refreshOwnerMenus(admin: ReturnType<typeof createAdminSupabaseClient>, ownerId: string) {
-  const owned = await admin.from("businesses").select("slug").eq("owner_id", ownerId);
+  const owned = await admin.from("businesses").select("id, slug").eq("owner_id", ownerId);
   for (const business of owned.data ?? []) {
     refreshPublicMenu(business.slug);
+    await syncCustomDomainEntitlement(business.id);
   }
 }
 

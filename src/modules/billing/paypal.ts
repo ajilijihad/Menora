@@ -16,6 +16,7 @@ import {
 } from "@/lib/billing/paypal";
 import { appOrigin } from "@/lib/menus/public-url";
 import { refreshPublicMenu } from "@/lib/menus/refresh-public-menu";
+import { syncCustomDomainEntitlement } from "@/modules/domains/entitlement";
 import { notifyFailedPayment, notifyVerifiedPayment } from "@/modules/email/billing-mail";
 import { createAdminSupabaseClient } from "@/lib/supabase/admin";
 import { throwQueryError } from "@/lib/supabase/query-error";
@@ -46,13 +47,18 @@ async function refreshOwnerMenus(admin: AdminClient, businessId: string) {
   if (!business.data) {
     return;
   }
-  const owned = await admin.from("businesses").select("slug").eq("owner_id", business.data.owner_id);
+  const owned = await admin.from("businesses").select("id, slug").eq("owner_id", business.data.owner_id);
   const slugs = new Set((owned.data ?? []).map((row) => row.slug));
   if (business.data.slug) {
     slugs.add(business.data.slug);
   }
   for (const slug of slugs) {
     refreshPublicMenu(slug);
+  }
+  const ids = new Set((owned.data ?? []).map((row) => row.id));
+  ids.add(businessId);
+  for (const id of ids) {
+    await syncCustomDomainEntitlement(id);
   }
 }
 

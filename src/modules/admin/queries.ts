@@ -9,6 +9,8 @@ import type { AdminPlan } from "@/components/admin/plans-manager";
 import { normalizeAllowedThemes } from "@/lib/menus/appearance";
 import { basePlanColumns, fullPlanColumns, isMissingAllowedThemesColumn, isMissingPlanCapabilityColumn, planCountFields, planFlagFields, themePlanColumns } from "@/lib/billing/plan-catalog";
 
+import { syncCustomDomainEntitlement } from "@/modules/domains/entitlement";
+
 import { requirePlatformAdmin } from "./guard";
 
 type Denied = { denied: true };
@@ -885,6 +887,7 @@ export async function loadDomains(input: { q?: string; status?: string; page?: s
   if (!access.ok) {
     return { denied: true as const };
   }
+  await syncCustomDomainEntitlement();
   const term = adminSearch(input.q);
   const status = allowedFilter(input.status, ["pending", "verified", "active", "disabled"]);
   const page = adminPage(input.page);

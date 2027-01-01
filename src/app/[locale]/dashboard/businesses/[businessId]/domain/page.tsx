@@ -17,6 +17,7 @@ import { isLocale, type Locale } from "@/lib/i18n/locales";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { getMyBusiness } from "@/modules/businesses/queries";
 import { checkDomainAction, removeDomainAction, submitDomainAction } from "@/modules/domains/actions";
+import { syncCustomDomainEntitlement } from "@/modules/domains/entitlement";
 
 type PageProps = {
   params: Promise<{ locale: string; businessId: string }>;
@@ -137,6 +138,7 @@ async function DomainContent({
   const notice = first(query.notice);
   const supabase = await createServerSupabaseClient();
   await supabase.rpc("sync_business_domains", { target_business_id: businessId });
+  await syncCustomDomainEntitlement(businessId);
   const [allowed, domains] = await Promise.all([
     supabase.rpc("custom_domains_allowed", { target_business_id: businessId }),
     supabase

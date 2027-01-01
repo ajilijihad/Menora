@@ -9,6 +9,7 @@ import {
   type ReminderType,
 } from "@/lib/email/messages";
 import { createAdminSupabaseClient } from "@/lib/supabase/admin";
+import { syncCustomDomainEntitlement } from "@/modules/domains/entitlement";
 import { throwQueryError } from "@/lib/supabase/query-error";
 
 import { deliverEmail } from "./deliver";
@@ -42,6 +43,7 @@ export async function runReminderJob(now = new Date()): Promise<ReminderRun> {
   if (expired.error) {
     throwQueryError(expired.error);
   }
+  await syncCustomDomainEntitlement();
 
   const horizon = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000).toISOString();
   const recent = new Date(now.getTime() - 14 * 24 * 60 * 60 * 1000).toISOString();

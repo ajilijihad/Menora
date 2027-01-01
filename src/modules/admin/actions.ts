@@ -11,6 +11,7 @@ import { refreshPublicPlansCache } from "@/lib/homepage/cache";
 import { menuThemes, normalizeAllowedThemes, type MenuTheme } from "@/lib/menus/appearance";
 import { isCurrencyCode } from "@/lib/menus/money";
 import { refreshPublicMenu } from "@/lib/menus/refresh-public-menu";
+import { syncCustomDomainEntitlement } from "@/modules/domains/entitlement";
 import { refundCapturedPayment } from "@/modules/billing/paypal";
 
 import { requirePlatformAdmin } from "./guard";
@@ -114,6 +115,7 @@ async function refreshBusiness(access: Awaited<ReturnType<typeof requirePlatform
   for (const slug of slugs) {
     refreshPublicMenu(slug);
   }
+  await syncCustomDomainEntitlement(businessId);
 }
 
 export async function savePlanFormAction(formData: FormData): Promise<void> {
@@ -300,20 +302,16 @@ export async function grantPlanFormAction(formData: FormData): Promise<void> {
   }
   const businessId = String(formData.get("businessId") ?? "").trim();
   const planId = String(formData.get("planId") ?? "").trim();
-  const reason = String(formData.get("reason") ?? "").trim();
   const confirm = String(formData.get("confirm") ?? "");
   if ((confirm !== "yes" && confirm !== "on") || !uuidPattern.test(businessId) || !uuidPattern.test(planId)) {
-    console.error("grant plan rejected", { confirm, businessId, planId, reasonLength: reason.length });
+    console.error("grant plan rejected", { confirm, businessId, planId });
     redirect(usersNotice(locale, "invalid", formData));
-  }
-  if (reason.length < 8 || reason.length > 500) {
-    redirect(usersNotice(locale, "reason_short", formData));
   }
 
   const granted = await access.supabase.rpc("admin_grant_plan", {
     target_business: businessId,
     target_plan: planId,
-    target_reason: reason,
+    target_reason: "Administrator plan change",
   });
   if (granted.error) {
     console.error("grant plan failed", granted.error.code, granted.error.message);
