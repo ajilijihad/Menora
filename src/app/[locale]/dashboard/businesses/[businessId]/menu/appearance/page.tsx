@@ -80,7 +80,6 @@ async function AppearanceContent({ params }: AppearancePageProps) {
         menuCopy={dict.menu}
         publicCopy={dict.publicMenu}
         businessId={business.id}
-        backHref={backHref}
         appearance={preview.appearance}
         menu={preview.menu}
         allowedThemes={allowedThemes}

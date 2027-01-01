@@ -1,7 +1,7 @@
 "use client";
 
 import { ChevronLeft, ChevronRight, Info, Plus, Tag } from "lucide-react";
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from "react";
 
 import {
   LabelList,
@@ -144,6 +144,8 @@ export function CategoryScroller({
   navStyle,
   itemClassName,
   listClassName,
+  activeItemClassName,
+  activeItemStyle,
 }: {
   categories: PublicCategory[];
   locale: Locale;
@@ -152,6 +154,8 @@ export function CategoryScroller({
   navStyle: MenuAppearance["navStyle"];
   itemClassName: (active: boolean) => string;
   listClassName?: string;
+  activeItemClassName?: string;
+  activeItemStyle?: CSSProperties;
 }) {
   const [picked, setPicked] = useState<string | null>(null);
   const [canScrollLeft, setCanScrollLeft] = useState(false);
@@ -228,10 +232,10 @@ export function CategoryScroller({
                 href={`#category-${category.id}`}
                 className={
                   chip
-                    ? `relative flex h-11 items-center gap-2.5 whitespace-nowrap rounded-xl px-4 text-[length:var(--menu-dish)] font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--menu-secondary)] ${navStyle === "list" ? "w-full" : ""} ${active ? "ps-5 text-[var(--menu-primary)]" : `bg-[var(--menu-card)] ${itemClassName(false)}`}`
+                    ? `relative flex h-11 items-center gap-2.5 whitespace-nowrap rounded-xl px-4 text-[length:var(--menu-dish)] font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--menu-secondary)] ${navStyle === "list" ? "w-full" : ""} ${active ? `ps-5 ${activeItemClassName ?? "text-[var(--menu-primary)]"}` : `bg-[var(--menu-card)] ${itemClassName(false)}`}`
                     : `${navLinkClass(navStyle)} gap-2.5 whitespace-nowrap text-[length:var(--menu-dish)] ${active ? "font-semibold" : "opacity-80"}`
                 }
-                style={active ? navLinkStyle(chip ? "pills" : navStyle) : undefined}
+                style={active ? (chip && activeItemStyle ? activeItemStyle : navLinkStyle(chip ? "pills" : navStyle)) : undefined}
                 onClick={(event) => {
                   event.preventDefault();
                   setPicked(category.id);
@@ -361,7 +365,7 @@ export function canOpenProductCard(
  * Wraps a product card's content so the whole card opens the product sheet
  * when ordering is wired in. Sold-out products stay inert.
  */
-function OrderableCard({
+export function OrderableCard({
   product,
   locale,
   ordering,

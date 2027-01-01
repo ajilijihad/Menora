@@ -23,9 +23,9 @@ export function ThemePreview({ theme }: { theme: MenuTheme }) {
         <div className="h-3 w-12 rounded-full bg-[#d4af37]" />
         <div className="h-px bg-[#d4af37]/70" />
         <div className="grid flex-1 grid-cols-3 gap-1">
-          <div className="rounded-sm border border-[#d4af37]/40" />
-          <div className="rounded-sm border border-[#d4af37]/40" />
-          <div className="rounded-sm border border-[#d4af37]/40" />
+          <div className="rounded-sm border border-[#d4af37]/40 bg-[#141414]" />
+          <div className="rounded-sm border border-[#d4af37]/40 bg-[#141414]" />
+          <div className="rounded-sm border border-[#d4af37]/40 bg-[#141414]" />
         </div>
       </div>
     );

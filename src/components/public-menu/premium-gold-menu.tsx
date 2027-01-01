@@ -14,9 +14,7 @@ import {
   BrandMark,
   CategoryMark,
   CategoryScroller,
-  FeaturedDishes,
   MenuChromeTools,
-  MenuProducts,
   MenuStatus,
   ProductPhoto,
   brandRatingSubtitle,
@@ -25,6 +23,7 @@ import {
   themeStyle,
   type ThemeProps,
 } from "./theme-parts";
+import { PremiumGoldProducts } from "./premium-gold-products";
 import { useMenuOrdering } from "./use-menu-ordering";
 
 export function PremiumGoldMenu(props: ThemeProps) {
@@ -72,7 +71,7 @@ export function PremiumGoldMenu(props: ThemeProps) {
                 language={language}
                 onSearch={() => setSearchOpen(true)}
                 buttonClassName="grid size-10 place-items-center rounded-full border border-[var(--menu-primary)]/40 text-[var(--menu-primary)]"
-                menuClassName="absolute end-0 top-[calc(100%+0.4rem)] z-40 min-w-44 overflow-hidden rounded-2xl border border-[var(--menu-primary)]/40 bg-[#12100a] py-1 shadow-[0_12px_40px_rgba(0,0,0,0.5)]"
+                menuClassName="absolute end-0 top-[calc(100%+0.4rem)] z-40 min-w-44 overflow-hidden rounded-2xl border border-[var(--menu-primary)]/40 bg-[var(--menu-card)] py-1 shadow-[0_12px_40px_color-mix(in_srgb,var(--menu-bg)_70%,black)]"
                 itemClassName="flex w-full items-center gap-2 px-3 py-2.5 text-start text-sm text-[var(--menu-secondary)]"
               />
             </div>
@@ -131,7 +130,7 @@ export function PremiumGoldMenu(props: ThemeProps) {
                 {menu.name}
               </h1>
               {menu.description ? (
-                <p dir="auto" className="mx-auto mt-3 max-w-lg text-sm text-white/80">
+                <p dir="auto" className="mx-auto mt-3 max-w-lg text-sm text-[var(--menu-text)]/80">
                   {menu.description}
                 </p>
               ) : null}
@@ -156,21 +155,32 @@ export function PremiumGoldMenu(props: ThemeProps) {
           navStyle={menu.appearance.navStyle}
           className={`sticky top-[calc(4.15rem+env(safe-area-inset-top))] z-10 bg-[var(--menu-bg)]/95 backdrop-blur @xl:top-[calc(4.25rem+env(safe-area-inset-top))] ${menuDesktopSideShell}`}
           listClassName="@xl:px-0"
-          itemClassName={(active) =>
-            active ? "text-black" : "border border-white/15 bg-[var(--menu-card)] text-[var(--menu-secondary)]"
+          itemClassName={() =>
+            "border border-[color-mix(in_srgb,var(--menu-primary)_22%,transparent)] bg-[var(--menu-card)] text-[var(--menu-secondary)]"
           }
+          activeItemClassName="text-[var(--menu-secondary)]"
+          activeItemStyle={{
+            backgroundColor: "color-mix(in srgb, var(--menu-primary) 26%, var(--menu-card))",
+            color: "var(--menu-secondary)",
+          }}
         />
         <main id="menu-content" className={`w-full ${menuDesktopSideShell} ${ordering.bottomPad}`}>
           <MenuStatus menu={menu} copy={copy} query="" />
-          <FeaturedDishes
-            menu={menu}
-            locale={locale}
-            copy={copy}
-            cardClassName="border border-[var(--menu-primary)]/25 bg-[var(--menu-card)]"
-            priceClassName="mt-2 text-sm text-[var(--menu-primary)]"
-            ordering={ordering.productOrdering}
-            sectionClassName="px-4 @xl:px-0"
-          />
+          {menu.featured.length > 0 ? (
+            <section className="px-4 @xl:px-0" style={{ paddingBlock: "var(--menu-space)" }}>
+              <h2 className="mb-4 text-center font-serif text-[var(--menu-secondary)]" style={{ fontSize: "var(--menu-heading)" }}>
+                {copy.featured}
+              </h2>
+              <PremiumGoldProducts
+                products={menu.featured}
+                menu={menu}
+                locale={locale}
+                copy={copy}
+                ordering={ordering.productOrdering}
+                featured
+              />
+            </section>
+          ) : null}
           {ordering.navCategories.map((category) => (
             <section
               key={category.id}
@@ -186,13 +196,11 @@ export function PremiumGoldMenu(props: ThemeProps) {
                 <CategoryMark category={category} />
                 {productName(locale, category)}
               </h2>
-              <MenuProducts
+              <PremiumGoldProducts
                 products={category.products}
                 menu={menu}
                 locale={locale}
                 copy={copy}
-                cardClassName="border border-[var(--menu-primary)]/20 bg-[var(--menu-card)]"
-                priceClassName="mt-2 text-sm text-[var(--menu-primary)]"
                 ordering={ordering.productOrdering}
               />
             </section>

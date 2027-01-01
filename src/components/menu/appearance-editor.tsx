@@ -1,9 +1,7 @@
 "use client";
 
 import { Monitor, Smartphone } from "lucide-react";
-import { useActionState, useEffect, useId, useMemo, useRef, useState, type FormEvent } from "react";
-import { useRouter } from "next/navigation";
-import Link from "next/link";
+import { useActionState, useId, useMemo, useState, type FormEvent } from "react";
 
 import { openPlanUpgrade } from "@/components/billing/plan-upgrade-dialog";
 import { ThemePicker } from "@/components/menu/theme-picker";
@@ -36,7 +34,6 @@ type AppearanceEditorProps = {
   menuCopy: MenuCopy;
   publicCopy: PublicMenuCopy;
   businessId: string;
-  backHref: string;
   appearance: MenuAppearance;
   menu: PublicMenu;
   allowedThemes: readonly (typeof menuThemes)[number][];
@@ -51,7 +48,6 @@ export function AppearanceEditor({
   menuCopy,
   publicCopy,
   businessId,
-  backHref,
   appearance,
   menu,
   allowedThemes,
@@ -61,9 +57,6 @@ export function AppearanceEditor({
   const [draft, setDraft] = useState(appearance);
   const [baseMenu, setBaseMenu] = useState(menu);
   const [previewMode, setPreviewMode] = useState<PreviewMode>("desktop");
-  const [confirming, setConfirming] = useState(false);
-  const router = useRouter();
-  const dialogRef = useRef<HTMLDialogElement>(null);
   const [state, formAction, pending] = useActionState(saveAppearanceAction, null);
   const [appliedSave, setAppliedSave] = useState<typeof state>(null);
   const titleId = useId();
@@ -86,21 +79,6 @@ export function AppearanceEditor({
   }, [baseMenu, copy.sampleCategory, copy.sampleDish, draft]);
   const lowContrast = contrastRatio(draft.text, draft.background) < 4.5;
 
-  useEffect(() => {
-    const dialog = dialogRef.current;
-    if (!dialog) {
-      return;
-    }
-
-    if (confirming && !dialog.open) {
-      dialog.showModal();
-    }
-
-    if (!confirming && dialog.open) {
-      dialog.close();
-    }
-  }, [confirming]);
-
   function lockStyle() {
     openPlanUpgrade({ title: copy.planTitle, body: copy.planBody });
   }
@@ -120,26 +98,13 @@ export function AppearanceEditor({
     setDraft((current) => ({ ...current, [key]: value }));
   }
 
-  function requestCancel() {
-    if (!dirty) {
-      router.push(backHref);
-      return;
-    }
-
-    setConfirming(true);
-  }
-
-  function resetDraft() {
-    setDraft(saved);
-  }
-
   return (
     <div className="flex flex-col">
       <form action={formAction} onSubmit={guardTheme} className="flex flex-col gap-4">
         <input type="hidden" name="locale" value={locale} />
         <input type="hidden" name="businessId" value={businessId} />
         <input type="hidden" name="theme" value={draft.theme} />
-        {/* Page height = Theme editor through Save/Reset. Preview matches that height and scrolls inside. */}
+        {/* Page height = Theme editor through Save. Preview matches that height and scrolls inside. */}
         <div className="grid gap-4 lg:grid-cols-[22rem_minmax(0,1fr)]">
           <div className="flex flex-col gap-4 rounded-2xl border border-line bg-surface p-4">
             <fieldset disabled={!canEdit || pending} className="flex flex-col gap-4 disabled:opacity-70">
@@ -182,9 +147,6 @@ export function AppearanceEditor({
                   <button type="submit" disabled={pending || !dirty} className="h-10 rounded-full bg-zinc-900 px-4 text-sm font-medium text-white disabled:cursor-not-allowed disabled:opacity-50 dark:bg-zinc-100 dark:text-zinc-900">
                     {pending ? copy.saving : copy.save}
                   </button>
-                  <button type="button" onClick={resetDraft} disabled={pending || !dirty} className="h-10 rounded-full border border-zinc-300 px-4 text-sm font-medium disabled:cursor-not-allowed disabled:opacity-50 dark:border-zinc-700">
-                    {copy.reset}
-                  </button>
                   <button
                     type="button"
                     disabled={pending}
@@ -195,9 +157,6 @@ export function AppearanceEditor({
                   </button>
                 </>
               ) : null}
-              <button type="button" onClick={requestCancel} className="h-10 rounded-full border border-zinc-300 px-4 text-sm font-medium dark:border-zinc-700">
-                {copy.cancel}
-              </button>
             </div>
           </div>
 
@@ -303,23 +262,6 @@ export function AppearanceEditor({
           </section>
         </div>
       </form>
-      <dialog
-        ref={dialogRef}
-        aria-labelledby="discard-title"
-        onClose={() => setConfirming(false)}
-        className="w-[calc(100%-2rem)] max-w-sm rounded-xl bg-white p-5 text-zinc-900 backdrop:bg-black/50 dark:bg-zinc-900 dark:text-zinc-100"
-      >
-        <h2 id="discard-title" className="text-lg font-semibold">{copy.discardTitle}</h2>
-        <p className="mt-2 text-sm">{copy.discardDescription}</p>
-        <div className="mt-4 flex flex-wrap gap-2">
-          <button type="button" onClick={() => setConfirming(false)} className="h-10 rounded-full bg-zinc-900 px-4 text-sm font-medium text-white dark:bg-zinc-100 dark:text-zinc-900">
-            {copy.stay}
-          </button>
-          <Link href={backHref} className="inline-flex h-10 items-center rounded-full border border-zinc-300 px-4 text-sm font-medium dark:border-zinc-700">
-            {copy.discardConfirm}
-          </Link>
-        </div>
-      </dialog>
     </div>
   );
 }
