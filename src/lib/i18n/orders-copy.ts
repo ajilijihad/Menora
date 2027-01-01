@@ -414,7 +414,7 @@ export const ordersCopyEn: OrdersCopy = {
   gateOrderHint: "Sign in to place order.",
   gateReserve: "Reserve a table",
   gateReserveHint: "Sign in  and book a table online.",
-  gateInstall: "Install apps",
+  gateInstall: "Install app",
   gateInstallHint: "Add this restaurant to your device like an app.",
   gateInstallIos: "Tap Share, then Add to Home Screen.",
   gateInstallManual: "Open the browser menu and choose Install app or Add to Home Screen.",
