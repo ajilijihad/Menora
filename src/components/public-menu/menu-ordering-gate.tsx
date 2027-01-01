@@ -83,13 +83,7 @@ export function MenuOrderingGate({
       style={themeStyle(menu.appearance, "light")}
       dir={dir}
     >
-      <header
-        className={
-          premiumGold
-            ? "mx-auto flex w-full max-w-md items-center justify-between gap-3 px-4 pt-[max(1rem,env(safe-area-inset-top))]"
-            : "mx-auto flex w-44 items-center justify-between gap-3 pt-5 sm:w-52"
-        }
-      >
+      <header className="mx-auto flex w-full max-w-md items-center justify-between gap-3 px-4 pt-[max(1rem,env(safe-area-inset-top))]">
         <button
           type="button"
           aria-label={menuCopy.openInfo}
@@ -126,9 +120,7 @@ export function MenuOrderingGate({
       />
 
       <div
-        className={`mx-auto flex w-full flex-1 flex-col justify-center px-4 pb-6 ${
-          premiumGold ? "max-w-md" : "max-w-sm"
-        }`}
+        className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center px-4 pb-6"
       >
         <div className="flex flex-col items-center text-center">
           {gateImage ? (
