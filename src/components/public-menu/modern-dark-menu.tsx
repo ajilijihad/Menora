@@ -24,6 +24,7 @@ import {
   scrollToMenuCategory,
   businessTypeLabel,
   heroSource,
+  menuDesktopSideShell,
   themeStyle,
   type ThemeProps,
 } from "./theme-parts";
@@ -60,7 +61,7 @@ export function ModernDarkMenu(props: ThemeProps) {
 
       <div className="min-h-dvh w-full">
         <header className="sticky top-0 z-30 border-b border-black/5 bg-[var(--menu-bg)]/95 pt-[env(safe-area-inset-top)] backdrop-blur-md">
-          <div className="flex items-center gap-2 px-3 py-2.5 @md:px-4 @3xl:px-8">
+          <div className={`flex items-center gap-2 px-3 py-2.5 @md:px-4 ${menuDesktopSideShell}`}>
             <p
               dir="auto"
               className="min-w-0 flex-1 truncate font-bold tracking-tight"
@@ -103,7 +104,7 @@ export function ModernDarkMenu(props: ThemeProps) {
         ) : null}
 
         <section
-          className={`relative z-10 bg-[var(--menu-bg)] px-4 ${hero ? "-mt-5 rounded-t-3xl pt-4 shadow-[0_-8px_24px_rgba(0,0,0,0.06)]" : "pt-3"} @md:px-5 @3xl:px-8`}
+          className={`relative z-10 bg-[var(--menu-bg)] px-4 ${hero ? "-mt-5 rounded-t-3xl pt-4 shadow-[0_-8px_24px_rgba(0,0,0,0.06)]" : "pt-3"} @md:px-5 @xl:px-10 @5xl:px-14 ${menuDesktopSideShell}`}
         >
           <div className="flex items-start gap-3">
             <BrandMark
@@ -153,11 +154,12 @@ export function ModernDarkMenu(props: ThemeProps) {
           locale={locale}
           copy={copy}
           navStyle={menu.appearance.navStyle}
-          className="sticky top-[calc(2.75rem+env(safe-area-inset-top))] z-20 border-b border-black/5 bg-[var(--menu-bg)]/95 backdrop-blur-md"
+          className={`sticky top-[calc(2.75rem+env(safe-area-inset-top))] z-20 border-b border-black/5 bg-[var(--menu-bg)]/95 backdrop-blur-md ${menuDesktopSideShell}`}
+          listClassName="@xl:px-0"
           itemClassName={(active) => (active ? "text-[var(--menu-primary)]" : "bg-black/[0.04] text-[var(--menu-text)]")}
         />
 
-        <main id="menu-content" className={bottomPad}>
+        <main id="menu-content" className={`${menuDesktopSideShell} ${bottomPad}`}>
           <MenuStatus menu={menu} copy={copy} query="" />
           <FeaturedDishes
             menu={menu}
@@ -166,12 +168,13 @@ export function ModernDarkMenu(props: ThemeProps) {
             cardClassName="bg-white shadow-[0_8px_24px_rgba(15,23,42,0.06)]"
             priceClassName="mt-2 font-semibold text-[var(--menu-primary)]"
             ordering={ordering.productOrdering}
+            sectionClassName="px-4 @md:px-5 @xl:px-0"
           />
 
           {promoSection ? (
             <section
               id={`category-${promoSection.id}`}
-              className="scroll-mt-28 px-4 @md:px-5 @3xl:px-8"
+              className="scroll-mt-28 px-4 @md:px-5 @xl:px-0"
               style={{ paddingBlock: "var(--menu-space)" }}
             >
               <h2 dir="auto" className="mb-3 flex items-center gap-2 font-bold tracking-tight" style={{ fontSize: "var(--menu-heading)" }}>
@@ -194,7 +197,7 @@ export function ModernDarkMenu(props: ThemeProps) {
             <section
               key={category.id}
               id={`category-${category.id}`}
-              className="scroll-mt-28 px-4 @md:px-5 @3xl:px-8"
+              className="scroll-mt-28 px-4 @md:px-5 @xl:px-0"
               style={{ paddingBlock: "var(--menu-space)" }}
             >
               <h2 dir="auto" className="mb-3 flex items-center gap-2 font-bold tracking-tight" style={{ fontSize: "var(--menu-heading)" }}>

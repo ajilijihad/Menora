@@ -22,8 +22,9 @@ import {
   ProductPointsTag,
   brandRatingSubtitle,
   heroSource,
+  canOpenProductCard,
+  menuSideShell,
   productLoyaltyPoints,
-  scrollToMenuCategory,
   themeStyle,
   type MenuProductsOrdering,
   type ThemeProps,
@@ -36,7 +37,7 @@ import { useMenuOrdering } from "./use-menu-ordering";
 
 const glass = cleanLightGlass;
 const glassSoft = cleanLightGlassSoft;
-const sideShell = "mx-auto w-full max-w-[72rem] px-5 @xl:px-10 @5xl:px-14";
+const sideShell = menuSideShell;
 
 function imageShapeClass(ratio: PublicMenu["appearance"]["imageRatio"]) {
   if (ratio === "portrait") return "aspect-[3/4] rounded-[1.4rem]";
@@ -237,22 +238,10 @@ export function CleanLightMenu(props: ThemeProps) {
               className="scroll-mt-28"
               style={{ paddingBlock: "var(--menu-space)" }}
             >
-              <div className="mb-4 flex items-end justify-between gap-3">
-                <h2 dir="auto" className="flex items-center gap-2 text-xl font-semibold">
-                  <CategoryMark category={category} />
-                  {productName(locale, category)}
-                </h2>
-                <a
-                  href={`#category-${category.id}`}
-                  className="text-xs font-medium text-[var(--menu-primary)]"
-                  onClick={(event) => {
-                    event.preventDefault();
-                    scrollToMenuCategory(category.id);
-                  }}
-                >
-                  {copy.viewAll}
-                </a>
-              </div>
+              <h2 dir="auto" className="mb-4 flex items-center justify-center gap-2 text-center text-xl font-semibold">
+                <CategoryMark category={category} />
+                {productName(locale, category)}
+              </h2>
               <CleanLightProducts
                 products={category.products}
                 menu={menu}
@@ -532,7 +521,7 @@ function OrderableGlass({
   className: string;
   children: ReactNode;
 }) {
-  if (!ordering || product.unavailable) {
+  if (!ordering || !canOpenProductCard(ordering, product)) {
     return <div className={`${className}${product.unavailable && ordering ? " opacity-70" : ""}`}>{children}</div>;
   }
 

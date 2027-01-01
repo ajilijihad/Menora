@@ -22,6 +22,7 @@ import {
   ProductAddButton,
   ProductPhoto,
   brandRatingSubtitle,
+  canOpenProductCard,
   heroSource,
   themeStyle,
   type ThemeProps,
@@ -191,7 +192,7 @@ export function FreshGreenMenu(props: ThemeProps) {
               />
             </div>
           </div>
-          <div className="mx-auto hidden w-full max-w-5xl items-center justify-between gap-3 px-3 py-3 @xl:flex @xl:px-6">
+          <div className="mx-auto hidden w-full max-w-5xl items-center justify-between gap-3 px-3 py-3 @xl:flex @xl:max-w-[72rem] @xl:px-10 @5xl:px-14">
             <MenuSearchButton
               label={copy.searchLabel}
               onClick={() => setSearchOpen(true)}
@@ -230,7 +231,7 @@ export function FreshGreenMenu(props: ThemeProps) {
 
         <main
           id="menu-content"
-          className={`menu-book-stage mx-auto flex min-h-0 w-full max-w-5xl flex-1 flex-col px-3 @xl:px-6 ${bookPad}`}
+          className={`menu-book-stage mx-auto flex min-h-0 w-full max-w-5xl flex-1 flex-col px-3 @xl:max-w-[72rem] @xl:px-10 @5xl:px-14 ${bookPad}`}
         >
           <MenuStatus menu={menu} copy={copy} query="" />
           <div className="menu-book-view relative min-h-0 flex-1">
@@ -471,24 +472,44 @@ function MenuSheetItems({
     <ul className="space-y-5 pb-2">
       {products.map((product) => {
         const description = productDescription(locale, product);
-        const open = ordering && !product.unavailable ? () => ordering.onOpen(product) : undefined;
+        const open =
+          ordering && canOpenProductCard(ordering, product)
+            ? () => ordering.onOpen(product)
+            : undefined;
         return (
           <li key={product.id} data-analytics-product={product.id} className={product.unavailable ? "opacity-60" : ""}>
-            <div className="flex items-start gap-3">
+            <div
+              role={open ? "button" : undefined}
+              tabIndex={open ? 0 : undefined}
+              aria-label={open ? productName(locale, product) : undefined}
+              onClick={open}
+              onKeyDown={
+                open
+                  ? (event) => {
+                      if (event.target !== event.currentTarget) {
+                        return;
+                      }
+                      if (event.key === "Enter" || event.key === " ") {
+                        event.preventDefault();
+                        open();
+                      }
+                    }
+                  : undefined
+              }
+              className={`flex items-start gap-3 ${
+                open
+                  ? "cursor-pointer rounded-xl text-start transition active:scale-[0.99] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--menu-primary)]"
+                  : ""
+              }`}
+            >
               {product.imageUrls[0] ? (
                 <ProductPhoto src={product.imageUrls[0]} alt="" className="size-14 shrink-0 object-cover" />
               ) : null}
               <div className="min-w-0 flex-1">
                 <div className="flex items-baseline gap-2">
-                  {open ? (
-                    <button type="button" onClick={open} className="min-w-0 shrink truncate text-start font-semibold text-[var(--menu-text)]" style={{ fontSize: "var(--menu-dish)" }}>
-                      <span dir="auto">{productName(locale, product)}</span>
-                    </button>
-                  ) : (
-                    <h3 dir="auto" className="min-w-0 shrink truncate font-semibold text-[var(--menu-text)]" style={{ fontSize: "var(--menu-dish)" }}>
-                      {productName(locale, product)}
-                    </h3>
-                  )}
+                  <h3 dir="auto" className="min-w-0 shrink truncate font-semibold text-[var(--menu-text)]" style={{ fontSize: "var(--menu-dish)" }}>
+                    {productName(locale, product)}
+                  </h3>
                   <span className="mb-1 min-w-3 flex-1 border-b border-dotted border-[var(--menu-primary)]/30" />
                   <PricePair
                     product={product}

@@ -526,3 +526,20 @@ dialog[data-menu-theme="clean-light"]:not([data-public-menu]) {
   background-image: none;
   backdrop-filter: blur(22px);
 }
+
+[data-menu-theme="clean-light"]:not([data-public-menu]) .menu-options-sheet,
+[data-menu-theme="clean-light"] .menu-options-sheet :is(.bg-\[var\(--menu-bg\)\], .rounded-2xl) {
+  background-color: var(--menu-bg);
+  background-image: none;
+  backdrop-filter: none;
+  color: var(--menu-text);
+}
+
+[data-menu-theme="clean-light"]:not([data-public-menu]) .menu-options-sheet {
+  border: 0;
+  box-shadow: 0 12px 40px rgb(80 40 10 / 0.12);
+}
+
+[data-menu-theme="clean-light"] .menu-options-sheet .rounded-2xl {
+  background-color: transparent;
+}

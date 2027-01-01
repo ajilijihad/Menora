@@ -1,14 +1,15 @@
 "use client";
 
-import { Armchair, ShoppingBag, UtensilsCrossed } from "lucide-react";
-import { useId, useState } from "react";
+import { Armchair, Info, ShoppingBag, UtensilsCrossed } from "lucide-react";
+import { useId, useRef, useState, type ReactNode } from "react";
 
 import type { OrdersCopy } from "@/lib/i18n/orders-copy";
 import type { PublicMenuCopy } from "@/lib/i18n/public-menu-copy";
 import type { Locale } from "@/lib/i18n/locales";
 import { hasOpenHours, isRestaurantOpenNow, type PublicMenu } from "@/lib/menus/public-menu";
 
-import { MenuInfoPanel } from "./menu-info-dialog";
+import { MenuInfoDialog, MenuInfoPanel } from "./menu-info-dialog";
+import { MenuInstallButton } from "./menu-install-button";
 import { cleanLightThemeAttr } from "@/lib/menus/clean-light-glass";
 
 import { ProductPhoto, heroSource, themeStyle } from "./menu-theme-basics";
@@ -18,6 +19,7 @@ type Props = {
   locale: Locale;
   copy: OrdersCopy;
   menuCopy: PublicMenuCopy;
+  language: ReactNode;
   orderingEnabled: boolean;
   reservationEnabled: boolean;
   onBrowse: () => void;
@@ -30,6 +32,7 @@ export function MenuOrderingGate({
   locale,
   copy,
   menuCopy,
+  language,
   orderingEnabled,
   reservationEnabled,
   onBrowse,
@@ -39,9 +42,15 @@ export function MenuOrderingGate({
   const gateImage = menu.logoUrl ?? heroSource(menu);
   const [notice, setNotice] = useState<string | null>(null);
   const closedTitleId = useId();
+  const infoTitleId = useId();
+  const infoRef = useRef<HTMLDialogElement>(null);
   const showHours = hasOpenHours(menu.hours);
   const openNow = showHours ? isRestaurantOpenNow(menu.hours, menu.timeZone) : null;
   const restaurantClosed = openNow === false;
+  const dir = locale === "ar" ? "rtl" : "ltr";
+  const premiumGold = menu.appearance.theme === "premium-gold";
+  const signInCard =
+    "border border-[var(--menu-primary)]/15 bg-[color-mix(in_srgb,var(--menu-bg)_88%,white)]";
 
   function showUnavailable() {
     setNotice(copy.gateServiceUnavailable);
@@ -53,7 +62,7 @@ export function MenuOrderingGate({
         data-menu-theme={cleanLightThemeAttr(menu.appearance.theme)}
         className="flex min-h-dvh items-center justify-center bg-[var(--menu-bg)] px-3 py-6 text-[var(--menu-text)] sm:px-4"
         style={themeStyle(menu.appearance, "light")}
-        dir={locale === "ar" ? "rtl" : "ltr"}
+        dir={dir}
       >
         <div className="w-full max-w-[26rem] overflow-hidden rounded-[1.75rem] bg-white text-zinc-900 shadow-[0_24px_64px_-16px_rgba(0,0,0,0.35)]">
           <MenuInfoPanel
@@ -70,10 +79,57 @@ export function MenuOrderingGate({
   return (
     <div
       data-menu-theme={cleanLightThemeAttr(menu.appearance.theme)}
-      className="flex min-h-dvh items-center justify-center bg-[var(--menu-bg)] px-4 text-[var(--menu-text)]"
+      className="flex min-h-dvh flex-col bg-[var(--menu-bg)] text-[var(--menu-text)]"
       style={themeStyle(menu.appearance, "light")}
+      dir={dir}
     >
-      <div className="w-full max-w-sm">
+      <header
+        className={
+          premiumGold
+            ? "mx-auto flex w-full max-w-md items-center justify-between gap-3 px-4 pt-[max(1rem,env(safe-area-inset-top))]"
+            : "mx-auto flex w-44 items-center justify-between gap-3 pt-5 sm:w-52"
+        }
+      >
+        <button
+          type="button"
+          aria-label={menuCopy.openInfo}
+          onClick={() => infoRef.current?.showModal()}
+          className={
+            premiumGold
+              ? "inline-flex items-center rounded-full border border-[var(--menu-primary)]/20 bg-[var(--menu-bg)] px-3 py-1.5 text-[var(--menu-primary)]"
+              : "grid size-9 place-items-center text-[var(--menu-text)]"
+          }
+        >
+          <Info className={premiumGold ? "size-4" : "size-5"} aria-hidden="true" />
+        </button>
+        {language ? (
+          <div
+            className={
+              premiumGold
+                ? "text-sm font-medium text-[var(--menu-primary)] [&_summary]:cursor-pointer [&_summary]:list-none [&_summary]:underline-offset-4 [&_summary]:hover:underline [&>details>div]:border-[var(--menu-primary)]/15"
+                : "text-sm font-medium text-[var(--menu-text)] [&_summary]:no-underline"
+            }
+          >
+            {language}
+          </div>
+        ) : (
+          <span />
+        )}
+      </header>
+
+      <MenuInfoDialog
+        menu={menu}
+        locale={locale}
+        copy={menuCopy}
+        dialogRef={infoRef}
+        titleId={infoTitleId}
+      />
+
+      <div
+        className={`mx-auto flex w-full flex-1 flex-col justify-center px-4 pb-6 ${
+          premiumGold ? "max-w-md" : "max-w-sm"
+        }`}
+      >
         <div className="flex flex-col items-center text-center">
           {gateImage ? (
             <div className="relative size-28 overflow-hidden rounded-[1.75rem] bg-black/5 shadow-lg ring-1 ring-black/5 sm:size-32">
@@ -84,7 +140,12 @@ export function MenuOrderingGate({
               {menu.name.slice(0, 1)}
             </div>
           )}
-          <h1 dir="auto" className="mt-5 text-2xl font-bold tracking-tight sm:text-3xl">
+          <h1
+            dir="auto"
+            className={`mt-5 text-2xl font-bold tracking-tight sm:text-3xl ${
+              premiumGold ? "text-[var(--menu-primary)]" : ""
+            }`}
+          >
             {menu.name}
           </h1>
           {menu.description ? (
@@ -108,9 +169,13 @@ export function MenuOrderingGate({
           <button
             type="button"
             onClick={onBrowse}
-            className="flex items-start gap-3 rounded-2xl border border-black/10 bg-white/80 px-4 py-3.5 text-start shadow-sm"
+            className={`flex items-start gap-3 rounded-2xl px-4 py-3.5 text-start shadow-sm ${
+              premiumGold
+                ? signInCard
+                : "border border-[color-mix(in_srgb,var(--menu-text)_14%,transparent)] bg-[color-mix(in_srgb,var(--menu-text)_6%,var(--menu-bg))]"
+            }`}
           >
-            <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-black/5 text-[var(--menu-text)]">
+            <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-[color-mix(in_srgb,var(--menu-text)_8%,transparent)] text-[var(--menu-text)]">
               <UtensilsCrossed className="size-5" aria-hidden="true" />
             </span>
             <span className="min-w-0">
@@ -166,11 +231,19 @@ export function MenuOrderingGate({
               setNotice(null);
               onReserve();
             }}
-            className={`flex items-start gap-3 rounded-2xl border border-black/10 px-4 py-3.5 text-start shadow-sm transition ${
-              reservationEnabled ? "bg-white/80" : "cursor-not-allowed bg-black/[0.04] opacity-70"
+            className={`flex items-start gap-3 rounded-2xl px-4 py-3.5 text-start shadow-sm transition ${
+              premiumGold
+                ? signInCard
+                : "border border-[color-mix(in_srgb,var(--menu-text)_14%,transparent)]"
+            } ${
+              reservationEnabled
+                ? premiumGold
+                  ? ""
+                  : "bg-[color-mix(in_srgb,var(--menu-text)_6%,var(--menu-bg))]"
+                : "cursor-not-allowed opacity-70"
             }`}
           >
-            <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-black/5 text-[var(--menu-text)]">
+            <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-[color-mix(in_srgb,var(--menu-text)_8%,transparent)] text-[var(--menu-text)]">
               <Armchair className="size-5" aria-hidden="true" />
             </span>
             <span className="min-w-0">
@@ -182,6 +255,8 @@ export function MenuOrderingGate({
           </button>
         </div>
       </div>
+
+      <MenuInstallButton copy={copy} />
     </div>
   );
 }

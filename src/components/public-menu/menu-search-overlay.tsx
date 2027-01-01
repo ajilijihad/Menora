@@ -16,6 +16,7 @@ import {
   ProductAddButton,
   ProductPhoto,
   ProductPointsTag,
+  canOpenProductCard,
   productLoyaltyPoints,
   type MenuProductsOrdering,
 } from "./theme-parts";
@@ -178,7 +179,7 @@ function SearchResultRow({
   const points = productLoyaltyPoints(menu.ordering, product);
   const photo = product.imageUrls[0] ?? null;
   const customisable = product.variants.length > 0 || product.addons.length > 0;
-  const clickable = Boolean(ordering) && !product.unavailable;
+  const clickable = canOpenProductCard(ordering, product);
 
   return (
     <li className="py-3.5">

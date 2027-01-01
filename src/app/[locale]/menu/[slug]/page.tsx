@@ -65,20 +65,31 @@ export async function generateMetadata({ params }: MenuPageProps): Promise<Metad
   const app = publicApp();
   const { loadBusinessEntitlement } = await import("@/modules/billing/plan-guard");
   const plan = await loadBusinessEntitlement(result.menu.businessId);
-  return publishedMenuMetadata({
-    name: localized.name,
-    description,
-    slug: result.menu.slug,
-    locale,
-    imageUrl: result.menu.coverUrl ?? result.menu.logoUrl,
-    appUrl: app.url,
-    nodeEnv: app.nodeEnv,
-    enabledLanguages: publicMenuLanguages(
-      result.menu.enabledLanguages,
-      result.menu.defaultLanguage,
-      plan.featureBilingual,
-    ),
-  });
+  return {
+    ...publishedMenuMetadata({
+      name: localized.name,
+      description,
+      slug: result.menu.slug,
+      locale,
+      imageUrl: result.menu.coverUrl ?? result.menu.logoUrl,
+      appUrl: app.url,
+      nodeEnv: app.nodeEnv,
+      enabledLanguages: publicMenuLanguages(
+        result.menu.enabledLanguages,
+        result.menu.defaultLanguage,
+        plan.featureBilingual,
+      ),
+    }),
+    manifest: `/${locale}/menu/${result.menu.slug}/manifest.webmanifest`,
+    appleWebApp: {
+      capable: true,
+      title: localized.name,
+      statusBarStyle: "default",
+    },
+    icons: {
+      apple: `/api/menu-app-icon?slug=${result.menu.slug}&size=192`,
+    },
+  };
 }
 
 function firstSearchValue(value: string | string[] | undefined): string | null {

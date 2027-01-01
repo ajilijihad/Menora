@@ -221,6 +221,7 @@ export function MenuOrderingChrome({
           decreaseLabel={ui.decrease}
           increaseLabel={ui.increase}
           onClose={() => setPending(null)}
+          canOrder={canOrder}
           onChange={setPending}
           onConfirm={() =>
             commitAdd(

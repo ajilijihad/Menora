@@ -217,6 +217,27 @@ function MenuViewInner({
     window.history.replaceState(null, "", url.pathname + url.search);
   }, [businessPreview, customerSignedIn, menu.businessId, orderingEnabled, reservationEnabled, searchParams]);
 
+  const menuLanguages = languages ?? (bilingual ? menu.enabledLanguages : [menu.defaultLanguage]);
+  const language = menuLanguages.length > 1 ? (
+    <details className="relative">
+      <summary className="cursor-pointer list-none font-medium underline-offset-4 hover:underline [&::-webkit-details-marker]:hidden">
+        {localeNativeName(locale)}
+      </summary>
+      <div className="absolute end-0 z-30 mt-2 min-w-32 overflow-hidden rounded-xl border border-[color-mix(in_srgb,var(--menu-text)_14%,transparent)] bg-[var(--menu-bg)] py-1 text-[var(--menu-text)] shadow-md">
+        {menuLanguages.map((item) => (
+          <a
+            key={item}
+            href={`/menu/${menu.slug}?lang=${item}`}
+            hrefLang={item}
+            className={`block px-3 py-2 text-sm ${item === locale ? "font-semibold" : ""}`}
+          >
+            {localeNativeName(item)}
+          </a>
+        ))}
+      </div>
+    </details>
+  ) : null;
+
   if (mode === null && ordersCopy) {
     return (
       <MenuOrderingGate
@@ -224,6 +245,7 @@ function MenuViewInner({
         locale={locale}
         copy={ordersCopy}
         menuCopy={copy}
+        language={language}
         orderingEnabled={orderingEnabled}
         reservationEnabled={reservationEnabled}
         onBrowse={() => setMode("browse")}
@@ -253,26 +275,6 @@ function MenuViewInner({
     );
   }
 
-  const menuLanguages = languages ?? (bilingual ? menu.enabledLanguages : [menu.defaultLanguage]);
-  const language = menuLanguages.length > 1 ? (
-    <details className="relative">
-      <summary className="cursor-pointer list-none font-medium underline-offset-4 hover:underline [&::-webkit-details-marker]:hidden">
-        {localeNativeName(locale)}
-      </summary>
-      <div className="absolute end-0 z-30 mt-2 min-w-32 overflow-hidden rounded-xl border border-black/10 bg-[var(--menu-bg)] py-1 shadow-md">
-        {menuLanguages.map((item) => (
-          <a
-            key={item}
-            href={`/menu/${menu.slug}?lang=${item}`}
-            hrefLang={item}
-            className={`block px-3 py-2 text-sm ${item === locale ? "font-semibold" : ""}`}
-          >
-            {localeNativeName(item)}
-          </a>
-        ))}
-      </div>
-    </details>
-  ) : null;
   const props = {
     menu: displayMenu,
     locale,

@@ -73,6 +73,11 @@ export type OrdersCopy = {
   gateOrderHint: string;
   gateReserve: string;
   gateReserveHint: string;
+  gateInstall: string;
+  gateInstallHint: string;
+  gateInstallIos: string;
+  gateInstallManual: string;
+  gateInstallDone: string;
   bookTable: string;
   gateServiceUnavailable: string;
   previewTitle: string;
@@ -406,9 +411,14 @@ export const ordersCopyEn: OrdersCopy = {
   gateBrowse: "Browse only",
   gateBrowseHint: "View the menu without ordering.",
   gateOrder: "Order online",
-  gateOrderHint: "Sign in as a customer to place a cash order.",
+  gateOrderHint: "Sign in to place order.",
   gateReserve: "Reserve a table",
-  gateReserveHint: "Sign in as a customer and book a table online.",
+  gateReserveHint: "Sign in  and book a table online.",
+  gateInstall: "Install app",
+  gateInstallHint: "Add this restaurant to your device like an app.",
+  gateInstallIos: "Tap Share, then Add to Home Screen.",
+  gateInstallManual: "Open the browser menu and choose Install app or Add to Home Screen.",
+  gateInstallDone: "This restaurant is already installed.",
   bookTable: "Book",
   gateServiceUnavailable: "This service is currently unavailable.",
   previewTitle: "Menu preview",
@@ -668,9 +678,14 @@ export const ordersCopyAr: OrdersCopy = {
   gateBrowse: "تصفح فقط",
   gateBrowseHint: "عرض المنيو دون طلب.",
   gateOrder: "طلب أونلاين",
-  gateOrderHint: "سجّل دخول الحريف ثم أرسل طلبًا كاش.",
+  gateOrderHint: "سجّل دخول ثم أرسل طلبًا",
   gateReserve: "حجز طاولة",
-  gateReserveHint: "سجّل دخول الحريف واحجز طاولة أونلاين.",
+  gateReserveHint: "سجّل دخول واحجز طاولة أونلاين.",
+  gateInstall: "تثبيت التطبيق",
+  gateInstallHint: "أضف هذا المطعم إلى جهازك كتطبيق.",
+  gateInstallIos: "اضغط مشاركة ثم إضافة إلى الشاشة الرئيسية.",
+  gateInstallManual: "افتح قائمة المتصفح واختر تثبيت التطبيق أو الإضافة إلى الشاشة الرئيسية.",
+  gateInstallDone: "هذا المطعم مثبت مسبقاً.",
   bookTable: "حجز",
   gateServiceUnavailable: "هذه الخدمة غير متاحة حالياً.",
   previewTitle: "معاينة المنيو",
@@ -967,9 +982,14 @@ export const ordersCopyFr: OrdersCopy = {
   gateBrowse: "Consulter uniquement",
   gateBrowseHint: "Voir le menu sans commander.",
   gateOrder: "Commander en ligne",
-  gateOrderHint: "Connectez-vous en tant que client pour passer une commande en espèces.",
+  gateOrderHint: "Connectez-vous pour passer une commande",
   gateReserve: "Réserver une table",
-  gateReserveHint: "Connectez-vous en tant que client et réservez une table en ligne.",
+  gateReserveHint: "Connectez-vous et réservez une table en ligne.",
+  gateInstall: "Installer l'application",
+  gateInstallHint: "Ajoutez ce restaurant à votre appareil comme une application.",
+  gateInstallIos: "Touchez Partager, puis Sur l'écran d'accueil.",
+  gateInstallManual: "Ouvrez le menu du navigateur et choisissez Installer l'application ou Ajouter à l'écran d'accueil.",
+  gateInstallDone: "Ce restaurant est déjà installé.",
   bookTable: "Réserver",
   gateServiceUnavailable: "Ce service est actuellement indisponible.",
   previewTitle: "Aperçu du menu",

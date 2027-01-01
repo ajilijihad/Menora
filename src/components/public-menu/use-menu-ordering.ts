@@ -130,7 +130,6 @@ export function useMenuOrdering({
   customerUserId = null,
   activeOrders = [],
   menuMode = "browse",
-  onRequestOrder,
   initialCartLines = [],
   initialCouponCode = null,
 }: ThemeProps) {
@@ -372,8 +371,9 @@ export function useMenuOrdering({
     if (product.unavailable) {
       return;
     }
-    if (!canOrder) {
-      onRequestOrder?.();
+    const customisable =
+      product.variants.length > 0 || product.addons.length > 0;
+    if (!canOrder && !customisable) {
       return;
     }
     setPending({
@@ -390,6 +390,9 @@ export function useMenuOrdering({
     addonIds: string[],
     quantity: number,
   ) {
+    if (!canOrder) {
+      return;
+    }
     const variant =
       product.variants.find((option) => option.id === variantId) ?? null;
     const addons = product.addons.filter((option) =>
@@ -448,12 +451,14 @@ export function useMenuOrdering({
     if (product.unavailable) {
       return;
     }
-    if (!canOrder) {
-      onRequestOrder?.();
-      return;
-    }
     const customisable =
       product.variants.length > 0 || product.addons.length > 0;
+    if (!canOrder) {
+      if (customisable) {
+        openDetails(product);
+      }
+      return;
+    }
     if (customisable) {
       openDetails(product);
       return;

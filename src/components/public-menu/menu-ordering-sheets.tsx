@@ -355,6 +355,7 @@ export function OptionsSheet({
   onClose,
   onChange,
   onConfirm,
+  canOrder = true,
 }: {
   pending: PendingAdd;
   locale: ThemeProps["locale"];
@@ -370,6 +371,7 @@ export function OptionsSheet({
   onClose: () => void;
   onChange: (next: PendingAdd) => void;
   onConfirm: () => void;
+  canOrder?: boolean;
 }) {
   const { product } = pending;
   const [descriptionOpen, setDescriptionOpen] = useState(false);
@@ -392,19 +394,26 @@ export function OptionsSheet({
         aria-label={copy.closeMenu}
         onClick={onClose}
       />
-      <div className="absolute inset-x-0 bottom-0 mx-auto flex max-h-[94dvh] w-full max-w-lg flex-col overflow-hidden rounded-t-[1.5rem] bg-white text-neutral-900 shadow-2xl">
+      <div className="menu-options-sheet absolute inset-x-0 bottom-0 mx-auto flex max-h-[94dvh] w-full max-w-lg flex-col overflow-hidden rounded-t-[1.5rem] bg-[var(--menu-bg)] text-[var(--menu-text)] shadow-2xl">
         <div className="relative shrink-0">
-          <div className="relative aspect-[5/4] w-full overflow-hidden bg-neutral-100">
+          <div className="relative aspect-[5/4] w-full overflow-hidden bg-[var(--menu-bg)]">
             <ProductPhoto
               src={photo}
               alt={name}
-              className="size-full object-cover"
+              className="size-full object-cover [mask-image:linear-gradient(to_bottom,#000_58%,transparent)] [-webkit-mask-image:linear-gradient(to_bottom,#000_58%,transparent)] [mask-size:100%_100%] [-webkit-mask-size:100%_100%] [mask-repeat:no-repeat] [-webkit-mask-repeat:no-repeat]"
             />
-            <ProductPointsTag
-              points={points}
-              label={copy.productPointsTag}
-              className="absolute top-3 end-3 z-[1]"
-            />
+            <div className="absolute inset-x-0 bottom-0 z-[1] px-4 pb-3">
+              <div className="flex items-start justify-between gap-3">
+                <h2 dir="auto" className="min-w-0 flex-1 text-[1.35rem] font-extrabold leading-tight tracking-tight">
+                  {name}
+                </h2>
+                <ProductPointsTag
+                  points={points}
+                  label={copy.productPointsTag}
+                  className="relative mt-1 shrink-0"
+                />
+              </div>
+            </div>
           </div>
           <button
             type="button"
@@ -416,11 +425,7 @@ export function OptionsSheet({
           </button>
         </div>
 
-        <div className="scrollbar-menu min-h-0 flex-1 overflow-y-auto px-4 pb-4 pt-4">
-          <h2 dir="auto" className="text-[1.35rem] font-extrabold leading-tight tracking-tight">
-            {name}
-          </h2>
-
+        <div className="scrollbar-menu min-h-0 flex-1 overflow-y-auto bg-[var(--menu-bg)] px-4 pb-4 pt-2">
           {description ? (
             <button
               type="button"
@@ -429,14 +434,14 @@ export function OptionsSheet({
             >
               <p
                 dir="auto"
-                className={`min-w-0 flex-1 text-sm leading-5 text-neutral-500 ${
+                className={`min-w-0 flex-1 text-sm leading-5 text-[var(--menu-text)]/65 ${
                   descriptionOpen ? "" : "line-clamp-2"
                 }`}
               >
                 {description}
               </p>
               <ChevronDown
-                className={`mt-0.5 size-4 shrink-0 text-neutral-400 transition ${
+                className={`mt-0.5 size-4 shrink-0 text-[var(--menu-text)]/45 transition ${
                   descriptionOpen ? "rotate-180" : ""
                 }`}
                 aria-hidden="true"
@@ -448,7 +453,7 @@ export function OptionsSheet({
             labels={product.labels}
             copy={copy}
             className="mt-3 flex flex-wrap gap-1.5"
-            itemClassName="inline-flex items-center rounded-full bg-neutral-100 px-2.5 py-1 text-[11px] font-medium text-neutral-600 ring-1 ring-neutral-200/80"
+            itemClassName="inline-flex items-center rounded-full bg-[color-mix(in_srgb,var(--menu-text)_8%,transparent)] px-2.5 py-1 text-[11px] font-medium text-[var(--menu-text)]/75 ring-1 ring-[color-mix(in_srgb,var(--menu-text)_14%,transparent)]"
           />
 
           {product.freeDelivery ? (
@@ -472,32 +477,32 @@ export function OptionsSheet({
                           onClick={() =>
                             onChange({ ...pending, variantId: option.id })
                           }
-                          className={`flex w-full items-center gap-3 rounded-2xl border px-3.5 py-3.5 text-start transition ${
+                          className={`flex w-full items-center gap-3 rounded-2xl border bg-transparent px-3.5 py-3.5 text-start text-[var(--menu-text)] transition ${
                             selected
-                              ? "border-neutral-900 bg-white"
-                              : "border-neutral-200 bg-white"
+                              ? "border-[var(--menu-text)]"
+                              : "border-[color-mix(in_srgb,var(--menu-text)_18%,transparent)]"
                           }`}
                         >
                           <span
                             dir="auto"
-                            className="min-w-0 flex-1 text-sm font-semibold text-neutral-900"
+                            className="min-w-0 flex-1 text-sm font-semibold text-[var(--menu-text)]"
                           >
                             {productName(locale, option)}
                           </span>
-                          <span className="shrink-0 text-sm font-semibold tabular-nums text-neutral-900">
+                          <span className="shrink-0 text-sm font-semibold tabular-nums text-[var(--menu-text)]">
                             {formatMoney(option.displayPriceMinor, currency, locale) ||
                               option.priceLabel}
                           </span>
                           <span
                             className={`grid size-5 shrink-0 place-items-center rounded-full border-2 ${
                               selected
-                                ? "border-neutral-900"
-                                : "border-neutral-300"
+                                ? "border-[var(--menu-text)]"
+                                : "border-[color-mix(in_srgb,var(--menu-text)_35%,transparent)]"
                             }`}
                             aria-hidden="true"
                           >
                             {selected ? (
-                              <span className="size-2.5 rounded-full bg-neutral-900" />
+                              <span className="size-2.5 rounded-full bg-[var(--menu-text)]" />
                             ) : null}
                           </span>
                         </button>
@@ -507,7 +512,7 @@ export function OptionsSheet({
                 </ul>
               </fieldset>
             ) : (
-              <div className="flex w-full items-center gap-3 rounded-2xl border border-neutral-900 px-3.5 py-3.5">
+              <div className="flex w-full items-center gap-3 rounded-2xl border border-[var(--menu-text)] bg-transparent px-3.5 py-3.5 text-[var(--menu-text)]">
                 <span dir="auto" className="min-w-0 flex-1 text-sm font-semibold">
                   {name}
                 </span>
@@ -516,17 +521,17 @@ export function OptionsSheet({
                     product.priceLabel}
                 </span>
                 <span
-                  className="grid size-5 shrink-0 place-items-center rounded-full border-2 border-neutral-900"
+                  className="grid size-5 shrink-0 place-items-center rounded-full border-2 border-[var(--menu-text)]"
                   aria-hidden="true"
                 >
-                  <span className="size-2.5 rounded-full bg-neutral-900" />
+                  <span className="size-2.5 rounded-full bg-[var(--menu-text)]" />
                 </span>
               </div>
             )}
 
             {product.addons.length > 0 ? (
               <fieldset className="pt-1">
-                <legend className="mb-2 text-sm font-bold text-neutral-900">
+                <legend className="mb-2 text-sm font-bold text-[var(--menu-text)]">
                   {addMoreHint}
                 </legend>
                 <ul className="space-y-2.5">
@@ -545,19 +550,19 @@ export function OptionsSheet({
                                 : [...pending.addonIds, option.id],
                             })
                           }
-                          className={`flex w-full items-center gap-3 rounded-2xl border px-3.5 py-3.5 text-start transition ${
+                          className={`flex w-full items-center gap-3 rounded-2xl border bg-transparent px-3.5 py-3.5 text-start text-[var(--menu-text)] transition ${
                             checked
-                              ? "border-neutral-900 bg-white"
-                              : "border-neutral-200 bg-white"
+                              ? "border-[var(--menu-text)]"
+                              : "border-[color-mix(in_srgb,var(--menu-text)_18%,transparent)]"
                           }`}
                         >
                           <span
                             dir="auto"
-                            className="min-w-0 flex-1 text-sm font-semibold text-neutral-900"
+                            className="min-w-0 flex-1 text-sm font-semibold text-[var(--menu-text)]"
                           >
                             {productName(locale, option)}
                           </span>
-                          <span className="shrink-0 text-sm font-semibold tabular-nums text-neutral-900">
+                          <span className="shrink-0 text-sm font-semibold tabular-nums text-[var(--menu-text)]">
                             +
                             {formatMoney(option.displayPriceMinor, currency, locale) ||
                               option.priceLabel}
@@ -565,8 +570,8 @@ export function OptionsSheet({
                           <span
                             className={`grid size-5 shrink-0 place-items-center rounded-md border ${
                               checked
-                                ? "border-neutral-900 bg-neutral-900 text-white"
-                                : "border-neutral-300 bg-white text-transparent"
+                                ? "border-[var(--menu-text)] bg-[var(--menu-text)] text-[var(--menu-bg)]"
+                                : "border-[color-mix(in_srgb,var(--menu-text)_35%,transparent)] bg-transparent text-transparent"
                             }`}
                             aria-hidden="true"
                           >
@@ -582,9 +587,10 @@ export function OptionsSheet({
           </div>
         </div>
 
-        <div className="shrink-0 border-t border-neutral-100 bg-white px-4 pb-[max(0.85rem,env(safe-area-inset-bottom))] pt-3">
+        {canOrder ? (
+        <div className="shrink-0 border-t border-[color-mix(in_srgb,var(--menu-text)_12%,transparent)] bg-[var(--menu-bg)] px-4 pb-[max(0.85rem,env(safe-area-inset-bottom))] pt-3">
           <div className="flex items-center gap-2.5">
-            <div className="inline-flex h-12 shrink-0 items-center gap-1 rounded-2xl bg-neutral-100 px-1.5">
+            <div className="inline-flex h-12 shrink-0 items-center gap-1 rounded-2xl bg-[color-mix(in_srgb,var(--menu-text)_8%,transparent)] px-1.5">
               <button
                 type="button"
                 aria-label={decreaseLabel}
@@ -595,11 +601,11 @@ export function OptionsSheet({
                     quantity: Math.max(1, pending.quantity - 1),
                   })
                 }
-                className="grid size-10 place-items-center rounded-xl text-neutral-700 disabled:opacity-35"
+                className="grid size-10 place-items-center rounded-xl text-[var(--menu-text)] disabled:opacity-35"
               >
                 <Minus className="size-4" />
               </button>
-              <span className="min-w-6 text-center text-base font-bold tabular-nums text-neutral-900">
+              <span className="min-w-6 text-center text-base font-bold tabular-nums text-[var(--menu-text)]">
                 {pending.quantity}
               </span>
               <button
@@ -608,7 +614,7 @@ export function OptionsSheet({
                 onClick={() =>
                   onChange({ ...pending, quantity: pending.quantity + 1 })
                 }
-                className="grid size-10 place-items-center rounded-xl text-neutral-700"
+                className="grid size-10 place-items-center rounded-xl text-[var(--menu-text)]"
               >
                 <Plus className="size-4" />
               </button>
@@ -625,6 +631,9 @@ export function OptionsSheet({
             </button>
           </div>
         </div>
+        ) : (
+          <div className="shrink-0 pb-[max(0.85rem,env(safe-area-inset-bottom))]" />
+        )}
       </div>
     </div>
   );

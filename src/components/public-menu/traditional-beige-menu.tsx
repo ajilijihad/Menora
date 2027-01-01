@@ -21,6 +21,7 @@ import {
   ProductPhoto,
   brandRatingSubtitle,
   heroSource,
+  menuDesktopSideShell,
   themeStyle,
   type ThemeProps,
 } from "./theme-parts";
@@ -92,7 +93,7 @@ export function TraditionalBeigeMenu(props: ThemeProps) {
                 />
               </div>
             </div>
-            <div className="hidden items-center justify-between gap-3 px-3 py-3 @xl:flex @xl:px-5">
+            <div className={`hidden items-center justify-between gap-3 py-3 @xl:flex ${menuDesktopSideShell}`}>
               <MenuSearchButton
                 label={copy.searchLabel}
                 onClick={() => setSearchOpen(true)}
@@ -133,9 +134,9 @@ export function TraditionalBeigeMenu(props: ThemeProps) {
               </div>
             </div>
           </div>
-          <header>
+          <header className={menuDesktopSideShell}>
             <div
-              className="relative mx-3 overflow-hidden border border-[#8a5a32]/40 @xl:mx-5"
+              className="relative mx-3 overflow-hidden border border-[#8a5a32]/40 @xl:mx-0"
               style={{ borderRadius: "var(--menu-radius)" }}
             >
               <ProductPhoto src={hero} alt="" priority className="aspect-[16/10] max-h-56 w-full @xl:max-h-72 @5xl:max-h-80" />
@@ -151,15 +152,15 @@ export function TraditionalBeigeMenu(props: ThemeProps) {
                 ) : null}
               </div>
             </div>
-            <div className="mx-3 mt-3 @xl:mx-5">
+            <div className="mx-3 mt-3 @xl:mx-0">
               <MenuDeliveryInfoBar menu={menu} locale={locale} copy={copy} />
             </div>
             {menu.ads.length > 0 ? (
-              <div className="mx-3 mt-3 @xl:mx-5">
+              <div className="mx-3 mt-3 @xl:mx-0">
                 <MenuAdsBanner ads={menu.ads} label={copy.ads} />
               </div>
             ) : null}
-            <div className="mx-3 mt-3 @xl:mx-5">
+            <div className="mx-3 mt-3 @xl:mx-0">
               <MenuPromoOffers menu={menu} locale={locale} copy={copy} />
             </div>
           </header>
@@ -168,10 +169,11 @@ export function TraditionalBeigeMenu(props: ThemeProps) {
             locale={locale}
             copy={copy}
             navStyle={menu.appearance.navStyle}
-            className="sticky top-[calc(4.15rem+env(safe-area-inset-top))] z-10 bg-[var(--menu-bg)]/95 @xl:top-[calc(4.25rem+env(safe-area-inset-top))]"
+            className={`sticky top-[calc(4.15rem+env(safe-area-inset-top))] z-10 bg-[var(--menu-bg)]/95 @xl:top-[calc(4.25rem+env(safe-area-inset-top))] ${menuDesktopSideShell}`}
+            listClassName="@xl:px-0"
             itemClassName={(active) => (active ? "text-[#f4e7d2]" : "bg-[#ead7b8] text-[#3b2415]")}
           />
-          <main id="menu-content" className={ordering.bottomPad}>
+          <main id="menu-content" className={`${menuDesktopSideShell} ${ordering.bottomPad}`}>
             <MenuStatus menu={menu} copy={copy} query="" />
             <FeaturedDishes
               menu={menu}
@@ -180,12 +182,13 @@ export function TraditionalBeigeMenu(props: ThemeProps) {
               cardClassName="border-b border-[#6b3e26]/20"
               priceClassName="mt-1 text-sm font-semibold text-[#6b3e26]"
               ordering={ordering.productOrdering}
+              sectionClassName="px-3 @xl:px-0"
             />
             {ordering.navCategories.map((category) => (
               <section
                 key={category.id}
                 id={`category-${category.id}`}
-                className="scroll-mt-20 px-3 @xl:px-5"
+                className="scroll-mt-20 px-3 @xl:px-0"
                 style={{ paddingBlock: "var(--menu-space)" }}
               >
                 <h2 dir="auto" className="mb-2 flex items-center gap-3 font-serif text-lg">

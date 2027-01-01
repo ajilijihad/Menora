@@ -1,7 +1,7 @@
 "use client";
 
-import { Info, Plus, Tag } from "lucide-react";
-import { useId, useRef, useState, type ReactNode } from "react";
+import { ChevronLeft, ChevronRight, Info, Plus, Tag } from "lucide-react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 
 import {
   LabelList,
@@ -143,6 +143,7 @@ export function CategoryScroller({
   className,
   navStyle,
   itemClassName,
+  listClassName,
 }: {
   categories: PublicCategory[];
   locale: Locale;
@@ -150,16 +151,74 @@ export function CategoryScroller({
   className: string;
   navStyle: MenuAppearance["navStyle"];
   itemClassName: (active: boolean) => string;
+  listClassName?: string;
 }) {
   const [picked, setPicked] = useState<string | null>(null);
+  const [canScrollLeft, setCanScrollLeft] = useState(false);
+  const [canScrollRight, setCanScrollRight] = useState(false);
+  const listRef = useRef<HTMLUListElement>(null);
   const activeId = categories.some((category) => category.id === picked) ? picked : categories[0]?.id ?? "";
+  const horizontal = navStyle !== "list";
+  const showArrows = horizontal && (canScrollLeft || canScrollRight);
+
+  useEffect(() => {
+    const list = listRef.current;
+    if (!list || !horizontal) {
+      setCanScrollLeft(false);
+      setCanScrollRight(false);
+      return;
+    }
+
+    function updateArrows() {
+      const node = listRef.current;
+      if (!node) {
+        return;
+      }
+      const edges = categoryScrollEdges(node);
+      setCanScrollLeft(edges.left);
+      setCanScrollRight(edges.right);
+    }
+
+    updateArrows();
+    list.addEventListener("scroll", updateArrows, { passive: true });
+    const observer = new ResizeObserver(updateArrows);
+    observer.observe(list);
+    return () => {
+      list.removeEventListener("scroll", updateArrows);
+      observer.disconnect();
+    };
+  }, [categories, horizontal, locale]);
+
   if (categories.length === 0) {
     return null;
   }
 
+  function scrollCategories(direction: "left" | "right") {
+    const list = listRef.current;
+    if (!list) {
+      return;
+    }
+    const amount = Math.max(180, Math.round(list.clientWidth * 0.7));
+    list.scrollBy({ left: categoryScrollDelta(list, direction, amount), behavior: "smooth" });
+  }
+
   return (
-    <nav aria-label={copy.categories} className={className}>
-      <ul className={`${navListClass(navStyle)} ${navStyle === "list" ? "w-full" : "mx-auto w-max max-w-full"} px-4 py-3 [scrollbar-width:none] @xl:px-6 [&::-webkit-scrollbar]:hidden`}>
+    <nav aria-label={copy.categories} className={`relative ${className}`}>
+      {showArrows ? (
+        <button
+          type="button"
+          aria-label={copy.categoriesScrollLeft}
+          disabled={!canScrollLeft}
+          onClick={() => scrollCategories("left")}
+          className="absolute left-0 top-0 z-10 flex h-full w-9 items-center justify-center text-[var(--menu-text)] disabled:opacity-30"
+        >
+          <ChevronLeft className="size-6" strokeWidth={2.4} aria-hidden="true" />
+        </button>
+      ) : null}
+      <ul
+        ref={listRef}
+        className={`${navListClass(navStyle)} ${navStyle === "list" ? "w-full" : "mx-auto w-max max-w-full"} py-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${listClassName ?? ""} ${showArrows ? "px-10" : "px-4 @xl:px-6"}`}
+      >
         {categories.map((category) => {
           const active = activeId === category.id;
           const chip = navStyle !== "underline";
@@ -196,8 +255,57 @@ export function CategoryScroller({
           );
         })}
       </ul>
+      {showArrows ? (
+        <button
+          type="button"
+          aria-label={copy.categoriesScrollRight}
+          disabled={!canScrollRight}
+          onClick={() => scrollCategories("right")}
+          className="absolute right-0 top-0 z-10 flex h-full w-9 items-center justify-center text-[var(--menu-text)] disabled:opacity-30"
+        >
+          <ChevronRight className="size-6" strokeWidth={2.4} aria-hidden="true" />
+        </button>
+      ) : null}
     </nav>
   );
+}
+
+function categoryScrollEdges(list: HTMLElement): { left: boolean; right: boolean } {
+  if (list.scrollWidth <= list.clientWidth + 1) {
+    return { left: false, right: false };
+  }
+
+  const rect = list.getBoundingClientRect();
+  const items = [...list.children] as HTMLElement[];
+  return {
+    left: items.some((item) => item.getBoundingClientRect().left < rect.left - 1),
+    right: items.some((item) => item.getBoundingClientRect().right > rect.right + 1),
+  };
+}
+
+function categoryScrollDelta(list: HTMLElement, direction: "left" | "right", amount: number): number {
+  const sample = list.children[0] as HTMLElement | undefined;
+  if (!sample) {
+    return direction === "right" ? amount : -amount;
+  }
+
+  const beforeScroll = list.scrollLeft;
+  const beforeX = sample.getBoundingClientRect().left;
+  list.scrollLeft = beforeScroll + amount;
+  const plusX = sample.getBoundingClientRect().left;
+  list.scrollLeft = beforeScroll - amount;
+  const minusX = sample.getBoundingClientRect().left;
+  list.scrollLeft = beforeScroll;
+
+  const wantsItemsLeft = direction === "right";
+  if (wantsItemsLeft) {
+    if (plusX < beforeX - 0.5) return amount;
+    if (minusX < beforeX - 0.5) return -amount;
+    return amount;
+  }
+  if (plusX > beforeX + 0.5) return amount;
+  if (minusX > beforeX + 0.5) return -amount;
+  return -amount;
 }
 
 export function CategoryMark({ category }: { category: PublicCategory }) {
@@ -221,6 +329,12 @@ function imageRatioClass(ratio: MenuAppearance["imageRatio"]) {
   return "aspect-[4/3]";
 }
 
+export const menuSideShell =
+  "mx-auto w-full max-w-[72rem] px-5 @xl:px-10 @5xl:px-14";
+
+export const menuDesktopSideShell =
+  "@xl:mx-auto @xl:w-full @xl:max-w-[72rem] @xl:px-10 @5xl:px-14";
+
 export type MenuProductsOrdering = {
   canOrder: boolean;
   quantityByProduct: Map<string, number>;
@@ -228,6 +342,20 @@ export type MenuProductsOrdering = {
   onQuickAdd: (product: PublicProduct) => void;
   addLabel: string;
 };
+
+export function productIsCustomisable(product: PublicProduct) {
+  return product.variants.length > 0 || product.addons.length > 0;
+}
+
+export function canOpenProductCard(
+  ordering: MenuProductsOrdering | undefined,
+  product: PublicProduct,
+) {
+  if (!ordering || product.unavailable) {
+    return false;
+  }
+  return ordering.canOrder || productIsCustomisable(product);
+}
 
 /**
  * Wraps a product card's content so the whole card opens the product sheet
@@ -246,7 +374,7 @@ function OrderableCard({
   className: string;
   children: ReactNode;
 }) {
-  if (!ordering || product.unavailable) {
+  if (!ordering || !canOpenProductCard(ordering, product)) {
     return <div className={`${className}${product.unavailable && ordering ? " opacity-70" : ""}`}>{children}</div>;
   }
 
@@ -449,6 +577,7 @@ export function FeaturedDishes({
   cardClassName,
   priceClassName,
   ordering,
+  sectionClassName = "px-4 @xl:px-6",
 }: {
   menu: PublicMenu;
   locale: Locale;
@@ -456,6 +585,7 @@ export function FeaturedDishes({
   cardClassName: string;
   priceClassName: string;
   ordering?: MenuProductsOrdering;
+  sectionClassName?: string;
 }) {
   if (menu.featured.length === 0) {
     return null;
@@ -463,7 +593,7 @@ export function FeaturedDishes({
 
   const style = menu.appearance.featuredStyle;
   return (
-    <section className="px-4 @xl:px-6" style={{ paddingBlock: "var(--menu-space)" }}>
+    <section className={sectionClassName} style={{ paddingBlock: "var(--menu-space)" }}>
       <h2 className="font-semibold" style={{ fontSize: "var(--menu-heading)" }}>{copy.featured}</h2>
       <ul className={featuredListClass(style, menu.appearance.cardLayout)}>
         {menu.featured.map((product) => (

@@ -30,6 +30,7 @@ export async function proxy(request: NextRequest) {
     pathname.startsWith("/auth/")
     || pathname.startsWith("/api/")
     || pathname.startsWith("/sounds/")
+    || pathname === "/menu-sw.js"
     || pathname === "/robots.txt"
     || pathname === "/sitemap.xml"
   ) {
@@ -47,7 +48,9 @@ export async function proxy(request: NextRequest) {
   }
 
   const customSlug = await customMenuSlug(request);
-  const rewritePath = customSlug
+  const keepCustomPath =
+    pathname === "/menu-sw.js" || pathname.endsWith("/manifest.webmanifest");
+  const rewritePath = customSlug && !keepCustomPath
     ? `/${preferredLocale(request.cookies.get(LOCALE_COOKIE)?.value, request.headers.get("accept-language"))}/menu/${customSlug}`
     : publicMenuRewritePath(
     pathname,

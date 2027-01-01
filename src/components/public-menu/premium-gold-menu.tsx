@@ -21,6 +21,7 @@ import {
   ProductPhoto,
   brandRatingSubtitle,
   heroSource,
+  menuDesktopSideShell,
   themeStyle,
   type ThemeProps,
 } from "./theme-parts";
@@ -76,7 +77,7 @@ export function PremiumGoldMenu(props: ThemeProps) {
               />
             </div>
           </div>
-          <div className="hidden items-center justify-between gap-3 px-4 py-3 @xl:flex @xl:px-6">
+          <div className={`hidden items-center justify-between gap-3 py-3 @xl:flex ${menuDesktopSideShell}`}>
             <MenuSearchButton
               label={copy.searchLabel}
               onClick={() => setSearchOpen(true)}
@@ -117,9 +118,9 @@ export function PremiumGoldMenu(props: ThemeProps) {
             </div>
           </div>
         </div>
-        <header>
+        <header className={menuDesktopSideShell}>
           <div
-            className="relative mx-4 min-h-80 overflow-hidden border border-[var(--menu-primary)]/30 @xl:mx-6 @xl:min-h-[28rem]"
+            className="relative mx-4 min-h-80 overflow-hidden border border-[var(--menu-primary)]/30 @xl:mx-0 @xl:min-h-[28rem]"
             style={{ borderRadius: "var(--menu-radius)" }}
           >
             <ProductPhoto src={hero} alt="" priority className="absolute inset-0 h-full w-full" />
@@ -136,15 +137,15 @@ export function PremiumGoldMenu(props: ThemeProps) {
               ) : null}
             </div>
           </div>
-          <div className="mx-4 mt-3 @xl:mx-6">
+          <div className="mx-4 mt-3 @xl:mx-0">
             <MenuDeliveryInfoBar menu={menu} locale={locale} copy={copy} />
           </div>
           {menu.ads.length > 0 ? (
-            <div className="mx-4 mt-4 @xl:mx-6">
+            <div className="mx-4 mt-4 @xl:mx-0">
               <MenuAdsBanner ads={menu.ads} label={copy.ads} />
             </div>
           ) : null}
-          <div className="mx-4 mt-3 @xl:mx-6">
+          <div className="mx-4 mt-3 @xl:mx-0">
             <MenuPromoOffers menu={menu} locale={locale} copy={copy} />
           </div>
         </header>
@@ -153,12 +154,13 @@ export function PremiumGoldMenu(props: ThemeProps) {
           locale={locale}
           copy={copy}
           navStyle={menu.appearance.navStyle}
-          className="sticky top-[calc(4.15rem+env(safe-area-inset-top))] z-10 bg-[var(--menu-bg)]/95 backdrop-blur @xl:top-[calc(4.25rem+env(safe-area-inset-top))]"
+          className={`sticky top-[calc(4.15rem+env(safe-area-inset-top))] z-10 bg-[var(--menu-bg)]/95 backdrop-blur @xl:top-[calc(4.25rem+env(safe-area-inset-top))] ${menuDesktopSideShell}`}
+          listClassName="@xl:px-0"
           itemClassName={(active) =>
             active ? "text-black" : "border border-white/15 text-[var(--menu-secondary)]"
           }
         />
-        <main id="menu-content" className={`w-full ${ordering.bottomPad}`}>
+        <main id="menu-content" className={`w-full ${menuDesktopSideShell} ${ordering.bottomPad}`}>
           <MenuStatus menu={menu} copy={copy} query="" />
           <FeaturedDishes
             menu={menu}
@@ -167,12 +169,13 @@ export function PremiumGoldMenu(props: ThemeProps) {
             cardClassName="border border-[var(--menu-primary)]/25 bg-white/[0.03]"
             priceClassName="mt-2 text-sm text-[var(--menu-primary)]"
             ordering={ordering.productOrdering}
+            sectionClassName="px-4 @xl:px-0"
           />
           {ordering.navCategories.map((category) => (
             <section
               key={category.id}
               id={`category-${category.id}`}
-              className="scroll-mt-24 px-4 @xl:px-6"
+              className="scroll-mt-24 px-4 @xl:px-0"
               style={{ paddingBlock: "var(--menu-space)" }}
             >
               <div className="mb-4 h-px bg-gradient-to-r from-transparent via-[var(--menu-primary)] to-transparent" />

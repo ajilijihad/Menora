@@ -160,6 +160,7 @@ export function localeRedirectPath(
   if (
     pathname.startsWith("/auth/")
     || pathname.startsWith("/api/")
+    || pathname === "/menu-sw.js"
     || pathname === "/robots.txt"
     || pathname === "/sitemap.xml"
   ) {

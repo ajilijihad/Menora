@@ -5,6 +5,8 @@ export type PublicMenuCopy = {
   searchLabel: string;
   searchPlaceholder: string;
   categories: string;
+  categoriesScrollLeft: string;
+  categoriesScrollRight: string;
   ads: string;
   closeIntroAd: string;
   featured: string;
@@ -136,6 +138,8 @@ export const publicMenuCopyEn: PublicMenuCopy = {
   searchLabel: "Search",
   searchPlaceholder: "Search for a meal or item",
   categories: "Categories",
+  categoriesScrollLeft: "Scroll categories left",
+  categoriesScrollRight: "Scroll categories right",
   ads: "Promotions",
   closeIntroAd: "Close promotion",
   featured: "Featured",
@@ -214,6 +218,8 @@ export const publicMenuCopyAr: PublicMenuCopy = {
   searchLabel: "بحث",
   searchPlaceholder: "ابحث عن وجبة أو منتج",
   categories: "التصنيفات",
+  categoriesScrollLeft: "تمرير التصنيفات لليسار",
+  categoriesScrollRight: "تمرير التصنيفات لليمين",
   ads: "العروض",
   closeIntroAd: "إغلاق الإعلان",
   featured: "المميز",
@@ -321,6 +327,8 @@ export const publicMenuCopyFr: PublicMenuCopy = {
   searchLabel: "Rechercher",
   searchPlaceholder: "Rechercher un plat ou un article",
   categories: "Catégories",
+  categoriesScrollLeft: "Faire défiler les catégories vers la gauche",
+  categoriesScrollRight: "Faire défiler les catégories vers la droite",
   ads: "Promotions",
   closeIntroAd: "Fermer la promotion",
   featured: "Mis en avant",
