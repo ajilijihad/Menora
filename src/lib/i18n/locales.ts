@@ -138,9 +138,28 @@ export function publicMenuLanguages(
 
 /**
  * A saved locale cookie wins when that language is offered. Otherwise the
- * business default is used, and the page redirects once without storing that
- * default as the visitor's choice.
+ * business default is used.
  */
+export function publicMenuLocale(
+  cookieValue: string | null | undefined,
+  businessDefault: string | null | undefined,
+  enabledLanguages: readonly Locale[] | null | undefined,
+  explicit: string | null | undefined,
+  acceptLanguage: string | null | undefined,
+): Locale {
+  if (isLocale(explicit)) {
+    return explicit;
+  }
+
+  const fallback = isLocale(businessDefault) ? businessDefault : preferredLocale(null, acceptLanguage);
+  const allowed = publicMenuLanguages(enabledLanguages, fallback, true);
+  if (isLocale(cookieValue) && allowed.includes(cookieValue)) {
+    return cookieValue;
+  }
+
+  return allowed.includes(fallback) ? fallback : (allowed[0] ?? fallback);
+}
+
 export function menuLanguageChoice(
   cookieValue: string | null | undefined,
   businessDefault: string | null | undefined,

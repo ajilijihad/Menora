@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
-import { cookies } from "next/headers";
-import { notFound, permanentRedirect, redirect } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import { Suspense } from "react";
 
 import { CustomerLoadingFallback } from "@/components/customer/customer-loading";
@@ -10,7 +9,7 @@ import { StatusPanel } from "@/components/states/status-panel";
 import { EnvConfigError } from "@/lib/env/error";
 import { getPublicEnv } from "@/lib/env/public";
 import { getDictionary } from "@/lib/i18n/dictionaries";
-import { isLocale, localeNativeName, locales, LOCALE_COOKIE, menuLanguageChoice, publicMenuLanguages } from "@/lib/i18n/locales";
+import { isLocale, localeNativeName, locales, publicMenuLanguages } from "@/lib/i18n/locales";
 import { isPublicSlug } from "@/lib/businesses/slug";
 import { localizedPublicMenu } from "@/lib/menus/public-menu";
 import { menuJsonLd } from "@/lib/menus/structured-data";
@@ -166,7 +165,6 @@ async function PublicMenuContent({ params, searchParams }: MenuPageProps) {
 
   let menuLanguages = result.status === "ready" ? result.menu.enabledLanguages : [];
   if (result.status === "ready") {
-    const cookieStore = await cookies();
     const { loadBusinessEntitlement } = await import("@/modules/billing/plan-guard");
     const plan = await loadBusinessEntitlement(result.menu.businessId);
     menuLanguages = publicMenuLanguages(
@@ -174,17 +172,6 @@ async function PublicMenuContent({ params, searchParams }: MenuPageProps) {
       result.menu.defaultLanguage,
       plan.featureBilingual,
     );
-    const choice = menuLanguageChoice(
-      cookieStore.get(LOCALE_COOKIE)?.value,
-      result.menu.defaultLanguage,
-      locale,
-      menuLanguages,
-    );
-    if (choice.redirect) {
-      redirect(
-        `/menu/${result.menu.slug}${menuQuerySuffix(query, { "menu-lang": choice.locale })}`,
-      );
-    }
   }
 
   if (result.status === "unconfigured") {

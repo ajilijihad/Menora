@@ -12,6 +12,7 @@ import {
   localeFromPathname,
   localeRedirectPath,
   preferredLocale,
+  publicMenuLocale,
   publicMenuRewritePath,
   publicMenuSlug,
 } from "@/lib/i18n/locales";
@@ -54,25 +55,25 @@ export async function proxy(request: NextRequest) {
   const cookieLocale = request.cookies.get(LOCALE_COOKIE)?.value;
   const acceptLanguage = request.headers.get("accept-language");
   const menuSlug = customSlug && !keepCustomPath ? customSlug : publicMenuSlug(pathname);
-  const businessDefault =
-    menuSlug && !isLocale(lang) && !isLocale(menuLang) && !isLocale(cookieLocale)
-      ? await publishedMenuDefaultLanguage(menuSlug)
-      : null;
-  const rewritePath = customSlug && !keepCustomPath
-    ? `/${
-        isLocale(cookieLocale)
-          ? cookieLocale
-          : isLocale(businessDefault)
-            ? businessDefault
-            : preferredLocale(null, acceptLanguage)
-      }/menu/${customSlug}`
+  const languageInfo = menuSlug ? await publishedMenuLocaleInfo(menuSlug) : null;
+  const menuLocale = menuSlug
+    ? publicMenuLocale(
+        cookieLocale,
+        languageInfo?.defaultLanguage,
+        languageInfo?.enabledLanguages,
+        isLocale(lang) ? lang : menuLang,
+        acceptLanguage,
+      )
+    : null;
+  const rewritePath = customSlug && !keepCustomPath && menuLocale
+    ? `/${menuLocale}/menu/${customSlug}`
     : publicMenuRewritePath(
     pathname,
-    cookieLocale,
+    menuLocale ?? cookieLocale,
     acceptLanguage,
     lang,
     menuLang,
-    businessDefault,
+    languageInfo?.defaultLanguage,
   );
 
   const localized = rewritePath
@@ -91,7 +92,11 @@ export async function proxy(request: NextRequest) {
 
   if (!hasPublicSupabaseEnv()) {
     if (rewritePath) {
-      return rewritePublicMenu(request, rewritePath);
+      const response = rewritePublicMenu(request, rewritePath);
+      if (menuLocale) {
+        response.cookies.set(LOCALE_COOKIE, menuLocale, localeCookieOptions());
+      }
+      return response;
     }
 
     const gate = sessionGate(pathname, false, request.nextUrl.search);
@@ -110,10 +115,16 @@ export async function proxy(request: NextRequest) {
     return response;
   }
 
-  return updateSession(request, rewritePath ?? undefined);
+  const response = await updateSession(request, rewritePath ?? undefined);
+  if (menuLocale && rewritePath) {
+    response.cookies.set(LOCALE_COOKIE, menuLocale, localeCookieOptions());
+  }
+  return response;
 }
 
-async function publishedMenuDefaultLanguage(slug: string): Promise<Locale | null> {
+async function publishedMenuLocaleInfo(
+  slug: string,
+): Promise<{ defaultLanguage: Locale; enabledLanguages: Locale[] } | null> {
   if (!hasPublicSupabaseEnv() || !isPublicSlug(slug)) {
     return null;
   }
@@ -136,9 +147,21 @@ async function publishedMenuDefaultLanguage(slug: string): Promise<Locale | null
     if (!response.ok) {
       return null;
     }
-    const rows = (await response.json()) as Array<{ default_language?: unknown }>;
+    const rows = (await response.json()) as Array<{
+      default_language?: unknown;
+      enabled_languages?: unknown;
+    }>;
     const language = rows[0]?.default_language;
-    return typeof language === "string" && isLocale(language) ? language : null;
+    if (typeof language !== "string" || !isLocale(language)) {
+      return null;
+    }
+    const enabled = Array.isArray(rows[0]?.enabled_languages)
+      ? rows[0].enabled_languages.filter((item): item is Locale => typeof item === "string" && isLocale(item))
+      : [];
+    return {
+      defaultLanguage: language,
+      enabledLanguages: enabled.length > 0 ? enabled : [language],
+    };
   } catch {
     return null;
   } finally {

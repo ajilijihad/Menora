@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { isPublicMenuPath, menuLanguageChoice, publicMenuLanguages, publicMenuRewritePath } from "@/lib/i18n/locales";
+import { isPublicMenuPath, menuLanguageChoice, publicMenuLanguages, publicMenuLocale, publicMenuRewritePath } from "@/lib/i18n/locales";
 
 import {
   assemblePublicMenu,
@@ -28,6 +28,10 @@ describe("public menu routing", () => {
     assert.equal(publicMenuRewritePath("/menu/harbor-grill", null, null, "en", "ar"), "/en/menu/harbor-grill");
     assert.equal(publicMenuRewritePath("/menu/harbor-grill", null, "en", null, null, "fr"), "/fr/menu/harbor-grill");
     assert.equal(publicMenuRewritePath("/menu/harbor-grill", "ar", "en", null, null, "fr"), "/ar/menu/harbor-grill");
+    assert.equal(publicMenuLocale(null, "en", ["en", "ar"], null, "ar"), "en");
+    assert.equal(publicMenuLocale("ar", "en", ["en", "ar"], null, "fr"), "ar");
+    assert.equal(publicMenuLocale("fr", "en", ["en", "ar"], null, "ar"), "en");
+    assert.equal(publicMenuLocale(null, "en", ["en", "ar"], "ar", "fr"), "ar");
     assert.equal(publicMenuRewritePath("/en/menu/harbor-grill", null, null, null), null);
     assert.deepEqual(menuLanguageChoice("ar", "en", "en"), { locale: "ar", redirect: true });
     assert.deepEqual(menuLanguageChoice("ar", "en", "ar"), { locale: "ar", redirect: false });
