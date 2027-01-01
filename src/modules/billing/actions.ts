@@ -56,7 +56,7 @@ export async function requestPlanAction(_state: BillingActionState, formData: Fo
   }
 
   const business = await getMyBusiness(businessId);
-  if (!business || business.role !== "owner") {
+  if (!business || business.role !== "owner" || business.suspendedAt) {
     return failed(business ? "forbidden" : "not_found");
   }
 

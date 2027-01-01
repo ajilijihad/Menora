@@ -21,6 +21,7 @@ import { PlanCard } from "@/components/dashboard/plan-card";
 import { QuickActions } from "@/components/dashboard/quick-actions";
 import { RestaurantHero } from "@/components/dashboard/restaurant-hero";
 import { SetupCard } from "@/components/dashboard/setup-card";
+import { SuspendedBusinessDialog } from "@/components/dashboard/suspended-business-dialog";
 import { LoadingState } from "@/components/states/loading-state";
 import { StaffWelcome } from "@/components/team/staff-welcome";
 import { canEditBusiness, canEditMenu } from "@/lib/businesses/access";
@@ -49,6 +50,8 @@ import { createServerSupabaseClient } from "@/lib/supabase/server";
 import {
   canAccessFeature,
   getBusinessFeatureAccess,
+  isStaffOnlyAccount,
+  resolveStaffLandingPath,
   viewableFeatures,
 } from "@/modules/team/queries";
 
@@ -110,6 +113,18 @@ async function BusinessContent({
   const business = await getMyBusiness(businessId);
   if (!business) {
     notFound();
+  }
+  if (business.suspendedAt) {
+    const copy = getDictionary(locale).dashboard;
+    const staffHome = (await isStaffOnlyAccount()) ? await resolveStaffLandingPath(locale) : null;
+    return (
+      <SuspendedBusinessDialog
+        title={copy.suspendedTitle}
+        body={copy.suspendedBody}
+        closeLabel={copy.suspendedClose}
+        homeHref={staffHome ?? `/${locale}/dashboard`}
+      />
+    );
   }
   const dict = getDictionary(locale);
   const noticeCode = Array.isArray(query.notice) ? query.notice[0] : query.notice;

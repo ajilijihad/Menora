@@ -4,12 +4,15 @@ import { cache, Suspense, type ReactNode } from "react";
 import { BrandStyle } from "@/components/business/brand-style";
 import { PlanUpgradeDialog } from "@/components/billing/plan-upgrade-dialog";
 import { DashboardFrame } from "@/components/dashboard/dashboard-frame";
+import { SuspendedBusinessDialog } from "@/components/dashboard/suspended-business-dialog";
 import { DynamicMarker } from "@/components/navigation/dynamic-marker";
 import { DashboardSidebar } from "@/components/dashboard/dashboard-sidebar";
 import { DashboardTopbar } from "@/components/dashboard/dashboard-topbar";
+import { LoadingState } from "@/components/states/loading-state";
 import { planNavFeatures } from "@/lib/billing/plan-features";
 import { canEditBusiness } from "@/lib/businesses/access";
 import { defaultBrandColor } from "@/lib/businesses/brand-color";
+import { businessIdFromPath } from "@/lib/businesses/ids";
 import { profileAvatarUrl } from "@/lib/auth/avatar-url";
 import { businessMediaUrl } from "@/lib/businesses/media-url";
 import { EnvConfigError } from "@/lib/env/error";
@@ -22,12 +25,13 @@ import { requestPathname } from "@/middleware-path";
 import { getAuthenticatedUser, getOwnProfile, readOwnDashboardAppearance } from "@/modules/auth";
 import { loadHomepage } from "@/modules/homepage/queries";
 import { loadBusinessEntitlement } from "@/modules/billing/plan-guard";
-import { listMyBusinesses } from "@/modules/businesses/queries";
+import { getMyBusiness, listMyBusinesses } from "@/modules/businesses/queries";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import {
   getBusinessFeatureAccess,
   isStaffOnlyAccount,
   listMyStaffAssignments,
+  resolveStaffLandingPath,
   viewableFeatures,
 } from "@/modules/team/queries";
 
@@ -52,7 +56,9 @@ export default function DashboardLayout({
         </Suspense>
       }
     >
-      {children}
+      <Suspense fallback={<LoadingState fill />}>
+        <SuspendedBusinessSlot params={params}>{children}</SuspendedBusinessSlot>
+      </Suspense>
       <Suspense fallback={null}>
         <AccountBrandSlot />
       </Suspense>
@@ -130,6 +136,7 @@ const loadDashboardChrome = cache(async function loadDashboardChrome(locale: Loc
         role: business.role,
         viewFeatures,
         planFeatures: planNavFeatures(entitlement),
+        suspended: Boolean(business.suspendedAt),
       };
     }),
   );
@@ -193,6 +200,37 @@ async function PlanUpgradeSlot({ params }: { params: Promise<{ locale: string }>
       body={copy.planUpgradeBody}
       stay={copy.planUpgradeStay}
       changePlan={copy.planUpgradeChange}
+    />
+  );
+}
+
+async function SuspendedBusinessSlot({
+  children,
+  params,
+}: {
+  children: ReactNode;
+  params: Promise<{ locale: string }>;
+}) {
+  const locale = await resolveLocale(params);
+  const pathname = await dashboardChromePathname(locale);
+  const businessId = businessIdFromPath(pathname);
+  if (!businessId) {
+    return children;
+  }
+
+  const business = await getMyBusiness(businessId);
+  if (!business?.suspendedAt) {
+    return children;
+  }
+
+  const copy = getDictionary(locale).dashboard;
+  const staffHome = (await isStaffOnlyAccount()) ? await resolveStaffLandingPath(locale) : null;
+  return (
+    <SuspendedBusinessDialog
+      title={copy.suspendedTitle}
+      body={copy.suspendedBody}
+      closeLabel={copy.suspendedClose}
+      homeHref={staffHome ?? `/${locale}/dashboard`}
     />
   );
 }

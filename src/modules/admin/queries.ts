@@ -321,20 +321,34 @@ export async function loadBusinesses(input: { q?: string; status?: string; page?
   const status = allowedFilter(input.status, ["draft", "active", "archived", "suspended"]);
   const page = adminPage(input.page);
   const range = pageRange(page);
-  let query = access.supabase
-    .from("businesses")
-    .select("id, name, slug, status, is_published, suspended_at, owner_id, logo_path, created_at", { count: "exact" });
-  if (status === "suspended") {
-    query = query.not("suspended_at", "is", null);
-  } else if (status !== "all") {
-    query = query.eq("status", status);
-  }
-  if (term) {
-    query = query.or(orIlike(["name", "slug"], term));
-  }
-  const result = await query.order("created_at", { ascending: false }).range(range.from, range.to);
+  const loadRows = () => {
+    let next = access.supabase
+      .from("businesses")
+      .select("id, name, slug, status, is_published, suspended_at, owner_id, logo_path, created_at", { count: "exact" });
+    if (status === "suspended") {
+      next = next.not("suspended_at", "is", null);
+    } else if (status !== "all") {
+      next = next.eq("status", status);
+    }
+    if (term) {
+      next = next.or(orIlike(["name", "slug"], term));
+    }
+    return next.order("created_at", { ascending: false }).range(range.from, range.to);
+  };
+  let result = await loadRows();
   if (result.error) {
     return { failed: true as const };
+  }
+  const unpublished = result.data.filter((row) => row.status === "active" && !row.suspended_at && !row.is_published);
+  if (unpublished.length > 0) {
+    const { restorePublishedMenuAfterReactivation } = await import("@/modules/admin/restore-published-menu");
+    const restored = await Promise.all(unpublished.map((row) => restorePublishedMenuAfterReactivation(row.id)));
+    if (restored.some(Boolean)) {
+      const refreshed = await loadRows();
+      if (!refreshed.error && refreshed.data) {
+        result = refreshed;
+      }
+    }
   }
   const ownerIds = [...new Set(result.data.map((row) => row.owner_id))];
   const owners = ownerIds.length === 0

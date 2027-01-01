@@ -64,7 +64,8 @@ export function DashboardTopbar({
   const pathname = useSyncedPathname(serverPathname);
   const search = useSearchParams();
   const currentId = businessIdFromPath(pathname);
-  const current = businesses.find((business) => business.id.toLowerCase() === currentId) ?? null;
+  const matched = businesses.find((business) => business.id.toLowerCase() === currentId) ?? null;
+  const current = matched && !matched.suspended ? matched : null;
   const query = search.toString();
   const accountName = current?.name ?? displayName;
   const accountRole = current

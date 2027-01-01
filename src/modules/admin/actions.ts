@@ -11,6 +11,7 @@ import { refreshPublicPlansCache } from "@/lib/homepage/cache";
 import { menuThemes, normalizeAllowedThemes, type MenuTheme } from "@/lib/menus/appearance";
 import { isCurrencyCode } from "@/lib/menus/money";
 import { refreshPublicMenu } from "@/lib/menus/refresh-public-menu";
+import { restorePublishedMenuAfterReactivation } from "@/modules/admin/restore-published-menu";
 import { syncCustomDomainEntitlement } from "@/modules/domains/entitlement";
 import { refundCapturedPayment } from "@/modules/billing/paypal";
 
@@ -344,10 +345,13 @@ export async function suspendBusinessFormAction(formData: FormData): Promise<voi
   const updated = await access.supabase.rpc("admin_set_business_suspension", {
     target_id: businessId,
     target_suspended: mode === "suspend",
-    target_reason: String(formData.get("reason") ?? ""),
+    target_reason: mode === "suspend" ? "Administrator business suspension" : "Administrator business reactivation",
   });
   const failure = rpcNotice(updated.error);
   if (!failure) {
+    if (mode === "reactivate") {
+      await restorePublishedMenuAfterReactivation(businessId, true);
+    }
     await refreshBusiness(access, businessId);
   }
   revalidatePath(`/${locale}/admin/businesses`);

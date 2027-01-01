@@ -71,6 +71,8 @@ async function MenuReviewsContent({ params }: PageProps) {
   const { locale, slug } = await params;
   if (!isLocale(locale) || !isPublicSlug(slug)) notFound();
 
+  const { restorePublishedMenuForSlug } = await import("@/modules/admin/restore-published-menu");
+  await restorePublishedMenuForSlug(slug);
   const result = await getPublishedMenu(slug);
   if (result.status !== "ready") notFound();
 

@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
-import { ChevronLeft, ChevronRight, Search, Settings, UserRound } from "lucide-react";
+import { ChevronLeft, ChevronRight, Search, UserRound } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
+import { BusinessSuspensionEye } from "@/components/admin/business-suspension-eye";
 import { AdminNotice } from "@/components/admin/frame";
-import { Checkbox } from "@/components/ui/checkbox";
 import { Select } from "@/components/ui/select";
 import { LoadingState } from "@/components/states/loading-state";
 import { StatusPanel } from "@/components/states/status-panel";
@@ -13,7 +13,6 @@ import { adminHref } from "@/lib/admin/list";
 import { businessMediaUrl } from "@/lib/businesses/media-url";
 import { getDictionary } from "@/lib/i18n/dictionaries";
 import { isLocale, type Locale } from "@/lib/i18n/locales";
-import { suspendBusinessFormAction } from "@/modules/admin/actions";
 import { loadBusinesses } from "@/modules/admin/queries";
 
 type PageProps = {
@@ -137,6 +136,9 @@ async function Businesses({ locale, searchParams }: { locale: Locale; searchPara
                   <th className="px-5 py-3.5 font-medium text-foreground">{copy.recordId}</th>
                   <th className="px-5 py-3.5 font-medium text-foreground">{copy.columns.owner}</th>
                   <th className="px-5 py-3.5 font-medium text-foreground">{copy.status}</th>
+                  <th className="px-5 py-3.5 font-medium text-foreground">
+                    <span className="sr-only">{copy.manageBusiness}</span>
+                  </th>
                 </tr>
               </thead>
               <tbody>
@@ -172,6 +174,22 @@ async function Businesses({ locale, searchParams }: { locale: Locale; searchPara
                           {copy.businessStatuses[status]}
                         </span>
                       </td>
+                      <td className="px-5 py-4 text-end">
+                        <BusinessSuspensionEye
+                          locale={locale}
+                          businessId={row.id}
+                          businessName={row.name}
+                          suspended={Boolean(row.suspended_at)}
+                          openLabel={copy.manageBusiness}
+                          suspendTitle={copy.suspendBusinessTitle}
+                          suspendBody={copy.suspendBusinessBody}
+                          suspendConfirm={copy.confirmSuspend}
+                          reactivateTitle={copy.reactivateBusinessTitle}
+                          reactivateBody={copy.reactivateBusinessBody}
+                          reactivateConfirm={copy.confirmReactivate}
+                          cancelLabel={copy.dismiss}
+                        />
+                      </td>
                     </tr>
                   );
                 })}
@@ -204,43 +222,6 @@ async function Businesses({ locale, searchParams }: { locale: Locale; searchPara
           </div>
         </div>
       </section>
-
-      <form action={suspendBusinessFormAction} className="overflow-hidden rounded-2xl border border-line bg-surface shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
-        <div className="flex items-center gap-3 border-b border-brand/10 bg-brand/[0.04] px-5 py-4">
-          <span className="inline-flex size-9 items-center justify-center rounded-xl bg-brand/10 text-brand">
-            <Settings className="size-4" aria-hidden="true" />
-          </span>
-          <h2 className="text-base font-semibold text-foreground">{copy.operation}</h2>
-        </div>
-        <div className="grid gap-4 p-5">
-          <div className="grid gap-4 md:grid-cols-2">
-            <label className="flex flex-col gap-1.5 text-sm font-medium text-foreground">
-              {copy.recordId}
-              <input name="businessId" required placeholder={copy.recordId} className={fieldClassName} />
-            </label>
-            <label className="flex flex-col gap-1.5 text-sm font-medium text-foreground">
-              {copy.operation}
-              <Select
-                name="mode"
-                options={[{ value: "suspend", label: copy.suspend }, { value: "reactivate", label: copy.reactivate }]}
-                className={fieldClassName}
-              />
-            </label>
-          </div>
-          <label className="flex flex-col gap-1.5 text-sm font-medium text-foreground">
-            {copy.reason}
-            <textarea name="reason" required minLength={8} maxLength={500} rows={3} placeholder={copy.reason} className={`${fieldClassName} h-auto min-h-24 resize-y py-3`} />
-          </label>
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-            <label className="flex items-center gap-2 text-sm text-foreground">
-              <Checkbox name="confirm" value="yes" required />
-              {copy.confirm}
-            </label>
-            <input type="hidden" name="locale" value={locale} />
-            <button type="submit" className={`${primaryButtonClassName} w-full sm:w-auto`}>{copy.applyChange}</button>
-          </div>
-        </div>
-      </form>
     </main>
   );
 }

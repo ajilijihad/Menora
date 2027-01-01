@@ -109,6 +109,14 @@ export type AdminCopy = {
   suspend: string;
   reactivate: string;
   operation: string;
+  manageBusiness: string;
+  suspendBusinessTitle: string;
+  suspendBusinessBody: string;
+  confirmSuspend: string;
+  reactivateBusinessTitle: string;
+  reactivateBusinessBody: string;
+  confirmReactivate: string;
+  dismiss: string;
   activate: string;
   renew: string;
   expire: string;
@@ -519,6 +527,14 @@ export const adminCopyEn: AdminCopy = {
   suspend: "Suspend",
   reactivate: "Reactivate",
   operation: "Adjustment",
+  manageBusiness: "Manage business",
+  suspendBusinessTitle: "Suspend this business?",
+  suspendBusinessBody: "This business will be blocked from the dashboard and removed from the public menu.",
+  confirmSuspend: "Confirm suspend",
+  reactivateBusinessTitle: "Reactivate this business?",
+  reactivateBusinessBody: "This business can be opened again. A menu that was public before suspension returns to the public address.",
+  confirmReactivate: "Confirm reactivate",
+  dismiss: "Cancel",
   activate: "Activate request",
   renew: "Renew one month",
   expire: "Mark expired",
@@ -807,7 +823,7 @@ export const adminCopyEn: AdminCopy = {
     invalid: "Check the values and the confirmation, then try again.",
     failed: "The change was not saved.",
     suspended: "The business was suspended and removed from the public menu.",
-    reactivated: "The suspension was removed. Publish the menu again when it should be public.",
+    reactivated: "The suspension was removed. A menu that was public before suspension is available again.",
     adjusted: "The subscription was updated.",
     refunded: "The verified PayPal refund was recorded.",
     audit_failed: "The refund completed, and the audit record was not saved.",
@@ -929,6 +945,14 @@ export const adminCopyAr: AdminCopy = {
   suspend: "إيقاف",
   reactivate: "إعادة التفعيل",
   operation: "تعديل",
+  manageBusiness: "إدارة العمل",
+  suspendBusinessTitle: "إيقاف هذا العمل؟",
+  suspendBusinessBody: "سيُمنع الدخول إلى لوحة هذا العمل ويُزال من القائمة العامة.",
+  confirmSuspend: "تأكيد الإيقاف",
+  reactivateBusinessTitle: "إعادة تفعيل هذا العمل؟",
+  reactivateBusinessBody: "يمكن فتح هذا العمل مرة أخرى. القائمة التي كانت عامة قبل الإيقاف تعود إلى العنوان العام.",
+  confirmReactivate: "تأكيد إعادة التفعيل",
+  dismiss: "إلغاء",
   activate: "تفعيل الطلب",
   renew: "تجديد شهر واحد",
   expire: "تعليمها منتهية",
@@ -1217,7 +1241,7 @@ export const adminCopyAr: AdminCopy = {
     invalid: "راجع القيم والتأكيد ثم أعد المحاولة.",
     failed: "لم يُحفظ التغيير.",
     suspended: "تم إيقاف العمل وإزالته من القائمة العامة.",
-    reactivated: "أُزيل الإيقاف. انشر القائمة مرة أخرى عندما تريدها عامة.",
+    reactivated: "أُزيل الإيقاف. القائمة التي كانت عامة قبل الإيقاف أصبحت متاحة مرة أخرى.",
     adjusted: "تم تحديث الاشتراك.",
     refunded: "تم تسجيل استرداد PayPal المتحقق منه.",
     audit_failed: "اكتمل الاسترداد، ولم يُحفظ سجل المراجعة.",
@@ -1339,6 +1363,14 @@ export const adminCopyFr: AdminCopy = {
   suspend: "Suspendre",
   reactivate: "Réactiver",
   operation: "Ajustement",
+  manageBusiness: "Gérer l'établissement",
+  suspendBusinessTitle: "Suspendre cet établissement ?",
+  suspendBusinessBody: "L'accès au tableau de bord sera bloqué et le menu public sera retiré.",
+  confirmSuspend: "Confirmer la suspension",
+  reactivateBusinessTitle: "Réactiver cet établissement ?",
+  reactivateBusinessBody: "Cet établissement pourra de nouveau être ouvert. Un menu public avant la suspension revient à l'adresse publique.",
+  confirmReactivate: "Confirmer la réactivation",
+  dismiss: "Annuler",
   activate: "Activer la demande",
   renew: "Renouveler d'un mois",
   expire: "Marquer comme expiré",
@@ -1627,7 +1659,7 @@ export const adminCopyFr: AdminCopy = {
     invalid: "Vérifiez les valeurs et la confirmation, puis réessayez.",
     failed: "Le changement n'a pas été enregistré.",
     suspended: "L'établissement a été suspendu et retiré du menu public.",
-    reactivated: "La suspension a été levée. Publiez à nouveau le menu lorsqu'il doit être public.",
+    reactivated: "La suspension a été levée. Un menu public avant la suspension est de nouveau disponible.",
     adjusted: "L'abonnement a été mis à jour.",
     refunded: "Le remboursement PayPal vérifié a été enregistré.",
     audit_failed: "Le remboursement a été effectué, et l'enregistrement d'audit n'a pas été sauvegardé.",

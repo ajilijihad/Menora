@@ -471,7 +471,7 @@ export async function saveBusinessAction(
       return failure("not_found", values);
     }
 
-    if (!canEditBusiness(current.role)) {
+    if (!canEditBusiness(current.role) || current.suspendedAt) {
       return failure("forbidden", values);
     }
 
@@ -575,7 +575,7 @@ export async function deleteBusinessAction(
     return { status: "error", message: "not_found", confirmSlug };
   }
 
-  if (!canDeleteBusiness(current.role)) {
+  if (!canDeleteBusiness(current.role) || current.suspendedAt) {
     return { status: "error", message: "forbidden", confirmSlug };
   }
 

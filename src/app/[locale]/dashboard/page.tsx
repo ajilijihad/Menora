@@ -183,6 +183,9 @@ async function DashboardContent({
                         {copy.types[business.businessType]} ·{" "}
                         {staffRoleByBusiness.get(business.id) ?? roleLabel[business.role]} · {business.slug}
                       </p>
+                      {business.suspendedAt ? (
+                        <p className="mt-1 text-xs font-semibold text-rose-600">{home.suspendedBadge}</p>
+                      ) : null}
                     </div>
                   </div>
                   <div className="flex max-w-full items-center gap-2">

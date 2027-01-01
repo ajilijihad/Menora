@@ -23,7 +23,7 @@ export async function startCheckoutAction(formData: FormData): Promise<void> {
   }
 
   const business = await getMyBusiness(businessId);
-  if (!business || business.role !== "owner") {
+  if (!business || business.role !== "owner" || business.suspendedAt) {
     redirect(`/${locale}/dashboard`);
   }
 

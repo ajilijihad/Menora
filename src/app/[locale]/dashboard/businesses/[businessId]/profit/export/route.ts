@@ -31,7 +31,7 @@ export async function GET(request: Request, context: RouteContext) {
   if (!isLocale(locale)) return new Response(null, { status: 404 });
 
   const business = await getMyBusiness(businessId);
-  if (!business || !canEditBusiness(business.role)) return new Response(null, { status: 404 });
+  if (!business || business.suspendedAt || !canEditBusiness(business.role)) return new Response(null, { status: 404 });
   const { loadBusinessEntitlement } = await import("@/modules/billing/plan-guard");
   if (!(await loadBusinessEntitlement(businessId)).featureProfit) return new Response(null, { status: 404 });
 

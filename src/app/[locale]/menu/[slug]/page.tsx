@@ -50,6 +50,8 @@ export async function generateMetadata({ params }: MenuPageProps): Promise<Metad
     };
   }
 
+  const { restorePublishedMenuForSlug } = await import("@/modules/admin/restore-published-menu");
+  await restorePublishedMenuForSlug(slug);
   const result = await getPublishedMenu(slug);
   const copy = getDictionary(locale).publicMenu;
   if (result.status !== "ready") {
@@ -148,6 +150,8 @@ async function PublicMenuContent({ params, searchParams }: MenuPageProps) {
     notFound();
   }
 
+  const { restorePublishedMenuForSlug } = await import("@/modules/admin/restore-published-menu");
+  await restorePublishedMenuForSlug(slug);
   const [canonical, result, user] = await Promise.all([
     resolvePublishedSlug(slug),
     getPublishedMenu(slug),

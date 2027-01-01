@@ -19,7 +19,7 @@ import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { throwQueryError } from "@/lib/supabase/query-error";
 
 const businessColumns =
-  "id, name, slug, business_type, description, phone, address, map_url, opening_hours, social_links, default_language, time_zone, logo_path, cover_path, status, is_published";
+  "id, name, slug, business_type, description, phone, address, map_url, opening_hours, social_links, default_language, time_zone, logo_path, cover_path, status, is_published, suspended_at";
 const businessColumnsWithArabic = `${businessColumns}, name_ar, description_ar`;
 const businessColumnsWithWhatsApp = `${businessColumnsWithArabic}, whatsapp`;
 const businessColumnsWithColor = `${businessColumnsWithWhatsApp}, dashboard_color`;
@@ -49,6 +49,7 @@ type BusinessRow = {
   cover_path: string | null;
   status: string;
   is_published: boolean;
+  suspended_at?: string | null;
   dashboard_color?: string | null;
 };
 
@@ -100,6 +101,7 @@ function toRecord(role: BusinessRole, row: BusinessRow): BusinessRecord {
     coverPath: row.cover_path,
     status: businessStatus(row.status),
     isPublished: row.is_published,
+    suspendedAt: row.suspended_at ?? null,
     dashboardColor: parseBrandColor(row.dashboard_color) ?? defaultBrandColor,
   };
 }
@@ -128,6 +130,10 @@ function missingMenuLanguages(error: { message?: string; code?: string } | null)
   return missingColumn(error, "enabled_languages");
 }
 
+function missingSuspendedAt(error: { message?: string; code?: string } | null): boolean {
+  return missingColumn(error, "suspended_at");
+}
+
 function optionalProfileText(value: string | null | undefined): string | null {
   const trimmed = value?.trim() ?? "";
   return trimmed.length > 0 ? trimmed : null;
@@ -149,10 +155,14 @@ function shouldRetryBusinessColumns(error: { message?: string; code?: string } |
     || missingArabic(error)
     || missingDashboardColor(error)
     || missingWhatsApp(error)
+    || missingSuspendedAt(error)
   );
 }
 
 function columnsWithoutMissing(columns: string, error: { message?: string; code?: string } | null): string | null {
+  if (missingSuspendedAt(error) && columns.includes("suspended_at")) {
+    return omitColumns(columns, ["suspended_at"]);
+  }
   if (missingDashboardColor(error) && columns.includes("dashboard_color")) {
     return omitColumns(columns, ["dashboard_color"]);
   }

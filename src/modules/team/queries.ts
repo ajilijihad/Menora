@@ -169,9 +169,10 @@ export async function resolveStaffLandingPath(locale: string): Promise<string | 
   if (!(await isStaffOnlyAccount())) return null;
   const assignments = await listMyStaffAssignments();
   const businesses = await listMyBusinesses();
+  const openIds = new Set(businesses.filter((business) => !business.suspendedAt).map((business) => business.id));
   const primary =
-    assignments.find((assignment) => businesses.some((business) => business.id === assignment.businessId)) ??
-    assignments[0];
+    assignments.find((assignment) => openIds.has(assignment.businessId)) ??
+    null;
   if (!primary) return null;
   const access = await getBusinessFeatureAccess(primary.businessId);
   return staffLandingPath(locale, primary.businessId, viewableFeatures(access));

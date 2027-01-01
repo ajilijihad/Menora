@@ -31,7 +31,7 @@ export async function loadBusinessNotificationsAction(
     return { ok: false, message: "not_found" };
   }
   const business = await getMyBusiness(businessId);
-  if (!business) {
+  if (!business || business.suspendedAt) {
     return { ok: false, message: "forbidden" };
   }
   const notifications = await listBusinessNotifications(businessId, limit);
@@ -54,7 +54,7 @@ export async function markNotificationReadAction(input: {
 
   const user = await getVerifiedUser();
   const business = await getMyBusiness(businessId);
-  if (!user || !business) {
+  if (!user || !business || business.suspendedAt) {
     return { ok: false, message: "forbidden" };
   }
 
@@ -99,7 +99,7 @@ export async function markAllNotificationsReadAction(
 
   const user = await getVerifiedUser();
   const business = await getMyBusiness(businessId);
-  if (!user || !business) {
+  if (!user || !business || business.suspendedAt) {
     return { ok: false, message: "forbidden" };
   }
 

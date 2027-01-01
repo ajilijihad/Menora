@@ -72,6 +72,10 @@ export type DashboardCopy = {
   planUpgradeBody: string;
   planUpgradeStay: string;
   planUpgradeChange: string;
+  suspendedTitle: string;
+  suspendedBody: string;
+  suspendedClose: string;
+  suspendedBadge: string;
   welcome: string;
   homeDescription: string;
   colorTitle: string;
@@ -219,6 +223,10 @@ export const dashboardCopyEn: DashboardCopy = {
   planUpgradeBody: "You can see where it lives. Using it needs a plan that includes it.",
   planUpgradeStay: "Keep browsing",
   planUpgradeChange: "Change plan",
+  suspendedTitle: "This business is suspended",
+  suspendedBody: "You cannot open this business while it is suspended.",
+  suspendedClose: "Close",
+  suspendedBadge: "Suspended",
   welcome: "Welcome back, {name}!",
   homeDescription: "Manage your businesses and digital menus from one place.",
   colorTitle: "Appearance",
@@ -366,6 +374,10 @@ export const dashboardCopyAr: DashboardCopy = {
   planUpgradeBody: "يمكنك معرفة مكانها. استخدامها يحتاج خطة تشملها.",
   planUpgradeStay: "متابعة التصفح",
   planUpgradeChange: "تغيير الخطة",
+  suspendedTitle: "هذا العمل موقوف",
+  suspendedBody: "لا يمكن الدخول إلى هذا العمل وهو موقوف.",
+  suspendedClose: "إغلاق",
+  suspendedBadge: "موقوف",
   welcome: "مرحبًا بعودتك، {name}!",
   homeDescription: "أدر أعمالك وقوائمك الرقمية من مكان واحد.",
   colorTitle: "المظهر",
@@ -513,6 +525,10 @@ export const dashboardCopyFr: DashboardCopy = {
   planUpgradeBody: "Vous pouvez voir où elle se trouve. Pour l'utiliser, il faut un forfait qui l'inclut.",
   planUpgradeStay: "Continuer à parcourir",
   planUpgradeChange: "Changer de forfait",
+  suspendedTitle: "Cet établissement est suspendu",
+  suspendedBody: "Vous ne pouvez pas ouvrir cet établissement tant qu'il est suspendu.",
+  suspendedClose: "Fermer",
+  suspendedBadge: "Suspendu",
   welcome: "Bon retour, {name} !",
   homeDescription: "Gérez vos établissements et vos menus numériques depuis un seul endroit.",
   colorTitle: "Apparence",

@@ -19,6 +19,7 @@ export async function requireFeaturePermission(
 ): Promise<FeaturePermissionResult> {
   const business = await getMyBusiness(businessId);
   if (!business) return { ok: false, reason: "not_found" };
+  if (business.suspendedAt) return { ok: false, reason: "forbidden" };
 
   const [access, entitlement] = await Promise.all([
     getBusinessFeatureAccess(businessId),

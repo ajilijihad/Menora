@@ -50,6 +50,7 @@ export type SidebarBusiness = {
   viewFeatures: TeamFeature[] | null;
   /** Features included in the account plan. */
   planFeatures: TeamFeature[];
+  suspended: boolean;
 };
 
 type DashboardSidebarProps = {
@@ -95,7 +96,8 @@ export function DashboardSidebar({ locale, copy, brand, logoUrl, pathname: serve
   const isDesktop = useIsDesktop();
   const collapsed = storedCollapsed && isDesktop;
   const currentId = businessIdFromPath(pathname);
-  const business = businesses.find((item) => item.id.toLowerCase() === currentId) ?? null;
+  const matched = businesses.find((item) => item.id.toLowerCase() === currentId) ?? null;
+  const business = matched && !matched.suspended ? matched : null;
   const base = business ? `/${locale}/dashboard/businesses/${business.id}` : `/${locale}/dashboard`;
 
   const items = useMemo(() => {

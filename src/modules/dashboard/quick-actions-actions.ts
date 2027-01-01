@@ -19,7 +19,7 @@ export async function saveQuickActionsAction(
   const businessId = parseBusinessId(rawBusinessId);
   if (!businessId) return { ok: false };
   const business = await getMyBusiness(businessId);
-  if (!business) return { ok: false };
+  if (!business || business.suspendedAt) return { ok: false };
 
   const ids = parseQuickActionIds(Array.isArray(rawIds) ? rawIds.join(",") : "") ?? [];
   const store = await cookies();

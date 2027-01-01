@@ -95,6 +95,9 @@ async function canUsePos(session: PosSession, businessId: string, action: TeamAc
   }
   const access = featureAccessFor(member.data.role, staffPermissions ? new Set(staffPermissions) : null);
   if (!canAccessFeature(access, "pos", action)) return false;
+  const suspended = await session.supabase.from("businesses").select("suspended_at").eq("id", businessId).maybeSingle();
+  if (suspended.error) throwQueryError(suspended.error);
+  if (suspended.data?.suspended_at) return false;
   const { loadBusinessEntitlement } = await import("@/modules/billing/plan-guard");
   return (await loadBusinessEntitlement(businessId)).featurePos;
 }

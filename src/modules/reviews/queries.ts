@@ -92,7 +92,7 @@ export async function listBusinessReviews(
   limit = 80,
 ): Promise<DashboardReviewRecord[]> {
   const business = await getMyBusiness(businessId);
-  if (!business) {
+  if (!business || business.suspendedAt) {
     return [];
   }
 

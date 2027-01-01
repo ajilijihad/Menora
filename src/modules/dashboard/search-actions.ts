@@ -26,7 +26,7 @@ export async function searchBusinessRecordsAction(input: {
   if (!businessId || term.length < 2) return [];
 
   const business = await getMyBusiness(businessId);
-  if (!business) return [];
+  if (!business || business.suspendedAt) return [];
 
   const [access, entitlement] = await Promise.all([
     getBusinessFeatureAccess(businessId),
