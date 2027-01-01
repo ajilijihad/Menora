@@ -26,6 +26,8 @@ describe("public menu routing", () => {
     assert.equal(publicMenuRewritePath("/menu/harbor-grill", "en", null, "fr"), "/fr/menu/harbor-grill");
     assert.equal(publicMenuRewritePath("/menu/harbor-grill", null, "en", null, "ar"), "/ar/menu/harbor-grill");
     assert.equal(publicMenuRewritePath("/menu/harbor-grill", null, null, "en", "ar"), "/en/menu/harbor-grill");
+    assert.equal(publicMenuRewritePath("/menu/harbor-grill", null, "en", null, null, "fr"), "/fr/menu/harbor-grill");
+    assert.equal(publicMenuRewritePath("/menu/harbor-grill", "ar", "en", null, null, "fr"), "/ar/menu/harbor-grill");
     assert.equal(publicMenuRewritePath("/en/menu/harbor-grill", null, null, null), null);
     assert.deepEqual(menuLanguageChoice("ar", "en", "en"), { locale: "ar", redirect: true });
     assert.deepEqual(menuLanguageChoice("ar", "en", "ar"), { locale: "ar", redirect: false });

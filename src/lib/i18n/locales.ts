@@ -83,6 +83,7 @@ export function publicMenuRewritePath(
   acceptLanguage: string | null | undefined,
   lang: string | null | undefined,
   menuLang?: string | null,
+  businessDefault?: string | null,
 ): string | null {
   const slug = publicMenuSlug(pathname);
   if (!slug) {
@@ -90,7 +91,11 @@ export function publicMenuRewritePath(
   }
 
   const explicit = isLocale(lang) ? lang : isLocale(menuLang) ? menuLang : null;
-  const locale = explicit ?? preferredLocale(cookieValue, acceptLanguage);
+  const locale =
+    explicit
+    ?? (isLocale(cookieValue) ? cookieValue : null)
+    ?? (isLocale(businessDefault) ? businessDefault : null)
+    ?? preferredLocale(null, acceptLanguage);
   return `/${locale}/menu/${slug}`;
 }
 

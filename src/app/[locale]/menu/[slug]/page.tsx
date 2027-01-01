@@ -86,6 +86,9 @@ export async function generateMetadata({ params }: MenuPageProps): Promise<Metad
       title: localized.name,
       statusBarStyle: "default",
     },
+    other: {
+      "apple-mobile-web-app-capable": "yes",
+    },
     icons: {
       apple: `/api/menu-app-icon?slug=${result.menu.slug}&size=192`,
     },

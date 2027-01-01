@@ -6,6 +6,7 @@ import { hasPublicSupabaseEnv, getPublicEnv } from "@/lib/env/public";
 import { isPublicSlug } from "@/lib/businesses/slug";
 import {
   isLocale,
+  type Locale,
   LOCALE_COOKIE,
   localeCookieOptions,
   localeFromPathname,
@@ -50,14 +51,28 @@ export async function proxy(request: NextRequest) {
   const customSlug = await customMenuSlug(request);
   const keepCustomPath =
     pathname === "/menu-sw.js" || pathname.endsWith("/manifest.webmanifest");
+  const cookieLocale = request.cookies.get(LOCALE_COOKIE)?.value;
+  const acceptLanguage = request.headers.get("accept-language");
+  const menuSlug = customSlug && !keepCustomPath ? customSlug : publicMenuSlug(pathname);
+  const businessDefault =
+    menuSlug && !isLocale(lang) && !isLocale(menuLang) && !isLocale(cookieLocale)
+      ? await publishedMenuDefaultLanguage(menuSlug)
+      : null;
   const rewritePath = customSlug && !keepCustomPath
-    ? `/${preferredLocale(request.cookies.get(LOCALE_COOKIE)?.value, request.headers.get("accept-language"))}/menu/${customSlug}`
+    ? `/${
+        isLocale(cookieLocale)
+          ? cookieLocale
+          : isLocale(businessDefault)
+            ? businessDefault
+            : preferredLocale(null, acceptLanguage)
+      }/menu/${customSlug}`
     : publicMenuRewritePath(
     pathname,
-    request.cookies.get(LOCALE_COOKIE)?.value,
-    request.headers.get("accept-language"),
+    cookieLocale,
+    acceptLanguage,
     lang,
     menuLang,
+    businessDefault,
   );
 
   const localized = rewritePath
@@ -96,6 +111,39 @@ export async function proxy(request: NextRequest) {
   }
 
   return updateSession(request, rewritePath ?? undefined);
+}
+
+async function publishedMenuDefaultLanguage(slug: string): Promise<Locale | null> {
+  if (!hasPublicSupabaseEnv() || !isPublicSlug(slug)) {
+    return null;
+  }
+
+  const env = getPublicEnv();
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 1500);
+  try {
+    const response = await fetch(`${env.NEXT_PUBLIC_SUPABASE_URL}/rest/v1/rpc/published_business`, {
+      method: "POST",
+      headers: {
+        apikey: env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
+        authorization: `Bearer ${env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY}`,
+        "content-type": "application/json",
+      },
+      body: JSON.stringify({ target_slug: slug }),
+      signal: controller.signal,
+      cache: "no-store",
+    });
+    if (!response.ok) {
+      return null;
+    }
+    const rows = (await response.json()) as Array<{ default_language?: unknown }>;
+    const language = rows[0]?.default_language;
+    return typeof language === "string" && isLocale(language) ? language : null;
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 async function customMenuSlug(request: NextRequest): Promise<string | null> {
