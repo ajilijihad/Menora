@@ -49,10 +49,10 @@ export function AddressForm({
   );
 
   return (
-    <form action={saveCustomerAddressAction} className="space-y-3">
-      <input type="hidden" name="locale" value={locale} />
-      {address ? <input type="hidden" name="addressId" value={address.id} /> : null}
-      <label className="grid gap-1.5 text-sm">
+    <form action={saveCustomerAddressAction} className="grid gap-3 md:grid-cols-2 md:items-stretch md:gap-x-5 md:gap-y-3">
+      <input type="hidden" name="locale" value={locale} className="hidden" />
+      {address ? <input type="hidden" name="addressId" value={address.id} className="hidden" /> : null}
+      <label className="grid gap-1.5 text-sm md:col-start-2">
         <span className="font-medium">{copy.addressLabel}</span>
         <input
           name="label"
@@ -64,8 +64,10 @@ export function AddressForm({
           className="h-11 rounded-2xl border border-[var(--menu-primary)]/20 bg-[var(--menu-bg)] px-3"
         />
       </label>
-      <AddressMapPicker locale={locale} copy={copy} onAddress={setLine1} initialQuery={address?.line1} />
-      <label className="grid gap-1.5 text-sm">
+      <div className="md:col-start-1 md:row-span-5 md:row-start-1">
+        <AddressMapPicker locale={locale} copy={copy} onAddress={setLine1} initialQuery={address?.line1} />
+      </div>
+      <label className="grid gap-1.5 text-sm md:col-start-2">
         <span className="font-medium">{copy.addressLine}</span>
         <input
           name="line1"
@@ -76,7 +78,7 @@ export function AddressForm({
           className="h-11 rounded-2xl border border-[var(--menu-primary)]/20 bg-[var(--menu-bg)] px-3"
         />
       </label>
-      <label className="grid gap-1.5 text-sm">
+      <label className="grid gap-1.5 text-sm md:col-start-2">
         <span className="font-medium">{copy.addressNotes}</span>
         <input
           name="notes"
@@ -86,7 +88,7 @@ export function AddressForm({
           className="h-11 rounded-2xl border border-[var(--menu-primary)]/20 bg-[var(--menu-bg)] px-3"
         />
       </label>
-      <label className="flex items-center gap-2 text-sm">
+      <label className="flex items-center gap-2 text-sm md:col-start-2">
         <input
           type="checkbox"
           name="isDefault"
@@ -95,11 +97,13 @@ export function AddressForm({
         />
         <span>{copy.setDefault}</span>
       </label>
-      <SaveAddressButton
-        saveLabel={copy.saveAddress}
-        savingLabel={copy.savingAddress}
-        disabled={unchanged}
-      />
+      <div className="md:col-start-2">
+        <SaveAddressButton
+          saveLabel={copy.saveAddress}
+          savingLabel={copy.savingAddress}
+          disabled={unchanged}
+        />
+      </div>
     </form>
   );
 }

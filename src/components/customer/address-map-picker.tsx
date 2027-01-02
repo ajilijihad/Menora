@@ -191,13 +191,12 @@ export function AddressMapPicker({
   }
 
   return (
-    <div className="grid gap-1.5 text-sm">
+    <div className="grid h-full gap-1.5 text-sm md:grid-rows-[auto_minmax(16rem,1fr)]">
       <span className="font-medium">{copy.pickLocation}</span>
-      <div className="relative overflow-hidden rounded-2xl border border-[var(--menu-primary)]/20">
+      <div className="relative h-52 overflow-hidden rounded-2xl border border-[var(--menu-primary)]/20 md:h-full md:min-h-[16rem]">
         <div
           ref={mapNodeRef}
-          className="h-52 w-full bg-[color-mix(in_srgb,var(--menu-primary)_8%,var(--menu-bg))]"
-          style={{ height: 208 }}
+          className="h-full w-full bg-[color-mix(in_srgb,var(--menu-primary)_8%,var(--menu-bg))]"
         />
         <button
           type="button"

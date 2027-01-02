@@ -70,7 +70,7 @@ export function AddressDialog({
     open && mounted
       ? createPortal(
           <div
-            className="fixed inset-0 z-[80] flex items-end justify-center bg-black/45 p-4 sm:items-center"
+            className="fixed inset-0 z-[80] flex items-end justify-center bg-black/45 p-4 md:items-center md:p-6"
             data-address-dialog=""
             style={themeStyle}
           >
@@ -79,7 +79,7 @@ export function AddressDialog({
               role="dialog"
               aria-modal="true"
               aria-labelledby={titleId}
-              className="relative z-10 max-h-[85vh] w-full max-w-md overflow-y-auto rounded-3xl bg-[var(--menu-bg)] p-5 text-[var(--menu-text)] shadow-[0_18px_50px_rgba(15,23,42,0.22)]"
+              className="relative z-10 max-h-[85vh] w-full max-w-md overflow-y-auto rounded-3xl bg-[var(--menu-bg)] p-5 text-[var(--menu-text)] shadow-[0_18px_50px_rgba(15,23,42,0.22)] md:max-h-none md:max-w-3xl md:overflow-visible md:p-6"
             >
               <div className="flex items-start justify-between gap-3">
                 <h2 id={titleId} className="text-base font-semibold">
