@@ -39,7 +39,7 @@ function pageStillLoading() {
   return Boolean(document.querySelector("[data-page-loading]"));
 }
 
-function RouteLoaderInner({ imageUrl }: { imageUrl: string | null }) {
+function RouteLoaderInner() {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const routeKey = routeKeyOf(pathname, searchParams.toString());
@@ -49,7 +49,6 @@ function RouteLoaderInner({ imageUrl }: { imageUrl: string | null }) {
   const delayTimer = useRef<number | undefined>(undefined);
   const safetyTimer = useRef<number | undefined>(undefined);
   const [visible, setVisible] = useState(false);
-  const [menuTone, setMenuTone] = useState(false);
 
   useEffect(() => {
     routeKeyRef.current = routeKey;
@@ -67,11 +66,9 @@ function RouteLoaderInner({ imageUrl }: { imageUrl: string | null }) {
       setVisible(false);
     }
 
-    function begin(nextPathname?: string) {
+    function begin() {
       startedFrom.current = routeKeyRef.current;
       pendingRef.current = true;
-      const fromPathname = routeKeyRef.current.slice(0, routeKeyRef.current.indexOf("?"));
-      setMenuTone(isCustomerAppPath(fromPathname) || Boolean(nextPathname && isCustomerAppPath(nextPathname)));
       clearTimers();
       delayTimer.current = window.setTimeout(() => setVisible(true), SPINNER_DELAY_MS);
       safetyTimer.current = window.setTimeout(hide, SAFETY_MS);
@@ -81,11 +78,9 @@ function RouteLoaderInner({ imageUrl }: { imageUrl: string | null }) {
       if (!pendingRef.current || pageStillLoading()) return;
       if (routeKeyRef.current === startedFrom.current) return;
       window.requestAnimationFrame(() => {
-        window.requestAnimationFrame(() => {
-          if (!pendingRef.current || pageStillLoading()) return;
-          if (routeKeyRef.current === startedFrom.current) return;
-          hide();
-        });
+        if (!pendingRef.current || pageStillLoading()) return;
+        if (routeKeyRef.current === startedFrom.current) return;
+        hide();
       });
     }
 
@@ -118,14 +113,14 @@ function RouteLoaderInner({ imageUrl }: { imageUrl: string | null }) {
         return;
       }
 
-      // Locale soft-nav is handled by LocaleSwitchLink (full reload); skip blur spinner.
+      // Locale soft-nav is handled by LocaleSwitchLink (full reload); skip the spinner.
       const currentLocale = window.location.pathname.match(/^\/(en|ar|fr)(?=\/|$)/)?.[1];
       const nextLocale = next.pathname.match(/^\/(en|ar|fr)(?=\/|$)/)?.[1];
       if (currentLocale && nextLocale && currentLocale !== nextLocale) {
         return;
       }
 
-      begin(next.pathname);
+      begin();
     }
 
     function onPopState() {
@@ -139,7 +134,7 @@ function RouteLoaderInner({ imageUrl }: { imageUrl: string | null }) {
       if (skipRouteSpinner(fromPathname, window.location.pathname)) {
         return;
       }
-      begin(window.location.pathname);
+      begin();
     }
 
     function onSubmit(event: SubmitEvent) {
@@ -165,7 +160,7 @@ function RouteLoaderInner({ imageUrl }: { imageUrl: string | null }) {
       if (next.pathname === window.location.pathname && next.search === window.location.search) return;
       if (skipRouteSpinner(window.location.pathname, next.pathname)) return;
 
-      begin(next.pathname);
+      begin();
     }
 
     const observer = new MutationObserver(finishIfReady);
@@ -186,63 +181,29 @@ function RouteLoaderInner({ imageUrl }: { imageUrl: string | null }) {
   useEffect(() => {
     if (!pendingRef.current || pageStillLoading() || routeKey === startedFrom.current) return;
     const frame = window.requestAnimationFrame(() => {
-      window.requestAnimationFrame(() => {
-        if (!pendingRef.current || pageStillLoading()) return;
-        if (routeKeyRef.current === startedFrom.current) return;
-        window.clearTimeout(delayTimer.current);
-        window.clearTimeout(safetyTimer.current);
-        pendingRef.current = false;
-        setVisible(false);
-      });
+      if (!pendingRef.current || pageStillLoading()) return;
+      if (routeKeyRef.current === startedFrom.current) return;
+      window.clearTimeout(delayTimer.current);
+      window.clearTimeout(safetyTimer.current);
+      pendingRef.current = false;
+      setVisible(false);
     });
     return () => window.cancelAnimationFrame(frame);
   }, [routeKey]);
-
-  useEffect(() => {
-    if (visible && menuTone) applyStoredCustomerTheme();
-  }, [visible, menuTone]);
 
   if (!visible) return null;
 
   const pageLang = document.documentElement.lang;
   const locale = isLocale(pageLang) ? pageLang : "en";
 
-  return (
-    <LoadingOverlay
-      imageUrl={imageUrl}
-      tone={menuTone ? "menu" : "platform"}
-      label={getDictionary(locale).states.loading}
-    />
-  );
+  return <LoadingOverlay label={getDictionary(locale).states.loading} />;
 }
 
-function applyStoredCustomerTheme() {
-  const root = document.documentElement;
-  if (root.style.getPropertyValue("--menu-bg") && root.style.getPropertyValue("--menu-primary")) {
-    return;
-  }
-  try {
-    const raw = window.sessionStorage.getItem("menor-customer-theme");
-    if (!raw) return;
-    const stored = JSON.parse(raw) as { bg?: string; primary?: string; text?: string };
-    if (stored.bg) {
-      root.style.setProperty("--menu-bg", stored.bg);
-      root.style.backgroundColor = stored.bg;
-      document.body.style.backgroundColor = stored.bg;
-    }
-    if (stored.primary) root.style.setProperty("--menu-primary", stored.primary);
-    if (stored.text) root.style.setProperty("--menu-text", stored.text);
-    root.dataset.customerTheme = "";
-  } catch {
-    // Keep the CSS fallbacks when stored theme data is missing.
-  }
-}
-
-/** Full-page glass and spinner until the next page has finished loading. */
-export function RouteLoader({ imageUrl }: { imageUrl: string | null }) {
+/** Full-page spinner until the next page has finished loading. */
+export function RouteLoader() {
   return (
     <Suspense fallback={null}>
-      <RouteLoaderInner imageUrl={imageUrl} />
+      <RouteLoaderInner />
     </Suspense>
   );
 }

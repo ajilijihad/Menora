@@ -35,6 +35,7 @@ import { useEffect, useState, type ReactNode } from "react";
 
 import { BrandColorField } from "@/components/business/brand-color-field";
 import { LandingPage } from "@/components/home/landing-page";
+import { publishPlatformLoaderUrl } from "@/components/business/platform-loader-provider";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Select } from "@/components/ui/select";
 import { imageExtension, maxImageBytes } from "@/lib/businesses/media";
@@ -156,13 +157,7 @@ export function HomepageEditor({
     setTone("success");
     setNotice(copy.saved);
     const loaderUrl = mediaBase ? homepageLoaderUrl(mediaBase, content.site.loaderPath) : null;
-    if (loaderUrl) {
-      document.documentElement.dataset.loaderImage = "";
-      document.documentElement.dataset.loaderSrc = loaderUrl;
-    } else {
-      delete document.documentElement.dataset.loaderImage;
-      delete document.documentElement.dataset.loaderSrc;
-    }
+    publishPlatformLoaderUrl(loaderUrl);
   }
 
   const sections: Array<{ id: EditorSection; label: string }> = [

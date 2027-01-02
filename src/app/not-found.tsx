@@ -2,12 +2,15 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 
 import { PlatformBrandStyle } from "@/components/business/platform-brand-style";
+import { PlatformLoaderProvider } from "@/components/business/platform-loader-provider";
+import { PlatformLoaderStyle } from "@/components/business/platform-loader-style";
 import { NotFoundDocumentAttrs } from "@/components/states/not-found-document-attrs";
 import { NotFoundScreen } from "@/components/states/not-found-screen";
 import { LoadingState } from "@/components/states/loading-state";
 import { loadPlatformBrand } from "@/lib/homepage/platform-brand";
 import { resolveRequestLocale } from "@/lib/i18n/request-locale";
 import { requestPathname } from "@/middleware-path";
+import { loadPlatformLoaderUrl } from "@/modules/homepage/queries";
 
 import "./globals.css";
 
@@ -16,13 +19,18 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-export default function NotFound() {
+export default async function NotFound() {
+  const loaderUrl = await loadPlatformLoaderUrl();
+
   return (
-    <div className="flex min-h-dvh flex-col bg-background font-sans text-foreground">
-      <Suspense fallback={<LoadingState fullscreen />}>
-        <LocalizedRootNotFound />
-      </Suspense>
-    </div>
+    <PlatformLoaderProvider imageUrl={loaderUrl}>
+      <PlatformLoaderStyle imageUrl={loaderUrl} />
+      <div className="flex min-h-dvh flex-col bg-background font-sans text-foreground">
+        <Suspense fallback={<LoadingState fullscreen />}>
+          <LocalizedRootNotFound />
+        </Suspense>
+      </div>
+    </PlatformLoaderProvider>
   );
 }
 

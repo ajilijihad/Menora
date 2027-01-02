@@ -1,56 +1,39 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
-
-function subscribe() {
-  return () => {};
-}
-
-function readLoaderSrc() {
-  return document.documentElement.getAttribute("data-loader-src");
-}
+import { usePlatformLoaderUrl } from "@/components/business/platform-loader-provider";
 
 export function LoaderMark({
   label,
-  imageUrl,
   showLabel = true,
-  tone = "platform",
 }: {
   label: string;
-  imageUrl?: string | null;
   showLabel?: boolean;
-  tone?: "platform" | "menu";
 }) {
-  const storedSrc = useSyncExternalStore(subscribe, readLoaderSrc, () => null);
-  const src = imageUrl || storedSrc;
-  const menuTone = tone === "menu";
-  const accent = menuTone ? "bg-[var(--menu-primary,#3f6b4a)]" : "bg-brand";
-  const accentText = menuTone ? "text-[var(--menu-primary,#3f6b4a)]" : "text-brand";
-  const ping = menuTone ? "bg-[var(--menu-primary,#3f6b4a)]/25" : "bg-brand/25";
+  const imageUrl = usePlatformLoaderUrl();
 
   return (
-    <div className="platform-loader flex flex-col items-center gap-4">
-      {src ? (
-        // Animated GIF and SVG loaders need a real image element so their frames keep moving.
+    <div className="flex flex-col items-center gap-3">
+      {imageUrl ? (
+        // The uploaded loader may be an animated GIF or SVG, so a plain image keeps the frames moving.
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={src} alt="" className="h-20 w-auto max-w-[min(16rem,70vw)] object-contain" />
+        <img
+          src={imageUrl}
+          alt=""
+          width={72}
+          height={72}
+          decoding="sync"
+          fetchPriority="high"
+          className="size-[4.5rem] object-contain"
+        />
       ) : (
-        <span className="relative grid size-14 place-items-center" aria-hidden="true">
-          <span className={`absolute inset-0 animate-ping rounded-2xl ${ping}`} />
-          <span className={`relative grid size-12 place-items-center rounded-2xl text-lg font-extrabold tracking-tight text-white ${accent}`}>
-            M
-          </span>
-        </span>
+        <span
+          aria-hidden="true"
+          className="size-10 animate-spin rounded-full border-2 border-[#ff5a24]/25 border-t-[#ff5a24]"
+        />
       )}
-
       {showLabel ? (
-        <p className={`inline-flex items-center gap-2 text-sm font-semibold tracking-wide ${accentText}`} aria-hidden="true">
+        <p className="text-sm font-semibold tracking-wide text-[#ff5a24]" aria-hidden="true">
           {label}
-          <span className="inline-flex items-end gap-1.5 pb-0.5">
-            <span className={`size-2 animate-[loader-dot_0.9s_ease-in-out_infinite] rounded-full ${accent} [animation-delay:0ms]`} />
-            <span className={`size-2 animate-[loader-dot_0.9s_ease-in-out_infinite] rounded-full ${accent} [animation-delay:150ms]`} />
-            <span className={`size-2 animate-[loader-dot_0.9s_ease-in-out_infinite] rounded-full ${accent} [animation-delay:300ms]`} />
-          </span>
         </p>
       ) : null}
     </div>

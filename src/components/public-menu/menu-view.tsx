@@ -18,6 +18,7 @@ import type { ReorderCartLine } from "@/lib/orders/reorder-cart";
 import type { ActiveCustomerOrder, CustomerAddressRecord } from "@/modules/orders/queries";
 
 import { CustomerThemeVars } from "@/components/customer/customer-theme-vars";
+import { LoadingState } from "@/components/states/loading-state";
 
 import { MenuIntroAd } from "./menu-intro-ad";
 import { MenuPreviewBanner } from "./menu-preview-banner";
@@ -45,9 +46,7 @@ type MenuViewProps = {
 type MenuMode = "browse" | "order" | "reserve";
 type GateIntent = "order" | "reserve";
 
-const themeLoading = (
-  <div className="min-h-dvh animate-pulse bg-[color-mix(in_oklab,currentColor_6%,transparent)]" aria-hidden="true" />
-);
+const themeLoading = <LoadingState fullscreen />;
 
 const CleanLightMenu = dynamic(
   () => import("./clean-light-menu").then((module) => ({ default: module.CleanLightMenu })),

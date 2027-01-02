@@ -37,11 +37,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 export default function MenuReviewsPage({ params }: PageProps) {
   return (
     <Suspense
-      fallback={
-        <main className="flex min-h-dvh flex-col justify-center bg-[var(--menu-bg,#f3e6d8)]">
-          <LoadingState fullscreen />
-        </main>
-      }
+      fallback={<LoadingState fullscreen />}
     >
       <MenuReviewsContent params={params} />
     </Suspense>

@@ -3,11 +3,14 @@ import { Cairo, Geist, Geist_Mono, IBM_Plex_Sans_Arabic, Noto_Sans_Arabic, Tajaw
 import { Suspense } from "react";
 
 import { PlatformBrandStyle } from "@/components/business/platform-brand-style";
+import { PlatformLoaderProvider } from "@/components/business/platform-loader-provider";
+import { PlatformLoaderStyle } from "@/components/business/platform-loader-style";
 import { NotFoundDocumentAttrs } from "@/components/states/not-found-document-attrs";
 import { NotFoundScreen } from "@/components/states/not-found-screen";
 import { LoadingState } from "@/components/states/loading-state";
 import { ThemeSync } from "@/components/theme/theme-toggle";
 import { loadPlatformBrand } from "@/lib/homepage/platform-brand";
+import { loadPlatformLoaderUrl } from "@/modules/homepage/queries";
 import { resolveRequestLocale } from "@/lib/i18n/request-locale";
 import { requestPathname } from "@/middleware-path";
 
@@ -50,18 +53,24 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-export default function GlobalNotFound() {
+export default async function GlobalNotFound() {
+  const loaderUrl = await loadPlatformLoaderUrl();
+
   return (
     <html
       lang="en"
       suppressHydrationWarning
+      data-loader-src={loaderUrl ?? undefined}
       className={`${geistSans.variable} ${geistMono.variable} ${notoArabic.variable} ${plex.variable} ${cairo.variable} ${tajawal.variable} h-full antialiased`}
     >
       <body className="flex min-h-full flex-col bg-background font-sans text-foreground">
-        <ThemeSync />
-        <Suspense fallback={<LoadingState fullscreen />}>
-          <LocalizedGlobalNotFound />
-        </Suspense>
+        <PlatformLoaderProvider imageUrl={loaderUrl}>
+          <PlatformLoaderStyle imageUrl={loaderUrl} />
+          <ThemeSync />
+          <Suspense fallback={<LoadingState fullscreen />}>
+            <LocalizedGlobalNotFound />
+          </Suspense>
+        </PlatformLoaderProvider>
       </body>
     </html>
   );

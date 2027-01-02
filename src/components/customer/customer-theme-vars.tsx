@@ -19,18 +19,6 @@ export function CustomerThemeVars({ appearance }: { appearance: MenuAppearance }
     root.dataset.customerTheme = "";
     root.style.backgroundColor = appearance.background;
     document.body.style.backgroundColor = appearance.background;
-    try {
-      window.sessionStorage.setItem(
-        "menor-customer-theme",
-        JSON.stringify({
-          bg: appearance.background,
-          primary: appearance.primary,
-          text: appearance.text,
-        }),
-      );
-    } catch {
-      // Ignore private-mode storage failures.
-    }
 
     return () => {
       window.setTimeout(() => {

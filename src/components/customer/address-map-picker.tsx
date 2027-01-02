@@ -132,18 +132,28 @@ export function AddressMapPicker({
       }
 
       mapRef.current = map;
-      const refreshSize = () => map?.invalidateSize();
+      const refreshSize = () => {
+        if (cancelled || !map || mapRef.current !== map) return;
+        try {
+          map.invalidateSize();
+        } catch {
+          // Leaflet throws if the map node was removed while the popup closed.
+        }
+      };
       refreshSize();
-      window.setTimeout(refreshSize, 80);
-      window.setTimeout(refreshSize, 320);
+      const sizeTimers = [window.setTimeout(refreshSize, 80), window.setTimeout(refreshSize, 320)];
       const observer = new ResizeObserver(refreshSize);
       observer.observe(mapNodeRef.current);
       if (cancelled) {
         observer.disconnect();
+        for (const timer of sizeTimers) window.clearTimeout(timer);
         map.remove();
         return;
       }
-      cleanupSize = () => observer.disconnect();
+      cleanupSize = () => {
+        observer.disconnect();
+        for (const timer of sizeTimers) window.clearTimeout(timer);
+      };
     }
 
     let cleanupSize: (() => void) | undefined;
@@ -155,6 +165,7 @@ export function AddressMapPicker({
       placePinRef.current = async () => {};
       markerRef.current = null;
       map?.remove();
+      map = null;
       mapRef.current = null;
     };
   }, [copy, initialQuery, locale]);

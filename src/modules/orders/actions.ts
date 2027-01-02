@@ -250,6 +250,25 @@ export async function saveCustomerAddressAction(formData: FormData): Promise<voi
   const supabase = await createServerSupabaseClient();
 
   if (addressId) {
+    const current = await supabase
+      .from("customer_addresses")
+      .select("label, line1, notes, is_default")
+      .eq("id", addressId)
+      .eq("user_id", user.id)
+      .maybeSingle();
+    if (current.error) {
+      redirect(`/${locale}/account/addresses?notice=save_failed`);
+    }
+    if (
+      current.data
+      && current.data.label === parsed.data.label
+      && current.data.line1 === parsed.data.line1
+      && (current.data.notes ?? null) === parsed.data.notes
+      && current.data.is_default === parsed.data.isDefault
+    ) {
+      redirect(`/${locale}/account/addresses`);
+    }
+
     const { error } = await supabase
       .from("customer_addresses")
       .update({

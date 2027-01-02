@@ -9,6 +9,26 @@ import type { OrdersCopy } from "@/lib/i18n/orders-copy";
 
 import { AddressMapPicker } from "./address-map-picker";
 
+type AddressValue = {
+  id: string;
+  label: string;
+  line1: string;
+  notes: string | null;
+  isDefault: boolean;
+};
+
+function addressChanged(
+  address: AddressValue,
+  next: { label: string; line1: string; notes: string; isDefault: boolean },
+) {
+  return (
+    next.label.trim() !== address.label
+    || next.line1.trim() !== address.line1
+    || next.notes.trim() !== (address.notes ?? "")
+    || next.isDefault !== address.isDefault
+  );
+}
+
 export function AddressForm({
   locale,
   copy,
@@ -18,15 +38,15 @@ export function AddressForm({
   locale: string;
   copy: OrdersCopy;
   defaultChecked: boolean;
-  address?: {
-    id: string;
-    label: string;
-    line1: string;
-    notes: string | null;
-    isDefault: boolean;
-  };
+  address?: AddressValue;
 }) {
+  const [label, setLabel] = useState(address?.label ?? "");
   const [line1, setLine1] = useState(address?.line1 ?? "");
+  const [notes, setNotes] = useState(address?.notes ?? "");
+  const [isDefault, setIsDefault] = useState(address?.isDefault ?? defaultChecked);
+  const unchanged = Boolean(
+    address && !addressChanged(address, { label, line1, notes, isDefault }),
+  );
 
   return (
     <form action={saveCustomerAddressAction} className="space-y-3">
@@ -39,7 +59,8 @@ export function AddressForm({
           required
           maxLength={40}
           placeholder="Home"
-          defaultValue={address?.label ?? ""}
+          value={label}
+          onChange={(event) => setLabel(event.target.value)}
           className="h-11 rounded-2xl border border-[var(--menu-primary)]/20 bg-[var(--menu-bg)] px-3"
         />
       </label>
@@ -60,15 +81,25 @@ export function AddressForm({
         <input
           name="notes"
           maxLength={300}
-          defaultValue={address?.notes ?? ""}
+          value={notes}
+          onChange={(event) => setNotes(event.target.value)}
           className="h-11 rounded-2xl border border-[var(--menu-primary)]/20 bg-[var(--menu-bg)] px-3"
         />
       </label>
       <label className="flex items-center gap-2 text-sm">
-        <input type="checkbox" name="isDefault" defaultChecked={address?.isDefault ?? defaultChecked} />
+        <input
+          type="checkbox"
+          name="isDefault"
+          checked={isDefault}
+          onChange={(event) => setIsDefault(event.target.checked)}
+        />
         <span>{copy.setDefault}</span>
       </label>
-      <SaveAddressButton saveLabel={copy.saveAddress} savingLabel={copy.savingAddress} />
+      <SaveAddressButton
+        saveLabel={copy.saveAddress}
+        savingLabel={copy.savingAddress}
+        disabled={unchanged}
+      />
     </form>
   );
 }
@@ -76,16 +107,18 @@ export function AddressForm({
 function SaveAddressButton({
   saveLabel,
   savingLabel,
+  disabled,
 }: {
   saveLabel: string;
   savingLabel: string;
+  disabled: boolean;
 }) {
   const { pending } = useFormStatus();
 
   return (
     <button
       type="submit"
-      disabled={pending}
+      disabled={pending || disabled}
       aria-busy={pending}
       className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-full bg-[var(--menu-primary)] text-sm font-bold text-[var(--menu-on-primary)] disabled:opacity-70"
     >
