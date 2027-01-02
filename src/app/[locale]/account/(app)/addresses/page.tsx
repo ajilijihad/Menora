@@ -8,8 +8,7 @@ import { Notice } from "@/components/auth/notice";
 import { AddressDeleteButton } from "@/components/customer/address-delete-button";
 import { AddressDialog } from "@/components/customer/address-dialog";
 import { AddressForm } from "@/components/customer/address-form";
-import { CustomerAppShell } from "@/components/customer/customer-app-shell";
-import { CustomerLoadingFallback } from "@/components/customer/customer-loading";
+import { CustomerPageLoading } from "@/components/customer/customer-loading";
 import { getDictionary } from "@/lib/i18n/dictionaries";
 import { isLocale } from "@/lib/i18n/locales";
 import type { OrderMessageCode } from "@/lib/orders/schema";
@@ -21,9 +20,6 @@ type PageProps = {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 };
 
-/** Always read again on a visit; only dashboard pages are kept in the browser. */
-export const unstable_dynamicStaleTime = 0;
-
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { locale } = await params;
   if (!isLocale(locale)) return {};
@@ -32,7 +28,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
 export default function CustomerAddressesPage({ params, searchParams }: PageProps) {
   return (
-    <Suspense fallback={<CustomerLoadingFallback />}>
+    <Suspense fallback={<CustomerPageLoading />}>
       <AddressesContent params={params} searchParams={searchParams} />
     </Suspense>
   );
@@ -52,7 +48,7 @@ async function AddressesContent({ params, searchParams }: PageProps) {
     notice && notice in copy.messages ? copy.messages[notice as OrderMessageCode] : null;
 
   return (
-    <CustomerAppShell locale={locale} copy={copy}>
+    <>
       <div className="flex items-center gap-2">
         <Link
           href={`/${locale}/account`}
@@ -127,6 +123,6 @@ async function AddressesContent({ params, searchParams }: PageProps) {
       <AddressDialog title={copy.addAddress} closeLabel={copy.myAddresses}>
         <AddressForm locale={locale} copy={copy} defaultChecked={addresses.length === 0} />
       </AddressDialog>
-    </CustomerAppShell>
+    </>
   );
 }

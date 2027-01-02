@@ -28,7 +28,7 @@ export async function CustomerAppShell({ locale, copy, children, slug }: Props) 
     >
       <CustomerThemeVars appearance={appearance} />
       <div className="mx-auto flex min-h-dvh w-full max-w-md flex-col">
-        <div className="flex flex-1 flex-col px-4 pb-[calc(5.25rem+env(safe-area-inset-bottom))] pt-[max(0.75rem,env(safe-area-inset-top))]">
+        <div className="relative flex flex-1 flex-col px-4 pb-[calc(5.25rem+env(safe-area-inset-bottom))] pt-[max(0.75rem,env(safe-area-inset-top))]">
           {children}
         </div>
       </div>

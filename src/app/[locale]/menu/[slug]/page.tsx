@@ -23,7 +23,7 @@ import {
   listActiveCustomerOrdersForBusiness,
   listCustomerAddresses,
 } from "@/modules/orders/queries";
-import { getPublishedMenu, loadPublicMenuEntitlement, resolvePublishedSlug } from "@/modules/menus/public-query";
+import { getPublishedMenuForVisit, loadPublicMenuEntitlement, resolvePublishedSlug } from "@/modules/menus/public-query";
 import {
   listPublishedReservationFloorElements,
   listPublishedReservationTables,
@@ -33,9 +33,6 @@ type MenuPageProps = {
   params: Promise<{ locale: string; slug: string }>;
   searchParams: Promise<{ intent?: string | string[]; reorder?: string | string[]; coupon?: string | string[] }>;
 };
-
-/** Always read again on a visit; only dashboard pages are kept in the browser. */
-export const unstable_dynamicStaleTime = 0;
 
 export async function generateMetadata({ params }: MenuPageProps): Promise<Metadata> {
   const { locale, slug } = await params;
@@ -50,9 +47,7 @@ export async function generateMetadata({ params }: MenuPageProps): Promise<Metad
     };
   }
 
-  const { restorePublishedMenuForSlug } = await import("@/modules/admin/restore-published-menu");
-  await restorePublishedMenuForSlug(slug);
-  const result = await getPublishedMenu(slug);
+  const result = await getPublishedMenuForVisit(slug);
   const copy = getDictionary(locale).publicMenu;
   if (result.status !== "ready") {
     return {
@@ -150,12 +145,11 @@ async function PublicMenuContent({ params, searchParams }: MenuPageProps) {
     notFound();
   }
 
-  const { restorePublishedMenuForSlug } = await import("@/modules/admin/restore-published-menu");
-  await restorePublishedMenuForSlug(slug);
-  const [canonical, result, user] = await Promise.all([
+  const [canonical, result, user, profile] = await Promise.all([
     resolvePublishedSlug(slug),
-    getPublishedMenu(slug),
+    getPublishedMenuForVisit(slug),
     getAuthenticatedUser(),
+    getOwnProfile(),
   ]);
   if (canonical.status === "missing") {
     notFound();
@@ -198,7 +192,6 @@ async function PublicMenuContent({ params, searchParams }: MenuPageProps) {
   const app = publicApp();
   const jsonLd = menuJsonLd(result.menu, locale, absoluteMenuUrl(result.menu.slug, app.url, app.nodeEnv));
   const dict = getDictionary(locale);
-  const profile = user ? await getOwnProfile() : null;
   const customerSession = Boolean(user && isCustomerAccount(profile?.account_kind));
   const businessPreview = Boolean(user && !customerSession);
   const floorPromise: Promise<[

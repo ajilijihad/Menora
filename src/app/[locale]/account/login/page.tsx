@@ -48,8 +48,7 @@ async function CustomerLoginContent({ params, searchParams }: PageProps) {
   const notice = messageFromQuery(query.error) ?? messageFromQuery(query.notice);
   const backHref = menuBackHref(nextPath, locale);
   const suffix = nextPath ? `?next=${encodeURIComponent(nextPath)}` : "";
-  const user = await getAuthenticatedUser();
-  const profile = user ? await getOwnProfile() : null;
+  const [user, profile] = await Promise.all([getAuthenticatedUser(), getOwnProfile()]);
   if (user && isCustomerAccount(profile?.account_kind)) {
     redirect(nextPath ?? `/${locale}/account`);
   }

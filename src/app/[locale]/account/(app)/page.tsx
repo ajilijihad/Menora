@@ -14,8 +14,7 @@ import {
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
-import { CustomerAppShell } from "@/components/customer/customer-app-shell";
-import { CustomerLoadingFallback } from "@/components/customer/customer-loading";
+import { CustomerPageLoading } from "@/components/customer/customer-loading";
 import { formatMoney } from "@/lib/i18n/format";
 import { getDictionary } from "@/lib/i18n/dictionaries";
 import { isLocale, localeNativeName, locales } from "@/lib/i18n/locales";
@@ -30,9 +29,6 @@ import { listCustomerOrders } from "@/modules/orders/queries";
 
 type PageProps = { params: Promise<{ locale: string }> };
 
-/** Always read again on a visit; only dashboard pages are kept in the browser. */
-export const unstable_dynamicStaleTime = 0;
-
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { locale } = await params;
   if (!isLocale(locale)) return {};
@@ -41,7 +37,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
 export default function CustomerAccountPage({ params }: PageProps) {
   return (
-    <Suspense fallback={<CustomerLoadingFallback />}>
+    <Suspense fallback={<CustomerPageLoading />}>
       <AccountContent params={params} />
     </Suspense>
   );
@@ -55,9 +51,10 @@ async function AccountContent({ params }: PageProps) {
 
   const dict = getDictionary(locale);
   const copy = dict.orders;
-  const [profile, loyaltyBalances] = await Promise.all([
+  const [profile, loyaltyBalances, cookieStore] = await Promise.all([
     getOwnProfile(),
     listCustomerLoyaltyBalances(user.id),
+    cookies(),
   ]);
   const displayId =
     profile?.full_name?.trim()
@@ -65,7 +62,6 @@ async function AccountContent({ params }: PageProps) {
     || user.email?.split("@")[0]
     || copy.accountTitle;
   const languageValue = localeNativeName(locale);
-  const cookieStore = await cookies();
   const rememberedMenu = parseLastMenuSlug(cookieStore.get(LAST_MENU_COOKIE)?.value);
   const loyaltyMenu = loyaltyBalances.find((row) => row.businessSlug)?.businessSlug ?? null;
   const orderMenu = rememberedMenu || loyaltyMenu
@@ -102,7 +98,7 @@ async function AccountContent({ params }: PageProps) {
   ];
 
   return (
-    <CustomerAppShell locale={locale} copy={copy}>
+    <>
       <div className="flex items-center justify-between gap-3">
         <h1 className="inline-flex min-w-0 items-center gap-1 text-[1.65rem] font-bold tracking-tight">
           <span className="truncate">{displayId}</span>
@@ -201,6 +197,6 @@ async function AccountContent({ params }: PageProps) {
           {copy.signOut}
         </button>
       </form>
-    </CustomerAppShell>
+    </>
   );
 }

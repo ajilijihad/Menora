@@ -13,7 +13,7 @@ import { isPublicSlug } from "@/lib/businesses/slug";
 import { appearanceStyle } from "@/lib/menus/appearance";
 import { cleanLightThemeAttr } from "@/lib/menus/clean-light-glass";
 import { localizedPublicMenu } from "@/lib/menus/public-menu";
-import { getPublishedMenu } from "@/modules/menus/public-query";
+import { getPublishedMenuForVisit } from "@/modules/menus/public-query";
 import {
   getPublishedRatingSummary,
   listPublishedReviews,
@@ -22,9 +22,6 @@ import {
 type PageProps = {
   params: Promise<{ locale: string; slug: string }>;
 };
-
-/** Always read again on a visit; only dashboard pages are kept in the browser. */
-export const unstable_dynamicStaleTime = 0;
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { locale, slug } = await params;
@@ -71,9 +68,7 @@ async function MenuReviewsContent({ params }: PageProps) {
   const { locale, slug } = await params;
   if (!isLocale(locale) || !isPublicSlug(slug)) notFound();
 
-  const { restorePublishedMenuForSlug } = await import("@/modules/admin/restore-published-menu");
-  await restorePublishedMenuForSlug(slug);
-  const result = await getPublishedMenu(slug);
+  const result = await getPublishedMenuForVisit(slug);
   if (result.status !== "ready") notFound();
 
   const menu = localizedPublicMenu(result.menu, locale);

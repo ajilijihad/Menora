@@ -2,10 +2,9 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
-import { CustomerAppShell } from "@/components/customer/customer-app-shell";
 import { CustomerOrderCard } from "@/components/customer/customer-order-card";
 import { CustomerOrdersLive } from "@/components/customer/customer-orders-live";
-import { CustomerLoadingFallback } from "@/components/customer/customer-loading";
+import { CustomerPageLoading } from "@/components/customer/customer-loading";
 import { EnvConfigError } from "@/lib/env/error";
 import { getPublicEnv } from "@/lib/env/public";
 import { getDictionary } from "@/lib/i18n/dictionaries";
@@ -17,9 +16,6 @@ import { listCustomerReviewedOrderIds } from "@/modules/reviews/queries";
 
 type PageProps = { params: Promise<{ locale: string }> };
 
-/** Always read again on a visit; only dashboard pages are kept in the browser. */
-export const unstable_dynamicStaleTime = 0;
-
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { locale } = await params;
   if (!isLocale(locale)) return {};
@@ -28,7 +24,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
 export default function CustomerOrdersPage({ params }: PageProps) {
   return (
-    <Suspense fallback={<CustomerLoadingFallback />}>
+    <Suspense fallback={<CustomerPageLoading />}>
       <CustomerOrdersContent params={params} />
     </Suspense>
   );
@@ -48,7 +44,7 @@ async function CustomerOrdersContent({ params }: PageProps) {
   const supabaseUrl = safeSupabaseUrl();
 
   return (
-    <CustomerAppShell locale={locale} copy={copy}>
+    <>
       <CustomerOrdersLive userId={user.id} />
       <h1 className="text-[1.75rem] font-bold tracking-tight">{copy.myOrders}</h1>
 
@@ -74,7 +70,7 @@ async function CustomerOrdersContent({ params }: PageProps) {
           ))}
         </ul>
       )}
-    </CustomerAppShell>
+    </>
   );
 }
 

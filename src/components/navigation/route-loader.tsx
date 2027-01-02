@@ -26,6 +26,15 @@ function skipDashboardSpinner(fromPathname: string, toPathname: string) {
   return isDashboardPath(fromPathname) && isDashboardPath(toPathname);
 }
 
+/** Customer menu pages keep their loading boundary; skip the extra full-page cover. */
+function skipCustomerSpinner(fromPathname: string, toPathname: string) {
+  return isCustomerAppPath(fromPathname) && isCustomerAppPath(toPathname);
+}
+
+function skipRouteSpinner(fromPathname: string, toPathname: string) {
+  return skipDashboardSpinner(fromPathname, toPathname) || skipCustomerSpinner(fromPathname, toPathname);
+}
+
 function pageStillLoading() {
   return Boolean(document.querySelector("[data-page-loading]"));
 }
@@ -105,7 +114,7 @@ function RouteLoaderInner({ imageUrl }: { imageUrl: string | null }) {
       if (next.pathname === window.location.pathname && next.search === window.location.search) {
         return;
       }
-      if (skipDashboardSpinner(window.location.pathname, next.pathname)) {
+      if (skipRouteSpinner(window.location.pathname, next.pathname)) {
         return;
       }
 
@@ -127,7 +136,7 @@ function RouteLoaderInner({ imageUrl }: { imageUrl: string | null }) {
         return;
       }
       const fromPathname = routeKeyRef.current.slice(0, routeKeyRef.current.indexOf("?"));
-      if (skipDashboardSpinner(fromPathname, window.location.pathname)) {
+      if (skipRouteSpinner(fromPathname, window.location.pathname)) {
         return;
       }
       begin(window.location.pathname);
@@ -154,7 +163,7 @@ function RouteLoaderInner({ imageUrl }: { imageUrl: string | null }) {
       }
       next.search = params.toString();
       if (next.pathname === window.location.pathname && next.search === window.location.search) return;
-      if (skipDashboardSpinner(window.location.pathname, next.pathname)) return;
+      if (skipRouteSpinner(window.location.pathname, next.pathname)) return;
 
       begin(next.pathname);
     }

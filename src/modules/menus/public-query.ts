@@ -76,6 +76,30 @@ async function loadPublishedSlug(
   return data ? { status: "ready", slug: data } : { status: "missing" };
 }
 
+/** Public visits skip the suspend-restore check unless the published menu is missing. */
+export const getPublishedMenuForVisit = cache(async function getPublishedMenuForVisit(
+  slug: string,
+): Promise<PublicMenuResult> {
+  const first = await getPublishedMenu(slug);
+  if (first.status !== "missing") {
+    return first;
+  }
+
+  const { restorePublishedMenuForSlug } = await import("@/modules/admin/restore-published-menu");
+  const restored = await restorePublishedMenuForSlug(slug);
+  if (!restored) {
+    return first;
+  }
+
+  // React cache still holds the first missing result for this request.
+  const refreshed = await loadPublishedMenu(slug);
+  if (refreshed.status !== "ready") {
+    return refreshed;
+  }
+  const entitlement = await loadPublicMenuEntitlement(refreshed.menu.slug, refreshed.menu.businessId);
+  return { status: "ready", menu: applyPlanToPublicMenu(refreshed.menu, entitlement) };
+});
+
 export const getPublishedMenu = cache(async function getPublishedMenu(slug: string): Promise<PublicMenuResult> {
   if (!isPublicSlug(slug)) {
     return { status: "missing" };

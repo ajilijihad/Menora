@@ -122,11 +122,22 @@ export async function proxy(request: NextRequest) {
   return response;
 }
 
+const localeInfoCache = new Map<string, {
+  at: number;
+  value: { defaultLanguage: Locale; enabledLanguages: Locale[] } | null;
+}>();
+const LOCALE_INFO_TTL_MS = 60_000;
+
 async function publishedMenuLocaleInfo(
   slug: string,
 ): Promise<{ defaultLanguage: Locale; enabledLanguages: Locale[] } | null> {
   if (!hasPublicSupabaseEnv() || !isPublicSlug(slug)) {
     return null;
+  }
+
+  const cached = localeInfoCache.get(slug);
+  if (cached && Date.now() - cached.at < LOCALE_INFO_TTL_MS) {
+    return cached.value;
   }
 
   const env = getPublicEnv();
@@ -153,15 +164,18 @@ async function publishedMenuLocaleInfo(
     }>;
     const language = rows[0]?.default_language;
     if (typeof language !== "string" || !isLocale(language)) {
+      localeInfoCache.set(slug, { at: Date.now(), value: null });
       return null;
     }
     const enabled = Array.isArray(rows[0]?.enabled_languages)
       ? rows[0].enabled_languages.filter((item): item is Locale => typeof item === "string" && isLocale(item))
       : [];
-    return {
+    const value = {
       defaultLanguage: language,
       enabledLanguages: enabled.length > 0 ? enabled : [language],
     };
+    localeInfoCache.set(slug, { at: Date.now(), value });
+    return value;
   } catch {
     return null;
   } finally {

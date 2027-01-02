@@ -1,6 +1,7 @@
 import "server-only";
 
 import { revalidateTag } from "next/cache";
+import { cache } from "react";
 
 import { wasPublishedBeforeSuspend } from "@/lib/admin/restore-published-menu";
 import { EnvConfigError } from "@/lib/env/error";
@@ -74,7 +75,7 @@ export async function restorePublishedMenuAfterReactivation(
   return true;
 }
 
-export async function restorePublishedMenuForSlug(slug: string): Promise<boolean> {
+export const restorePublishedMenuForSlug = cache(async function restorePublishedMenuForSlug(slug: string): Promise<boolean> {
   const admin = adminClient();
   if (!admin || !slug) {
     return false;
@@ -98,4 +99,4 @@ export async function restorePublishedMenuForSlug(slug: string): Promise<boolean
     }
   }
   return restored;
-}
+});

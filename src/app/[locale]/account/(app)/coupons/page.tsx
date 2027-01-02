@@ -5,10 +5,9 @@ import { ChevronLeft } from "lucide-react";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
-import { CustomerAppShell } from "@/components/customer/customer-app-shell";
 import { CustomerCouponEnter } from "@/components/customer/customer-coupon-enter";
 import { CustomerCouponList } from "@/components/customer/customer-coupon-list";
-import { CustomerLoadingFallback } from "@/components/customer/customer-loading";
+import { CustomerPageLoading } from "@/components/customer/customer-loading";
 import { getDictionary } from "@/lib/i18n/dictionaries";
 import { isLocale } from "@/lib/i18n/locales";
 import { LAST_MENU_COOKIE, parseLastMenuSlug } from "@/lib/orders/last-menu";
@@ -19,9 +18,6 @@ import { listCustomerOrders } from "@/modules/orders/queries";
 
 type PageProps = { params: Promise<{ locale: string }> };
 
-/** Always read again on a visit; only dashboard pages are kept in the browser. */
-export const unstable_dynamicStaleTime = 0;
-
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { locale } = await params;
   if (!isLocale(locale)) return {};
@@ -30,7 +26,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
 export default function CustomerCouponsPage({ params }: PageProps) {
   return (
-    <Suspense fallback={<CustomerLoadingFallback />}>
+    <Suspense fallback={<CustomerPageLoading />}>
       <CouponsContent params={params} />
     </Suspense>
   );
@@ -42,8 +38,10 @@ async function CouponsContent({ params }: PageProps) {
 
   const { user } = await requireCustomerAccount(locale, `/${locale}/account/coupons`);
   const copy = getDictionary(locale).orders;
-  const loyaltyBalances = await listCustomerLoyaltyBalances(user.id);
-  const cookieStore = await cookies();
+  const [loyaltyBalances, cookieStore] = await Promise.all([
+    listCustomerLoyaltyBalances(user.id),
+    cookies(),
+  ]);
   const rememberedMenu = parseLastMenuSlug(cookieStore.get(LAST_MENU_COOKIE)?.value);
   const loyaltyMenu = loyaltyBalances.find((row) => row.businessSlug)?.businessSlug ?? null;
   const orderMenu = rememberedMenu || loyaltyMenu
@@ -53,7 +51,7 @@ async function CouponsContent({ params }: PageProps) {
   const coupons = menuSlug ? await listCustomerMenuCoupons(menuSlug) : [];
 
   return (
-    <CustomerAppShell locale={locale} copy={copy} slug={menuSlug}>
+    <>
       <div className="flex items-center gap-1">
         <Link
           href={`/${locale}/account`}
@@ -68,6 +66,6 @@ async function CouponsContent({ params }: PageProps) {
         <CustomerCouponEnter locale={locale} slug={menuSlug} placeholder={copy.couponEnterCode} />
       ) : null}
       <CustomerCouponList locale={locale} copy={copy} coupons={coupons} hideTitle />
-    </CustomerAppShell>
+    </>
   );
 }

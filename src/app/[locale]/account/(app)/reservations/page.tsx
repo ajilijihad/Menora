@@ -5,8 +5,7 @@ import { ChevronRight } from "lucide-react";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
-import { CustomerAppShell } from "@/components/customer/customer-app-shell";
-import { CustomerLoadingFallback } from "@/components/customer/customer-loading";
+import { CustomerPageLoading } from "@/components/customer/customer-loading";
 import { getDictionary } from "@/lib/i18n/dictionaries";
 import { isLocale, type Locale } from "@/lib/i18n/locales";
 import { LAST_MENU_COOKIE, parseLastMenuSlug } from "@/lib/orders/last-menu";
@@ -19,9 +18,6 @@ import {
 
 type PageProps = { params: Promise<{ locale: string }> };
 
-/** Always read again on a visit; only dashboard pages are kept in the browser. */
-export const unstable_dynamicStaleTime = 0;
-
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { locale } = await params;
   if (!isLocale(locale)) return {};
@@ -30,7 +26,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
 export default function CustomerReservationsPage({ params }: PageProps) {
   return (
-    <Suspense fallback={<CustomerLoadingFallback />}>
+    <Suspense fallback={<CustomerPageLoading />}>
       <ReservationsContent params={params} />
     </Suspense>
   );
@@ -44,12 +40,11 @@ async function ReservationsContent({ params }: PageProps) {
 
   const dict = getDictionary(locale);
   const copy = dict.reservations;
-  const ordersCopy = dict.orders;
   const reservations = await listCustomerReservations();
   const bookHref = await resolveBookHref(locale, reservations);
 
   return (
-    <CustomerAppShell locale={locale} copy={ordersCopy}>
+    <>
       <h1 className="text-[1.75rem] font-bold tracking-tight">{copy.myReservations}</h1>
 
       {reservations.length === 0 ? (
@@ -72,7 +67,7 @@ async function ReservationsContent({ params }: PageProps) {
           ))}
         </ul>
       )}
-    </CustomerAppShell>
+    </>
   );
 }
 
