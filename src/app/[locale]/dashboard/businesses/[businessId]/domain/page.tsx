@@ -137,8 +137,10 @@ async function DomainContent({
   const query = await searchParams;
   const notice = first(query.notice);
   const supabase = await createServerSupabaseClient();
-  await supabase.rpc("sync_business_domains", { target_business_id: businessId });
-  await syncCustomDomainEntitlement(businessId);
+  await Promise.all([
+    supabase.rpc("sync_business_domains", { target_business_id: businessId }),
+    syncCustomDomainEntitlement(businessId),
+  ]);
   const [allowed, domains] = await Promise.all([
     supabase.rpc("custom_domains_allowed", { target_business_id: businessId }),
     supabase

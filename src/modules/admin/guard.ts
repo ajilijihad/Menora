@@ -1,10 +1,12 @@
 import "server-only";
 
+import { cache } from "react";
+
 import { canAccessAdmin } from "@/lib/auth/access";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { getVerifiedUser } from "@/modules/auth";
 
-export async function requirePlatformAdmin() {
+export const requirePlatformAdmin = cache(async function requirePlatformAdmin() {
   const user = await getVerifiedUser();
   if (!user) {
     return { ok: false as const, status: 401 as const };
@@ -17,4 +19,4 @@ export async function requirePlatformAdmin() {
   }
 
   return { ok: true as const, userId: user.id, supabase };
-}
+});

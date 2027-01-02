@@ -2,6 +2,7 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
 import { sessionGate } from "@/lib/auth/access";
+import { hasSupabaseAuthCookie } from "@/lib/auth/session-cookie";
 import { getPublicEnv } from "@/lib/env/public";
 import {
   LOCALE_COOKIE,
@@ -34,45 +35,47 @@ function applySessionCookies(response: NextResponse, cookies: SessionCookie[]) {
 export async function updateSession(request: NextRequest, rewritePathname?: string) {
   let response = nextWithPath(request);
   let sessionCookies: SessionCookie[] = [];
-  const env = getPublicEnv();
-
-  const supabase = createServerClient<Database>(
-    env.NEXT_PUBLIC_SUPABASE_URL,
-    env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
-    {
-      global: { fetch: supabaseFetch },
-      cookies: {
-        getAll() {
-          return request.cookies.getAll();
-        },
-        setAll(cookiesToSet, headers) {
-          sessionCookies = cookiesToSet;
-          for (const { name, value } of cookiesToSet) {
-            request.cookies.set(name, value);
-          }
-
-          response = nextWithPath(request);
-
-          applySessionCookies(response, cookiesToSet);
-
-          for (const [key, value] of Object.entries(headers)) {
-            response.headers.set(key, value);
-          }
-        },
-      },
-    },
-  );
-
   let isAuthenticated = false;
 
-  try {
-    // Verify the JWT. getClaims() checks the signature and expiry; with asymmetric
-    // keys this stays local after the JWKS cache warms. Pages still call getUser()
-    // before reading private data, and Postgres RLS remains the data boundary.
-    const { data, error } = await supabase.auth.getClaims();
-    isAuthenticated = Boolean(data?.claims?.sub) && !error;
-  } catch (error) {
-    console.error("Unable to refresh the Supabase session.", error);
+  if (hasSupabaseAuthCookie(request.cookies.getAll())) {
+    const env = getPublicEnv();
+
+    const supabase = createServerClient<Database>(
+      env.NEXT_PUBLIC_SUPABASE_URL,
+      env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
+      {
+        global: { fetch: supabaseFetch },
+        cookies: {
+          getAll() {
+            return request.cookies.getAll();
+          },
+          setAll(cookiesToSet, headers) {
+            sessionCookies = cookiesToSet;
+            for (const { name, value } of cookiesToSet) {
+              request.cookies.set(name, value);
+            }
+
+            response = nextWithPath(request);
+
+            applySessionCookies(response, cookiesToSet);
+
+            for (const [key, value] of Object.entries(headers)) {
+              response.headers.set(key, value);
+            }
+          },
+        },
+      },
+    );
+
+    try {
+      // Verify the JWT. getClaims() checks the signature and expiry; with asymmetric
+      // keys this stays local after the JWKS cache warms. Pages still call getUser()
+      // before reading private data, and Postgres RLS remains the data boundary.
+      const { data, error } = await supabase.auth.getClaims();
+      isAuthenticated = Boolean(data?.claims?.sub) && !error;
+    } catch (error) {
+      console.error("Unable to refresh the Supabase session.", error);
+    }
   }
 
   const gatePath = rewritePathname ?? request.nextUrl.pathname;

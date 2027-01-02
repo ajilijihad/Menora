@@ -4,7 +4,7 @@ import { cookies } from "next/headers";
 
 import { appearanceFromRow, type MenuAppearance } from "@/lib/menus/appearance";
 import { LAST_MENU_COOKIE, parseLastMenuSlug } from "@/lib/orders/last-menu";
-import { getPublishedMenu } from "@/modules/menus/public-query";
+import { loadPublishedMenuAppearance } from "@/modules/menus/public-query";
 
 export function menuSlugFromPath(path: string | null | undefined): string | null {
   if (!path) return null;
@@ -23,9 +23,9 @@ export async function resolveCustomerMenuAppearance(options?: {
     ?? parseLastMenuSlug(cookieStore.get(LAST_MENU_COOKIE)?.value);
 
   if (slug) {
-    const result = await getPublishedMenu(slug);
-    if (result.status === "ready") {
-      return result.menu.appearance;
+    const appearance = await loadPublishedMenuAppearance(slug);
+    if (appearance) {
+      return appearance;
     }
   }
 

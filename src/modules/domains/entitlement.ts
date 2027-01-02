@@ -75,55 +75,57 @@ export async function syncCustomDomainEntitlement(businessId?: string): Promise<
     byBusiness.set(row.business_id, current);
   }
 
-  for (const [id, domains] of byBusiness) {
-    const allowed = await admin.rpc("custom_domains_allowed", { target_business_id: id });
-    if (allowed.error) {
-      console.error("custom domain entitlement check failed", allowed.error.message);
-      continue;
-    }
-
-    const open = domains.find((domain) => isOpenStatus(domain.status)) ?? null;
-    if (!allowed.data) {
-      if (!open) {
-        continue;
+  await Promise.all(
+    [...byBusiness.entries()].map(async ([id, domains]) => {
+      const allowed = await admin.rpc("custom_domains_allowed", { target_business_id: id });
+      if (allowed.error) {
+        console.error("custom domain entitlement check failed", allowed.error.message);
+        return;
       }
-      const disabled = await admin
-        .from("custom_domains")
-        .update({ status: "disabled", status_before_disable: open.status })
-        .eq("id", open.id)
-        .in("status", ["pending", "verified", "active"]);
-      if (disabled.error) {
-        const fallback = await admin
+
+      const open = domains.find((domain) => isOpenStatus(domain.status)) ?? null;
+      if (!allowed.data) {
+        if (!open) {
+          return;
+        }
+        const disabled = await admin
           .from("custom_domains")
-          .update({ status: "disabled" })
+          .update({ status: "disabled", status_before_disable: open.status })
           .eq("id", open.id)
           .in("status", ["pending", "verified", "active"]);
-        if (fallback.error) {
-          console.error("custom domain disable failed", fallback.error.message);
+        if (disabled.error) {
+          const fallback = await admin
+            .from("custom_domains")
+            .update({ status: "disabled" })
+            .eq("id", open.id)
+            .in("status", ["pending", "verified", "active"]);
+          if (fallback.error) {
+            console.error("custom domain disable failed", fallback.error.message);
+          }
         }
+        return;
       }
-      continue;
-    }
 
-    if (open) {
-      continue;
-    }
+      if (open) {
+        return;
+      }
 
-    const retired = domains
-      .filter((domain) => domain.status === "disabled")
-      .sort((left, right) => right.updated_at.localeCompare(left.updated_at));
-    const chosen = retired[0];
-    if (!chosen) {
-      continue;
-    }
+      const retired = domains
+        .filter((domain) => domain.status === "disabled")
+        .sort((left, right) => right.updated_at.localeCompare(left.updated_at));
+      const chosen = retired[0];
+      if (!chosen) {
+        return;
+      }
 
-    const restored = await admin
-      .from("custom_domains")
-      .update({ status: restoredDomainStatus(chosen.verified_at, chosen.status_before_disable) })
-      .eq("id", chosen.id)
-      .eq("status", "disabled");
-    if (restored.error) {
-      console.error("custom domain restore failed", restored.error.message);
-    }
-  }
+      const restored = await admin
+        .from("custom_domains")
+        .update({ status: restoredDomainStatus(chosen.verified_at, chosen.status_before_disable) })
+        .eq("id", chosen.id)
+        .eq("status", "disabled");
+      if (restored.error) {
+        console.error("custom domain restore failed", restored.error.message);
+      }
+    }),
+  );
 }

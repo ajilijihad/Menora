@@ -385,19 +385,18 @@ export async function loadUsers(input: { q?: string; page?: string }) {
     return { failed: true as const };
   }
   const ids = result.data.map((row) => row.id);
-  const appointed = ids.length === 0
-    ? { data: [], error: null }
-    : await access.supabase.from("platform_admins").select("user_id").in("user_id", ids);
-  if (appointed.error) {
+  const [appointed, businesses] = await Promise.all([
+    ids.length === 0
+      ? Promise.resolve({ data: [], error: null })
+      : access.supabase.from("platform_admins").select("user_id").in("user_id", ids),
+    ids.length === 0
+      ? Promise.resolve({ data: [], error: null })
+      : access.supabase.from("businesses").select("id, name, owner_id, logo_path").in("owner_id", ids),
+  ]);
+  if (appointed.error || businesses.error) {
     return { failed: true as const };
   }
   const appointedIds = new Set((appointed.data ?? []).map((row) => row.user_id));
-  const businesses = ids.length === 0
-    ? { data: [], error: null }
-    : await access.supabase.from("businesses").select("id, name, owner_id, logo_path").in("owner_id", ids);
-  if (businesses.error) {
-    return { failed: true as const };
-  }
   const businessIds = (businesses.data ?? []).map((business) => business.id);
   const [subscriptions, plans] = await Promise.all([
     businessIds.length === 0
@@ -682,15 +681,17 @@ async function loadAccountSubscriptions(
     return null;
   }
   const ownerIds = [...new Set(businesses.map((row) => row.owner_id))];
-  const profiles: { id: string; email: string | null; full_name: string }[] = [];
+  const profileChunks = [];
   for (let index = 0; index < ownerIds.length; index += 200) {
-    const chunk = ownerIds.slice(index, index + 200);
-    const result = await client.from("profiles").select("id, email, full_name").in("id", chunk);
-    if (result.error || !result.data) {
-      return null;
-    }
-    profiles.push(...result.data);
+    profileChunks.push(ownerIds.slice(index, index + 200));
   }
+  const profileResults = await Promise.all(
+    profileChunks.map((chunk) => client.from("profiles").select("id, email, full_name").in("id", chunk)),
+  );
+  if (profileResults.some((result) => result.error || !result.data)) {
+    return null;
+  }
+  const profiles = profileResults.flatMap((result) => result.data ?? []);
   const planById = new Map(plans.map((row) => [row.id, row]));
   const profileById = new Map(profiles.map((row) => [row.id, row]));
   const namesByOwner = new Map<string, string[]>();

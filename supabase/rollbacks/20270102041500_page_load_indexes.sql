@@ -1,0 +1,16 @@
+drop index if exists public.menu_reservations_business_status_idx;
+drop index if exists public.menu_order_reviews_customer_idx;
+drop index if exists public.menu_orders_customer_business_status_idx;
+drop index if exists public.custom_domains_status_idx;
+drop index if exists public.businesses_suspended_at_idx;
+drop index if exists public.email_logs_status_created_idx;
+drop index if exists public.payments_status_idx;
+drop index if exists public.subscriptions_status_idx;
+drop index if exists public.admin_audit_logs_target_action_created_idx;
+drop index if exists public.analytics_events_business_event_occurred_idx;
+drop index if exists public.analytics_events_business_event_idx;
+drop index if exists public.menu_products_business_sort_idx;
+drop index if exists public.menu_products_business_published_idx;
+drop index if exists public.product_images_business_sort_idx;
+drop index if exists public.product_addons_business_active_idx;
+drop index if exists public.product_variants_business_active_idx;

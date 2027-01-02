@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { connection } from "next/server";
 import { notFound } from "next/navigation";
 import { ChevronLeft } from "lucide-react";
 import { Suspense } from "react";
@@ -58,9 +57,6 @@ function formatReviewDate(value: string, locale: Locale): string {
 }
 
 async function MenuReviewsContent({ params }: PageProps) {
-  // Defer this segment to the request so any Date/Intl work is outside the prerender shell.
-  await connection();
-
   const { locale, slug } = await params;
   if (!isLocale(locale) || !isPublicSlug(slug)) notFound();
 
@@ -69,8 +65,8 @@ async function MenuReviewsContent({ params }: PageProps) {
 
   const menu = localizedPublicMenu(result.menu, locale);
   const [summary, reviews] = await Promise.all([
-    getPublishedRatingSummary(menu.businessId),
-    listPublishedReviews(menu.businessId),
+    getPublishedRatingSummary(menu.businessId, menu.slug),
+    listPublishedReviews(menu.businessId, menu.slug),
   ]);
 
   if (!summary.showRatings) notFound();

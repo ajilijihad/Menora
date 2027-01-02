@@ -33,6 +33,11 @@ const empty: PlatformOverviewStats = {
 };
 
 const PAGE_SIZE = 1000;
+let overviewStatsRpcMissing = false;
+
+function missingRpc(error: { message?: string; code?: string } | null): boolean {
+  return error?.code === "PGRST202" || (error?.message ?? "").includes("Could not find the function");
+}
 
 async function fetchAllRows<T>(
   loadPage: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: { message: string } | null }>,
@@ -47,6 +52,47 @@ async function fetchAllRows<T>(
   }
 }
 
+function asCount(value: unknown): number | null {
+  const amount = typeof value === "number" ? value : typeof value === "string" ? Number(value) : NaN;
+  return Number.isFinite(amount) ? amount : null;
+}
+
+function statsFromOverviewRpc(
+  payload: unknown,
+  access: BusinessFeatureAccess | null,
+): PlatformOverviewStats | null {
+  if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
+    return null;
+  }
+  const row = payload as Record<string, unknown>;
+  const stats: PlatformOverviewStats = { ...empty };
+  if (canAccessFeature(access, "orders", "view")) {
+    stats.ordersToday = asCount(row.ordersToday);
+    stats.revenueTodayCents = asCount(row.revenueTodayCents);
+    stats.activeOrders = asCount(row.activeOrders);
+  }
+  if (canAccessFeature(access, "customers", "view")) {
+    stats.customers = asCount(row.customers);
+  }
+  if (canAccessFeature(access, "reservations", "view")) {
+    stats.reservationsToday = asCount(row.reservationsToday);
+  }
+  if (canAccessFeature(access, "reviews", "view")) {
+    const reviewCount = asCount(row.reviewCount);
+    const ratingSum = asCount(row.ratingSum);
+    stats.reviewCount = reviewCount;
+    stats.averageRating =
+      reviewCount && reviewCount > 0 && ratingSum !== null ? ratingSum / reviewCount : null;
+  }
+  if (canAccessFeature(access, "hr", "view")) {
+    stats.employees = asCount(row.employees);
+  }
+  if (canAccessFeature(access, "coupons", "view")) {
+    stats.activeCoupons = asCount(row.activeCoupons);
+  }
+  return stats;
+}
+
 /** Platform-wide KPIs for the business home. Each metric respects the viewer's team permissions. */
 export async function loadPlatformOverviewStats(
   businessId: string,
@@ -57,6 +103,35 @@ export async function loadPlatformOverviewStats(
   const now = new Date();
   const dayStart = startOfDayIso(timeZone, now);
   const dayEnd = new Date(Date.parse(dayStart) + 86_400_000).toISOString();
+  const includeOrders = canAccessFeature(access, "orders", "view");
+  const includeCustomers = canAccessFeature(access, "customers", "view");
+  const includeReservations = canAccessFeature(access, "reservations", "view");
+  const includeReviews = canAccessFeature(access, "reviews", "view");
+  const includeEmployees = canAccessFeature(access, "hr", "view");
+  const includeCoupons = canAccessFeature(access, "coupons", "view");
+  const aggregated = overviewStatsRpcMissing
+    ? { data: null, error: { message: "missing", code: "PGRST202" } }
+    : await supabase.rpc("business_overview_stats", {
+        target_business_id: businessId,
+        day_start: dayStart,
+        day_end: dayEnd,
+        include_orders: includeOrders,
+        include_customers: includeCustomers,
+        include_reservations: includeReservations,
+        include_reviews: includeReviews,
+        include_employees: includeEmployees,
+        include_coupons: includeCoupons,
+      });
+  if (aggregated.error && missingRpc(aggregated.error)) {
+    overviewStatsRpcMissing = true;
+  }
+  if (!aggregated.error) {
+    const fromRpc = statsFromOverviewRpc(aggregated.data, access);
+    if (fromRpc) {
+      return fromRpc;
+    }
+  }
+
   const stats: PlatformOverviewStats = { ...empty };
   const tasks: Array<Promise<void>> = [];
 

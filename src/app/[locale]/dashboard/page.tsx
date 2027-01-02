@@ -82,16 +82,15 @@ async function DashboardContent({
     : null;
   accountLoading?.catch(() => {});
 
-  if (user) {
-    const staffHome = await resolveStaffLandingPath(locale);
-    if (staffHome) {
-      redirect(staffHome);
-    }
+  const [staffHome, account] = await Promise.all([
+    user ? resolveStaffLandingPath(locale) : Promise.resolve(null),
+    accountLoading ?? Promise.resolve([null, [], null, []] as const),
+  ]);
+  if (staffHome) {
+    redirect(staffHome);
   }
 
-  const [profile, memberships, usage, staffAssignments] = accountLoading
-    ? await accountLoading
-    : [null, [], null, []];
+  const [profile, memberships, usage, staffAssignments] = account;
   const staffRoleByBusiness = new Map(
     staffAssignments.map((assignment) => [assignment.businessId, assignment.teamRoleName]),
   );

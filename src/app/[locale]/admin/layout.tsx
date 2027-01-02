@@ -5,11 +5,9 @@ import { Suspense, type ReactNode } from "react";
 import { AdminNav } from "@/components/admin/admin-nav";
 import { LoadingState } from "@/components/states/loading-state";
 import { StatusPanel, statusActionClassName } from "@/components/states/status-panel";
-import { canAccessAdmin } from "@/lib/auth/access";
 import { getDictionary } from "@/lib/i18n/dictionaries";
 import { isLocale } from "@/lib/i18n/locales";
-import { createServerSupabaseClient } from "@/lib/supabase/server";
-import { getVerifiedUser } from "@/modules/auth";
+import { requirePlatformAdmin } from "@/modules/admin/guard";
 
 export default function AdminLayout({
   children,
@@ -41,14 +39,11 @@ async function AdminGuard({
     notFound();
   }
 
-  const user = await getVerifiedUser();
-  if (!user) {
+  const access = await requirePlatformAdmin();
+  if (!access.ok && access.status === 401) {
     redirect(`/${locale}/login?next=${encodeURIComponent(`/${locale}/admin`)}`);
   }
-
-  const supabase = await createServerSupabaseClient();
-  const appointed = await supabase.rpc("is_platform_admin");
-  if (!canAccessAdmin({ userId: user.id, appointed: appointed.data === true })) {
+  if (!access.ok) {
     const dict = getDictionary(locale);
     return (
       <main className="flex flex-1 flex-col justify-center">

@@ -1,10 +1,14 @@
 import "server-only";
 
+import { cacheLife, cacheTag } from "next/cache";
+
+import { publicMenuTag } from "@/lib/menus/public-menu";
 import type {
   PublicReservationFloorElement,
   PublicReservationTable,
   ReservationStatus,
 } from "@/lib/reservations/schema";
+import { createPublicSupabaseClient } from "@/lib/supabase/public";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { getAuthenticatedUser } from "@/modules/auth";
 import { throwQueryError } from "@/lib/supabase/query-error";
@@ -92,8 +96,20 @@ const reservationSelect =
 
 export async function listPublishedReservationTables(
   businessId: string,
+  slug: string,
 ): Promise<PublicReservationTable[]> {
-  const supabase = await createServerSupabaseClient();
+  return readPublishedReservationTables(businessId, slug);
+}
+
+async function readPublishedReservationTables(
+  businessId: string,
+  slug: string,
+): Promise<PublicReservationTable[]> {
+  "use cache";
+  cacheLife("minutes");
+  cacheTag(publicMenuTag(slug));
+
+  const supabase = createPublicSupabaseClient();
   const { data, error } = await supabase.rpc("published_reservation_tables", {
     target_business_id: businessId,
   });
@@ -119,8 +135,20 @@ export async function listPublishedReservationTables(
 
 export async function listPublishedReservationFloorElements(
   businessId: string,
+  slug: string,
 ): Promise<PublicReservationFloorElement[]> {
-  const supabase = await createServerSupabaseClient();
+  return readPublishedReservationFloorElements(businessId, slug);
+}
+
+async function readPublishedReservationFloorElements(
+  businessId: string,
+  slug: string,
+): Promise<PublicReservationFloorElement[]> {
+  "use cache";
+  cacheLife("minutes");
+  cacheTag(publicMenuTag(slug));
+
+  const supabase = createPublicSupabaseClient();
   const { data, error } = await supabase.rpc("published_reservation_floor_elements", {
     target_business_id: businessId,
   });

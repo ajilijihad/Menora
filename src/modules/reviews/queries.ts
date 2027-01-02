@@ -1,5 +1,9 @@
 import "server-only";
 
+import { cacheLife, cacheTag } from "next/cache";
+
+import { publicMenuTag } from "@/lib/menus/public-menu";
+import { createPublicSupabaseClient } from "@/lib/supabase/public";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { getAuthenticatedUser } from "@/modules/auth";
 import { getMyBusiness } from "@/modules/businesses/queries";
@@ -31,8 +35,20 @@ export type DashboardReviewRecord = PublicReviewRecord & {
 
 export async function getPublishedRatingSummary(
   businessId: string,
+  slug: string,
 ): Promise<PublicRatingSummary> {
-  const supabase = await createServerSupabaseClient();
+  return readPublishedRatingSummary(businessId, slug);
+}
+
+async function readPublishedRatingSummary(
+  businessId: string,
+  slug: string,
+): Promise<PublicRatingSummary> {
+  "use cache";
+  cacheLife("minutes");
+  cacheTag(publicMenuTag(slug));
+
+  const supabase = createPublicSupabaseClient();
   const { data, error } = await supabase.rpc("published_business_rating_summary", {
     target_business_id: businessId,
   });
@@ -62,9 +78,22 @@ export async function getPublishedRatingSummary(
 
 export async function listPublishedReviews(
   businessId: string,
+  slug: string,
   limit = 40,
 ): Promise<PublicReviewRecord[]> {
-  const supabase = await createServerSupabaseClient();
+  return readPublishedReviews(businessId, slug, limit);
+}
+
+async function readPublishedReviews(
+  businessId: string,
+  slug: string,
+  limit: number,
+): Promise<PublicReviewRecord[]> {
+  "use cache";
+  cacheLife("minutes");
+  cacheTag(publicMenuTag(slug));
+
+  const supabase = createPublicSupabaseClient();
   const { data, error } = await supabase.rpc("published_business_reviews", {
     target_business_id: businessId,
     result_limit: limit,

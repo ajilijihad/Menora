@@ -40,8 +40,12 @@ async function ReservationsContent({ params }: PageProps) {
 
   const dict = getDictionary(locale);
   const copy = dict.reservations;
-  const reservations = await listCustomerReservations();
-  const bookHref = await resolveBookHref(locale, reservations);
+  const [reservations, cookieStore, recentOrders] = await Promise.all([
+    listCustomerReservations(),
+    cookies(),
+    listCustomerOrders(1),
+  ]);
+  const bookHref = resolveBookHref(locale, reservations, cookieStore.get(LAST_MENU_COOKIE)?.value, recentOrders);
 
   return (
     <>
@@ -127,22 +131,22 @@ function ReservationCard({
   );
 }
 
-async function resolveBookHref(
+function resolveBookHref(
   locale: Locale,
   reservations: MenuReservationRecord[],
-): Promise<string | null> {
+  lastMenuCookie: string | undefined,
+  orders: Array<{ businessSlug: string | null }>,
+): string | null {
   const fromReservation = reservations.find((item) => item.businessSlug)?.businessSlug;
   if (fromReservation) {
     return `/${locale}/menu/${fromReservation}?intent=reserve`;
   }
 
-  const cookieStore = await cookies();
-  const remembered = parseLastMenuSlug(cookieStore.get(LAST_MENU_COOKIE)?.value);
+  const remembered = parseLastMenuSlug(lastMenuCookie);
   if (remembered) {
     return `/${locale}/menu/${remembered}?intent=reserve`;
   }
 
-  const orders = await listCustomerOrders(1);
   const fromOrder = orders.find((order) => order.businessSlug)?.businessSlug;
   if (fromOrder) {
     return `/${locale}/menu/${fromOrder}?intent=reserve`;

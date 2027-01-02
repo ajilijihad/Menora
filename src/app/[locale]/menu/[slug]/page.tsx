@@ -56,10 +56,11 @@ export async function generateMetadata({ params }: MenuPageProps): Promise<Metad
     };
   }
 
+  const planPromise = loadPublicMenuEntitlement(result.menu.slug, result.menu.businessId);
   const localized = localizedPublicMenu(result.menu, locale);
   const description = (localized.description ?? localized.name).slice(0, 180);
   const app = publicApp();
-  const plan = await loadPublicMenuEntitlement(result.menu.slug, result.menu.businessId);
+  const plan = await planPromise;
   return {
     ...publishedMenuMetadata({
       name: localized.name,
@@ -145,32 +146,26 @@ async function PublicMenuContent({ params, searchParams }: MenuPageProps) {
     notFound();
   }
 
-  const [canonical, result, user, profile] = await Promise.all([
-    resolvePublishedSlug(slug),
+  const [result, user, profile] = await Promise.all([
     getPublishedMenuForVisit(slug),
     getAuthenticatedUser(),
     getOwnProfile(),
   ]);
-  if (canonical.status === "missing") {
-    notFound();
-  }
-  if (canonical.status === "ready" && canonical.slug !== slug) {
-    permanentRedirect(`/menu/${canonical.slug}${menuQuerySuffix(query)}`);
+  if (result.status !== "ready") {
+    const canonical = await resolvePublishedSlug(slug);
+    if (canonical.status === "missing") {
+      notFound();
+    }
+    if (canonical.status === "ready" && canonical.slug !== slug) {
+      permanentRedirect(`/menu/${canonical.slug}${menuQuerySuffix(query)}`);
+    }
+  } else if (result.menu.slug !== slug) {
+    permanentRedirect(`/menu/${result.menu.slug}${menuQuerySuffix(query)}`);
   }
 
   const copy = getDictionary(locale).publicMenu;
   if (result.status === "missing") {
     notFound();
-  }
-
-  let menuLanguages = result.status === "ready" ? result.menu.enabledLanguages : [];
-  if (result.status === "ready") {
-    const plan = await loadPublicMenuEntitlement(result.menu.slug, result.menu.businessId);
-    menuLanguages = publicMenuLanguages(
-      result.menu.enabledLanguages,
-      result.menu.defaultLanguage,
-      plan.featureBilingual,
-    );
   }
 
   if (result.status === "unconfigured") {
@@ -194,17 +189,19 @@ async function PublicMenuContent({ params, searchParams }: MenuPageProps) {
   const dict = getDictionary(locale);
   const customerSession = Boolean(user && isCustomerAccount(profile?.account_kind));
   const businessPreview = Boolean(user && !customerSession);
+  const planPromise = loadPublicMenuEntitlement(result.menu.slug, result.menu.businessId);
   const floorPromise: Promise<[
     Awaited<ReturnType<typeof listPublishedReservationTables>>,
     Awaited<ReturnType<typeof listPublishedReservationFloorElements>>,
   ]> = customerSession && result.menu.ordering.reservationEnabled
     ? Promise.all([
-        listPublishedReservationTables(result.menu.businessId),
-        listPublishedReservationFloorElements(result.menu.businessId),
+        listPublishedReservationTables(result.menu.businessId, result.menu.slug),
+        listPublishedReservationFloorElements(result.menu.businessId, result.menu.slug),
       ])
     : Promise.resolve([[], []]);
-  const [addresses, floor, activeOrders, reorderOrder] = customerSession
+  const [plan, addresses, floor, activeOrders, reorderOrder] = customerSession
     ? await Promise.all([
+        planPromise,
         listCustomerAddresses(),
         floorPromise,
         listActiveCustomerOrdersForBusiness(result.menu.businessId),
@@ -212,12 +209,18 @@ async function PublicMenuContent({ params, searchParams }: MenuPageProps) {
           ? getOwnedOrderForReorder(reorderOrderId, result.menu.businessId)
           : Promise.resolve(null),
       ])
-    : [
-        [],
-        await floorPromise,
-        [] as Awaited<ReturnType<typeof listActiveCustomerOrdersForBusiness>>,
-        null,
-      ];
+    : await Promise.all([
+        planPromise,
+        Promise.resolve([]),
+        floorPromise,
+        Promise.resolve([] as Awaited<ReturnType<typeof listActiveCustomerOrdersForBusiness>>),
+        Promise.resolve(null),
+      ]);
+  const menuLanguages = publicMenuLanguages(
+    result.menu.enabledLanguages,
+    result.menu.defaultLanguage,
+    plan.featureBilingual,
+  );
   const [reservationTables, reservationFloorElements] = floor;
   const initialCartLines = reorderOrder
     ? buildReorderCartLines(reorderOrder.items, locale)

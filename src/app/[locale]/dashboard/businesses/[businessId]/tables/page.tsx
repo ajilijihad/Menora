@@ -7,6 +7,7 @@ import { LoadingState } from "@/components/states/loading-state";
 import { getDictionary } from "@/lib/i18n/dictionaries";
 import { isLocale } from "@/lib/i18n/locales";
 import type { TableMessageCode } from "@/lib/tables/schema";
+import { preload } from "@/modules/businesses/preload";
 import { getFeatureCapabilities } from "@/modules/team/permissions";
 import { listFloorAreas, listFloorElements, listRestaurantTables } from "@/modules/tables/queries";
 
@@ -37,6 +38,9 @@ async function TablesContent({ params, searchParams }: PageProps) {
   const { locale, businessId } = await params;
   if (!isLocale(locale)) notFound();
 
+  const floorLoading = preload(businessId, (id) =>
+    Promise.all([listFloorAreas(id), listRestaurantTables(id), listFloorElements(id)]),
+  );
   const caps = await getFeatureCapabilities(businessId, "tables");
   if (!caps.business || !caps.canView) notFound();
 
@@ -46,11 +50,7 @@ async function TablesContent({ params, searchParams }: PageProps) {
   const noticeCode =
     notice && notice in dict.tables.messages ? (notice as TableMessageCode) : null;
 
-  const [areas, tables, elements] = await Promise.all([
-    listFloorAreas(caps.business.id),
-    listRestaurantTables(caps.business.id),
-    listFloorElements(caps.business.id),
-  ]);
+  const [areas, tables, elements] = await floorLoading;
 
   return (
     <main className="absolute inset-0 z-[1] flex flex-col overflow-hidden bg-background p-2 sm:p-3">

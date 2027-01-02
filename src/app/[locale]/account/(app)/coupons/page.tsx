@@ -38,15 +38,16 @@ async function CouponsContent({ params }: PageProps) {
 
   const { user } = await requireCustomerAccount(locale, `/${locale}/account/coupons`);
   const copy = getDictionary(locale).orders;
-  const [loyaltyBalances, cookieStore] = await Promise.all([
+  const [loyaltyBalances, cookieStore, recentOrders] = await Promise.all([
     listCustomerLoyaltyBalances(user.id),
     cookies(),
+    listCustomerOrders(1),
   ]);
   const rememberedMenu = parseLastMenuSlug(cookieStore.get(LAST_MENU_COOKIE)?.value);
   const loyaltyMenu = loyaltyBalances.find((row) => row.businessSlug)?.businessSlug ?? null;
   const orderMenu = rememberedMenu || loyaltyMenu
     ? null
-    : (await listCustomerOrders(1)).find((order) => order.businessSlug)?.businessSlug ?? null;
+    : recentOrders.find((order) => order.businessSlug)?.businessSlug ?? null;
   const menuSlug = rememberedMenu || loyaltyMenu || orderMenu;
   const coupons = menuSlug ? await listCustomerMenuCoupons(menuSlug) : [];
 

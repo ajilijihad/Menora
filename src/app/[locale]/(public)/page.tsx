@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { cacheLife } from "next/cache";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
@@ -104,9 +105,15 @@ async function loadHomeShell(locale: Locale): Promise<HomeShell> {
     content: page.content,
     plans,
     chrome: homeChrome(locale),
-    qrSvg: origin ? await menuQrSvg(`${origin}/${locale}/register`) : null,
+    qrSvg: origin ? await cachedRegisterQr(`${origin}/${locale}/register`) : null,
     mediaBase,
   };
+}
+
+async function cachedRegisterQr(url: string): Promise<string | null> {
+  "use cache";
+  cacheLife("days");
+  return menuQrSvg(url);
 }
 
 async function HomeWithSession({ shell }: { shell: HomeShell }) {

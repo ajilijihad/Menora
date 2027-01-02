@@ -33,13 +33,12 @@ async function HomeContent({ params }: PageProps) {
 
   await requireCustomerAccount(locale, `/${locale}/account/home`);
 
-  const cookieStore = await cookies();
+  const [cookieStore, orders] = await Promise.all([cookies(), listCustomerOrders(1)]);
   const remembered = parseLastMenuSlug(cookieStore.get(LAST_MENU_COOKIE)?.value);
   if (remembered) {
     redirect(`/${locale}/menu/${remembered}`);
   }
 
-  const orders = await listCustomerOrders(1);
   const slug = orders.find((order) => order.businessSlug)?.businessSlug;
   if (slug) {
     redirect(`/${locale}/menu/${slug}`);

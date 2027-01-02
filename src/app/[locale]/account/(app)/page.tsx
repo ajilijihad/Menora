@@ -51,10 +51,11 @@ async function AccountContent({ params }: PageProps) {
 
   const dict = getDictionary(locale);
   const copy = dict.orders;
-  const [profile, loyaltyBalances, cookieStore] = await Promise.all([
+  const [profile, loyaltyBalances, cookieStore, recentOrders] = await Promise.all([
     getOwnProfile(),
     listCustomerLoyaltyBalances(user.id),
     cookies(),
+    listCustomerOrders(1),
   ]);
   const displayId =
     profile?.full_name?.trim()
@@ -66,7 +67,7 @@ async function AccountContent({ params }: PageProps) {
   const loyaltyMenu = loyaltyBalances.find((row) => row.businessSlug)?.businessSlug ?? null;
   const orderMenu = rememberedMenu || loyaltyMenu
     ? null
-    : (await listCustomerOrders(1)).find((order) => order.businessSlug)?.businessSlug ?? null;
+    : recentOrders.find((order) => order.businessSlug)?.businessSlug ?? null;
   const menuSlug = rememberedMenu || loyaltyMenu || orderMenu;
   const signOutNext = menuSlug ? `/${locale}/menu/${menuSlug}` : `/${locale}`;
 

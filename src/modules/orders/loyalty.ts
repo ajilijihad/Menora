@@ -129,29 +129,29 @@ export async function listCustomerLoyaltyBalances(userId: string): Promise<
     return [];
   }
 
+  const businessIds = [...new Set(data.map((row) => row.business_id))];
+  const [businesses, settings] = await Promise.all([
+    supabase.from("businesses").select("id, name, slug, currency").in("id", businessIds),
+    supabase
+      .from("business_ordering_settings")
+      .select("business_id, points_per_currency, points_enabled")
+      .in("business_id", businessIds),
+  ]);
+  const businessById = new Map((businesses.data ?? []).map((row) => [row.id, row]));
+  const settingsById = new Map((settings.data ?? []).map((row) => [row.business_id, row]));
   const rows = [];
   for (const row of data) {
-    const [business, settings] = await Promise.all([
-      supabase
-        .from("businesses")
-        .select("id, name, slug, currency")
-        .eq("id", row.business_id)
-        .maybeSingle(),
-      supabase
-        .from("business_ordering_settings")
-        .select("points_per_currency, points_enabled")
-        .eq("business_id", row.business_id)
-        .maybeSingle(),
-    ]);
-    if (!business.data) continue;
-    if (settings.data && settings.data.points_enabled === false) continue;
+    const business = businessById.get(row.business_id);
+    const setting = settingsById.get(row.business_id);
+    if (!business) continue;
+    if (setting && setting.points_enabled === false) continue;
     rows.push({
       businessId: row.business_id,
-      businessName: business.data.name,
-      businessSlug: business.data.slug,
-      currency: business.data.currency,
+      businessName: business.name,
+      businessSlug: business.slug,
+      currency: business.currency,
       balance: row.balance,
-      pointsPerCurrency: settings.data?.points_per_currency ?? 10,
+      pointsPerCurrency: setting?.points_per_currency ?? 10,
     });
   }
   return rows;

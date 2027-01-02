@@ -134,6 +134,30 @@ export const businessCurrency = cache(async function businessCurrency(businessId
   return data && isCurrencyCode(data.currency) ? data.currency : "USD";
 });
 
+async function readCategoryIds(
+  supabase: Awaited<ReturnType<typeof createServerSupabaseClient>>,
+  businessId: string,
+): Promise<Array<{ category_id: string }>> {
+  const pageSize = 1000;
+  const rows: Array<{ category_id: string }> = [];
+  for (let from = 0; from < 50_000; from += pageSize) {
+    const result = await supabase
+      .from("menu_products")
+      .select("category_id")
+      .eq("business_id", businessId)
+      .range(from, from + pageSize - 1);
+    if (result.error) {
+      throwQueryError(result.error);
+    }
+    const page = result.data ?? [];
+    rows.push(...page);
+    if (page.length < pageSize) {
+      return rows;
+    }
+  }
+  return rows;
+}
+
 export async function menuStats(businessId: string): Promise<{
   products: number;
   published: number;
@@ -143,7 +167,7 @@ export async function menuStats(businessId: string): Promise<{
   const [all, published, rows] = await Promise.all([
     supabase.from("menu_products").select("id", { count: "exact", head: true }).eq("business_id", businessId),
     supabase.from("menu_products").select("id", { count: "exact", head: true }).eq("business_id", businessId).eq("is_published", true),
-    supabase.from("menu_products").select("category_id").eq("business_id", businessId),
+    readCategoryIds(supabase, businessId),
   ]);
   if (all.error) {
     throwQueryError(all.error);
@@ -151,12 +175,9 @@ export async function menuStats(businessId: string): Promise<{
   if (published.error) {
     throwQueryError(published.error);
   }
-  if (rows.error) {
-    throwQueryError(rows.error);
-  }
 
   const byCategory = new Map<string, number>();
-  for (const row of rows.data ?? []) {
+  for (const row of rows) {
     byCategory.set(row.category_id, (byCategory.get(row.category_id) ?? 0) + 1);
   }
 

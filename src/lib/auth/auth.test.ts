@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
 import { canAccessAdmin, canResetPassword, sessionGate } from "./access";
+import { hasSupabaseAuthCookie } from "./session-cookie";
 import { resolveAuthCallback } from "./callback";
 import {
   isObfuscatedExistingUser,
@@ -292,6 +293,14 @@ describe("locale", () => {
   it("rejects a login with a missing password", () => {
     const parsed = parseLogin({ email: "layla@example.com", password: "" });
     assert.equal(parsed.ok, false);
+  });
+});
+
+describe("session cookie", () => {
+  it("detects a Supabase auth cookie and ignores locale cookies", () => {
+    assert.equal(hasSupabaseAuthCookie([{ name: "NEXT_LOCALE" }, { name: "menor-locale" }]), false);
+    assert.equal(hasSupabaseAuthCookie(["sb-project-auth-token"]), true);
+    assert.equal(hasSupabaseAuthCookie([{ name: "sb-project-auth-token.0" }]), true);
   });
 });
 

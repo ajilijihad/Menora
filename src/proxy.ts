@@ -213,7 +213,7 @@ async function customMenuSlug(request: NextRequest): Promise<string | null> {
       },
       body: JSON.stringify({ target_host: host }),
       signal: controller.signal,
-      cache: "no-store",
+      next: { revalidate: 60 },
     });
     if (!response.ok) {
       return null;

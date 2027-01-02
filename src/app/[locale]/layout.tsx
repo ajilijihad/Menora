@@ -43,12 +43,14 @@ const plex = IBM_Plex_Sans_Arabic({
 const cairo = Cairo({
   variable: "--font-cairo",
   subsets: ["arabic", "latin"],
+  preload: false,
 });
 
 const tajawal = Tajawal({
   variable: "--font-tajawal",
   subsets: ["arabic", "latin"],
   weight: ["400", "500", "700"],
+  preload: false,
 });
 
 export const viewport: Viewport = {
@@ -115,8 +117,7 @@ export default async function LocaleLayout({
     notFound();
   }
 
-  const page = await loadHomepage();
-  const loaderUrl = await loadPlatformLoaderUrl();
+  const [page, loaderUrl] = await Promise.all([loadHomepage(), loadPlatformLoaderUrl()]);
 
   return (
     <html

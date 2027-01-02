@@ -9,10 +9,12 @@ import { getPublicEnv } from "@/lib/env/public";
 import { isPublicSlug } from "@/lib/businesses/slug";
 import { parsePointsEarnMode } from "@/lib/orders/loyalty";
 import { parseTvaRatePercent } from "@/lib/orders/tax";
+import { appearanceFromRow, type MenuAppearance } from "@/lib/menus/appearance";
 import {
   assemblePublicMenu,
   disabledPublicOrdering,
   publicMenuTag,
+  resolveMenuTheme,
   type PublicMenu,
   type PublicOrdering,
   type PublicTax,
@@ -92,12 +94,7 @@ export const getPublishedMenuForVisit = cache(async function getPublishedMenuFor
   }
 
   // React cache still holds the first missing result for this request.
-  const refreshed = await loadPublishedMenu(slug);
-  if (refreshed.status !== "ready") {
-    return refreshed;
-  }
-  const entitlement = await loadPublicMenuEntitlement(refreshed.menu.slug, refreshed.menu.businessId);
-  return { status: "ready", menu: applyPlanToPublicMenu(refreshed.menu, entitlement) };
+  return loadPublishedMenu(slug);
 });
 
 export const getPublishedMenu = cache(async function getPublishedMenu(slug: string): Promise<PublicMenuResult> {
@@ -115,13 +112,65 @@ export const getPublishedMenu = cache(async function getPublishedMenu(slug: stri
     throw error;
   }
 
-  const result = await loadPublishedMenu(slug);
-  if (result.status !== "ready") {
-    return result;
-  }
-  const entitlement = await loadPublicMenuEntitlement(result.menu.slug, result.menu.businessId);
-  return { status: "ready", menu: applyPlanToPublicMenu(result.menu, entitlement) };
+  return loadPublishedMenu(slug);
 });
+
+const appearanceThemeColumns =
+  "menu_theme, primary_color, accent_color, background_color, text_color, font_choice, type_scale, card_layout, image_ratio, radius_px, spacing_step, nav_style, featured_style";
+
+/** Theme-only read for the customer account shell. Avoids loading the full catalog. */
+export const loadPublishedMenuAppearance = cache(async function loadPublishedMenuAppearance(
+  slug: string,
+): Promise<MenuAppearance | null> {
+  if (!isPublicSlug(slug)) {
+    return null;
+  }
+  try {
+    getPublicEnv();
+  } catch (error) {
+    if (error instanceof EnvConfigError) {
+      return null;
+    }
+    throw error;
+  }
+  return readPublishedMenuAppearance(slug);
+});
+
+async function readPublishedMenuAppearance(slug: string): Promise<MenuAppearance | null> {
+  "use cache";
+  cacheLife("minutes");
+  cacheTag(publicMenuTag(slug));
+
+  const supabase = createPublicSupabaseClient();
+  const { data, error } = await supabase.rpc("published_business", { target_slug: slug });
+  if (error) {
+    throwQueryError(error);
+  }
+  const business = data?.[0];
+  if (!business) {
+    return null;
+  }
+
+  const themeResult = await supabase
+    .from("business_theme_settings")
+    .select(appearanceThemeColumns)
+    .eq("business_id", business.id)
+    .maybeSingle();
+  const storedTheme = typeof themeResult.data?.menu_theme === "string" ? themeResult.data.menu_theme : "modern-dark";
+  const entitled = await supabase.rpc("entitled_menu_theme", {
+    target_business_id: business.id,
+    stored_theme: storedTheme,
+  });
+  if (entitled.error) {
+    throwQueryError(entitled.error);
+  }
+
+  const theme = resolveMenuTheme(entitled.data, business.business_type);
+  return appearanceFromRow(
+    theme,
+    themeResult.data ? { ...themeResult.data, menu_theme: theme } : null,
+  );
+}
 
 export const loadPublicMenuEntitlement = cache(async function loadPublicMenuEntitlement(
   slug: string,
@@ -153,6 +202,8 @@ async function loadPublishedMenu(slug: string): Promise<PublicMenuResult> {
   if (!business) {
     return { status: "missing" };
   }
+
+  const entitlementPromise = readPublicMenuEntitlement(slug, business.id);
 
   // Theme entitlement needs the stored theme; start theme first so the RPC can
   // overlap the remaining menu fan-out instead of waiting for every query.
@@ -342,7 +393,8 @@ async function loadPublishedMenu(slug: string): Promise<PublicMenuResult> {
     return { status: "missing" };
   }
 
-  return { status: "ready", menu };
+  const entitlement = await entitlementPromise;
+  return { status: "ready", menu: applyPlanToPublicMenu(menu, entitlement) };
 }
 
 export function toPublicOrdering(row: {

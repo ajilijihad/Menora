@@ -9,6 +9,8 @@ import {
 import { EnvConfigError } from "@/lib/env/error";
 import { isPublicSlug } from "@/lib/businesses/slug";
 import { requestHost } from "@/lib/domains/host";
+import { hasPlanRoom } from "@/modules/billing/plan-guard";
+import { loadPublicMenuEntitlement } from "@/modules/menus/public-query";
 import { createPublicSupabaseClient } from "@/lib/supabase/public";
 
 const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -59,14 +61,13 @@ export async function POST(request: Request) {
 
   const pageHost = requestHost(request.headers.get("host"));
   try {
-    const { createAdminSupabaseClient } = await import("@/lib/supabase/admin");
-    const { hasPlanRoom, loadBusinessEntitlement } = await import("@/modules/billing/plan-guard");
-    const admin = createAdminSupabaseClient();
-    const business = await admin.from("businesses").select("id").eq("slug", slug).maybeSingle();
-    if (!business.data || !(await loadBusinessEntitlement(business.data.id)).featureAnalytics) {
+    const lookup = createPublicSupabaseClient();
+    const business = await lookup.rpc("published_business", { target_slug: slug });
+    const businessId = business.data?.[0]?.id;
+    if (!businessId || !(await loadPublicMenuEntitlement(slug, businessId)).featureAnalytics) {
       return Response.json({ ok: true }, { status: 202 });
     }
-    if (event === "menu_view" && !(await hasPlanRoom(business.data.id, "menuViews"))) {
+    if (event === "menu_view" && !(await hasPlanRoom(businessId, "menuViews"))) {
       return Response.json({ ok: true }, { status: 202 });
     }
     const supabase = createPublicSupabaseClient();

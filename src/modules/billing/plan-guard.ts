@@ -1,5 +1,6 @@
 import "server-only";
 
+import { cacheLife, cacheTag } from "next/cache";
 import { cache } from "react";
 
 import { resolveEntitlement, type Entitlement, type SubscriptionSnapshot } from "@/lib/billing/entitlements";
@@ -13,6 +14,7 @@ import {
   type PlanLimitSource,
 } from "@/lib/billing/plan-catalog";
 import { EnvConfigError } from "@/lib/env/error";
+import { publicPlansCacheTag } from "@/lib/homepage/cache";
 import { createAdminSupabaseClient } from "@/lib/supabase/admin";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 
@@ -30,8 +32,23 @@ async function planReader(): Promise<PlanReader> {
 }
 
 const readCachedPlanRows = cache(async function readCachedPlanRows(): Promise<Array<PlanLimitSource & { id: string }>> {
-  return readPlanRows(await planReader());
+  try {
+    createAdminSupabaseClient();
+    return await readPlanRowsCached();
+  } catch (error) {
+    if (error instanceof EnvConfigError) {
+      return readPlanRows(await createServerSupabaseClient());
+    }
+    throw error;
+  }
 });
+
+async function readPlanRowsCached(): Promise<Array<PlanLimitSource & { id: string }>> {
+  "use cache";
+  cacheLife("minutes");
+  cacheTag(publicPlansCacheTag);
+  return readPlanRows(createAdminSupabaseClient());
+}
 
 const loadBusinessOwnerId = cache(async function loadBusinessOwnerId(businessId: string): Promise<string> {
   const client = await planReader();
@@ -92,13 +109,75 @@ function monthStartIso(): string {
 }
 
 export const loadBusinessEntitlement = cache(async (businessId: string): Promise<Entitlement> => {
-  const ownerId = await loadBusinessOwnerId(businessId);
-  const [subscriptions, rows] = await Promise.all([
-    loadOwnerActiveSubscriptions(ownerId),
+  const [ownerId, rows] = await Promise.all([loadBusinessOwnerId(businessId), readCachedPlanRows()]);
+  const subscriptions = await loadOwnerActiveSubscriptions(ownerId);
+  return entitlementFromSubscriptions(subscriptions, rows, new Date());
+});
+
+export async function loadBusinessEntitlements(businessIds: string[]): Promise<Map<string, Entitlement>> {
+  const unique = [...new Set(businessIds.filter(Boolean))];
+  const entitlements = new Map<string, Entitlement>();
+  if (unique.length === 0) {
+    return entitlements;
+  }
+
+  const client = await planReader();
+  const [planRows, owners] = await Promise.all([
     readCachedPlanRows(),
+    client.from("businesses").select("id, owner_id").in("id", unique),
   ]);
-  const plans = rows.map((row) => ({ id: row.id, plan: planLimitsFromRow(row) }));
+  const ownerByBusiness = new Map((owners.data ?? []).map((row) => [row.id, row.owner_id]));
+  const ownerIds = [...new Set([...ownerByBusiness.values()].filter(Boolean))];
+  const owned = ownerIds.length
+    ? await client.from("businesses").select("id, owner_id").in("owner_id", ownerIds)
+    : { data: [] as Array<{ id: string; owner_id: string }> };
+  const allOwnedIds = [...new Set((owned.data ?? []).map((row) => row.id))];
+  const subscriptions = allOwnedIds.length
+    ? await client
+        .from("subscriptions")
+        .select("business_id, plan_id, status, current_period_start, current_period_end")
+        .in("business_id", allOwnedIds)
+        .eq("status", "active")
+    : { data: [] as Array<{
+        business_id: string;
+        plan_id: string;
+        status: string;
+        current_period_start: string | null;
+        current_period_end: string | null;
+      }> };
+
+  const subscriptionsByOwner = new Map<string, typeof subscriptions.data>();
+  const ownerByOwnedId = new Map((owned.data ?? []).map((row) => [row.id, row.owner_id]));
+  for (const row of subscriptions.data ?? []) {
+    const ownerId = ownerByOwnedId.get(row.business_id);
+    if (!ownerId) continue;
+    const list = subscriptionsByOwner.get(ownerId) ?? [];
+    list.push(row);
+    subscriptionsByOwner.set(ownerId, list);
+  }
+
   const now = new Date();
+  for (const businessId of unique) {
+    const ownerId = ownerByBusiness.get(businessId) ?? "";
+    entitlements.set(
+      businessId,
+      entitlementFromSubscriptions(subscriptionsByOwner.get(ownerId) ?? [], planRows, now),
+    );
+  }
+  return entitlements;
+}
+
+function entitlementFromSubscriptions(
+  subscriptions: Array<{
+    plan_id: string;
+    status: string;
+    current_period_start: string | null;
+    current_period_end: string | null;
+  }>,
+  rows: Array<PlanLimitSource & { id: string }>,
+  now: Date,
+): Entitlement {
+  const plans = rows.map((row) => ({ id: row.id, plan: planLimitsFromRow(row) }));
   let best: { plan: Entitlement; snapshot: SubscriptionSnapshot } | null = null;
   for (const subscription of subscriptions) {
     const match = plans.find((entry) => entry.id === subscription.plan_id);
@@ -127,7 +206,7 @@ export const loadBusinessEntitlement = cache(async (businessId: string): Promise
     };
   }
   return resolveEntitlement(best?.snapshot ?? null, plans.map((entry) => entry.plan), now);
-});
+}
 
 export type PlanRoom =
   | "coupons"

@@ -249,6 +249,11 @@ export type BusinessCardStats = {
 };
 
 const emptyCardStats: BusinessCardStats = { users: null, scans: null, categories: null, products: null };
+let cardStatsRpcMissing = false;
+
+function missingRpc(error: { message?: string; code?: string } | null): boolean {
+  return error?.code === "PGRST202" || (error?.message ?? "").includes("Could not find the function");
+}
 
 async function exactCount(
   query: PromiseLike<{ count: number | null; error: { message: string } | null }>,
@@ -274,44 +279,85 @@ export async function loadBusinessCardStats(businessIds: string[]): Promise<Map<
   }
 
   const supabase = await createServerSupabaseClient();
-  await Promise.all(
-    businessIds.map(async (id) => {
-      const [users, scans, categories, products] = await Promise.all([
-        exactCount(supabase.from("business_members").select("id", { count: "exact", head: true }).eq("business_id", id)),
-        exactCount(
+  const aggregated = cardStatsRpcMissing
+    ? { data: null, error: { message: "missing" } }
+    : await supabase.rpc("business_card_stats", { target_business_ids: businessIds });
+  if (aggregated.error && missingRpc(aggregated.error)) {
+    cardStatsRpcMissing = true;
+  }
+  if (!aggregated.error && aggregated.data) {
+    for (const row of aggregated.data) {
+      stats.set(row.business_id, {
+        users: Number(row.users ?? 0),
+        scans: Number(row.scans ?? 0),
+        categories: Number(row.categories ?? 0),
+        products: Number(row.products ?? 0),
+      });
+    }
+    return stats;
+  }
+
+  const [members, categories, products, scans] = await Promise.all([
+    countByBusiness(supabase, "business_members", businessIds),
+    countByBusiness(supabase, "menu_categories", businessIds),
+    countByBusiness(supabase, "menu_products", businessIds),
+    Promise.all(
+      businessIds.map(async (id) => [
+        id,
+        await exactCount(
           supabase
             .from("analytics_events")
             .select("id", { count: "exact", head: true })
             .eq("business_id", id)
             .eq("event_name", "menu_view"),
         ),
-        exactCount(supabase.from("menu_categories").select("id", { count: "exact", head: true }).eq("business_id", id)),
-        exactCount(supabase.from("menu_products").select("id", { count: "exact", head: true }).eq("business_id", id)),
-      ]);
-      stats.set(id, { users, scans, categories, products });
-    }),
-  );
+      ] as const),
+    ),
+  ]);
+  const scansById = new Map(scans);
+  for (const id of businessIds) {
+    stats.set(id, {
+      users: members?.get(id) ?? null,
+      scans: scansById.get(id) ?? null,
+      categories: categories?.get(id) ?? null,
+      products: products?.get(id) ?? null,
+    });
+  }
   return stats;
+}
+
+async function countByBusiness(
+  supabase: Awaited<ReturnType<typeof createServerSupabaseClient>>,
+  table: "business_members" | "menu_categories" | "menu_products",
+  businessIds: string[],
+): Promise<Map<string, number> | null> {
+  const counts = new Map<string, number>();
+  for (const id of businessIds) {
+    counts.set(id, 0);
+  }
+  const pageSize = 1000;
+  for (let from = 0; from < 50_000; from += pageSize) {
+    const result = await supabase.from(table).select("business_id").in("business_id", businessIds).range(from, from + pageSize - 1);
+    if (result.error) {
+      return null;
+    }
+    const page = result.data ?? [];
+    for (const row of page) {
+      counts.set(row.business_id, (counts.get(row.business_id) ?? 0) + 1);
+    }
+    if (page.length < pageSize) {
+      return counts;
+    }
+  }
+  return counts;
 }
 
 export const getMyBusiness = cache(async function getMyBusiness(businessId: string): Promise<BusinessRecord | null> {
   const id = parseBusinessId(businessId);
-  const user = await getAuthenticatedUser();
-  if (!id || !user) {
+  if (!id) {
     return null;
   }
 
-  const { data, error } = await loadMemberBusinesses(user.id, id);
-
-  if (error) {
-    throwQueryError(error);
-  }
-
-  const member = data as { role: string; businesses: unknown } | null;
-  const row = oneBusiness((member?.businesses ?? null) as BusinessRow | BusinessRow[] | null);
-  if (!member || !row || !isBusinessRole(member.role)) {
-    return null;
-  }
-
-  return toRecord(member.role, row);
+  const businesses = await listMyBusinesses();
+  return businesses.find((business) => business.id === id) ?? null;
 });

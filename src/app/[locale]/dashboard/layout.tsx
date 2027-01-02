@@ -24,7 +24,7 @@ import { isLocale, type Locale } from "@/lib/i18n/locales";
 import { requestPathname } from "@/middleware-path";
 import { getAuthenticatedUser, getOwnProfile, readOwnDashboardAppearance } from "@/modules/auth";
 import { loadHomepage } from "@/modules/homepage/queries";
-import { loadBusinessEntitlement } from "@/modules/billing/plan-guard";
+import { loadBusinessEntitlements } from "@/modules/billing/plan-guard";
 import { getMyBusiness, listMyBusinesses } from "@/modules/businesses/queries";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import {
@@ -116,13 +116,12 @@ const loadDashboardChrome = cache(async function loadDashboardChrome(locale: Loc
     ? businesses.filter((business) => assignedIds.has(business.id))
     : businesses;
 
+  const entitlements = await loadBusinessEntitlements(scopedBusinesses.map((business) => business.id));
   const businessesWithAccess = await Promise.all(
     scopedBusinesses.map(async (business) => {
       const canManage = canEditBusiness(business.role);
-      const [access, entitlement] = await Promise.all([
-        canManage ? Promise.resolve(null) : getBusinessFeatureAccess(business.id),
-        loadBusinessEntitlement(business.id),
-      ]);
+      const access = canManage ? null : await getBusinessFeatureAccess(business.id);
+      const entitlement = entitlements.get(business.id);
       let viewFeatures: import("@/lib/team/features").TeamFeature[] | null = null;
       if (!canManage && access?.isStaffRole) {
         viewFeatures = [...viewableFeatures(access)];
@@ -135,7 +134,7 @@ const loadDashboardChrome = cache(async function loadDashboardChrome(locale: Loc
         canManage,
         role: business.role,
         viewFeatures,
-        planFeatures: planNavFeatures(entitlement),
+        planFeatures: entitlement ? planNavFeatures(entitlement) : [],
         suspended: Boolean(business.suspendedAt),
       };
     }),

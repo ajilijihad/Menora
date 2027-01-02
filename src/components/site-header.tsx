@@ -21,6 +21,7 @@ export async function SiteHeader({ locale }: SiteHeaderProps) {
     isPublicMenuPath(pathname)
     || (pathname && /\/login(?:\/|$)/.test(pathname))
     || (pathname && /\/account(?:\/|$)/.test(pathname))
+    || (pathname && /\/dashboard(?:\/|$)/.test(pathname))
   ) {
     return <header className="hidden" />;
   }

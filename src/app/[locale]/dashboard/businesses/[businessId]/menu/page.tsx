@@ -36,6 +36,7 @@ import {
 } from "@/lib/menus/schema";
 import type { MenuCopy } from "@/lib/i18n/menu-copy";
 import { withinLimit } from "@/lib/billing/entitlements";
+import { loadBusinessEntitlement } from "@/modules/billing/plan-guard";
 import { businessCategoryLimit, businessProductLimit } from "@/modules/billing/queries";
 import { resolveMenuTheme } from "@/lib/menus/public-menu";
 import { preload } from "@/modules/businesses/preload";
@@ -123,6 +124,7 @@ async function MenuContent({
   });
   // Plan limits are only for owners and managers; the database refuses them to anyone else.
   const limitsLoading = preload(businessId, (id) => Promise.all([businessProductLimit(id), businessCategoryLimit(id)]));
+  const entitlementLoading = preload(businessId, (id) => loadBusinessEntitlement(id));
 
   const business = await getMyBusiness(businessId);
   if (!business || !canEditMenu(business.role)) {
@@ -130,8 +132,13 @@ async function MenuContent({
   }
 
   const canManageLimits = canEditBusiness(business.role);
-  const [categories, currency, themeSetting, stats, listed, editingCategory, editingProduct] = await loading;
-  const [productLimit, categoryLimit] = canManageLimits ? await limitsLoading : [null, null];
+  const [[categories, currency, themeSetting, stats, listed, editingCategory, editingProduct], limits, entitlement] =
+    await Promise.all([
+      loading,
+      canManageLimits ? limitsLoading : Promise.resolve([null, null] as const),
+      entitlementLoading,
+    ]);
+  const [productLimit, categoryLimit] = limits;
   const theme = resolveMenuTheme(themeSetting, business.businessType);
   const selectedCategory = categories.some((category) => category.id === categoryId) ? categoryId : null;
   const productAllowed = productLimit === null ? true : withinLimit(stats.products, productLimit);
@@ -149,8 +156,7 @@ async function MenuContent({
     }
   }
   const publishedMenu = business.isPublished && business.status === "active";
-  const { loadBusinessEntitlement } = await import("@/modules/billing/plan-guard");
-  const qrAllowed = (await loadBusinessEntitlement(business.id)).featureQr;
+  const qrAllowed = entitlement.featureQr;
   const productLimitReached = !productAllowed;
   const categoryLimitReached = !categoryAllowed;
   const planLimitReached = productLimitReached || categoryLimitReached;
